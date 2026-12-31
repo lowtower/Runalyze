@@ -1,7 +1,7 @@
 {% extends 'my/statistics/base.html.twig' %}
 
 {% macro cityLink(city) %}
-    <a class="window" data-size="big" href="{{ path('my-search', {get: 'true', route: city, opt: {route: 'like'}}) }}">{{ city }}</a>
+    <a href="{{ path('my-search', {get: 'true', route: city, opt: {route: 'like'}}) }}">{{ city }}</a>
 {% endmacro %}
 
 {% block pluginTitle %}{{ title }}{% endblock %}
@@ -21,7 +21,7 @@
                 <tr>
                     <td>{{ route.count }}x</td>
                     <td class="l">
-                        <a class="window" data-size="big" href="{{ path('my-search', {get: 'true', route: route.name}) }}" title="{{ route.name }}">{{ route.name|length >= 100 ? route.name|slice(0, 97) ~ '...' : route.name }}</a>
+                        <a href="{{ path('my-search', {get: 'true', route: route.name}) }}" title="{{ route.name }}">{{ route.name|length >= 100 ? route.name|slice(0, 97) ~ '...' : route.name }}</a>
                     </td>
                     <td>{{ distance(route.distance).getWithUnit }}</td>
                 </tr>

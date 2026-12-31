@@ -1,14 +1,29 @@
 {% extends "base_logged_in.twig" %}
 
 {% block content %}
+    {% if app.request.xmlHttpRequest %}
+        {{ block('search_content') }}
+    {% else %}
+        <div class="grid min-w-0 grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_21.5rem]">
+            <div id="main" class="min-w-0" data-runalyze-dashboard-url="{{ path('dashboard') }}">
+                <div class="px-2 sm:px-3">
+                    {{ block('search_content') }}
+                </div>
+            </div>
+            {{ include('dashboard/panels-sidebar.html.twig', {}, with_context: false) }}
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block search_content %}
     {% if showForm %}
         <div class="panel-heading">
             <h1>{% trans %}Search for activities{% endtrans %}</h1>
         </div>
 
         <div class="panel-content">
-            <form action="{{ url('my-search') }}" method="post" id="search" class="ajax">
-                <input type="hidden" name="page" value="1">
+            <form action="{{ url('my-search') }}{{ app.request.xmlHttpRequest ? '' : '#searchResult' }}" method="post" id="search" class="{{ app.request.xmlHttpRequest ? 'ajax' : 'search-page-form' }}">
+                {% if app.request.xmlHttpRequest %}<input type="hidden" name="page" value="1">{% endif %}
 
                 <fieldset id="search_legend_0">
                     <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="search_legend_0">{% trans %}Search activities{% endtrans %}</button></legend>
@@ -103,5 +118,5 @@
         </div>
     {% endif %}
 
-    {% include 'my/search_results.html.twig' %}
+    <div class="overflow-x-auto">{% include 'my/search_results.html.twig' %}</div>
 {% endblock %}

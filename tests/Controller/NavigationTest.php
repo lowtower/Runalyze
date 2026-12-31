@@ -14,7 +14,6 @@ use PHPUnit\Framework\Attributes\Group;
 final class NavigationTest extends AbstractFixturesAwareWebTestCase
 {
     private const array WINDOWS = [
-        '/my/search',
         '/my/tools',
         '/my/tools/trend-analysis',
         '/my/tools/anova',
@@ -31,14 +30,14 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         '/settings/dataset',
         '/settings/sport',
         '/settings/tags',
-        '/my/equipment',
+        '/settings/equipment',
         '/settings/account',
         '/settings/privacy',
     ];
 
     private const array ADDITIONS = [
         '/activity/new',
-        '/my/equipment',
+        '/settings/equipment',
         '/my/body-values/add',
     ];
 
@@ -66,7 +65,7 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
     {
         $links = $this->linksIn('#navigation');
 
-        $this->assertSame([], array_diff([...self::WINDOWS, ...self::CONFIGURATION_PAGES, '/dashboard', '/calendar', '/activities', '/analysis', '/logout'], $links), implode("\n", $links));
+        $this->assertSame([], array_diff([...self::WINDOWS, ...self::CONFIGURATION_PAGES, '/dashboard', '/calendar', '/activities', '/analysis', '/search', '/logout'], $links), implode("\n", $links));
         $this->assertNotContains('/admin', $links);
     }
 
@@ -103,15 +102,11 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
 
     public function testTheCurrentPageIsMarked(): void
     {
-        foreach (['/dashboard', '/calendar', '/activities', '/analysis'] as $path) {
+        foreach (['/dashboard', '/calendar', '/activities', '/analysis', '/search'] as $path) {
             $page = $this->Client->request('GET', $path);
 
             $this->assertSame([$path], $page->filter('#navigation [aria-current="page"]')->extract(['href']));
         }
-
-        $page = $this->Client->request('GET', '/my/search');
-
-        $this->assertCount(0, $page->filter('[aria-current="page"]'));
     }
 
     public function testConfigurationPagesAreMarkedAsTheCurrentPage(): void
@@ -131,8 +126,10 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
             '/settings?key=config_tab_general' => '/settings/general',
             '/settings?key=config_tab_plugins' => '/settings/plugins',
             '/settings/sport/add/custom' => '/settings/sport',
-            '/my/equipment/overview' => '/my/equipment',
-            '/my/equipment/category/add' => '/my/equipment',
+            '/my/equipment/overview' => '/settings/equipment',
+            '/settings/equipment/category/add' => '/settings/equipment',
+            '/my/equipment/category/add' => '/settings/equipment',
+            '/my/equipment' => '/settings/equipment',
         ] as $path => $expected) {
             $page = $this->Client->request('GET', $path);
             $this->assertSame([$expected], $page->filter('#navigation details[open] [aria-current="page"]')->extract(['href']));

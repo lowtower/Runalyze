@@ -44,7 +44,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeAuthenticatedClient();
 
-        $crawler = $client->request('GET', '/my/equipment');
+        $crawler = $client->request('GET', '/settings/equipment');
         $input = $crawler->filter('form[action*="/equipment/category/"] input[name="_token"]')
             ->first();
 
@@ -67,7 +67,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeAuthenticatedClient();
 
-        $crawler = $client->request('GET', '/my/equipment/' . $equipment->getId() . '/edit');
+        $crawler = $client->request('GET', '/settings/equipment/' . $equipment->getId() . '/edit');
         $input = $crawler->filter('form[action$="/delete"] input[name="_token"]')
             ->first();
 
@@ -102,11 +102,11 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testOverviewAction(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $page = $client->request('GET', '/my/equipment');
+        $page = $client->request('GET', '/settings/equipment');
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $page->filter('main#page [data-runalyze-dashboard-url="/dashboard"]'));
-        $this->assertCount(1, $page->filter('main#page a[href$="/my/equipment/category/add"]:not(.window)'));
+        $this->assertCount(1, $page->filter('main#page a[href$="/settings/equipment/category/add"]:not(.window)'));
 
         $legacy = $client->request('GET', '/my/equipment/overview');
         $this->assertStatusCode(200, $client);
@@ -114,28 +114,28 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $fragment = $client->xmlHttpRequest('GET', '/my/equipment/overview');
         $this->assertStatusCode(200, $client);
-        $this->assertCount(1, $fragment->filter('a.window[href$="/my/equipment/category/add"]'));
+        $this->assertCount(1, $fragment->filter('a.window[href$="/settings/equipment/category/add"]'));
         $this->assertCount(0, $fragment->filter('[data-runalyze-dashboard-url]'));
     }
 
     public function testCategoryAction(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $page = $client->request('GET', '/my/equipment/category/add');
+        $page = $client->request('GET', '/settings/equipment/category/add');
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $page->filter('main#page form[name="equipment_category"]:not(.ajax)'));
-        $this->assertCount(1, $page->filter('main#page a[href$="/my/equipment"]:not(.window)'));
+        $this->assertCount(1, $page->filter('main#page a[href$="/settings/equipment"]:not(.window)'));
     }
 
     public function testCategoryTableActionRedirectsToOverviewForUnknownType(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/equipment/category/314159/table');
+        $client->request('GET', '/settings/equipment/category/314159/table');
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/equipment',
+            '/settings/equipment',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -145,10 +145,10 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $category = $this->insertEquipmentTypeFor($this->getEmptyAccount());
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/equipment/category/' . $category->getId() . '/table');
+        $client->request('GET', '/settings/equipment/category/' . $category->getId() . '/table');
 
         $this->assertStatusCode(302, $client);
-        $this->assertSame('/my/equipment', $client->getResponse()->headers->get('Location'));
+        $this->assertSame('/settings/equipment', $client->getResponse()->headers->get('Location'));
     }
 
     public function testCategoryTableCountsOnlyActivitiesOfTheEquipmentOwner(): void
@@ -162,7 +162,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
 
         $client = $this->makeAuthenticatedClient();
-        $page = $client->request('GET', '/my/equipment/category/' . $category->getId() . '/table');
+        $page = $client->request('GET', '/settings/equipment/category/' . $category->getId() . '/table');
 
         $this->assertStatusCode(200, $client);
         $row = $page->filter('main#page #list-of-all-equipment tbody tr');
@@ -184,7 +184,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $this->EquipmentTypeRepository->save($equipmentType);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/equipment/category/' . $equipmentType->getId() . '/table');
+        $crawler = $client->request('GET', '/settings/equipment/category/' . $equipmentType->getId() . '/table');
 
         $this->assertStatusCode(200, $client);
         $this->assertStringContainsString('There are no equipment objects for this category.', $crawler->text());
@@ -193,7 +193,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTypeAddActionSavesValidSubmissionAndRedirectsToEdit(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/equipment/category/add');
+        $crawler = $client->request('GET', '/settings/equipment/category/add');
         $token = $crawler->filter('input[name="equipment_category[_token]"]')
             ->attr('value');
 
@@ -202,7 +202,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
             $this->EquipmentTypeRepository->findAllFor($this->Account)
         );
 
-        $client->request('POST', '/my/equipment/category/add', [
+        $client->request('POST', '/settings/equipment/category/add', [
             'equipment_category' => [
                 '_token' => $token,
                 'name' => 'Running Shoes',
@@ -224,7 +224,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertCount(1, $newTypes);
         $this->assertSame(
-            '/my/equipment/category/' . $newTypes[0]->getId() . '/edit',
+            '/settings/equipment/category/' . $newTypes[0]->getId() . '/edit',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -237,7 +237,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTypeEditActionThrowsNotFoundForUnknownId(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/equipment/category/314159/edit');
+        $client->request('GET', '/settings/equipment/category/314159/edit');
 
         $this->assertStatusCode(404, $client);
     }
@@ -247,7 +247,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $equipmentType = $this->insertEquipmentTypeFor($this->getEmptyAccount());
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/equipment/category/' . $equipmentType->getId() . '/edit');
+        $client->request('GET', '/settings/equipment/category/' . $equipmentType->getId() . '/edit');
 
         $this->assertStatusCode(404, $client);
     }
@@ -258,11 +258,11 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $this->idOf($equipmentType);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/equipment/category/' . $id . '/edit');
+        $crawler = $client->request('GET', '/settings/equipment/category/' . $id . '/edit');
         $token = $crawler->filter('input[name="equipment_category[_token]"]')
             ->attr('value');
 
-        $client->request('POST', '/my/equipment/category/' . $id . '/edit', [
+        $client->request('POST', '/settings/equipment/category/' . $id . '/edit', [
             'equipment_category' => [
                 '_token' => $token,
                 'name' => 'Updated Category Name',
@@ -274,7 +274,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/equipment/category/' . $id . '/edit',
+            '/settings/equipment/category/' . $id . '/edit',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -290,13 +290,13 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDeleteEquipmentTypeActionRedirectsToOverviewForInvalidCsrfToken(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('POST', '/my/equipment/category/1/delete', [
+        $client->request('POST', '/settings/equipment/category/1/delete', [
             '_token' => 'invalid-token',
         ]);
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/equipment',
+            '/settings/equipment',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -306,7 +306,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     {
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCategoryCsrfToken();
 
-        $client->request('POST', '/my/equipment/category/314159/delete', [
+        $client->request('POST', '/settings/equipment/category/314159/delete', [
             '_token' => $token,
         ]);
 
@@ -319,7 +319,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCategoryCsrfToken();
 
-        $client->request('POST', '/my/equipment/category/' . $equipmentType->getId() . '/delete', [
+        $client->request('POST', '/settings/equipment/category/' . $equipmentType->getId() . '/delete', [
             '_token' => $token,
         ]);
 
@@ -333,13 +333,13 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCategoryCsrfToken();
 
-        $client->request('POST', '/my/equipment/category/' . $id . '/delete', [
+        $client->request('POST', '/settings/equipment/category/' . $id . '/delete', [
             '_token' => $token,
         ]);
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/equipment',
+            '/settings/equipment',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -349,7 +349,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testEquipmentAddActionThrowsNotFoundForUnknownTypeId(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/equipment/add/314159');
+        $client->request('GET', '/settings/equipment/add/314159');
 
         $this->assertStatusCode(404, $client);
     }
@@ -359,7 +359,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $equipmentType = $this->insertEquipmentTypeFor($this->getEmptyAccount());
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/equipment/add/' . $equipmentType->getId());
+        $client->request('GET', '/settings/equipment/add/' . $equipmentType->getId());
 
         $this->assertStatusCode(404, $client);
     }
@@ -370,13 +370,13 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $typeId = $this->idOf($equipmentType);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/equipment/add/' . $typeId);
+        $crawler = $client->request('GET', '/settings/equipment/add/' . $typeId);
         $this->assertCount(1, $crawler->filter('main#page form[name="equipment"]:not(.ajax)'));
         $this->assertSame('2027-01-01', $crawler->filter('input[name="equipment[dateStart]"]')->attr('value'));
         $token = $crawler->filter('input[name="equipment[_token]"]')
             ->attr('value');
 
-        $client->request('POST', '/my/equipment/add/' . $typeId, [
+        $client->request('POST', '/settings/equipment/add/' . $typeId, [
             'equipment' => [
                 '_token' => $token,
                 'name' => 'New Shoes',
@@ -389,7 +389,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/equipment/category/' . $typeId . '/edit',
+            '/settings/equipment/category/' . $typeId . '/edit',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -417,11 +417,11 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $typeId = $this->idOf($equipmentType);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/equipment/add/' . $typeId);
+        $crawler = $client->request('GET', '/settings/equipment/add/' . $typeId);
         $token = $crawler->filter('input[name="equipment[_token]"]')
             ->attr('value');
 
-        $client->request('POST', '/my/equipment/add/' . $typeId, [
+        $client->request('POST', '/settings/equipment/add/' . $typeId, [
             'equipment' => [
                 '_token' => $token,
                 'name' => 'Incomplete Shoes',
@@ -442,7 +442,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testEquipmentEditActionThrowsNotFoundForUnknownId(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/equipment/314159/edit');
+        $client->request('GET', '/settings/equipment/314159/edit');
 
         $this->assertStatusCode(404, $client);
     }
@@ -453,7 +453,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $equipment = $this->insertEquipmentFor($this->getEmptyAccount(), $equipmentType);
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/equipment/' . $equipment->getId() . '/edit');
+        $client->request('GET', '/settings/equipment/' . $equipment->getId() . '/edit');
 
         $this->assertStatusCode(404, $client);
     }
@@ -467,12 +467,12 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $this->idOf($equipment);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/equipment/' . $id . '/edit');
+        $crawler = $client->request('GET', '/settings/equipment/' . $id . '/edit');
         $this->assertSame('2024-03-31', $crawler->filter('input[name="equipment[dateStart]"]')->attr('value'));
         $token = $crawler->filter('input[name="equipment[_token]"]')
             ->attr('value');
 
-        $client->request('POST', '/my/equipment/' . $id . '/edit', [
+        $client->request('POST', '/settings/equipment/' . $id . '/edit', [
             'equipment' => [
                 '_token' => $token,
                 'name' => 'Updated Shoes',
@@ -485,7 +485,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/equipment/category/' . $equipmentType->getId() . '/edit',
+            '/settings/equipment/category/' . $equipmentType->getId() . '/edit',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -513,12 +513,12 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $this->idOf($equipment);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/equipment/' . $id . '/edit');
+        $crawler = $client->request('GET', '/settings/equipment/' . $id . '/edit');
         $this->assertSame('', $crawler->filter('input[name="equipment[dateStart]"]')->attr('value') ?? '');
         $token = $crawler->filter('input[name="equipment[_token]"]')
             ->attr('value');
 
-        $client->request('POST', '/my/equipment/' . $id . '/edit', [
+        $client->request('POST', '/settings/equipment/' . $id . '/edit', [
             'equipment' => [
                 '_token' => $token,
                 'name' => 'Should not be saved',
@@ -536,13 +536,13 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDeleteEquipmentActionRedirectsToOverviewForInvalidCsrfToken(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('POST', '/my/equipment/1/delete', [
+        $client->request('POST', '/settings/equipment/1/delete', [
             '_token' => 'invalid-token',
         ]);
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/equipment',
+            '/settings/equipment',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -552,7 +552,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
     {
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCsrfToken();
 
-        $client->request('POST', '/my/equipment/314159/delete', [
+        $client->request('POST', '/settings/equipment/314159/delete', [
             '_token' => $token,
         ]);
 
@@ -566,7 +566,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCsrfToken();
 
-        $client->request('POST', '/my/equipment/' . $equipment->getId() . '/delete', [
+        $client->request('POST', '/settings/equipment/' . $equipment->getId() . '/delete', [
             '_token' => $token,
         ]);
 
@@ -581,13 +581,13 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         [$client, $token] = $this->createAuthenticatedClientWithDeleteEquipmentCsrfToken();
 
-        $client->request('POST', '/my/equipment/' . $id . '/delete', [
+        $client->request('POST', '/settings/equipment/' . $id . '/delete', [
             '_token' => $token,
         ]);
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/equipment/category/' . $equipmentType->getId() . '/edit',
+            '/settings/equipment/category/' . $equipmentType->getId() . '/edit',
             $client->getResponse()
                 ->headers->get('Location')
         );

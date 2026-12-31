@@ -62,7 +62,7 @@ final class EquipmentPanelPresenterTest extends TestCase
         $this->assertCount(1, $data['equipment_rows']);
         $this->assertSame(9, $data['equipment_rows'][0]['id']);
         $this->assertSame('Running shoes', $data['equipment_rows'][0]['name']);
-        $this->assertSame('my/search?get=true&equipmentid=9', $data['equipment_rows'][0]['search_url']);
+        $this->assertSame('search?get=true&equipmentid=9', $data['equipment_rows'][0]['search_url']);
         $this->assertSame(50, $data['equipment_rows'][0]['usage_percent']);
         $this->assertTrue($data['equipment_rows'][0]['is_active']);
         $this->assertSame('250,000 km', $data['equipment_rows'][0]['display_value']);

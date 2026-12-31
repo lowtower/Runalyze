@@ -34,7 +34,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testSearchActionRequiresAuthentication(): void
     {
-        $this->Client->request('GET', '/my/search');
+        $this->Client->request('GET', '/search');
 
         $this->isSuccessful($this->Client->getResponse(), false);
     }
@@ -43,7 +43,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $crawler = $this->Client->request('GET', '/my/search');
+        $crawler = $this->Client->request('GET', '/search');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('2027-01-01', $crawler->filter('#date-from')->attr('value'));
@@ -54,9 +54,21 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStringContainsString('Search for activities', $content);
         $this->assertStringContainsString('id="search"', $content);
+        $this->assertCount(1, $crawler->filter('#main form#search:not(.ajax)'));
+        $this->assertCount(1, $crawler->filter('#panels'));
         $this->assertStringContainsString('id="searchResult"', $content);
         $this->assertStringContainsString('<legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="search_legend_0">', $content);
         $this->assertStringNotContainsString('Runalyze.toggleFieldset(', $content);
+    }
+
+    public function testLegacySearchRouteUsesTheCanonicalForm(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $legacy = $this->Client->request('GET', '/my/search');
+        $this->assertCount(1, $legacy->filter('#main form#search[action$="/search#searchResult"]'));
+        $fragment = $this->Client->xmlHttpRequest('GET', '/my/search');
+        $this->assertCount(1, $fragment->filter('form#search.ajax'));
+        $this->assertCount(0, $fragment->filter('#panels'));
     }
 
     public function testSearchFormUsesFirstActivityOfAuthenticatedAccount(): void
@@ -75,7 +87,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $entityManager->flush();
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $crawler = $this->Client->request('GET', '/my/search');
+        $crawler = $this->Client->request('GET', '/search');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('2020-06-15', $crawler->filter('#date-from')->attr('value'));
@@ -93,7 +105,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $crawler = $this->Client->request('GET', '/my/search');
+        $crawler = $this->Client->request('GET', '/search');
 
         $this->assertSame('2020-06-15', $crawler->filter('#date-from')->attr('value'));
     }
@@ -102,7 +114,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->request('POST', '/my/search', [
+        $this->Client->xmlHttpRequest('POST', '/my/search', [
             'resultsPerPage' => 10,
         ]);
 
@@ -156,7 +168,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
             $this->loginClient($this->Client, $this->Account, 'default');
             $crawler = $this->Client->request(
                 'POST',
-                '/my/search?get=true&page=2&time-gt=01.06.2025&time-lt=01.06.2025&val%5Bs%5D=25%3A00',
+                '/search?get=true&page=2&time-gt=01.06.2025&time-lt=01.06.2025&val%5Bs%5D=25%3A00',
                 [
                     'page' => 1,
                     'resultsPerPage' => 1,
@@ -173,10 +185,10 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(0, $crawler->filter('#tagid option[value="' . $otherTag->getId() . '"]'));
             $this->assertSame('25:00', $crawler->filter('#search input[name="s"]')->attr('value'));
             $this->assertStringContainsString('Found 2 activities', $crawler->filter('#searchResult')->text());
-            $this->assertCount(1, $crawler->filter('#searchResult a.training[data-runalyze-close-overlay]'));
+            $this->assertCount(1, $crawler->filter('#searchResult tbody tr > td:first-child > small > a[href^="activity/"]:not(.training)'));
             $this->assertCount(0, $crawler->filter('#searchResult a.training[onclick]'));
             $this->assertCount(1, $crawler->filter('#search-back'));
-            $this->assertSame('1', $crawler->filter('#search-back')->attr('data-runalyze-search-page'));
+            $this->assertSame('1', $crawler->filter('button#search-back[form="search"]')->attr('value'));
             $this->assertCount(0, $crawler->filter('#search-next'));
             $this->assertStringNotContainsString('$("#search-back").click(', (string) $this->Client->getResponse()->getContent());
         } finally {
@@ -190,7 +202,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->catchExceptions(false);
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $page = $this->Client->request('GET', '/my/search');
+        $page = $this->Client->request('GET', '/search');
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('#search'));
 
@@ -204,14 +216,15 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
             $db->executeStatement($statement, [$this->Account->getId(), 765432, $time, $title]);
             $db->executeStatement($statement, [0, 765432, $time, $title]);
 
-            $page = $this->Client->request('POST', '/my/search', [
+            $page = $this->Client->request('POST', '/search', [
                 'title' => $title,
                 'date-from' => '01.06.2025',
                 'date-to' => '01.06.2025',
             ]);
             $this->assertStatusCode(200, $this->Client);
             $this->assertStringContainsString('Found 1 activities', $page->filter('#searchResult')->text());
-            $this->assertCount(1, $page->filter('#searchResult a.training[data-runalyze-close-overlay]'));
+            $this->assertCount(1, $page->filter('#searchResult tbody tr > td:first-child > small > a[href^="activity/"]:not(.training)'));
+            $this->assertCount(1, $page->filter('#main #search'));
         } finally {
             $db->rollBack();
         }
@@ -221,7 +234,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->request('POST', '/my/search', [
+        $this->Client->request('POST', '/search', [
             'send-to-multi-editor' => '1',
         ]);
 

@@ -22,7 +22,7 @@
                             <td>
                                 {% if row.months[month] is defined %}
                                     {% set total = row.months[month] %}
-                                    <a data-size="big" class="window" href="{{ path('my-search', {get: 'true', 'date-from': total.from, 'date-to': total.until, 'search-sort-by': 'elevation', 'search-sort-order': 'DESC'}) }}">{{ total.value }}</a>
+                                    <a href="{{ path('my-search', {get: 'true', 'date-from': total.from, 'date-to': total.until, 'search-sort-by': 'elevation', 'search-sort-order': 'DESC'}) }}">{{ total.value }}</a>
                                 {% else %}
                                     &nbsp;
                                 {% endif %}

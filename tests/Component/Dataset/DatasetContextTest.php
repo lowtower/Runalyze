@@ -219,7 +219,7 @@ final class DatasetContextTest extends TestCase
         $key = new MainEquipment($translator);
 
         $this->assertSame(
-            '<a data-size="big" class="window" href="my/search?get=true&amp;equipmentid=12">Running shoes</a>',
+            '<a href="search?get=true&amp;equipmentid=12">Running shoes</a>',
             $this->renderCell($key->contentFor($private))
         );
         $this->assertSame('Running shoes', $key->contentFor($shared));

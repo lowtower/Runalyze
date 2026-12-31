@@ -24,7 +24,35 @@ export function createFeatureForms({ $, runalyze, browser }) {
         });
     }
 
+    function initializeSearchActions() {
+        const form = $('#search');
+        $('#searchResult .submenu [data-action]').off('click.runalyzeSearchAction').on('click.runalyzeSearchAction', function () {
+            const element = $(this);
+            const refresh = () => {
+                if (form.hasClass('ajax')) {
+                    form.trigger('submit');
+                } else {
+                    form[0]?.requestSubmit();
+                }
+            };
+            if (element.data('action') === 'delete') {
+                runalyze.Training.deleteActivity(element.data('activityid'), element.data('confirm'), {
+                    success: function () {
+                        if (form.hasClass('ajax')) {
+                            element.closest('tr').remove();
+                        } else {
+                            refresh();
+                        }
+                    }
+                });
+            } else if (element.data('action') === 'privacy') {
+                runalyze.Training.changePrivacyOfActivity(element.data('activityid'), {success: refresh});
+            }
+        });
+    }
+
     function initFormularSubmit() {
+        initializeSearchActions();
         $('form[data-confirm]:not(.ajax)').off('submit.confirm').on('submit.confirm', function (event) {
             if (!browser.confirm(this.dataset.confirm)) {
                 event.preventDefault();
@@ -58,24 +86,7 @@ export function createFeatureForms({ $, runalyze, browser }) {
             });
 
             if (formID === "search" && $("form.ajax input[name=send-to-multi-editor]:checked").length === 0) {
-                $("#searchResult").loadDiv(url+'?pager=true', data, {success: function () {
-                    $('#searchResult').find('.submenu .link').off('click').on('click', function () {
-                        const element = $(this);
-                        if (element.data('action') === 'delete') {
-                            runalyze.Training.deleteActivity(element.data('activityid'), element.data('confirm'), {
-                                success: function() {
-                                    element.closest('tr').remove();
-                                }
-                            });
-                        } else if (element.data('action') === 'privacy') {
-                            runalyze.Training.changePrivacyOfActivity(element.data('activityid'), {
-                                success: function() {
-                                    $('#search').submit();
-                                }
-                            });
-                        }
-                    });
-                }});
+                $("#searchResult").loadDiv(url+'?pager=true', data, {success: initializeSearchActions});
                 return false;
             }
 

@@ -18,7 +18,7 @@
     <dd class="wrap-anywhere tabular-nums {{ full_width ? 'font-semibold' : 'font-display text-base leading-tight' }}{{ inverted ? ' [&_i]:text-white' }}">
         {%- if value is iterable -%}
             {%- for entry in value -%}
-                {%- if entry.url %}<a data-size="big" class="window inline-flex items-center pointer-coarse:min-h-6" href="{{ entry.url }}">{{ entry.text }}</a>{% else %}{{ entry.text }}{% endif -%}
+                {%- if entry.url %}<a class="inline-flex items-center pointer-coarse:min-h-6" href="{{ entry.url }}">{{ entry.text }}</a>{% else %}{{ entry.text }}{% endif -%}
                 {%- if not loop.last %}, {% endif -%}
             {%- endfor -%}
         {%- else -%}

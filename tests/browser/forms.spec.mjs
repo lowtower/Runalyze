@@ -23,7 +23,9 @@ test('a new tag can be added and removed with the keyboard', async ({ page }) =>
 });
 
 test('all sports of the search can be selected at once', async ({ page }) => {
-    await page.goto('/my/search');
+    await page.goto('/search');
+    await waitForApplication(page);
+    await expect(page.locator('#main #search')).toBeVisible();
     const sports = page.locator('#sportid');
     const names = await sports.locator('option').allTextContents();
     const selected = page.locator('#sportid + .ts-wrapper .item');
@@ -33,6 +35,26 @@ test('all sports of the search can be selected at once', async ({ page }) => {
 
     await page.getByRole('button', { name: 'all', exact: true }).click();
     await expect(selected).toHaveCount(names.length);
+});
+
+test('search opens as a page and preserves its filters after submitting', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.locator('#headline').getByRole('link', { name: 'Search', exact: true }).click();
+    await expect(page).toHaveURL(/\/search$/);
+    await waitForApplication(page);
+    const form = page.locator('#main #search');
+    await expect(form).toBeVisible();
+    await expect(page.locator('#panels > .panel').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const [mainBox, panelsBox] = await Promise.all([page.locator('#main').boundingBox(), page.locator('#panels').boundingBox()]);
+    expect(panelsBox.y).toBeGreaterThanOrEqual(mainBox.y + mainBox.height - 1);
+    await form.locator('input[name="title"]').fill('Nonexistent activity for search test');
+    await form.locator('input[type="submit"]').click();
+    await expect(page.locator('#main #searchResult')).toContainText('Found 0 activities');
+    await expect(form.locator('input[name="title"]')).toHaveValue('Nonexistent activity for search test');
+    await waitForApplication(page);
+    await expect(page.locator('#overlay')).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('an activity with a new lap can be saved', async ({ page }) => {
@@ -220,7 +242,7 @@ test('a sport can be created and deleted on a phone without an overlay', async (
 test('equipment categories and objects can be managed on a phone without an overlay', async ({ page }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto('/my/equipment');
+    await page.goto('/settings/equipment');
     await waitForApplication(page);
     const main = page.locator('main#page');
     await main.getByRole('link', { name: 'Add an equipment category' }).click();
@@ -269,7 +291,7 @@ test('equipment categories and objects can be managed on a phone without an over
     await waitForApplication(page);
 
     await main.getByRole('link', { name: 'back to list' }).click();
-    await expect(page).toHaveURL(/\/my\/equipment$/);
+    await expect(page).toHaveURL(/\/settings\/equipment$/);
     await waitForApplication(page);
     page.once('dialog', dialog => dialog.accept());
     await main.getByRole('button', { name: 'Delete: Mobile equipment category' }).click();
@@ -326,7 +348,7 @@ test('the options of the public athlete page only show up when it is enabled', a
     await expect(option).toBeHidden();
 });
 
-for (const path of ['/settings/general', '/settings/account', '/settings/password', '/settings/account/delete', '/settings/privacy', '/settings/api-tokens', '/settings/two-factor', '/settings/dataset', '/settings/plugins', '/settings/sport', '/settings/sport/add/custom', '/settings/tags', '/my/equipment', '/my/equipment/category/add', '/my/body-values/add', '/my/body-values/table']) {
+for (const path of ['/settings/general', '/settings/account', '/settings/password', '/settings/account/delete', '/settings/privacy', '/settings/api-tokens', '/settings/two-factor', '/settings/dataset', '/settings/plugins', '/settings/sport', '/settings/sport/add/custom', '/settings/tags', '/settings/equipment', '/settings/equipment/category/add', '/my/body-values/add', '/my/body-values/table']) {
     test(`${path} fits on a small screen`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });
         await page.goto(path);

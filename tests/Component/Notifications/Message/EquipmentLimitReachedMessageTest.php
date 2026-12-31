@@ -21,7 +21,7 @@ final class EquipmentLimitReachedMessageTest extends TestCase
         $router->expects($this->once())
             ->method('generate')
             ->with('equipment-overview')
-            ->willReturn('/my/equipment');
+            ->willReturn('/settings/equipment');
 
         $this->assertSame(MessageType::EquipmentLimitReached, $message->getMessageType());
         $this->assertSame('Racing shoes', $message->getData());
@@ -32,7 +32,7 @@ final class EquipmentLimitReachedMessageTest extends TestCase
         $this->assertSame(30, $message->getLifetime());
         $this->assertTrue($message->hasLink());
         $this->assertTrue($message->isLinkInternal());
-        $this->assertSame('/my/equipment', $message->getLink($router));
+        $this->assertSame('/settings/equipment', $message->getLink($router));
         $this->assertSame('', $message->getWindowSizeForInternalLink());
     }
 }
