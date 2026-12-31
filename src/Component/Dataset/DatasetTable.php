@@ -16,6 +16,26 @@ use Twig\Markup;
 class DatasetTable
 {
     /**
+     * Values that are visible at first glance, in the order of their display.
+     *
+     * @var list<DatasetKey>
+     */
+    private const array PRIMARY_KEYS = [
+        DatasetKey::Setting,
+        DatasetKey::Sport,
+        DatasetKey::Title,
+        DatasetKey::Distance,
+        DatasetKey::Duration,
+        DatasetKey::Pace,
+        DatasetKey::Elevation,
+        DatasetKey::Energy,
+        DatasetKey::HeartrateAverage,
+        DatasetKey::VO2maxIcon,
+        DatasetKey::VO2maxValue,
+        DatasetKey::Trimp,
+    ];
+
+    /**
      * @var list<DatasetKey>
      */
     protected array $ActiveKeys;
@@ -42,28 +62,27 @@ class DatasetTable
         $this->ActiveKeys = $this->Configuration->activeKeys();
     }
 
-    public function numColumns(): int
-    {
-        return count($this->ActiveKeys);
-    }
-
     /**
-     * @return list<array{label: string, short_label: string|Markup}>
+     * Columns with a position are visible at first glance, all others are additional details.
+     *
+     * @return list<array{label: string, short_label: string|Markup, position: int|null}>
      */
     public function columnLabels(): array
     {
         return array_map(function (DatasetKey $key): array {
             $column = $this->column($key);
+            $position = array_search($key, self::PRIMARY_KEYS, true);
 
             return [
                 'label' => $column->label(),
-                'short_label' => $column->shortLabel(),
+                'short_label' => $key === DatasetKey::Title ? '' : $column->shortLabel(),
+                'position' => $position === false ? null : $position,
             ];
         }, $this->ActiveKeys);
     }
 
     /**
-     * Data for templates/dataset/cells.html.twig
+     * Data for templates/dataset/values.html.twig
      *
      * @param list<DatasetKey> $hiddenKeys
      * @return list<array{class: string, style: string, content: string|Markup|CellTemplate}>

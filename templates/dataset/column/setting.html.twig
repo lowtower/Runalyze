@@ -16,7 +16,7 @@
             <li><button type="button" class="dropdown-item" data-action="privacy" data-activityid="{{ activity_id }}">{{ privacy_label }}</button></li>
             <li><button type="button" class="dropdown-item" data-action="delete" data-activityid="{{ activity_id }}" data-confirm="{{ 'Do you really want to delete this activity?'|trans }}">{{ delete_label }}</button></li>
             {% if public_url is not null %}
-                <li><a class="dropdown-item" href="{{ public_url }}" target="_blank" data-runalyze-stop-propagation>{{ public_link_label }}</a></li>
+                <li><a class="dropdown-item" href="{{ public_url }}" target="_blank">{{ public_link_label }}</a></li>
             {% endif %}
         {% endif %}
         {{ include('dataset/column/tools_entries.html.twig', tools, with_context=false) }}

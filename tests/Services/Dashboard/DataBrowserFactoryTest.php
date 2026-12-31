@@ -77,7 +77,6 @@ final class DataBrowserFactoryTest extends TestCase
 
         $this->assertFalse($data['show_labels']);
         $this->assertTrue($data['all_days_empty']);
-        $this->assertSame(2, $data['additional_columns']);
         $this->assertCount(3, $data['rows']);
         $this->assertSame('14.01.2020', $data['rows'][0]['date']['date']);
         $this->assertSame('12.01.2020', $data['rows'][2]['date']['date']);
@@ -156,7 +155,6 @@ final class DataBrowserFactoryTest extends TestCase
 
         $data = $factory->create($account, $query, $athleteUrl)->templateData($urls);
 
-        $this->assertSame(3, $data['additional_columns']);
         $this->assertTrue($data['show_active_days_only']);
         $this->assertFalse($data['all_days_empty']);
         $this->assertCount(1, $data['rows']);
@@ -164,7 +162,7 @@ final class DataBrowserFactoryTest extends TestCase
         $this->assertTrue($data['rows'][0]['activity']['is_public']);
         $this->assertFalse($data['show_create_links']);
         $this->assertSame([1, 'Running'], [$data['summary_rows'][0]['number'], $data['summary_rows'][0]['sport']]);
-        $this->assertSame(['Sport'], array_column($data['column_labels'], 'label'));
+        $this->assertSame(['Sport'], array_column($data['columns'], 'label'));
         $this->assertTrue($data['is_shared']);
         $this->assertSame($athleteUrl, $data['athlete_url']);
 

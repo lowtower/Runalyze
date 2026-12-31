@@ -1,153 +1,127 @@
 {#
-    Content-only template: it is embedded in the dashboard (dashboard/base.html.twig via
-    DefaultController) and included in the shared athlete page and the data
-    browser window (dashboard/data_browser/fragment.html.twig).
+    Content-only template: it is embedded in the calendar (dashboard/calendar.html.twig) and
+    included in the shared athlete page and the data browser window
+    (dashboard/data_browser/fragment.html.twig).
 #}
-<div class="panel-heading">
-    <div class="panel-menu">
-        {% if is_shared %}
-            <a href="{{ athlete_url }}?type=month"><span rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></span></a>
-            <a href="{{ athlete_url }}?type=week"><span rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></span></a>
-        {% else %}
-            <ul>
-                <li>
-                    {% if config(app.user).privacy.listPublic %}
-                        <a href="{{ path('shared-athlete', {username: app.user.username}) }}" target="_blank" rel="tooltip" title="{{ 'Your public athlete page'|trans }}"><i class="fa fa-fw fa-address-card"></i></a>
-                    {% else %}
-                        <a href="{{ path('settings-privacy') }}" rel="tooltip" title="{{ 'You can activate your public athlete page at <em>Configuration->Privacy</em>'|trans }}"><i class="fa fa-fw fa-address-card"></i></a>
-                    {% endif %}
-                </li>
-                <li><a href="{{ path('activity-sum', {type: 'month'}) }}" rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
-                <li><a href="{{ path('activity-sum', {type: 'week'}) }}" rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
-                <li><a href="activity/add"><i class="fa fa-fw fa-plus"></i> {{ 'Add workout'|trans }}</a></li>
-            </ul>
-        {% endif %}
-    </div>
-    <div class="icons-left">
-        {%- set navigation_icon_style = 'width: 25px; text-align: center; display: inline-block;' -%}
-        <span class="fa-lg" style="{{ navigation_icon_style }}">
-            {%- if not is_shared %}<span id="calendar-link" class="link" title="{{ 'Calendar'|trans }}"><i class="fa fa-fw fa-calendar"></i></span>{% endif -%}
-        </span>
-        {%- for item in [
-            {link: navigation.previous, title: 'back'|trans, icon: 'fa-fw fa-chevron-left'},
-            {link: navigation.next, title: 'next'|trans, icon: 'fa-fw fa-chevron-right'},
-            {link: navigation.today, title: 'today'|trans, icon: 'fa-lg fa-fw fa-circle'},
-        ] -%}
-            <span class="fa-lg" style="{{ navigation_icon_style }}"><a {{ include('dashboard/data_browser/link_attributes.html.twig', item.link, with_context=false) }} title="{{ item.title }}"><i class="fa {{ item.icon }}"></i></a></span>
-        {%- endfor -%}
-    </div>
-    <h1>
-        {%- for item in title_links -%}
-            <a {{ include('dashboard/data_browser/link_attributes.html.twig', item.link, with_context=false) }}>{{ item.label }}</a>{{ loop.last ? '' : ', ' }}
-        {%- endfor -%}
-    </h1>
-    <div class="hover-icons">
-        {%- if not is_shared %}<a class="tab" href="settings/dataset"><i class="fa fa-fw fa-cog"></i></a>{% endif -%}
-        <a id="refreshDataBrowser" rel="tooltip" title="{{ 'Reload current datasheet'|trans }}" {{ include('dashboard/data_browser/link_attributes.html.twig', navigation.refresh, with_context=false) }}><i class="fa fa-fw fa-redo"></i></a>
-    </div>
-    {# #TSC shows the sport icons for the timerange #}
-    <div style="max-width: 148px; display: inline-block; white-space: nowrap;">
-        {% for sport in sport_links %}
-            <a {{ include('dashboard/data_browser/link_attributes.html.twig', sport.link, with_context=false) }} title="{{ sport.name }}"><i class="fa{% if not sport.is_selected %} fa-lg{% endif %} fa-fw {{ sport.icon }}" style="padding-left: 2px; padding-right: 2px;{% if sport.is_selected %} color: black; font-weight:bolder; font-size: 16px; vertical-align: -2px;{% endif %}"></i></a>
-        {% endfor %}
-    </div>
-</div>
-<div class="panel-content">
-    <div id="data-browser-calendar">
-        <table>
-            <tr>
-                <td>
-                    <div id="direct-timerange">
-                        <table>
-                            {% for row in year_links|batch(4) %}
-                                <tr>
-                                    {% for year in row %}
-                                        <td{% if year.is_selected %} style="background-color: #ff6"{% endif %}><a {{ include('dashboard/data_browser/link_attributes.html.twig', year.link, with_context=false) }}>{{ year.year }}</a></td>
-                                    {% endfor %}
-                                </tr>
-                            {% endfor %}
-                        </table>
-                    </div>
-                </td>
-            </tr>
-        </table>
+{% macro activity_link(activity, content, class) %}
+    {%- if activity.is_linked -%}
+        <a href="{{ activity.url ?: 'activity/' ~ activity.id }}" class="training {{ class }}" rel="{{ activity.id }}"{% if activity.url %} data-runalyze-training-url="{{ activity.url }}"{% endif %}>{{ content }}</a>
+    {%- else -%}
+        <span class="{{ class }}">{{ content }}</span>
+    {%- endif -%}
+{% endmacro %}
+{% set button = 'inline-flex min-h-8 min-w-8 items-center justify-center rounded-full px-2 text-[0.8125rem] font-semibold text-base-content no-underline hover:bg-base-300 aria-[current=true]:bg-primary aria-[current=true]:text-primary-content pointer-coarse:min-h-11 pointer-coarse:min-w-11' %}
+{% set link_attributes = 'dashboard/data_browser/link_attributes.html.twig' %}
+{% set list_url = is_shared ? athlete_url : path('calendar') %}
 
-        <div class="c">
-            <input type="date" id="calendar-start" value="{{ timestamp_start|date('Y-m-d', 'UTC') }}" aria-label="{{ 'Time range'|trans }}">
-            {% trans %}to{% endtrans %}
-            <input type="date" id="calendar-end" value="{{ timestamp_end|date('Y-m-d', 'UTC') }}" aria-label="{{ 'Time range'|trans }}">
-        </div>
-
-        <div class="c">
-            <span class="button" id="calendar-submit">{% trans %}Show selection{% endtrans %}</span>
-        </div>
-    </div>
-
-    <div id="data-browser-container">
-        <table class="zebra-style">
-            {% if show_labels %}
-                <thead class="data-browser-labels">
-                    <tr class="small">
-                        <td colspan="{{ additional_columns }}"></td>
-                        {% for column in column_labels %}
-                            <td><span rel="tooltip" title="{{ column.label }}">{{ column.short_label }}</span></td>
-                        {% endfor %}
-                    </tr>
-                </thead>
-            {% endif %}
-            <tbody class="top-and-bottom-border">
-                {% for row in rows %}
-                    <tr class="r{% if row.separator %} {{ row.separator }}{% endif %}{% if row.activity %} training{% if row.activity.is_race %} wk{% endif %}{% endif %}"
-                        {%- if row.activity.is_linked ?? false %} id="training_{{ row.activity.id }}"{{ _self.activity_attributes(row.activity) }}{% endif %}>
-                        {% if row.date %}
-                            <td class="l" style="width:24px;">
-                                {%- for short in row.short_links -%}
-                                    {%- if short.is_linked -%}
-                                        <span class="link"{{ _self.activity_attributes(short) }}>{{ short.icon }}</span>
-                                    {%- else -%}
-                                        {{ short.icon }}
-                                    {%- endif -%}
-                                {%- endfor -%}
-                            </td>
-                            <td class="l as-small-as-possible">
-                                {{ row.date.date[:6] }}
-                                {% if show_create_links %}
-                                    {% if row.date.is_future %}
-                                        <span style="opacity:.25;"><i class="fa fa-fw fa-plus fa-grey"></i></span>
-                                    {% else %}
-                                        <a href="activity/new?date={{ row.date.date }}"><i class="fa fa-fw fa-plus fa-grey"></i></a>
-                                    {% endif %}
-                                {% endif %}
-                                {% if row.date.is_today %}<strong>{{ row.date.weekday }}</strong>{% else %}{{ row.date.weekday }}{% endif %}
-                            </td>
-                        {% else %}
-                            <td colspan="2"></td>
-                        {% endif %}
-                        {% if row.activity %}
-                            {% if is_shared %}
-                                <td{% if row.activity.is_public %} class="link"{% endif %}>{% if row.activity.is_public %}<i class="fa fa-fw fa-plus fa-green"></i>{% endif %}</td>
-                            {% endif %}
-                            {{ include('dataset/cells.html.twig', {cells: row.cells}, with_context=false) }}
-                        {% else %}
-                            <td colspan="{{ number_of_columns + additional_columns - 2 }}"></td>
-                        {% endif %}
-                    </tr>
-                {% endfor %}
-                {% if all_days_empty and show_active_days_only %}
-                    <tr><td colspan="{{ number_of_columns + additional_columns }}"><em>{% trans %}There are no activities for this time range.{% endtrans %}</em></td></tr>
+{# A component cannot call a macro of this template, so the rows are rendered before. #}
+{% set list %}
+    {% for row in rows %}
+        <li{% if row.activity.is_linked ?? false %} id="training_{{ row.activity.id }}"{% endif %} class="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-0.5 rounded-field px-2 py-0.5{{ row.activity ? ' training [&.highlight]:bg-info/20' }}{{ {'top-separated': ' mt-3!', 'top-separated-light': ' mt-1.5!'}[row.separator] ?? '' }}"{% if row.separator %} data-separator="{{ row.separator }}"{% endif %}>
+            {% set day %}
+                {%- if row.date -%}
+                    {{ row.date.date[:6] }} {% if row.date.is_today %}<strong>{{ row.date.weekday }}</strong>{% else %}{{ row.date.weekday }}{% endif %}
+                {%- elseif row.activity.is_linked -%}
+                    <i class="fa fa-arrow-turn-down -scale-x-100" aria-hidden="true"></i><span class="sr-only">{{ 'Activity'|trans }}</span>
+                {%- endif -%}
+            {% endset %}
+            <span class="flex min-w-17 items-center gap-1 whitespace-nowrap"{% if row.date %} data-day="{{ row.date.date }}"{% endif %}>
+                {% if row.activity %}
+                    {{ _self.activity_link(row.activity, day, 'inline-flex items-center gap-1 font-semibold pointer-coarse:min-h-8') }}
+                {% else %}
+                    <span class="text-muted">{{ day }}</span>
                 {% endif %}
-            </tbody>
-            <tbody>
-                {% for summary in summary_rows %}
-                    <tr class="r no-zebra">
-                        <td colspan="{{ additional_columns }}"><small>{{ summary.number }}x</small> {{ summary.sport }}</td>
-                        {{ include('dataset/cells.html.twig', {cells: summary.cells}, with_context=false) }}
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        {{ include('dataset/weather_attribution.html.twig', {weatherAttribution: weather_attribution}, with_context=false) }}
-    </div>
-</div>
+                {% if row.date and show_create_links and not row.date.is_future %}
+                    <a href="activity/new?date={{ row.date.date }}" class="ms-auto text-muted" aria-label="{{ 'Add workout'|trans }}: {{ row.date.date }}"><i class="fa fa-plus" aria-hidden="true"></i></a>
+                {% endif %}
+            </span>
+            {% for short in row.short_links %}
+                {{ _self.activity_link(short, short.icon, 'text-base-content') }}
+            {% endfor %}
+            {% if row.activity %}
+                {{ include('dataset/values.html.twig', {cells: row.cells, columns, show_labels}, with_context: false) }}
+            {% endif %}
+        </li>
+    {% endfor %}
+{% endset %}
 
-{% macro activity_attributes(activity) %} data-runalyze-training-id="{{ activity.id }}"{% if activity.url %} data-runalyze-training-url="{{ activity.url }}"{% endif %}{% endmacro %}
+<twig:PageHeader title="{{ '%s to %s'|trans|format(start|local_date('MMMd'), end|local_date('yMMMd')) }}">
+    <nav aria-label="{{ 'Time range'|trans }}" class="flex flex-wrap items-center">
+        {% for item in [
+            {link: navigation.previous, title: 'back'|trans, icon: 'chevron-left'},
+            {link: navigation.next, title: 'next'|trans, icon: 'chevron-right'},
+        ] %}
+            <a {{ include(link_attributes, item.link, with_context: false) }} class="ajax {{ button }}"><i class="fa fa-{{ item.icon }}" aria-hidden="true"></i><span class="sr-only">{{ item.title }}</span></a>
+        {% endfor %}
+        <a {{ include(link_attributes, navigation.today, with_context: false) }} class="ajax {{ button }}">{{ 'today'|trans }}</a>
+        {% for item in title_links %}
+            <a {{ include(link_attributes, item.link, with_context: false) }} class="ajax {{ button }}"{% if item.link.href == navigation.refresh.href %} aria-current="true"{% endif %}>{{ item.label }}</a>
+        {% endfor %}
+        {# assets/modules/databrowser.mjs clicks this link after changes and reads the time range from it. #}
+        <a id="refreshDataBrowser" {{ include(link_attributes, navigation.refresh, with_context: false) }} class="ajax {{ button }}"><i class="fa fa-redo" aria-hidden="true"></i><span class="sr-only">{{ 'Reload current datasheet'|trans }}</span></a>
+    </nav>
+    <details name="page-menu" id="data-browser-calendar" class="group">
+        <summary class="flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border border-outline bg-base-100 px-3 text-[0.8125rem] font-semibold hover:bg-base-200 pointer-coarse:min-h-11">
+            {{ 'Time range'|trans }}
+            <i class="fa fa-chevron-down text-xs text-muted group-open:rotate-180" aria-hidden="true"></i>
+        </summary>
+        <div class="absolute end-0 top-full grid max-w-full gap-2 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+            <form method="get" action="{{ list_url }}" class="flex flex-wrap items-center gap-1.5">
+                {% if sport_id is not null %}<input type="hidden" name="sport" value="{{ sport_id }}">{% endif %}
+                {% for name, item in {start: {label: 'Start'|trans, date: start}, end: {label: 'End'|trans, date: end}} %}
+                    <input type="date" name="{{ name }}" id="calendar-{{ name }}" value="{{ item.date|date('Y-m-d', false) }}" required aria-label="{{ item.label }}" class="d-input d-input-sm w-36 rounded-field border-outline pointer-coarse:h-11">
+                {% endfor %}
+                <twig:Button type="submit" small>{{ 'Show selection'|trans }}</twig:Button>
+            </form>
+            <ul class="grid grid-cols-5" aria-label="{{ 'Year'|trans }}">
+                {% for year in year_links %}
+                    <li><a {{ include(link_attributes, year.link, with_context: false) }} class="ajax {{ button }}"{% if year.is_selected %} aria-current="true"{% endif %}>{{ year.year }}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+    </details>
+    <twig:LinkMenu current="{{ 'More'|trans }}" :links="is_shared ? [
+        {label: 'Activity per month'|trans, url: athlete_url ~ '?type=month', active: false},
+        {label: 'Activity per week'|trans, url: athlete_url ~ '?type=week', active: false},
+    ] : [
+        {label: 'Activity per month'|trans, url: path('activity-sum', {type: 'month'}), active: false},
+        {label: 'Activity per week'|trans, url: path('activity-sum', {type: 'week'}), active: false},
+        config(app.user).privacy.listPublic
+            ? {label: 'Your public athlete page'|trans, url: path('shared-athlete', {username: app.user.username}), active: false}
+            : {label: 'Your public athlete page'|trans, url: path('settings-privacy'), active: false},
+        {label: 'Dataset'|trans, url: path('settings-dataset'), active: false},
+    ]" />
+</twig:PageHeader>
+
+<div id="data-browser-container" class="ui grid grid-cols-1 gap-2 bg-transparent pb-2 text-[0.8125rem]">
+    {% if sport_links is not empty %}
+        <nav aria-label="{{ 'Sport'|trans }}" class="flex flex-wrap">
+            {% for sport in sport_links %}
+                <a {{ include(link_attributes, sport.link, with_context: false) }} class="ajax gap-1.5 {{ button }}"{% if sport.is_selected %} aria-current="true"{% endif %}><i class="fa-fw {{ sport.icon }}" aria-hidden="true"></i>{{ sport.name }}</a>
+            {% endfor %}
+        </nav>
+    {% endif %}
+
+    <twig:Section>
+        {% if all_days_empty and show_active_days_only %}
+            <p class="p-1.5 text-muted">{{ 'There are no activities for this time range.'|trans }}</p>
+        {% endif %}
+        <ol class="zebra tabular-nums">
+            {{ list }}
+        </ol>
+    </twig:Section>
+
+    {% if summary_rows is not empty %}
+        <twig:Section title="{{ 'Summary'|trans }}">
+            <ul id="data-browser-summary" class="zebra tabular-nums">
+                {% for summary in summary_rows %}
+                    <li class="flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-field px-2 py-1">
+                        <span class="font-semibold">{{ summary.number }}x {{ summary.sport }}</span>
+                        {{ include('dataset/values.html.twig', {cells: summary.cells, columns, show_labels}, with_context: false) }}
+                    </li>
+                {% endfor %}
+            </ul>
+        </twig:Section>
+    {% endif %}
+    {{ include('dataset/weather_attribution.html.twig', {weatherAttribution: weather_attribution}, with_context: false) }}
+</div>
