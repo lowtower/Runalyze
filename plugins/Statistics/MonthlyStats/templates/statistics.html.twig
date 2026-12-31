@@ -17,9 +17,7 @@
             <p class="p-2 text-muted">{{ 'No activities found.'|trans }}</p>
         {% else %}
             {% set unit = metric == 's' ? 'h' : monthlyData.value(monthlyData.years|first, 1).unit %}
-            {% set text = value => metric == 's'
-                ? '%d:%02d'|format(value.rawValue // 3600, value.rawValue % 3600 // 60)
-                : value.value(metric == 'km' ? 1 : 0, ',', '.') %}
+            {% set text = value => metric == 's' ? '%d:%02d'|format(value.rawValue // 3600, value.rawValue % 3600 // 60) : value.value(metric == 'km' ? 1 : 0, ',', '.') %}
             {{ include('plugins/statistics/period_table.html.twig', {
                 caption: 'Monthly Stats'|trans ~ ': ' ~ monthlyData.metricSelection.currentLabel,
                 row_name: 'Year'|trans,
