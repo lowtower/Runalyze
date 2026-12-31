@@ -1,4 +1,3 @@
-import { Duration } from 'luxon';
 import * as commonModule from './common.mjs';
 
 export function createFormatter({ common = commonModule } = {}) {
@@ -46,14 +45,26 @@ export function createFormatter({ common = commonModule } = {}) {
     };
 
     self.formatRaceDuration = function(s) {
-        if (s >= 600) {
-            return Duration.fromMillis(Math.round(s) * 1000).toFormat(s >= 3600 ? 'h:mm:ss' : 'mm:ss');
+        if (!Number.isFinite(s) || s < 0) {
+            return '-';
         }
 
-        // Luxon only knows milliseconds, race times show truncated hundredths.
-        const time = Duration.fromMillis(Math.round(s * 1000)).toFormat(s >= 60 ? 'm:ss.SSS' : 's.SSS').slice(0, -1);
+        const pad = value => String(value).padStart(2, '0');
+        if (s >= 600) {
+            const seconds = Math.round(s);
+            const minutes = Math.floor(seconds / 60);
+            return s >= 3600
+                ? Math.floor(minutes / 60) + ':' + pad(minutes % 60) + ':' + pad(seconds % 60)
+                : pad(minutes) + ':' + pad(seconds % 60);
+        }
 
-        return s >= 60 ? time : time + 's';
+        // Preserve the race display's millisecond rounding and truncated hundredths.
+        const milliseconds = Math.round(s * 1000);
+        const seconds = Math.floor(milliseconds / 1000);
+        const hundredths = pad(Math.floor(milliseconds % 1000 / 10));
+        return s >= 60
+            ? Math.floor(seconds / 60) + ':' + pad(seconds % 60) + '.' + hundredths
+            : seconds + '.' + hundredths + 's';
     };
 
     self.formatPace = function(secondsPerKilometer, internalUnitEnum, withUnit) {
