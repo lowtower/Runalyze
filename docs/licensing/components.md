@@ -301,8 +301,9 @@ remains tracked in [#448](https://github.com/lowtower/Runalyze/issues/448).
   [`cities500.zip`](https://download.geonames.org/export/dump/) of
   [GeoNames](https://www.geonames.org/) under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It contains only the
-  names and coordinates, without abandoned and historical places. It is not
-  part of the repository. The help page credits GeoNames.
+  names and coordinates, without abandoned and historical places. City districts
+  get the name of their municipality. It is not part of the repository. The help
+  page credits GeoNames with the license and these changes, as CC BY 4.0 requires.
 - [`data/email/disposable-domains.txt`](../../data/email/disposable-domains.txt)
   comes from [disposable-email-domains](https://github.com/disposable/disposable-email-domains).
   Its exact upstream commit and SHA-256 are recorded in the accompanying

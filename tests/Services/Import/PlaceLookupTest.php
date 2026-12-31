@@ -24,7 +24,11 @@ final class PlaceLookupTest extends TestCase
         ['Abandoned', 50.19000, 5.01000, 'PPLQ'],
         ['Tromsø', 69.64890, 18.95508, 'PPLA'],
         ['Tromsdalen', 69.64330, 19.00000, 'PPL'],
-        ['Berlin', 52.52437, 13.41053, 'PPLC'],
+        ['Berlin', 52.52437, 13.41053, 'PPLC', '11000', 3426354],
+        ['Berlin suburb', 52.52000, 13.30000, 'PPL', '11000', 900],
+        ['Wilhelmstadt', 52.53000, 13.20000, 'PPLX', '11000', 37000],
+        ['Al Karama', 25.24000, 55.30000, 'PPLX'],
+        ['Dubai', 25.07725, 55.30927, 'PPLA'],
     ];
 
     private string $directory;
@@ -44,6 +48,8 @@ final class PlaceLookupTest extends TestCase
     #[TestWith([50.191, 5.011, 'Houyet'], 'abandoned place is nearer')]
     #[TestWith([50.225, 4.99, 'Celles'])]
     #[TestWith([69.648, 18.975, 'Tromsø'], 'degrees of longitude are shorter in the north')]
+    #[TestWith([52.53, 13.201, 'Berlin'], 'district of a municipality')]
+    #[TestWith([25.24, 55.301, 'Al Karama'], 'district without known municipality')]
     #[TestWith([50.35, 5.00762, 'Celles'], '13 km away')]
     #[TestWith([50.45, 5.00762, null], '25 km away')]
     #[TestWith([-48.88, -123.39, null])]
@@ -87,7 +93,7 @@ final class PlaceLookupTest extends TestCase
     private function lookup(): PlaceLookup
     {
         $lines = array_map(
-            static fn (array $place): string => implode("\t", ['1', $place[0], $place[0], '', $place[1], $place[2], 'P', $place[3], ...array_fill(0, 11, '')]) . "\n",
+            static fn (array $place): string => implode("\t", ['1', $place[0], $place[0], '', $place[1], $place[2], 'P', $place[3], '', '', '', '', $place[4] ?? '', '', $place[5] ?? 0, '', '', '', '']) . "\n",
             self::PLACES
         );
 
