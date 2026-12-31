@@ -1,0 +1,13 @@
+{# A menu with links, "parameters" are the current parameters of the page and "key" is the parameter that the menu changes. #}
+{% set selected = parameters[key] ?? '' %}
+<details name="statistics-filter" class="group" data-filter="{{ key }}">
+    <summary class="flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border border-outline bg-base-100 px-3 text-[0.8125rem] font-semibold hover:bg-base-200 pointer-coarse:min-h-11">
+        <span class="sr-only">{{ label }}:</span> {{ options[selected] ?? current|default(label) }}
+        <i class="fa fa-chevron-down text-xs text-muted group-open:rotate-180" aria-hidden="true"></i>
+    </summary>
+    <ul class="absolute end-0 top-full grid w-max max-w-full gap-0.5 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg{{ options|length > 8 ? ' grid-cols-2 sm:grid-cols-3' }}">
+        {% for value, name in options %}
+            <li><a href="{{ path('plugin-display', parameters|merge({(key): value})) }}"{% if value ~ '' == selected ~ '' %} aria-current="true"{% endif %} class="flex min-h-8 items-center rounded-field px-3 text-[0.8125rem] text-base-content no-underline hover:bg-base-200 aria-[current=true]:bg-primary aria-[current=true]:text-primary-content pointer-coarse:min-h-11">{{ name }}</a></li>
+        {% endfor %}
+    </ul>
+</details>

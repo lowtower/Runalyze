@@ -23,9 +23,9 @@ enum TrainingBenefit: int implements TranslatableInterface
     public function color(): string
     {
         return match ($this) {
-            self::Recovery, self::Base => '#087f5b',
-            self::Tempo, self::Threshold, self::VO2max => '#c2410c',
-            self::Anaerobic, self::Sprint => '#6439e4',
+            self::Recovery, self::Base => 'var(--color-success)',
+            self::Tempo, self::Threshold, self::VO2max => 'var(--color-warning)',
+            self::Anaerobic, self::Sprint => 'var(--color-primary)',
         };
     }
 

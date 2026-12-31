@@ -26,16 +26,16 @@ final class RpeBadgeTest extends TestCase
      */
     public static function provideColors(): iterable
     {
-        yield [1, '#225ea8'];
-        yield [2, '#41b6c4'];
-        yield [3, '#41b6c4'];
-        yield [4, '#a1dab4'];
-        yield [5, '#a1dab4'];
-        yield [6, '#fecc5c'];
-        yield [7, '#fecc5c'];
-        yield [8, '#fd8d3c'];
-        yield [9, '#fd8d3c'];
-        yield [10, '#e31a1c'];
+        yield [1, 'var(--color-zone-1)'];
+        yield [2, 'var(--color-zone-1)'];
+        yield [3, 'var(--color-zone-2)'];
+        yield [4, 'var(--color-zone-2)'];
+        yield [5, 'var(--color-zone-3)'];
+        yield [6, 'var(--color-zone-3)'];
+        yield [7, 'var(--color-zone-4)'];
+        yield [8, 'var(--color-zone-4)'];
+        yield [9, 'var(--color-zone-5)'];
+        yield [10, 'var(--color-zone-5)'];
     }
 
     #[DataProvider('provideColors')]

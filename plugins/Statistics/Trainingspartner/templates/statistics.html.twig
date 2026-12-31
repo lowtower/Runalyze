@@ -4,8 +4,8 @@
     {{ title }}
 {% endblock %}
 
-{% block panelHeadingMenu %}
-    {% include 'plugins/statistics/_sport_and_year_menu.html.twig' with {pluginId: pluginId, filter: filter, yearLabel: yearLabel} only %}
+{% block filters %}
+    {{ include('plugins/statistics/sport_and_period_filters.html.twig', {pluginId, filter, yearLabel}, with_context: false) }}
 {% endblock %}
 
 {% block panelContent %}

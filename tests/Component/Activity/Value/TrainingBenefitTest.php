@@ -27,12 +27,12 @@ final class TrainingBenefitTest extends TestCase
      */
     public static function fitValues(): iterable
     {
-        yield 'recovery' => [1, 'Recovery', '#087f5b'];
-        yield 'base' => [2, 'Base', '#087f5b'];
-        yield 'tempo' => [3, 'Tempo', '#c2410c'];
-        yield 'threshold' => [4, 'Threshold', '#c2410c'];
-        yield 'vo2max' => [5, 'VO2max', '#c2410c'];
-        yield 'anaerobic' => [6, 'Anaerobic', '#6439e4'];
-        yield 'sprint' => [7, 'Sprint', '#6439e4'];
+        yield 'recovery' => [1, 'Recovery', 'var(--color-success)'];
+        yield 'base' => [2, 'Base', 'var(--color-success)'];
+        yield 'tempo' => [3, 'Tempo', 'var(--color-warning)'];
+        yield 'threshold' => [4, 'Threshold', 'var(--color-warning)'];
+        yield 'vo2max' => [5, 'VO2max', 'var(--color-warning)'];
+        yield 'anaerobic' => [6, 'Anaerobic', 'var(--color-primary)'];
+        yield 'sprint' => [7, 'Sprint', 'var(--color-primary)'];
     }
 }

@@ -174,7 +174,10 @@ final readonly class SummaryTableProvider
             'publicUsername' => $public ? $account->getUsername() : null,
             'distanceUnit' => $configuration->getUnitSystem()->getDistanceUnit(),
             'hasRunningAverages' => $runningAverages,
-            'colspan' => count($columns) + 2 + (int) $runningAverages,
+            'columns' => array_map(static fn (array $column): array => [
+                'label' => $column['key']->label(),
+                'short_label' => $column['key']->shortLabel(),
+            ], $columns),
             'rows' => $rows,
         ];
     }

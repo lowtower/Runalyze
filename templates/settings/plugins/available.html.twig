@@ -3,7 +3,7 @@
 {% else %}
     <ul>
         {% for plugin in plugins %}
-            <li class="flex items-center gap-2 rounded-field px-2 py-1 odd:bg-base-200">
+            <li class="flex items-center gap-2 rounded-field px-2 py-1 odd:bg-zebra">
                 <div class="min-w-0 flex-1">
                     <p><span class="font-semibold">{{ plugin.name }}</span> <span class="text-xs text-muted">{{ plugin.type == panel_type ? 'Panel'|trans : 'Statistics'|trans }}</span></p>
                     <p class="text-xs text-muted">{{ plugin.description }}</p>

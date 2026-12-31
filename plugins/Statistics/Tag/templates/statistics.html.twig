@@ -6,27 +6,12 @@
     {{ title }}
 {% endblock %}
 
-{% block panelHeadingMenu %}
-    <ul>
-        {% if tags is not empty %}
-            <li class="with-submenu">
-                <span class="link">{{ selectedTagId is null ? chooseTag : tags[selectedTagId] }}</span>
-                <ul class="submenu">
-                    {% for id, name in tags %}
-                        <li{% if id == selectedTagId %} class="active"{% endif %}><a class="ajax" target="statistics-inner" href="{{ path('plugin-display', {id: pluginId, sport: filter.sport, jahr: filter.year, dat: id}) }}">{{ name }}</a></li>
-                    {% endfor %}
-                </ul>
-            </li>
-        {% endif %}
-        <li class="with-submenu">
-            <span class="link">{{ filter.sports[filter.sport] }}</span>
-            <ul class="submenu">
-                {% for id, name in filter.sports %}
-                    <li{% if id == filter.sport %} class="active"{% endif %}><a class="ajax" target="statistics-inner" href="{{ path('plugin-display', {id: pluginId, sport: id, jahr: filter.year}) }}">{{ name }}</a></li>
-                {% endfor %}
-            </ul>
-        </li>
-    </ul>
+{% block filters %}
+    {% set parameters = {id: pluginId, sport: filter.sport, jahr: filter.year, dat: selectedTagId} %}
+    {% if tags is not empty %}
+        {{ include('plugins/statistics/filter.html.twig', {label: chooseTag, key: 'dat', options: tags, parameters}, with_context: false) }}
+    {% endif %}
+    {{ include('plugins/statistics/filter.html.twig', {label: 'Sport'|trans, key: 'sport', options: filter.sports, parameters}, with_context: false) }}
 {% endblock %}
 
 {% block panelContent %}

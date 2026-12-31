@@ -27,7 +27,6 @@ DASHBOARD = """
             </div>
         </div>
         <div id="statistics" class="panel">
-            <ul id="statistics-nav"><li class="active"><a href="#summary">Summary</a></li><li><a href="#other">Other</a></li></ul>
             <div id="statistics-inner" class="panel-content">
                 <p class="okay">Saved</p>
                 <div class="leaflet-container" id="map" style="width: 200px; height: 100px">
@@ -120,7 +119,6 @@ const dashboard = {
     '#activities tbody td': ['padding', 'verticalAlign'],
     '#activities tbody tr': ['backgroundColor'],
     '#activities .highlight': ['backgroundColor'],
-    '#statistics-nav a': ['display', 'height', 'padding', 'color', 'borderRight'],
     'p.okay': ['padding', 'color', 'backgroundColor'],
     '#loading': ['minHeight', 'backgroundPosition', 'backgroundRepeat'],
     '#map': ['position', 'overflow', 'fontFamily'],

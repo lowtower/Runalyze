@@ -4,10 +4,9 @@
     {{ title }}
 {% endblock %}
 
-{% block panelHeadingMenu %}
-    <ul>
-        {% include 'plugins/statistics/_year_menu_item.html.twig' with {pluginId: pluginId, sport: -1, period: period, yearLabel: yearLabel} only %}
-    </ul>
+{% block filters %}
+    {% set parameters = {id: pluginId, sport: -1, jahr: period.year} %}
+    {{ include('plugins/statistics/filter.html.twig', {label: 'Time range'|trans, key: 'jahr', options: period.years, parameters, current: yearLabel}, with_context: false) }}
 {% endblock %}
 
 {% block panelContent %}
