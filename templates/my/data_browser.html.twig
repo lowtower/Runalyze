@@ -14,7 +14,7 @@
                     {% if config(app.user).privacy.listPublic %}
                         <a href="{{ path('shared-athlete', {username: app.user.username}) }}" target="_blank" rel="tooltip" title="{{ 'Your public athlete page'|trans }}"><i class="fa fa-fw fa-address-card"></i></a>
                     {% else %}
-                        <a href="{{ path('settings-privacy') }}" class="window" rel="tooltip" title="{{ 'You can activate your public athlete page at <em>Configuration->Privacy</em>'|trans }}"><i class="fa fa-fw fa-address-card"></i></a>
+                        <a href="{{ path('settings-privacy') }}" rel="tooltip" title="{{ 'You can activate your public athlete page at <em>Configuration->Privacy</em>'|trans }}"><i class="fa fa-fw fa-address-card"></i></a>
                     {% endif %}
                 </li>
                 <li><a class="window" href="{{ path('activity-sum', {type: 'month'}) }}" rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>

@@ -1,11 +1,11 @@
-{% extends 'settings/base.html.twig' %}
+{% extends 'settings/page.html.twig' %}
 
 {% set page_title = (form.vars.data.id is null ? 'Add an equipment object' : 'Edit equipment')|trans %}
 {% set back = {url: category_id is null ? url('equipment-overview') : url('equipment-category-edit', {id: category_id}), label: 'back to list'|trans} %}
 
 {% block settings_content %}
     {% form_theme form 'form/ui.html.twig' %}
-    {{ form_start(form, {attr: {class: 'ajax no-automatic-reload rounded-box border border-base-300 bg-base-100 p-3'}}) }}
+    {{ form_start(form, {attr: {class: settings_form_class ~ 'rounded-box border border-base-300 bg-base-100 p-3'}}) }}
         {{ form_errors(form) }}
         <div class="grid grid-cols-1 gap-x-4 gap-y-2 @md:grid-cols-2">
             {{ form_row(form.name) }}
@@ -21,6 +21,6 @@
     {{ form_end(form) }}
 
     {% if form.vars.data.id is not null %}
-        <twig:DangerZone :action="url('equipment-delete', {id: form.vars.data.id})" token="deleteEquipment" message="{{ 'If you delete an equipment object all relations between your activities and this object will be deleted.'|trans }}" />
+        <twig:DangerZone :ajax="app.request.xmlHttpRequest" :action="url('equipment-delete', {id: form.vars.data.id})" token="deleteEquipment" message="{{ 'If you delete an equipment object all relations between your activities and this object will be deleted.'|trans }}" />
     {% endif %}
 {% endblock %}

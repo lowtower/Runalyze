@@ -1,4 +1,4 @@
-{% extends "settings/base.html.twig" %}
+{% extends "settings/page.html.twig" %}
 
 {% set page_title = 'Privacy settings'|trans %}
 
@@ -6,7 +6,7 @@
     {% form_theme form 'form/ui.html.twig' %}
     {% set athlete_page = url('shared-athlete', {username: app.user.username}) %}
 
-    {{ form_start(form, {attr: {class: 'ajax no-automatic-reload rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0'}}) }}
+    {{ form_start(form, {attr: {class: settings_form_class ~ 'rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0'}}) }}
         {{ form_errors(form) }}
 
         <twig:FormSection id="privacy-athlete-page" title="{{ 'Public athlete page'|trans }}">

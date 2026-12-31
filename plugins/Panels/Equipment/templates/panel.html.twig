@@ -4,8 +4,8 @@
 
 {% block panelMenu %}
     {% if panel_data.selected_type %}
-        <twig:Menu:Item class="window" href="{{ path('equipment-overview') }}" icon="plus">{{ 'Add/Edit equipment'|trans }}</twig:Menu:Item>
-        <twig:Menu:Item class="window" data-size="big" href="{{ path('equipment-category-table', {typeid: panel_data.selected_type.id}) }}" icon="table">{{ 'Show all equipment'|trans }}</twig:Menu:Item>
+        <twig:Menu:Item href="{{ path('equipment-overview') }}" icon="plus">{{ 'Add/Edit equipment'|trans }}</twig:Menu:Item>
+        <twig:Menu:Item href="{{ path('equipment-category-table', {typeid: panel_data.selected_type.id}) }}" icon="table">{{ 'Show all equipment'|trans }}</twig:Menu:Item>
     {% endif %}
 {% endblock %}
 

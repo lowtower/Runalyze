@@ -1,10 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import { fileURLToPath } from 'node:url';
-import { expect, signIn, test } from './support.mjs';
+import { expect, signIn, test, waitForApplication } from './support.mjs';
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
     await page.waitForURL('**/dashboard');
+    await waitForApplication(page);
 });
 
 test('a new tag can be added and removed with the keyboard', async ({ page }) => {
@@ -80,6 +81,7 @@ for (const [device, width, isListOpen] of [['phones', 390, false], ['wide screen
 test('the general settings can be saved', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/settings/general');
+    await waitForApplication(page);
     const form = page.locator('main#page form#config_tab_general');
     await expect(form).toBeVisible();
     const weekStart = form.getByLabel('Beginning of the week');
@@ -92,17 +94,21 @@ test('the general settings can be saved', async ({ page }) => {
 
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('The settings have been saved.')).toBeVisible();
+    await waitForApplication(page);
     await expect(page.locator('#ajax form#config_tab_general')).toHaveCount(0);
     await page.goto('/settings/general');
+    await waitForApplication(page);
     await expect(weekStart).toHaveValue(changed);
     await weekStart.selectOption(original);
     await form.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('The settings have been saved.')).toBeVisible();
+    await waitForApplication(page);
 });
 
-test('plugins can be reordered and configured with the keyboard', async ({ page }) => {
+test('plugins can be reordered and saved with the keyboard', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/settings/plugins');
+    await waitForApplication(page);
     const names = page.locator('#_legend_1 li p:first-child');
     const [first, second] = await names.allTextContents();
 
@@ -114,27 +120,42 @@ test('plugins can be reordered and configured with the keyboard', async ({ page 
     await expect(page.getByRole('textbox', { name: `Order: ${first}`, exact: true })).toHaveValue('2');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('The settings have been saved.')).toBeVisible();
+    await waitForApplication(page);
     await page.goto('/settings/plugins');
+    await waitForApplication(page);
     await expect(names.nth(0)).toHaveText(second);
     // Restore the original order for the following tests.
     await page.getByRole('button', { name: `Move up: ${first}`, exact: true }).press('Enter');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('The settings have been saved.')).toBeVisible();
+    await waitForApplication(page);
+    await page.goto('/settings/plugins');
+    await expect(names.nth(0)).toHaveText(first);
+});
 
-    await page.getByRole('button', { name: 'Panels', exact: true }).press('Enter');
+test('plugin configuration opens as a page with the keyboard', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/settings/plugins');
+    await waitForApplication(page);
+    const panels = page.getByRole('button', { name: 'Panels', exact: true });
+    await panels.press('Enter');
+    await expect(panels).toHaveAttribute('aria-expanded', 'true');
     await page.getByRole('link', { name: 'Configuration: Prognosis', exact: true }).press('Enter');
     await expect(page.locator('main#page').getByRole('heading', { name: 'Plugin configuration: Prognosis' })).toBeVisible();
+    await waitForApplication(page);
     await expect(page.getByRole('checkbox', { name: 'Use marathon shape' })).toHaveAccessibleDescription(/adapt prognosis for long distances/);
     const { violations } = await new AxeBuilder({ page }).include('main#page').analyze();
     expect(violations).toEqual([]);
     await page.locator('main#page').getByRole('link', { name: 'Plugins', exact: true }).click();
     await expect(page).toHaveURL(/\/settings\/plugins$/);
     await expect(page.locator('main#page').getByRole('heading', { name: 'Plugins', exact: true })).toBeVisible();
+    await waitForApplication(page);
 });
 
 test('the styles of the dataset only show up on demand', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/settings/dataset');
+    await waitForApplication(page);
     const style = page.getByRole('textbox', { name: 'CSS-Style: Distance', exact: true });
     await expect(style).toBeHidden();
     await page.getByRole('checkbox', { name: 'CSS-Style', exact: true }).check();
@@ -142,6 +163,7 @@ test('the styles of the dataset only show up on demand', async ({ page }) => {
 
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Dataset' })).toBeVisible();
+    await waitForApplication(page);
 });
 
 test('zones and the icon of a sport can be changed', async ({ page }) => {
@@ -195,6 +217,67 @@ test('a sport can be created and deleted on a phone without an overlay', async (
     await expect(page.locator('#overlay')).toBeHidden();
 });
 
+test('equipment categories and objects can be managed on a phone without an overlay', async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/my/equipment');
+    await waitForApplication(page);
+    const main = page.locator('main#page');
+    await main.getByRole('link', { name: 'Add an equipment category' }).click();
+    await expect(main.getByRole('heading', { name: 'Add an equipment category' })).toBeVisible();
+    await main.getByLabel('Name', { exact: true }).fill('Mobile equipment category');
+    const sports = main.getByRole('combobox', { name: 'Assigned sports' });
+    await sports.fill('Running');
+    await page.locator('.ts-dropdown').getByRole('option', { name: 'Running', exact: true }).click();
+    await main.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(main.getByRole('heading', { name: 'Edit equipment category' })).toBeVisible();
+    await waitForApplication(page);
+    const categoryUrl = page.url();
+
+    await main.getByRole('link', { name: 'Add an equipment object' }).click();
+    await expect(main.getByRole('heading', { name: 'Add an equipment object' })).toBeVisible();
+    await main.getByLabel('Name', { exact: true }).fill('Mobile equipment item');
+    await main.getByLabel('prev. distance', { exact: true }).fill('10');
+    await main.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page).toHaveURL(categoryUrl);
+    await expect(main.getByRole('link', { name: 'Mobile equipment item' })).toBeVisible();
+    await waitForApplication(page);
+
+    await page.goto(categoryUrl.replace(/\/edit$/, '/table'));
+    await waitForApplication(page);
+    await expect(main.getByRole('heading', { name: 'Your equipment: Mobile equipment category' })).toBeVisible();
+    await expect(main.getByText('There are no equipment objects for this category.')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await main.getByRole('link', { name: 'back to list' }).click();
+    await expect(page).toHaveURL(categoryUrl);
+    await waitForApplication(page);
+    await main.getByRole('link', { name: 'Mobile equipment item', exact: true }).click();
+    await expect(main.getByRole('heading', { name: 'Edit equipment' })).toBeVisible();
+    await main.getByLabel('Name', { exact: true }).fill('Mobile equipment renamed');
+    await main.getByRole('button', { name: 'Update', exact: true }).click();
+    await expect(page).toHaveURL(categoryUrl);
+    const item = main.getByRole('link', { name: 'Mobile equipment renamed' });
+    await expect(item).toBeVisible();
+    const remove = main.getByRole('button', { name: 'Delete: Mobile equipment renamed' });
+    await waitForApplication(page);
+    page.once('dialog', dialog => dialog.dismiss());
+    await remove.click();
+    await expect(item).toBeVisible();
+    page.once('dialog', dialog => dialog.accept());
+    await remove.click();
+    await expect(item).toHaveCount(0);
+    await waitForApplication(page);
+
+    await main.getByRole('link', { name: 'back to list' }).click();
+    await expect(page).toHaveURL(/\/my\/equipment$/);
+    await waitForApplication(page);
+    page.once('dialog', dialog => dialog.accept());
+    await main.getByRole('button', { name: 'Delete: Mobile equipment category' }).click();
+    await expect(main.getByRole('link', { name: 'Mobile equipment category' })).toHaveCount(0);
+    await waitForApplication(page);
+    await expect(page.locator('#overlay')).toBeHidden();
+});
+
 test('body values can be added and deleted on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/my/body-values/add');
@@ -221,11 +304,13 @@ test('body values can be added and deleted on a phone', async ({ page }) => {
 test('a wrong password is rejected when changing the mail address', async ({ page }) => {
     await page.goto('/settings/account');
     await page.getByRole('link', { name: 'Change your mail address' }).click();
+    await expect(page.locator('main#page #main form')).toBeVisible();
     await page.getByLabel('Enter your current password').fill('wrong password');
     await page.getByLabel('Mail', { exact: true }).fill('new-address@example.org');
     await page.getByRole('button', { name: 'Change', exact: true }).click();
 
     await expect(page.getByLabel('Enter your current password')).toHaveAccessibleDescription('Please enter your current password');
+    await waitForApplication(page);
 
     await page.getByRole('link', { name: 'Account settings' }).last().click();
     await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
@@ -241,10 +326,11 @@ test('the options of the public athlete page only show up when it is enabled', a
     await expect(option).toBeHidden();
 });
 
-for (const path of ['/settings/general', '/settings/account', '/settings/password', '/settings/account/delete', '/settings/privacy', '/settings/api-tokens', '/settings/two-factor', '/settings/dataset', '/settings/plugins', '/settings/sport', '/settings/sport/add/custom', '/settings/tags', '/my/equipment/overview', '/my/equipment/category/add', '/my/body-values/add', '/my/body-values/table']) {
+for (const path of ['/settings/general', '/settings/account', '/settings/password', '/settings/account/delete', '/settings/privacy', '/settings/api-tokens', '/settings/two-factor', '/settings/dataset', '/settings/plugins', '/settings/sport', '/settings/sport/add/custom', '/settings/tags', '/my/equipment', '/my/equipment/category/add', '/my/body-values/add', '/my/body-values/table']) {
     test(`${path} fits on a small screen`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });
         await page.goto(path);
+        await waitForApplication(page);
         const content = page.locator('.ui:has(> header h1)').last();
         await expect(content).toBeVisible();
         await content.locator('fieldset.collapsed').evaluateAll(sections => sections.forEach(section => section.classList.remove('collapsed')));

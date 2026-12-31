@@ -1,4 +1,4 @@
-{% extends 'settings/base.html.twig' %}
+{% extends 'settings/page.html.twig' %}
 
 {% set page_title = 'Your equipment categories'|trans %}
 
@@ -10,20 +10,20 @@
             <ul id="equipment-categories">
                 {% for type in equipmentTypes %}
                     {# @var type \App\Entity\EquipmentType #}
-                    <twig:ListItem :name="type.name" :edit="url('equipment-category-edit', {id: type.id})">
+                    <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" :name="type.name" :edit="url('equipment-category-edit', {id: type.id})">
                         <twig:block name="details">
                             <span>{{ (type.input == 0 ? 'Single choice' : 'Multiple choice')|trans }}</span>
                             {% if type.hasMaximalDistance %}<span>{{ 'max Distance'|trans }}: {{ distance(type.maxKm, unitSystem.distanceUnit, 0) }}</span>{% endif %}
                             {% if type.hasMaximalDuration %}<span>{{ 'max Time'|trans }}: {{ type.maxTime|duration }}</span>{% endif %}
                         </twig:block>
                         <twig:block name="actions">
-                            <a class="window d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ url('equipment-add', {id: type.id}) }}" title="{{ 'Add equipment'|trans }}" aria-label="{{ 'Add equipment'|trans }}: {{ type.name }}"><i class="fa fa-plus" aria-hidden="true"></i></a>
-                            <twig:DeleteButton :action="url('equipment-category-delete', {id: type.id})" token="deleteEquipmentCategory" :name="type.name" />
+                            <a class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ url('equipment-add', {id: type.id}) }}" title="{{ 'Add equipment'|trans }}" aria-label="{{ 'Add equipment'|trans }}: {{ type.name }}"><i class="fa fa-plus" aria-hidden="true"></i></a>
+                            <twig:DeleteButton :ajax="app.request.xmlHttpRequest" :action="url('equipment-category-delete', {id: type.id})" token="deleteEquipmentCategory" :name="type.name" />
                         </twig:block>
                     </twig:ListItem>
                 {% endfor %}
             </ul>
         {% endif %}
     </div>
-    <twig:Button variant="outline" small icon="plus" class="window" href="{{ url('equipment-category-add') }}">{{ 'Add an equipment category'|trans }}</twig:Button>
+    <twig:Button variant="outline" small icon="plus" class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ url('equipment-category-add') }}">{{ 'Add an equipment category'|trans }}</twig:Button>
 {% endblock %}

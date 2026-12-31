@@ -27,3 +27,11 @@ export const signIn = async (page, password = process.env.RUNALYZE_PASSWORD) => 
     await page.getByLabel('Password').fill(password);
     await page.getByRole('button', { name: 'Login' }).click();
 };
+
+
+// A native page navigation can finish before the application hooks or web fonts are ready.
+export const waitForApplication = async page => {
+    await page.waitForFunction(() => window.Runalyze?.isReady());
+    await page.locator('#panels.loading').waitFor({ state: 'detached' });
+    await page.evaluate(async () => { await document.fonts.ready; });
+};

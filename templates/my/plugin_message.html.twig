@@ -1,8 +1,4 @@
-{% extends 'settings/base.html.twig' %}
-
-{% if app.current_route == 'plugin-config' and not app.request.xmlHttpRequest %}
-    {% set dashboard_url = path('dashboard') %}
-{% endif %}
+{% extends app.current_route == 'plugin-config' ? 'settings/page.html.twig' : 'settings/base.html.twig' %}
 
 {% set page_title = 'Plugins'|trans %}
 {% set back = {url: path('settings-plugins'), label: 'Plugins'|trans} %}

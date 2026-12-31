@@ -21,8 +21,6 @@
             </div>
         </div>
 
-        <div id="panels" class="px-2 sm:px-3 md:columns-2 md:gap-3 xl:columns-1 [&>.panel]:break-inside-avoid">
-            {{ include('dashboard/panels.html.twig', {panels: panels}, with_context: false) }}
-        </div>
+        {{ include('dashboard/panels-sidebar.html.twig', {panels: panels}, with_context: false) }}
     </div>
 {% endblock %}

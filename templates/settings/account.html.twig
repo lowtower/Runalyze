@@ -1,4 +1,4 @@
-{% extends "settings/base.html.twig" %}
+{% extends "settings/page.html.twig" %}
 
 {% set page_title = 'Account settings'|trans %}
 
@@ -6,7 +6,7 @@
     {% form_theme form 'form/ui.html.twig' %}
     {% set grid = 'grid grid-cols-2 items-start gap-x-3 gap-y-2 @xl:grid-cols-4' %}
 
-    {{ form_start(form, {attr: {class: 'ajax no-automatic-reload rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0'}}) }}
+    {{ form_start(form, {attr: {class: settings_form_class ~ 'rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0'}}) }}
         {{ form_errors(form) }}
 
         <twig:FormSection id="legend0" title="{{ 'Your account'|trans }}">
@@ -25,13 +25,13 @@
         <twig:FormSection id="legend1" title="{{ 'E-Mail'|trans }}">
             <div class="{{ grid }}">
                 {{ form_row(form.allow_mails, {help: 'At irregular intervals we are sending mails to you. We will never send you spam or advertisement.'|trans, help_tooltip: true}) }}
-                <div class="self-end @xl:col-span-3"><twig:Button variant="outline" small class="window h-auto min-h-8" href="{{ path('settings-mail') }}">{{ 'Change your mail address'|trans }}</twig:Button></div>
+                <div class="self-end @xl:col-span-3"><twig:Button variant="outline" small class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}h-auto min-h-8" href="{{ path('settings-mail') }}">{{ 'Change your mail address'|trans }}</twig:Button></div>
             </div>
         </twig:FormSection>
 
         <twig:FormSection id="legend2" title="{{ 'Security'|trans }}">
             <div class="flex flex-wrap gap-2">
-                <twig:Button variant="outline" small class="window h-auto min-h-8" href="{{ path('settings-password') }}">{{ 'Change your password'|trans }}</twig:Button>
+                <twig:Button variant="outline" small class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}h-auto min-h-8" href="{{ path('settings-password') }}">{{ 'Change your password'|trans }}</twig:Button>
                 {% if not is_granted('IS_IMPERSONATOR') %}
                     <twig:Button variant="outline" small class="h-auto min-h-8" href="{{ path('settings-two-factor') }}">{{ 'Two-factor authentication'|trans }}</twig:Button>
                     <twig:Button variant="outline" small class="h-auto min-h-8" href="{{ path('settings-api-tokens') }}">{{ 'API tokens'|trans }}</twig:Button>
@@ -52,7 +52,7 @@
                 <p>{{ "You'll receive an email with a link to confirm the deletion."|trans }}</p>
                 <p>{{ 'The deletion is permanent and cannot be reversed. Therefore, you should backup your data.'|trans }}</p>
             </twig:Alert>
-            <twig:Button variant="error" small class="window mt-2 h-auto min-h-8" href="{{ path('settings-account-delete') }}">{{ 'Delete your account'|trans }}</twig:Button>
+            <twig:Button variant="error" small class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}mt-2 h-auto min-h-8" href="{{ path('settings-account-delete') }}">{{ 'Delete your account'|trans }}</twig:Button>
         </twig:FormSection>
 
         <twig:Button type="submit" small class="mt-2 px-6">{{ 'Save'|trans }}</twig:Button>
