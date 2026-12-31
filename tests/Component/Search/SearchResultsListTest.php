@@ -62,12 +62,12 @@ final class SearchResultsListTest extends TestCase
         }
     }
 
-    public function testValuesWithTheSameLabelStayTogetherAndEmptyValuesAreLeftOut(): void
+    public function testValuesAreOrderedByPositionAndEmptyValuesAreLeftOut(): void
     {
-        $column = static fn (string $label, string $shortLabel, bool $primary): array => [
+        $column = static fn (string $label, string $shortLabel, ?int $position): array => [
             'label' => $label,
             'short_label' => $shortLabel,
-            'primary' => $primary,
+            'position' => $position,
         ];
         $cell = static fn (string $content): array => [
             'class' => '',
@@ -77,23 +77,24 @@ final class SearchResultsListTest extends TestCase
         $list = new Crawler($this->renderTemplate('search/results_list.html.twig', [
             'results' => [
                 'columnLabels' => [
-                    $column('Trend of VO2max', 'VO2max', true),
-                    $column('Effective VO2max', 'VO2max', true),
-                    $column('Title', 'Title', true),
-                    $column('Cadence', 'Cad.', false),
-                    $column('Power', 'Power', false),
+                    $column('Trend of VO2max', 'VO2max', 2),
+                    $column('Effective VO2max', 'VO2max', 3),
+                    $column('Title', 'Title', 1),
+                    $column('Distance', 'Distance', 0),
+                    $column('Cadence', 'Cad.', null),
+                    $column('Power', 'Power', null),
                 ],
                 'rows' => [[
                     'activityId' => 1,
                     'date' => '31.12.2026',
-                    'cells' => [$cell('+'), $cell('47.83'), $cell(''), $cell('180 spm'), $cell('')],
+                    'cells' => [$cell('+'), $cell('47.83'), $cell(''), $cell('5 km'), $cell('180 spm'), $cell('')],
                 ]],
                 'weatherAttribution' => null,
             ],
         ]));
 
-        $this->assertSame(['VO2max'], $list->filter('li > dl dt')->extract(['_text']));
-        $this->assertSame(['+', '47.83'], $list->filter('li > dl dd')->extract(['_text']));
+        $this->assertSame(['Distance', 'VO2max'], $list->filter('li > dl dt')->extract(['_text']));
+        $this->assertSame(['5 km', '+', '47.83'], $list->filter('li > dl dd')->extract(['_text']));
         $this->assertSame(['Cadence'], $list->filter('details dt')->extract(['_text']));
         $this->assertSame(['180 spm'], $list->filter('details dd')->extract(['_text']));
     }
