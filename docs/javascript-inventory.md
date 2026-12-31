@@ -36,7 +36,7 @@ The build configuration, Playwright and shell tests run separately.
 
 | Source | Dependencies and consumers |
 | --- | --- |
-| `assets/runtime-base.js` | jQuery, compatibility helpers, Tablesorter and its pager. The page request indicator uses a native progress element. Navigation uses Bootstrap Dropdown and Offcanvas. Tooltips also use Bootstrap. Dropdown and Tooltip use Popper. |
+| `assets/runtime-base.js` | jQuery and compatibility helpers. Tablesorter is deferred. The page request indicator uses a native progress element. Navigation uses Bootstrap Dropdown and a native dialog. Tooltips also use Bootstrap. Dropdown and Tooltip use Popper. |
 | `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. The activity menu, overlays, settings, dashboard and editor still share this runtime. |
 | `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
@@ -164,7 +164,7 @@ remain in place.
 
 | Area | Remaining consumers and next step |
 | --- | --- |
-| Sorting and pagination | Tablesorter is still used by equipment, race results and lap tables, and the pager accepts legacy selectors. The Twig Table and TablePager components already render native tables and buttons. Bundle 6 loads the existing enhancement only for those consumers. Migrate each consumer with its numeric sort, page-size and keyboard tests; evaluate server pagination for large lists rather than replacing the library globally. |
+| Sorting and pagination | Tablesorter is still used by equipment, race results and lap tables. Bundle 6 defers the enhancement. Bundle 8 moves body value sorting and pagination to the account-scoped repository and removes the unused client-side pager. Migrate the remaining consumers with their numeric sort and keyboard tests. |
 | Navigation | The sidebar uses native details groups and Bundle 7 replaces its Bootstrap Offcanvas with a native modal dialog on small screens. Twig Menu and the dataset menu still use Bootstrap Dropdown; migrate those separately with keyboard, focus and positioning tests. |
 | Dialogs | Confirmation and short overlays still use the legacy overlay adapter. Most full forms have already moved to native pages. Keep confirmations and short dialogs until native dialog focus, Escape and cancellation behavior is tested; do not reintroduce full-page overlays. |
 | Forms | Symfony renders fields, constraints and submission targets; the editor and select enhancements load only when needed. Keep native controls and actual form posts. The upload and chart forms have local loading and error feedback. |
@@ -242,3 +242,28 @@ in develop `bd1973e0` gives 230982 bytes (gzip 75959, Brotli 72553),
 compared with 239154 bytes on that develop revision. The reduction from
 Bundle 7 remains 8172 bytes. The design and translation changes in #955
 are preserved.
+
+## Bundle 8: server-side body value sorting
+
+The body values list uses a GET form for its sort field, order and page size.
+The repository selects only the current account's requested page, orders by
+stored numeric values or notes, and uses the timestamp and ID to resolve ties.
+Page links work without JavaScript and keep the selected sort and page size.
+The former Tablesorter pager, unused Twig component and macro are removed.
+Other Tablesorter consumers retain deferred sorting without the pager plugin.
+
+Production build on develop `4c2cc230` (after #958), using Node 22.23.5:
+
+| Chunk | Before (bytes) | After (bytes) |
+| --- | ---: | ---: |
+| runtime-full | 230271 | 230235 |
+| table-sorting (on demand) | 67567 | 46726 |
+
+The deferred sorting chunk is 20841 bytes smaller (30.8%).
+The body values list no longer requests that chunk. The remaining
+Tablesorter consumers still use it. No package versions or license
+notices change. These measurements are build sizes, not network timings.
+
+Integration with develop `497527fc` (after #959) preserves the calendar and
+activity-list redesign. The initial runtime changes from 229486 to 229450
+bytes and the deferred sorting chunk remains 46726 bytes instead of 67567.
