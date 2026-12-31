@@ -10,12 +10,13 @@ export function initializeActivityUploads({ $, browser }) {
 
         const input = root.querySelector('input[type="file"]');
         const target = root.closest('#ajax');
+        const nativePage = root.closest('#main[data-runalyze-dashboard-url]');
         const { uploadEndpoint, importUrl, csrfToken, uploadError } = root.dataset;
-        if (!input || !target || !uploadEndpoint || !importUrl) {
+        if (!input || (!target && !nativePage) || !uploadEndpoint || !importUrl) {
             return;
         }
 
-        const isCurrent = () => root.isConnected && root.closest('#ajax') === target;
+        const isCurrent = () => root.isConnected && (target ? root.closest('#ajax') === target : root.closest('#main[data-runalyze-dashboard-url]') === nativePage);
         const appendError = message => {
             if (isCurrent()) {
                 $('<p>').addClass('error appended-by-uploader').text(message).appendTo(root);
@@ -52,7 +53,12 @@ export function initializeActivityUploads({ $, browser }) {
             $(root).find('.appended-by-uploader').remove();
             const parameter = results.length === 1 ? 'file' : 'files';
             const names = results.map(result => result.name.replace(/;/g, '_-_')).join(';');
-            $(target).loadDiv(importUrl + '?' + parameter + '=' + encodeURIComponent(names), null, {latestOnly: true});
+            const url = importUrl + '?' + parameter + '=' + encodeURIComponent(names);
+            if (target) {
+                $(target).loadDiv(url, null, {latestOnly: true});
+            } else {
+                browser.location.assign(url);
+            }
         });
     });
 }

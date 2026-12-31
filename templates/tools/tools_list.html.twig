@@ -87,7 +87,7 @@
             </a>
         </p>
     <p class="file">
-        <a {% if app.request.xmlHttpRequest %}class="ajax" target="ajax"{% else %}class="window"{% endif %} href="{{ url('multi-editor') }}">
+        <a {% if app.request.xmlHttpRequest %}class="ajax" target="ajax"{% endif %} href="{{ url('multi-editor') }}">
             <strong class="block">{% trans %}Multi editor{% endtrans %}</strong>
             <small class="block">
                 {% trans %}This tool allows you to edit multiple activities one after another.

@@ -124,9 +124,9 @@ class ActivityLinker
         }
 
         $idAttribute = $linkId === '' ? '' : ' id="' . htmlspecialchars($linkId, ENT_QUOTES) . '"';
-        $classAttribute = $linkClass === '' ? 'window' : 'window ' . htmlspecialchars($linkClass, ENT_QUOTES);
+        $classAttribute = $linkClass === '' ? '' : ' class="' . htmlspecialchars($linkClass, ENT_QUOTES) . '"';
 
-        return '<a data-size="small" class="' . $classAttribute . '"' . $idAttribute
+        return '<a' . $classAttribute . $idAttribute
             . ' href="activity/' . $id . '/edit">' . $text . '</a>';
     }
 

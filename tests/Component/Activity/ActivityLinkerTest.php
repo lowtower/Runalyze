@@ -32,10 +32,10 @@ final class ActivityLinkerTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('<a class="training " href="activity/42" rel="42">Activity</a>', $linker->link('Activity'));
     }
 
-    public function testEditLinkOpensSmallOverlayWithExistingHtmlLabel(): void
+    public function testEditLinkOpensPageWithExistingHtmlLabel(): void
     {
         $this->assertSame(
-            '<a data-size="small" class="window" href="activity/42/edit"><i></i></a>',
+            '<a href="activity/42/edit"><i></i></a>',
             ActivityLinker::editLink(42, '<i></i>')
         );
     }
@@ -43,7 +43,7 @@ final class ActivityLinkerTest extends \PHPUnit\Framework\TestCase
     public function testEditLinkEscapesCustomAttributes(): void
     {
         $this->assertSame(
-            '<a data-size="small" class="window custom &quot;class&quot;" id="edit &quot;id&quot;" href="activity/42/edit">Edit</a>',
+            '<a class="custom &quot;class&quot;" id="edit &quot;id&quot;" href="activity/42/edit">Edit</a>',
             ActivityLinker::editLink(42, 'Edit', 'edit "id"', 'custom "class"')
         );
     }

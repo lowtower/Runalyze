@@ -38,7 +38,7 @@ export function initializeActivityForm({ $, activityForm }) {
     });
 
     if (activityFormMultiId) {
-        const navigation = $('#ajax-navigation');
+        const navigation = $('#ajax-navigation, #multi-editor-navigation');
         markCurrentActivity(navigation, navigation.find('[data-activity]').filter(function () {
             return this.dataset.activity === activityFormMultiId;
         }));

@@ -59,8 +59,8 @@ export function createFeatureForms({ $, runalyze, browser }) {
             }
         });
 
-        // Warning: Does only work for formulars in #ajax
-        $("#ajax").find("form.ajax").off('submit').on('submit', function (e) {
+        // Fragment forms are confined to the legacy overlay or the native multi-editor.
+        $("#ajax, #multi-editor-form").find("form.ajax").off('submit').on('submit', function (e) {
             e.preventDefault();
 
             if ($(this).children(":submit").hasClass('debug')) {
@@ -78,7 +78,7 @@ export function createFeatureForms({ $, runalyze, browser }) {
             const noreload = $(this).hasClass('no-automatic-reload');
             const data = $(this).serializeArray();
             const url = $(this).attr('action');
-            let elem = $("#ajax");
+            let elem = $(this).closest("#ajax, #multi-editor-form");
 
             data.push({
                 name:    'submit',

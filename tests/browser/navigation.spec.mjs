@@ -201,7 +201,10 @@ test('an activity can be uploaded on a small screen', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);
     await page.getByRole('link', { name: 'Activity upload' }).click();
 
-    await expect(page.locator('#ajax input[type=file]')).toBeAttached();
+    await expect(page).toHaveURL(/\/activity\/upload$/);
+    await waitForApplication(page);
+    await expect(page.locator('#main input[type=file]')).toBeAttached();
+    await expect(page.locator('#overlay')).toBeHidden();
     await expect(page.getByRole('link', { name: 'Activity upload' })).toBeHidden();
 });
 
