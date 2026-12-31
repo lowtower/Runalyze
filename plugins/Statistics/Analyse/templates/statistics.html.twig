@@ -1,39 +1,5 @@
 {% extends 'plugins/statistics/base.html.twig' %}
 
-{% macro cell(totals, column, metric) %}
-    <td>
-        {% if totals is not null %}
-            {% set basis = metric == 'km' ? 'distance' : 'duration' %}
-            {% set percent = column[basis] > 0 ? (100 * totals[basis] / column[basis])|round(1) : 0 %}
-            {% set duration = totals.duration|duration %}
-            <span rel="tooltip" title="{{ totals.count }}x{% if metric != 's' %}, {{ duration }}{% endif %}">
-                {% if metric == 'km' %}
-                    {{ distance(totals.distance, decimals: 0).getWithUnit(0, ',', '.') }}
-                {% elseif metric == 's' %}
-                    {{ duration }}
-                {% else %}
-                    {{ percent|number_format(1) }} %
-                {% endif %}
-            </span>
-            <div class="analysis-bar" style="width:{{ min(95, percent|round) }}%;opacity:{{ (percent / 100)|round(2) }};"></div>
-        {% else %}
-            &nbsp;
-        {% endif %}
-    </td>
-{% endmacro %}
-
-{% macro total(totals, useDistance) %}
-    <td>
-        {% if totals is null %}
-            &nbsp;
-        {% elseif useDistance %}
-            {{ distance(totals.distance, decimals: 0).getWithUnit(0, ',', '.') }}
-        {% else %}
-            {{ totals.duration|duration }}
-        {% endif %}
-    </td>
-{% endmacro %}
-
 {% block pluginTitle %}{{ title }}{% endblock %}
 
 {% block filters %}
@@ -44,48 +10,38 @@
     {{ include('plugins/statistics/sport_and_period_filters.html.twig', {pluginId, filter, yearLabel, parameters}, with_context: false) }}
 {% endblock %}
 
-{% block panelContent %}
-    <style>
-        .analysis-table td { position: relative; }
-        .analysis-table td .analysis-bar { position: absolute; right: 3px; bottom: 2px; height: 2px; max-width: 100%; background-color: var(--color-primary); }
-    </style>
+{% block statistic_content %}
+    {% set basis = metric == 'km' ? 'distance' : 'duration' %}
+    {% set distances = hasDistances and metric != 's' %}
+    {% set total = totals => {text: distances ? distance(totals.distance, decimals: 0).getWithUnit(0, ',', '.') : totals.duration|duration} %}
     {% for table in tables %}
-        <table class="fullwidth zebra-style analysis-table small r">
-            <thead>
-                <tr class="c b">
-                    <th>{{ table.name }}</th>
-                    {% for label in periods %}
-                        <th{% if periods|length <= 12 %} style="width:7%"{% endif %}>{{ label }}</th>
-                    {% endfor %}
-                    <th>{{ 'In total'|trans }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% if table.data.total.count > 0 %}
-                    {% for group, label in table.labels %}
-                        <tr>
-                            <td class="c{% if label.text != 'without'|trans %} b{% endif %}"{% if label.title is defined %} title="{{ label.title }}"{% endif %}>{{ label.text }}</td>
-                            {% for period in periods|keys %}
-                                {{ _self.cell(table.data.cells[group][period] ?? null, table.data.columns[period] ?? null, metric) }}
-                            {% endfor %}
-                            {{ _self.cell(table.data.rows[group] ?? null, table.data.total, metric) }}
-                        </tr>
-                    {% endfor %}
-                    <tr class="top-spacer no-zebra">
-                        <td class="c b">{{ 'Total'|trans }}</td>
-                        {% for period in periods|keys %}
-                            {{ _self.total(table.data.columns[period] ?? null, hasDistances and metric != 's') }}
-                        {% endfor %}
-                        {{ _self.total(table.data.total, hasDistances and metric != 's') }}
-                    </tr>
-                {% else %}
-                    <tr class="c"><td colspan="{{ periods|length + 2 }}"><em>{{ 'No data available.'|trans }}</em></td></tr>
-                {% endif %}
-            </tbody>
-        </table>
-        <div class="clear"></div>
+        {# The shade of a cell shows its share in the total of the month or year. #}
+        {% set cell = (totals, group, period) => {
+            text: metric == '' ? table.data.share(group, period, basis)|number_format(1) ~ ' %' : (metric == 'km' ? distance(totals.distance, decimals: 0).getWithUnit(0, ',', '.') : totals.duration|duration),
+            title: totals.count ~ 'x' ~ (metric == 's' ? '' : ', ' ~ totals.duration|duration),
+            level: (table.data.share(group, period, basis) / 20)|round(0, 'ceil'),
+        } %}
+        {# Types and zones without activities are left out. #}
+        {% set rows = table.labels|filter((label, group) => table.data.rows[group] is defined)|map((label, group) => {
+            label: label.title ?? label.text,
+            cells: table.data.cells[group]|map((totals, period) => cell|invoke(totals, group, period)),
+            total: cell|invoke(table.data.rows[group], group, null),
+        }) %}
+        <twig:Section :title="table.name" class="analysis-table">
+            {% if rows is empty %}
+                <p class="p-1.5 text-muted">{{ 'No data available.'|trans }}</p>
+            {% else %}
+                {{ include('plugins/statistics/period_table.html.twig', {
+                    caption: table.name,
+                    row_name: table.name,
+                    periods,
+                    shaded: true,
+                    rows: rows|merge([{label: 'Total'|trans, summary: true, cells: table.data.columns|map(total), total: total|invoke(table.data.total)}]),
+                }, with_context: false) }}
+            {% endif %}
+        </twig:Section>
     {% else %}
-        <p class="info">{{ 'There is no data for this sport.'|trans }}</p>
+        <p class="px-1.5 text-muted">{{ 'There is no data for this sport.'|trans }}</p>
     {% endfor %}
-    <p class="info">* {{ note }}</p>
+    <p class="px-1.5 text-xs text-muted">* {{ note }}</p>
 {% endblock %}
