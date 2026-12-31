@@ -16,15 +16,16 @@ test.beforeEach(async ({ page }) => {
     await waitForApplication(page);
 });
 
-test('the logo keeps its size and position when the menu opens', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    const logo = navigation(page).getByAltText('Runalyze Next');
-    const closed = await logo.boundingBox();
-    expect(closed.width).toBe(56);
+test('the curves of the logo stay in place when the menu opens and the name moves next to them', async ({ page }) => {
+    const box = part => navigation(page).locator(`.logo use[href$="#${part}"]`).boundingBox();
+    await page.mouse.move(900, 500);
+    await expect.poll(async () => (await box('runalyze')).x).toBeLessThan(20);
+    const [curves, name] = [await box('curves'), await box('runalyze')];
+    expect(name.y).toBeGreaterThan(curves.y + curves.height / 2);
 
-    await navigation(page).hover();
-    await expect.poll(async () => (await navigation(page).boundingBox()).width).toBe(240);
-    expect(await logo.boundingBox()).toEqual(closed);
+    await navigation(page).getByRole('link', { name: 'Calendar', exact: true }).hover();
+    await expect.poll(async () => (await box('runalyze')).x).toBeGreaterThan(60);
+    expect(await box('curves')).toEqual(curves);
 });
 
 test('the login page shows the logo in one line', async ({ page }) => {
@@ -37,7 +38,7 @@ test('the login page shows the logo in one line', async ({ page }) => {
 test('the sidebar opens search as a page beside the panels', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await navigation(page).locator('summary', { hasText: 'Configuration' }).click();
-    await expect(navigation(page).getByText('Configuration')).toHaveCSS('opacity', '1');
+    await expect(navigation(page).getByRole('link', { name: 'Dataset' })).toBeVisible();
     await expectNoAccessibilityProblems(page, '#navigation');
     await expectNoAccessibilityProblems(page, '#headline');
     await navigation(page).getByRole('link', { name: 'Search', exact: true }).click();
@@ -97,7 +98,7 @@ for (const [device, size] of [['phones', phone], ['wide screens', { width: 1280,
 }
 
 test('all pages have the panels and a title of the same size at the same place', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1536, height: 900 });
     const layout = () => page.evaluate(() => {
         const title = document.querySelector('#main h1');
         const { fontSize, fontWeight, fontStretch } = getComputedStyle(title);
@@ -115,22 +116,27 @@ test('all pages have the panels and a title of the same size at the same place',
     }
 });
 
-test('the menu shows its names only while the mouse is on it', async ({ page }) => {
+test('the menu only shows the entries of the item below the mouse', async ({ page }) => {
     const width = async () => (await navigation(page).boundingBox()).width;
-    const label = navigation(page).getByText('Calendar', { exact: true });
+    const heading = name => navigation(page).locator('nav > * .navigation-label').getByText(name, { exact: true });
     const contentLeft = async () => (await page.locator('#main').boundingBox()).x;
     await page.mouse.move(900, 500);
     await expect.poll(width).toBe(72);
-    await expect(label).toHaveCSS('opacity', '0');
+    await expect(heading('Calendar')).toHaveCSS('opacity', '0');
     const left = await contentLeft();
 
-    await navigation(page).getByRole('link', { name: 'Calendar', exact: true }).hover();
-    await expect.poll(width).toBe(240);
-    await expect(label).toHaveCSS('opacity', '1');
+    await navigation(page).locator('summary', { hasText: 'Tools' }).hover();
+    await expect.poll(width).toBe(256);
+    await expect(heading('Tools')).toHaveCSS('opacity', '1');
+    await expect(navigation(page).getByRole('link', { name: 'ANOVA' })).toBeVisible();
+    await expect(navigation(page).getByRole('link', { name: 'Glossary' })).toBeHidden();
+    await expectNoAccessibilityProblems(page, '#navigation');
     expect(await contentLeft()).toBe(left);
 
-    await navigation(page).locator('summary', { hasText: 'Tools' }).click();
-    await expect(navigation(page).getByRole('link', { name: 'ANOVA' })).toBeVisible();
+    await navigation(page).locator('nav > a[href="/calendar"]').hover();
+    await expect(heading('Calendar')).toHaveCSS('opacity', '1');
+    await expect(heading('Tools')).toHaveCSS('opacity', '0');
+    await expect(navigation(page).getByRole('link', { name: 'ANOVA' })).toBeHidden();
 
     await page.mouse.move(900, 500);
     await expect.poll(width).toBe(72);
@@ -145,8 +151,8 @@ test('the menu stays open next to the page if one of its sub-entries is selected
         await page.mouse.move(900, 500);
         await expect(navigation(page).locator('details[open] [aria-current="page"]'), path).toBeVisible();
         const [menu, main] = await Promise.all([box('#navigation'), box('#main')]);
-        expect(menu.width, path).toBe(240);
-        expect(main.x, path).toBe(240);
+        expect(menu.width, path).toBe(256);
+        expect(main.x, path).toBe(256);
     }
 
     await page.goto('/calendar');

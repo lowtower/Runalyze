@@ -416,31 +416,111 @@
     }
 }
 
-/* With a mouse the menu only shows its icons. It opens above the page, so the page does not move.
-   If the current page is an entry of a group, the menu stays open and the page is next to it. */
+/* With a mouse the menu is a column of icons. Next to it are the name and the entries of only one item:
+   the one below the mouse, otherwise the one with the keyboard focus, otherwise the group of the current page.
+   The menu opens above the page, so the page does not move. It stays open next to a page that belongs to a group. */
 @media (width >= 80rem) and (hover: hover) {
     #navigation {
+        --items-top: 4.875rem;
+
+        width: 16rem;
         scrollbar-width: none;
+
+        .logo {
+            flex: none;
+            width: 13rem;
+            margin-inline-start: -0.2rem;
+        }
+
+        .logo-runalyze, .logo-next {
+            transition: transform 150ms 100ms;
+        }
+
+        nav > a, nav > details > summary {
+            width: 3rem;
+        }
+
+        nav > details > summary > .fa-chevron-down {
+            display: none;
+        }
+
+        nav > details:has([aria-current]) > summary {
+            background: var(--color-nav-active);
+            color: var(--color-nav-active-content);
+        }
+
+        nav > a > .navigation-label, nav > details > summary > .navigation-label, nav > details > div {
+            position: absolute;
+            inset: var(--items-top) auto auto 3.75rem;
+            width: 11.5rem;
+        }
+
+        nav > a > .navigation-label, nav > details > summary > .navigation-label {
+            @apply py-1.5 ps-4 font-display text-[0.9375rem] text-neutral-content;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0s 100ms;
+        }
+
+        nav > details > div {
+            inset-block-end: 3rem;
+            visibility: hidden;
+            transition: visibility 0s 100ms;
+            padding: 2.5rem 0 0 0.5rem;
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
+
+        nav > details > div :is(a, summary) {
+            gap: 0.5rem;
+            padding-inline: 0.5rem;
+        }
+
+        nav > details > div .navigation-label {
+            white-space: normal;
+        }
+
+        nav > :hover,
+        nav:not(:has(> :hover)) > :is(:focus-visible, :has(:focus-visible)),
+        nav:not(:has(> :hover, :focus-visible)) > :has([aria-current]) {
+            > .navigation-label, > summary > .navigation-label {
+                opacity: 1;
+                pointer-events: auto;
+            }
+
+            > div {
+                visibility: visible;
+            }
+        }
+
+        /* Browsers without this pseudo-element need a click to show the entries. */
+        nav > details:is(:hover, :has([aria-current]))::details-content {
+            content-visibility: visible;
+        }
     }
 
     #navigation:not(:has(details [aria-current])) {
         z-index: 30;
-        margin-inline-end: -10.5rem;
+        margin-inline-end: -11.5rem;
         box-shadow: 0 0 1.5rem rgb(0 0 0 / 0.3);
         transition: width 150ms 100ms, margin 150ms 100ms;
-
-        .navigation-label {
-            transition: opacity 150ms 100ms;
-        }
     }
 
-    #navigation:not(:hover, :has(:focus-visible), :has(details [aria-current])) {
+    #navigation:not(:has(nav > :hover, nav :focus-visible, details [aria-current])) {
         width: 4.5rem;
         margin-inline-end: 0;
         box-shadow: none;
 
-        .navigation-label {
-            opacity: 0;
+        > .navigation-label {
+            visibility: hidden;
+        }
+
+        .logo-runalyze {
+            transform: translate(-68.8px, 47.2px) scale(0.48);
+        }
+
+        .logo-next {
+            transform: translate(-125.1px, 71.7px) scale(0.48);
         }
     }
 }

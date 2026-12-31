@@ -90,7 +90,9 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
     {
         $page = $this->Client->request('GET', '/dashboard');
 
-        $this->assertSame('/assets/images/runalyze-logo-dark.svg', $page->filter('#navigation .logo img')->attr('src'));
+        $this->assertSame(['curves', 'runalyze', 'next'], $page->filter('#navigation .logo use')->each(
+            static fn ($part): string => str_replace('/assets/images/runalyze-logo-dark.svg#', '', (string) $part->attr('href'))
+        ));
         $this->assertSame('/assets/images/runalyze-logo.svg', $page->filter('#headline .logo img')->attr('src'));
     }
 

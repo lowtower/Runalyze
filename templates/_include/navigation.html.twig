@@ -1,6 +1,12 @@
 <aside id="navigation" tabindex="-1" aria-label="{{ 'Menu'|trans }}" class="flex w-60 shrink-0 flex-col gap-6 overflow-x-hidden overflow-y-auto bg-neutral px-3 py-6 xl:pt-2.5 text-neutral-content xl:sticky xl:top-0 xl:h-dvh">
     <div class="flex min-h-11 items-center justify-between gap-2">
-        {{ include('_include/logo.html.twig', {dark: true, stacked: true}, with_context: false) }}
+        {# The parts of the logo are separate, because the narrow menu shows the name below the curves. #}
+        {% set logo = asset('assets/images/runalyze-logo-dark.svg') %}
+        <a class="logo min-w-0 max-w-52 grow" href="{{ url('base_url') }}">
+            <svg viewBox="0 0 556.4 65.5" role="img" aria-label="Runalyze Next" class="block w-full overflow-visible">
+                <use href="{{ logo }}#curves" /><use href="{{ logo }}#runalyze" class="logo-runalyze" /><use href="{{ logo }}#next" class="logo-next" />
+            </svg>
+        </a>
         <button type="button" hidden data-runalyze-navigation-close class="grid size-11 cursor-pointer place-items-center rounded-field hover:bg-white/10 xl:hidden">
             <i class="fa fa-times" aria-hidden="true"></i><span class="sr-only">{{ 'Close menu'|trans }}</span>
         </button>
@@ -96,7 +102,7 @@
             {% if 'true' == configVar('privacy.TRAINING_LIST_PUBLIC') %}
                 <twig:Navigation:Item href="{{ path('shared-athlete', {username: app.user.username}) }}" icon="address-card" target="_blank">{{ 'Public athlete page'|trans }}</twig:Navigation:Item>
             {% else %}
-                <p class="navigation-label w-54 px-4 py-2">{{ 'Your public athlete page is deactivated'|trans }}</p>
+                <p class="px-4 py-2">{{ 'Your public athlete page is deactivated'|trans }}</p>
             {% endif %}
             <twig:Navigation:Item href="{{ path('settings-account') }}" icon="user-cog" :active="account_settings_active">{{ 'Account settings'|trans }}</twig:Navigation:Item>
             <twig:Navigation:Item href="{{ path('settings-privacy') }}" icon="unlock-alt" :active="privacy_settings_active">{{ 'Privacy settings'|trans }}</twig:Navigation:Item>
