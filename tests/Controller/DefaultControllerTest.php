@@ -661,11 +661,15 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testRegistrationWithoutJavaScriptUsesTheServerTimezone(): void
     {
         $form = $this->registrationForm();
-        $form->setValues(['registration[textTimezone]' => '']);
+        $form->setValues([
+            'registration[textTimezone]' => '',
+        ]);
         $this->Client->submit($form);
 
         $this->assertStatusCode(200, $this->Client);
-        $account = $this->getEntityManager()->getRepository(Account::class)->findOneBy(['username' => 'new_runner']);
+        $account = $this->getEntityManager()->getRepository(Account::class)->findOneBy([
+            'username' => 'new_runner',
+        ]);
         $this->assertInstanceOf(Account::class, $account);
         $this->assertSame(TimezoneIds::idOf(date_default_timezone_get()), $account->getTimezone());
     }
