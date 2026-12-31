@@ -1,45 +1,51 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
-    {% if isNew %}
-    <div class="panel-menu panel-menu-floated">
-        <ul>
-            <li><a class="window" data-size="small" href="{{ url('activity-upload') }}">{% trans %}Upload{% endtrans %}</a></li>{#-
-            -#}<li class="triggered"><a class="window" data-size="small" href="{{ url('activity-new') }}">Form</a></li>
-        </ul>
-    </div>
-    {% endif %}
-
+{% block page_content %}
     {% set form_config = config().activityForm %}
-    {% set collapsed = ' class=collapsed' %}
     {# @var form_config \App\Component\Configuration\Category\ActivityForm #}
+    {% set grid = 'grid grid-cols-2 items-start gap-x-3 gap-y-2 @xl:grid-cols-4' %}
+    {% set full = 'col-span-full' %}
+    {% set lap_class = "flex flex-wrap items-center gap-1 [counter-increment:lap] before:w-5 before:text-muted before:content-[counter(lap)_'.'] @max-[22rem]:before:hidden" %}
 
-    <div class="panel-heading">
-        {% if isNew %}
-            <h1>{{ 'Add activity'|trans }}</h1>
-        {% else %}
-            <h1>{{ decorator.title }}, {{ decorator.dateTime|date('d.m.Y H:i', false) }}    </h1>
-        {% endif %}
-    </div>
+    <div class="ui @container p-3 text-[0.8125rem] leading-snug sm:p-4">
+        <header class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 pe-8">
+            {% if prev_activity_id is not null and not isMulti %}
+                <a id="ajax-prev" class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}d-btn d-btn-ghost d-btn-sm d-btn-square static no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ url('activity-edit', {'id': prev_activity_id}) }}"><i class="fa fa-chevron-left" aria-hidden="true"></i><span class="sr-only">{{ 'Previous activity'|trans }}</span></a>
+            {% endif %}
+            {% if next_activity_id is not null and not isMulti %}
+                <a id="ajax-next" class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}d-btn d-btn-ghost d-btn-sm d-btn-square static no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ url('activity-edit', {'id': next_activity_id}) }}"><i class="fa fa-chevron-right" aria-hidden="true"></i><span class="sr-only">{{ 'Next activity'|trans }}</span></a>
+            {% endif %}
+            <h1 class="min-w-0 grow font-display text-lg leading-tight wrap-anywhere">
+                {%- if isNew %}{{ 'Add activity'|trans }}{% else %}{{ decorator.title }}, {{ decorator.dateTime|date('d.m.Y H:i', false) }}{% endif -%}
+            </h1>
+            {% if isNew %}
+                {{ include('activity/form/create_navigation.html.twig', {current: 'activity-new'}, with_context=false) }}
+            {% endif %}
+        </header>
 
-    <div class="panel-content">
-        {% include 'flashmessages.html.twig' %}
+        {{ include('_include/flash_messages.html.twig') }}
 
         {% if isDuplicate|default(false) %}
-        <p class="warning">
-            {% trans %}It seems that you already have imported this activity{% endtrans %}.
-        </p>
+            <twig:Alert type="warning" class="mb-2">{{ 'It seems that you already have imported this activity'|trans }}.</twig:Alert>
         {% endif %}
 
         {{ form_start(form, {'attr': {
             'novalidate': 'novalidate',
-            'class': 'ajax no-automatic-reload',
+            'class': (app.request.xmlHttpRequest ? 'ajax no-automatic-reload ' : '') ~ 'rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0',
             'id': 'activity',
             'data-activity-form': 'true',
             'data-activity-form-is-new': isNew ? 'true' : 'false',
             'data-activity-form-calculate-calories': form_config.isComputingEnergyActivated() ? 'true' : 'false',
             'data-activity-form-heart-rate-energy-model': heartRateEnergyModel ? heartRateEnergyModel|json_encode : '',
             'data-activity-form-load-weather': form_config.isAutomaticWeatherForecastActivated() ? 'true' : 'false',
+            'data-activity-form-weather-reasons': {
+                not_possible: 'not configured on this server'|trans,
+                no_data: 'no data available for this location/time'|trans,
+                auth_failed: 'request was rejected (check API configuration/credentials)'|trans,
+                rate_limited: 'query limit exceeded'|trans,
+                request_failed: 'no response received (network error)'|trans,
+                too_old: 'only provides current conditions; this activity is too old for that'|trans
+            }|json_encode,
             'data-activity-form-multi-id': isMulti ? activity_id : '',
             'data-activity-form-visibility-url': path('settings-activity-form-field-visibility'),
             'data-activity-form-visibility-token': csrf_token('activity-form-field-visibility'),
@@ -47,211 +53,158 @@
             'data-activity-form-continue-label': isMulti ? 'Save and continue'|trans : ''
         }}) }}
 
+        {{ form_errors(form) }}
+
         <input type="hidden" name="distance-to-km-factor" value="{{ unitSystem().distanceUnit.toBaseUnit(1) }}">
 
-        <fieldset id="fieldset-sports"{{ form_config.fieldSetIsCollapsed('SPORT') ? collapsed : '' }}>
-            <legend data-activity-fieldset-toggle="SPORT"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('SPORT') ? 'false' : 'true' }}" aria-controls="fieldset-sports">{% trans %}Sport{% endtrans %}</button></legend>
+        <twig:FormSection scope="activity" id="fieldset-sports" key="SPORT" title="{{ 'Sport'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('SPORT') or not form.sport.vars.valid or not form.type.vars.valid or not form.is_race.vars.valid or not form.is_public.vars.valid">
+            <div class="{{ grid }} @xl:items-end">
+                {{ form_row(form.sport, {row_attr: {class: '@max-[22rem]:col-span-full'}}) }}
+                {{ form_row(form.type, {row_attr: {class: '@max-[22rem]:col-span-full'}}) }}
+                {{ form_row(form.is_race, {help: 'Race results are treated in a special way to show your personal bests and are independent of the chosen activity type. You can add some details below.'|trans, help_tooltip: true}) }}
+                {{ form_row(form.is_public, {help: 'Public activities will be visible for everybody.'|trans, help_tooltip: true}) }}
+            </div>
+        </twig:FormSection>
 
-            {{ form_row(form.sport, {'div_class': 'w50'}) }}
-            {{ form_row(form.type, {'div_class': 'w50'}) }}
+        <twig:FormSection scope="activity" id="fieldset-general" key="GENERAL" title="{{ 'General information'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('GENERAL') or not form.time.vars.valid or not form.s.vars.valid or not form.kcal.vars.valid or not form.pulseAvg.vars.valid or not form.pulseMax.vars.valid">
+            <div class="{{ grid }}">
+                {{ form_row(form.time.date, {attr: {class: 'px-2'}}) }}
+                {{ form_row(form.time.time, {attr: {class: 'px-2'}}) }}
+                {{ form_row(form.s) }}
+                {{ form_widget(form.kcalSource) }}
+                {{ form_row(form.kcal, {help: 'This value will be calculated automatically from duration and average heart rate, or from duration and sport settings if heart rate, gender, year of birth or weight are unknown. If activated in your configuration, it is updated when you change the duration, the average heart rate or the type of sport.'|trans, help_tooltip: true}) }}
+                {{ form_row(form.pulseAvg) }}
+                {{ form_row(form.pulseMax) }}
+            </div>
+        </twig:FormSection>
 
-            {{ form_row(form.is_race, {'div_class': 'w50', 'help': 'Race results are treated in a special way to show your personal bests and are independent of the chosen activity type. You can add some details below.'|trans}) }}
-            {{ form_row(form.is_public, {'div_class': 'w50', 'help': 'Public activities will be visible for everybody.'|trans}) }}
-        </fieldset>
+        <twig:FormSection scope="activity" id="fieldset-distance" key="DISTANCE" title="{{ 'Distance'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('DISTANCE') or not form.distance.vars.valid or not form.is_track.vars.valid or not form.elevation.vars.valid or not form.cadence.vars.valid or not form.power.vars.valid" class="only-distances">
+            <div class="{{ grid }}">
+                {{ form_row(form.distance) }}
+                {{ form_row(form.pace, {attr: {disabled: 'disabled'}}) }}
+                {{ form_row(form.elevation, {row_attr: {class: 'only-outside'}, help: 'Will be calculated afterwards from the activity\'s elevation profile.'|trans, help_tooltip: true}) }}
+                {{ form_row(form.cadence) }}
+                {{ form_row(form.power, {row_attr: {class: 'only-power'}, attr: isPowerLocked|default(false) ? {readonly: 'readonly'} : {}}) }}
+                {{ form_row(form.is_track, {row_attr: {class: 'only-race self-end'}, help: 'This field is only meant for official track races such that distances can be shown correctly, e.g. as 10.000m. Use tags for all other purposes.'|trans, help_tooltip: true}) }}
+            </div>
+        </twig:FormSection>
 
-        <fieldset id="fieldset-general"{{ form_config.fieldSetIsCollapsed('GENERAL') ? collapsed : '' }}>
-            <legend data-activity-fieldset-toggle="GENERAL"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('GENERAL') ? 'false' : 'true' }}" aria-controls="fieldset-general">{% trans %}General information{% endtrans %}</button></legend>
+        <twig:FormSection scope="activity" id="fieldset-splits" key="SPLITS" title="{{ 'Laps'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('SPLITS') or not form.splits.vars.valid" class="{{ form.splits|length > 0 ? '' : 'only-distances' }}">
+            <p class="mb-1 text-xs text-muted">{{ 'Defining some laps as \'resting\' will hide them in the respective plot.'|trans }}</p>
+            {{ form_errors(form.splits) }}
 
-            {{ form_row(form.time.date, {'div_class': 'w50'}) }}
-            {{ form_row(form.time.time, {'div_class': 'w50', 'attr': {'class': 'middle-size'}}) }}
+            <ol class="splits flex [counter-reset:lap] flex-col gap-x-4 gap-y-1 @2xl:grid @2xl:grid-cols-2">
+                {% for split_field in form.splits %}
+                    <li class="{{ lap_class }}">
+                        {{ include('activity/form/lap.html.twig', {lap: split_field}, with_context=false) }}
+                        {% for field in split_field %}{{ form_errors(field) }}{% endfor %}
+                    </li>
+                {% endfor %}
+            </ol>
 
-            {{ form_row(form.s, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
-            {{ form_row(form.kcalSource) }}
-            {{ form_row(form.kcal, {'div_class': 'w50', 'attr': {'class': 'small-size'}, 'help': 'This value will be calculated automatically from duration and average heart rate, or from duration and sport settings if heart rate, gender, year of birth or weight are unknown. If activated in your configuration, it is updated when you change the duration, the average heart rate or the type of sport.'|trans}) }}
+            <div class="split-prototype" data-lap-class="{{ lap_class }}" hidden>
+                {{ include('activity/form/lap.html.twig', {lap: form.splits.vars.prototype}, with_context=false) }}
+            </div>
+            {% do form.splits.setRendered() %}
 
-            {{ form_row(form.pulseAvg, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
-            {{ form_row(form.pulseMax, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
-        </fieldset>
+            <div class="mt-2 flex flex-wrap items-center gap-1">
+                <twig:Button class="add-split" variant="outline" icon="plus" small>{{ 'add new lap'|trans }}</twig:Button>
+                <twig:Button class="sum-splits px-2" variant="ghost" small>{{ 'apply as total distance'|trans }}</twig:Button>
+                {% if configVar('general.DISTANCE_UNIT_SYSTEM') == 'metric' %}
+                    <twig:Button class="round-splits px-2" variant="ghost" small>{{ 'round for 100m'|trans }}</twig:Button>
+                {% endif %}
+                <twig:Button class="active-splits px-2" variant="ghost" small>{{ 'all active'|trans }}</twig:Button>
+                <twig:Button class="rest-splits px-2" variant="ghost" small>{{ 'all resting'|trans }}</twig:Button>
+                <span class="flex flex-wrap items-center">
+                    <span class="ps-2 text-muted">{{ 'alternating:'|trans }}</span>
+                    <twig:Button class="alternate-splits-rest px-2" variant="ghost" small>{{ 'first resting'|trans }}</twig:Button>
+                    <twig:Button class="alternate-splits-active px-2" variant="ghost" small>{{ 'first active'|trans }}</twig:Button>
+                </span>
+            </div>
+        </twig:FormSection>
 
-        <fieldset id="fieldset-distance" class="only-distances{{ form_config.fieldSetIsCollapsed('DISTANCE') ? ' collapsed' : '' }}">
-            <legend data-activity-fieldset-toggle="DISTANCE"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('DISTANCE') ? 'false' : 'true' }}" aria-controls="fieldset-distance">{% trans %}Distance{% endtrans %}</button></legend>
-
-            {{ form_row(form.distance, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
-            {{ form_row(form.is_track, {'div_class': 'w50 only-race', 'help': 'This field is only meant for official track races such that distances can be shown correctly, e.g. as 10.000m. Use tags for all other purposes.'|trans}) }}
-
-            {{ form_row(form.elevation, {'div_class': 'w50 only-outside', 'attr': {'class': 'small-size'}, 'help': 'Will be calculated afterwards from the activity\'s elevation profile.'|trans}) }}
-            {{ form_row(form.pace, {'div_class': 'w50', 'attr': {'class': 'small-size', 'disabled': 'disabled'}}) }}
-
-            {{ form_row(form.cadence, {'div_class': 'w50', 'attr': {'class': 'small-size'}}) }}
-
-            {% if isPowerLocked|default(false) %}
-                {{ form_row(form.power, {'div_class': 'w50 only-power', 'attr': {'class': 'small-size', 'readonly': 'readonly', 'style': 'background-color: #f0f0e0;', 'help': ''}}) }}
-            {% else %}
-                {{ form_row(form.power, {'div_class': 'w50 only-power', 'attr': {'class': 'small-size'}}) }}
-            {% endif %}
-        </fieldset>
-
-        <fieldset id="fieldset-splits" class="{{ form.splits|length > 0 ? '' : 'only-distances' }}{{ form_config.fieldSetIsCollapsed('SPLITS') ? ' collapsed' : '' }}">
-
-            <div class="w100 with50erLabel">
-                {{ form_label(form.splits, null, {'help': 'Defining some laps as \'resting\' will hide them in the respective plot.'|trans}) }}
-
-                <div class="full-size left">
-                    <ol class="splits">
-                    {% for split_field in form.splits %}
-                        <li>
-                            <div class="inline split-distance">{{ form_widget(split_field.distance) }}</div> &nbsp;{{ 'in'|trans }}&nbsp;
-                            <div class="inline split-duration">{{ form_widget(split_field.duration) }}</div>
-                            <div class="inline split-intensity">{{ form_widget(split_field.intensity) }}</div> &nbsp;
-                            <span class="link split-remove"><i class="fa fa-fw fa-times"></i></span>
-                            <span class="link split-copy"><i class="fa fa-fw fa-plus"></i></span>
-                        </li>
-                    {% endfor %}
-                    </ol>
-
-                    <div class="hide split-prototype">
-                        <div class="inline split-distance">{{ form_widget(form.splits.vars.prototype.distance) }}</div> &nbsp;{{ 'in'|trans }}&nbsp;
-                        <div class="inline split-duration">{{ form_widget(form.splits.vars.prototype.duration) }}</div>
-                        <div class="inline split-intensity">{{ form_widget(form.splits.vars.prototype.intensity) }}</div> &nbsp;
-                        <span class="link split-remove"><i class="fa fa-fw fa-times"></i></span>
-                        <span class="link split-copy"><i class="fa fa-fw fa-plus"></i></span>
+        <twig:FormSection scope="activity" id="fieldset-other" key="OTHER" title="{{ 'Miscellaneous'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('OTHER') or not form.use_vo2max.vars.valid or not form.rpe.vars.valid or not form.title.vars.valid or not form.tag.vars.valid or not form.partner.vars.valid or not form.routename.vars.valid">
+            <div class="{{ grid }}">
+                {{ form_row(form.title, {row_attr: {class: full}}) }}
+                {{ form_row(form.tag, {row_attr: {class: full}}) }}
+                {{ form_row(form.partner, {row_attr: {class: 'col-span-2'}}) }}
+                {{ form_row(form.routename, {row_attr: {class: 'only-outside col-span-2'}}) }}
+                {% if canLoadRouteName|default(false) %}
+                    <div class="only-outside {{ full }} flex flex-wrap items-center gap-2">
+                        <twig:Button class="route-name-load" variant="outline" icon="search" small data-url="{{ path('activity-route-name', {'id': activity_id}) }}" data-csrf-token="{{ csrf_token('activity-route-name') }}" data-loading-text="{{ 'Searching for the route name'|trans }} …" data-error-text="{{ 'The route name could not be retrieved. Please try again later.'|trans }}">{{ 'Find route name'|trans }}</twig:Button>
+                        <span class="route-name-status text-xs text-muted" role="status"></span>
                     </div>
-
-                    <p id="addSplitsLink"><span class="link add-split">{{ 'add new lap'|trans }}</span></p>
-                    {% if configVar('general.DISTANCE_UNIT_SYSTEM') == 'metric' %}<p><span class="link round-splits">{{ 'round for 100m'|trans }}</span></p>{% endif %}
-                    <p><span class="link sum-splits">{{ 'apply as total distance'|trans }}</span></p>
-                    <p><span class="link active-splits">{{ 'all active'|trans }}</span> - <span class="link rest-splits">{{ 'all resting'|trans }}</span></p>
-                    <p>
-                        {{ 'alternating:'|trans }}
-                        <span class="link alternate-splits-rest">{{ 'first resting'|trans }}</span> -
-                        <span class="link alternate-splits-active">{{ 'first active'|trans }}</span>
-                    </p>
-
-                    {{ form_errors(form.splits) }}
-                    {% do form.splits.setRendered() %}
-                </div>
-		    </div>
-        </fieldset>
-
-        <fieldset id="fieldset-other"{{ form_config.fieldSetIsCollapsed('OTHER') ? collapsed : '' }}>
-            <legend data-activity-fieldset-toggle="OTHER"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('OTHER') ? 'false' : 'true' }}" aria-controls="fieldset-other">{% trans %}Miscellaneous{% endtrans %}</button></legend>
-
-            {{ form_row(form.use_vo2max, {'div_class': 'w100 with50erLabel only-running'}) }}
-
-            {{ form_row(form.rpe, {'div_class': 'w100 with50erLabel', 'help': 'Rating of Perceived Exertion or Borg scale, a scale devised to show perceived exertion during exercise'|trans}) }}
-
-            {{ form_row(form.title, {'div_class': 'w100 with50erLabel', 'attr': {'class': 'full-size'}}) }}
-
-            {{ form_row(form.tag, {'div_class': 'w100 with50erLabel'}) }}
-
-            {{ form_row(form.partner, {'div_class': 'w100 with50erLabel', 'attr': {'class': 'full-size'}}) }}
-
-            {{ form_row(form.routename, {'div_class': 'w100 with50erLabel only-outside', 'attr': {'class': 'full-size'}}) }}
-
-            {% if canLoadRouteName|default(false) %}
-            <div class="w100 with50erLabel only-outside">
-                <button type="button" class="link route-name-load" data-url="{{ path('activity-route-name', {'id': activity_id}) }}" data-csrf-token="{{ csrf_token('activity-route-name') }}" data-loading-text="{% trans %}Searching for the route name{% endtrans %} …" data-error-text="{% trans %}The route name could not be retrieved. Please try again later.{% endtrans %}"><i class="fa fa-fw fa-search" aria-hidden="true"></i> {% trans %}Find route name{% endtrans %}</button>
-                <small class="route-name-status" role="status"></small>
+                {% endif %}
+                {{ form_row(form.rpe, {row_attr: {class: 'col-span-2'}, help: 'Rating of Perceived Exertion or Borg scale, a scale devised to show perceived exertion during exercise'|trans, help_tooltip: true}) }}
+                {{ form_row(form.use_vo2max, {row_attr: {class: 'only-running col-span-2 self-end'}}) }}
             </div>
-            {% endif %}
-        </fieldset>
+        </twig:FormSection>
 
-        <fieldset id="fieldset-notes"{{ form_config.fieldSetIsCollapsed('NOTES') ? collapsed : '' }}>
-            <legend data-activity-fieldset-toggle="NOTES"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('NOTES') ? 'false' : 'true' }}" aria-controls="fieldset-notes">{% trans %}Notes{% endtrans %}</button></legend>
+        <twig:FormSection scope="activity" id="fieldset-notes" key="NOTES" title="{{ 'Notes'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('NOTES') or not form.notes.vars.valid">
+            {{ form_row(form.notes, {label: false, attr: {rows: 4, 'aria-label': 'Notes'|trans}}) }}
+        </twig:FormSection>
 
-            {{ form_row(form.notes, {'div_class': 'w100 with50erLabel', 'attr': {'class': 'full-size'}}) }}
-        </fieldset>
-
-        <fieldset id="fieldset-weather" class="only-outside{{ form_config.fieldSetIsCollapsed('WEATHER') ? ' collapsed' : '' }}">
-            <legend data-activity-fieldset-toggle="WEATHER"><button type="button" aria-expanded="{{ form_config.fieldSetIsCollapsed('WEATHER') ? 'false' : 'true' }}" aria-controls="fieldset-weather">{% trans %}Weather{% endtrans %}</button></legend>
-
-            <div class="margin-bottom only-outside inline-span-menu">
-                <span class="inline-span-menu-item link weatherdata-button-load">{% trans %}Load weather data{% endtrans %}</span>
-                <span class="inline-span-menu-item link weatherdata-button-edit hide">{% trans %}Add weather data{% endtrans %}</span>
-                <span class="inline-span-menu-item link weatherdata-button-remove">{% trans %}Remove all weather data{% endtrans %}</span>
+        <twig:FormSection scope="activity" id="fieldset-weather" key="WEATHER" title="{{ 'Weather'|trans }}" :expanded="not form_config.fieldSetIsCollapsed('WEATHER') or not form.weatherid.vars.valid or not form.temperature.vars.valid or not form.wind_speed.vars.valid or not form.wind_deg.vars.valid or not form.humidity.vars.valid or not form.pressure.vars.valid" class="only-outside">
+            <div class="mb-1 flex flex-wrap items-center gap-1">
+                <twig:Button class="weatherdata-button-load h-auto min-h-8 max-w-full text-start whitespace-normal" variant="outline" icon="cloud-sun" small>{{ 'Load weather data'|trans }}</twig:Button>
+                <twig:Button class="weatherdata-button-edit h-auto min-h-8 max-w-full text-start whitespace-normal" variant="ghost" small hidden>{{ 'Add weather data'|trans }}</twig:Button>
+                <twig:Button class="weatherdata-button-remove h-auto min-h-8 max-w-full text-start whitespace-normal" variant="ghost" small>{{ 'Remove all weather data'|trans }}</twig:Button>
             </div>
+            <div class="weatherdata-none-text text-muted" hidden><p>{{ 'No weather data present'|trans }}</p></div>
+            <div class="weatherdata-loading-text text-muted" role="status" hidden><p class="loading-ellipsis">{{ 'Requesting weather data'|trans }} </p></div>
 
-            <div class="margin-bottom only-outside weatherdata-none-text hide">
-                <p><em>{% trans %}No weather data present{% endtrans %}</em></p>
+            <div class="weatherdata-fields {{ grid }}">
+                {{ form_row(form.weatherid) }}
+                {{ form_row(form.temperature) }}
+                {{ form_row(form.wind_speed) }}
+                {{ form_row(form.wind_deg) }}
+                {{ form_row(form.humidity) }}
+                {{ form_row(form.pressure) }}
             </div>
+            {{ form_widget(form.weatherSource) }}
+            <p class="weatherdata-source mt-1 text-end text-xs text-muted">{{ form.vars.weather_source_attributions[form.weatherSource.vars.value]|default('') }}</p>
+            {% for source_id, attribution in form.vars.weather_source_attributions %}
+                <template data-weather-attribution="{{ source_id }}">{{ attribution }}</template>
+            {% endfor %}
+        </twig:FormSection>
 
-            <div class="margin-bottom only-outside weatherdata-loading-text hide">
-                <p><em class="loading-ellipsis">{% trans %}Requesting weather data{% endtrans %} </em></p>
+        <twig:FormSection scope="activity" id="fieldset-equipment" title="{{ 'Equipment'|trans }}">
+            {{ form_errors(form.equipment) }}
+            <div id="{{ form.equipment.vars.id }}" class="depends-on-date grid gap-x-3 gap-y-2 @xl:grid-cols-2">
+                {% for category in form.equipment %}
+                    {{ form_row(category, {row_attr: {class: category.vars.expanded ? 'col-span-full' : ''}}) }}
+                {% endfor %}
             </div>
-
-            {{ form_row(form.weatherid, {'div_class': 'w50 only-outside'}) }}
-            {{ form_row(form.temperature, {'div_class': 'w50 only-outside', 'attr': {'class': 'small-size'}}) }}
-            {{ form_row(form.wind_speed, {'div_class': 'w50 only-outside', 'attr': {'class': 'small-size'}}) }}
-            {{ form_row(form.wind_deg, {'div_class': 'w50 only-outside', 'attr': {'class': 'small-size'}}) }}
-            {{ form_row(form.humidity, {'div_class': 'w50 only-outside', 'attr': {'class': 'small-size'}}) }}
-            {{ form_row(form.pressure, {'div_class': 'w50 only-outside', 'attr': {'class': 'small-size'}}) }}
-
-            {{ form_row(form.weatherSource) }}
-            <p class="weatherdata-source only-outside small r"></p>
-        </fieldset>
-
-        <fieldset id="fieldset-equipment">
-            <legend data-activity-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="fieldset-equipment">{% trans %}Equipment{% endtrans %}</button></legend>
-
-            {{ form_row(form.equipment, {'div_class': 'depends-on-date'}) }}
-        </fieldset>
+        </twig:FormSection>
 
         {% if not isNew %}
             {% if showElevationCorrectionLink|default(false) %}
-            <fieldset id="fieldset-elevation-correction" class="collapsed">
-                <legend data-activity-fieldset-toggle=""><button type="button" aria-expanded="false" aria-controls="fieldset-elevation-correction">{% trans %}Use elevation correction{% endtrans %}</button></legend>
-
-                <div class="fieldset-messages">
-                    <p class="info">
-                        <button type="button" class="link" data-runalyze-post-url="{{ url('activity-elevation-correction', {'id': activity_id}) }}" data-target="gps-results" data-csrf-token="{{ csrf_token('activity-elevation') }}"><strong>{% trans %}Correct elevation data{% endtrans %}</strong></button><br />
-                        <br />
-                        <small id="gps-results" class="block">
-                            {% trans %}Elevation data via GPS is very inaccurate. Therefore you can correct it via some satellite data.{% endtrans %}
-                        </small>
-                    </p>
-                </div>
-            </fieldset>
+                <twig:FormSection scope="activity" id="fieldset-elevation-correction" title="{{ 'Use elevation correction'|trans }}" :expanded="false">
+                    <twig:Button variant="outline" small data-runalyze-post-url="{{ url('activity-elevation-correction', {'id': activity_id}) }}" data-target="gps-results" data-csrf-token="{{ csrf_token('activity-elevation') }}">{{ 'Correct elevation data'|trans }}</twig:Button>
+                    <p id="gps-results" class="mt-1 text-muted">{{ 'Elevation data via GPS is very inaccurate. Therefore you can correct it via some satellite data.'|trans }}</p>
+                </twig:FormSection>
             {% endif %}
 
             {% if form.children.data_series_remover is defined %}
-            <fieldset id="fieldset-remove-data-series" class="collapsed">
-                <legend data-activity-fieldset-toggle=""><button type="button" aria-expanded="false" aria-controls="fieldset-remove-data-series">{% trans %}Remove data series{% endtrans %}</button></legend>
-
-                <div class="fieldset-messages">
-                    <p class="info">
-                        {% trans %}You may want to remove a data series if a sensor, e.g. your heart rate strap, produced unusable data.{% endtrans %}
-                    </p>
-
-                    <p class="warning">
-                        {% trans %}Attention: This operation cannot be undone.{% endtrans %}
-                    </p>
-
-                    {% for data_series_field in form.data_series_remover %}
-                        {{ form_row(data_series_field, {'div_class': 'w100 checkbox-first'}) }}
-                    {% endfor %}
-
-                    {{ form_errors(form.splits) }}
-                    {% do form.splits.setRendered() %}
-                </div>
-            </fieldset>
+                <twig:FormSection scope="activity" id="fieldset-remove-data-series" title="{{ 'Remove data series'|trans }}" :expanded="not form.data_series_remover.vars.valid">
+                    <p>{{ 'You may want to remove a data series if a sensor, e.g. your heart rate strap, produced unusable data.'|trans }}</p>
+                    <p class="font-semibold text-error">{{ 'Attention: This operation cannot be undone.'|trans }}</p>
+                    {{ form_errors(form.data_series_remover) }}
+                    <div class="flex flex-wrap gap-x-6">
+                        {% for data_series_field in form.data_series_remover %}
+                            {{ form_row(data_series_field) }}
+                        {% endfor %}
+                    </div>
+                </twig:FormSection>
             {% endif %}
         {% endif %}
 
         {{ form_rest(form) }}
 
-        <div class="c">
-            <input type="submit" value="{% trans %}Save{% endtrans %}">
+        <div class="flex justify-center border-t border-base-300 pt-3">
+            <input type="submit" value="{{ 'Save'|trans }}" class="d-btn d-btn-primary min-h-9 cursor-pointer w-44 rounded-full text-[0.8125rem] pointer-coarse:min-h-11">
         </div>
 
         {{ form_end(form) }}
     </div>
-
-    {% if prev_activity_id is not null and not isMulti %}
-    <a data-size="small" id="ajax-prev" class="window black-rounded-icon" href="{{ url('activity-edit', {'id': prev_activity_id}) }}"><i class="fa fa-fw fa-chevron-left"></i></a>
-    {% endif %}
-
-    {% if next_activity_id is not null and not isMulti %}
-        <a data-size="small" id="ajax-next" class="window black-rounded-icon" href="{{ url('activity-edit', {'id': next_activity_id}) }}"><i class="fa fa-fw fa-chevron-right"></i></a>
-    {% endif %}
-
 {% endblock %}

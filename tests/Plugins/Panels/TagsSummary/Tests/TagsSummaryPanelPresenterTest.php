@@ -67,13 +67,13 @@ final class TagsSummaryPanelPresenterTest extends TestCase
                 'id' => 2,
                 'name' => 'Intervals',
                 'count' => 6,
-                'usage_width' => 330,
+                'usage_percent' => 100,
             ],
             [
                 'id' => 4,
                 'name' => 'Easy',
                 'count' => 3,
-                'usage_width' => 165,
+                'usage_percent' => 50,
             ],
         ], $result['tags']);
     }
@@ -189,7 +189,7 @@ final class TagsSummaryPanelPresenterTest extends TestCase
 
         $result = $this->presenter($sports, $tags)->present($account, $this->installation($account));
 
-        $this->assertSame([330, 110, 0], array_column($result['tags'], 'usage_width'));
+        $this->assertSame([100, 33, 0], array_column($result['tags'], 'usage_percent'));
     }
 
     public function testSelectionPersistsOnlyValidAccountSports(): void

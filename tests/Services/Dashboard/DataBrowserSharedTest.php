@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Services\Dashboard;
 
+use App\Component\Activity\Weather\WeatherSource;
 use App\Component\Configuration\Parameter\DataBrowserMode;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Component\Dataset\DataBrowserView;
@@ -91,13 +92,14 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertFalse($data['all_days_empty']);
 
         $page = $this->render($data);
-        $rows = $page->filter('tr.training');
+        $rows = $page->filter('li.training');
 
         $this->assertCount(1, $rows);
         $this->assertSame('training_' . self::PUBLIC_TRAINING_ID, $rows->attr('id'));
-        $this->assertSame((string) self::PUBLIC_TRAINING_ID, $rows->attr('data-runalyze-training-id'));
-        $this->assertSame($this->expectedPublicActivityUrl(), $rows->attr('data-runalyze-training-url'));
-        $this->assertCount(1, $rows->filter('td.link .fa-plus.fa-green'));
+        $this->assertSame(
+            [[(string) self::PUBLIC_TRAINING_ID, $this->expectedPublicActivityUrl(), $this->expectedPublicActivityUrl()]],
+            $rows->filter('a.training')->extract(['rel', 'href', 'data-runalyze-training-url'])
+        );
     }
 
     public function testOwnerCanIncludeAReadOnlyRowForPrivateActivity(): void
@@ -105,9 +107,35 @@ final class DataBrowserSharedTest extends KernelTestCase
         $data = $this->dataBrowser(true)->templateData($this->sharedActivityUrls());
         $page = $this->render($data);
 
-        $this->assertCount(2, $page->filter('tr.training'));
-        $this->assertCount(1, $page->filter('tr.training[data-runalyze-training-id]'));
-        $this->assertCount(1, $page->filter('tr.training:not([data-runalyze-training-id]):not([id])'));
+        $this->assertCount(2, $page->filter('li.training'));
+        $this->assertCount(1, $page->filter('li.training[id] a.training'));
+        $this->assertCount(0, $page->filter('li.training:not([id]) a.training'));
+    }
+
+    public function testWeatherAttributionFollowsPublicRowsAndTemperatureSummary(): void
+    {
+        $this->connection->executeStatement('INSERT INTO runalyze_dataset (keyid, accountid, position, privacy) VALUES (?, ?, ?, ?)', [DatasetKey::Temperature->value, self::ACCOUNT_ID, 1, 1]);
+        $this->connection->executeStatement('UPDATE runalyze_training SET temperature = 12, weather_source = ? WHERE id = ?', [WeatherSource::OpenMeteo->value, self::PUBLIC_TRAINING_ID]);
+        $this->connection->executeStatement('UPDATE runalyze_training SET temperature = 14, weather_source = ? WHERE id = ?', [WeatherSource::MeteostatNet->value, self::PRIVATE_TRAINING_ID]);
+
+        $public = $this->render($this->dataBrowser(false)->templateData($this->sharedActivityUrls()));
+        $this->assertCount(1, $public->filter('[data-weather-attribution] a[href="https://open-meteo.com/"]'));
+        $this->assertSame('[1]', $public->filter('li.training sup[data-weather-footnote]')->text());
+        $this->assertCount(0, $public->filter('[data-weather-attribution] a[href="https://meteostat.net/"]'));
+
+        $withPrivate = $this->render($this->dataBrowser(true)->templateData($this->sharedActivityUrls()));
+        $this->assertCount(1, $withPrivate->filter('[data-weather-attribution] a[href="https://open-meteo.com/"]'));
+        $this->assertCount(1, $withPrivate->filter('[data-weather-attribution] a[href="https://meteostat.net/"]'));
+
+        $this->connection->executeStatement('UPDATE runalyze_sport SET short = 1 WHERE id = ?', [self::SPORT_ID]);
+        $summary = $this->render($this->dataBrowser(false)->templateData($this->sharedActivityUrls()));
+        $this->assertCount(0, $summary->filter('li.training'));
+        $this->assertSame('[1]', $summary->filter('#data-browser-summary sup[data-weather-footnote]')->text());
+        $this->assertCount(1, $summary->filter('[data-weather-attribution] a[href="https://open-meteo.com/"]'));
+
+        $this->connection->executeStatement('UPDATE runalyze_dataset SET privacy = 0 WHERE accountid = ? AND keyid = ?', [self::ACCOUNT_ID, DatasetKey::Temperature->value]);
+        $hidden = $this->render($this->dataBrowser(false)->templateData($this->sharedActivityUrls()));
+        $this->assertCount(0, $hidden->filter('[data-weather-attribution]'));
     }
 
     public function testDatasetColumnsAndControlsFollowTheBrowserVisibility(): void
@@ -126,15 +154,14 @@ final class DataBrowserSharedTest extends KernelTestCase
         $privateCells = $this->cells($privateData);
         $this->assertStringContainsString('Private column value', $privateCells);
         $this->assertStringContainsString('data-action="privacy"', $privateCells);
-        $this->assertStringContainsString('href="dashboard?id=' . self::PUBLIC_TRAINING_ID . '#statistics-scrolltag" target="_blank" data-runalyze-stop-propagation', $privateCells);
-        $this->assertStringContainsString('href="' . $this->expectedPublicActivityUrl() . '" target="_blank" data-runalyze-stop-propagation', $privateCells);
+        $this->assertStringContainsString('href="dashboard?id=' . self::PUBLIC_TRAINING_ID . '#statistics-scrolltag" target="_blank"', $privateCells);
+        $this->assertStringContainsString('href="' . $this->expectedPublicActivityUrl() . '" target="_blank"', $privateCells);
         $this->assertStringNotContainsString('onclick=', $privateCells);
 
         $publicData = $this->dataBrowser(false)->templateData($this->sharedActivityUrls());
         $publicCells = $this->cells($publicData);
         $this->assertStringNotContainsString('Private column value', $publicCells);
         $this->assertStringNotContainsString('data-action="privacy"', $publicCells);
-        $this->assertStringNotContainsString('data-runalyze-stop-propagation', $publicCells);
         $this->assertStringContainsString($this->expectedPublicActivityUrl(), $publicCells);
     }
 
@@ -144,8 +171,8 @@ final class DataBrowserSharedTest extends KernelTestCase
         $data = $this->dataBrowser(true)->templateData($this->sharedActivityUrls());
         $page = $this->render($data);
 
-        $this->assertCount(2, $page->filter('td.l span[rel="tooltip"][title="Running: 30:00"]'));
-        $this->assertSame([[(string) self::PUBLIC_TRAINING_ID, $this->expectedPublicActivityUrl()]], $page->filter('td.l > span.link')->extract(['data-runalyze-training-id', 'data-runalyze-training-url']));
+        $this->assertCount(2, $page->filter('li[class] span[rel="tooltip"][title="Running: 30:00"]'));
+        $this->assertSame([[(string) self::PUBLIC_TRAINING_ID, $this->expectedPublicActivityUrl()]], $page->filter('ol a.training')->extract(['rel', 'data-runalyze-training-url']));
     }
 
     private function sharedActivityUrls(): SharedActivityUrlGenerator
@@ -173,9 +200,9 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertCount(1, $data['sport_links']);
         $this->assertStringStartsWith(self::ATHLETE_URL . '?start=', (string) $data['sport_links'][0]['link']['href']);
         $this->assertStringEndsWith('&sport=' . self::SPORT_ID, (string) $data['sport_links'][0]['link']['href']);
-        $this->assertSame([self::ATHLETE_URL . '?type=month', self::ATHLETE_URL . '?type=week'], $page->filter('.panel-menu a.window')->extract(['href']));
-        $this->assertCount(0, $page->filter('#calendar-link'));
-        $this->assertCount(0, $page->filter('a[href="settings/dataset"]'));
+        $this->assertSame([self::ATHLETE_URL . '?type=month', self::ATHLETE_URL . '?type=week'], $page->filter('header details a:not(.ajax)')->extract(['href']));
+        $this->assertSame(self::ATHLETE_URL, $page->filter('#data-browser-calendar form')->attr('action'));
+        $this->assertCount(0, $page->filter('a[href$="settings/dataset"]'));
     }
 
     public function testSportLinksPreserveStoredNamesWithoutTranslatingThem(): void
@@ -204,8 +231,8 @@ final class DataBrowserSharedTest extends KernelTestCase
         ]);
         $page = $this->render($this->dataBrowser(false)->templateData());
 
-        $this->assertCount(1, $page->filter('.panel-heading a.ajax')->reduce(static fn (Crawler $link): bool => $link->attr('title') === $name));
-        $this->assertSame('1x ' . $name, $page->filter('tr.no-zebra td')->first()->text());
+        $this->assertCount(1, $page->filter('nav a.ajax')->reduce(static fn (Crawler $link): bool => $link->text() === $name));
+        $this->assertSame('1x ' . $name, $page->filter('#data-browser-summary li span')->first()->text());
     }
 
     public function testTheLinkOfTheSelectedSportRemovesTheFilter(): void
@@ -248,16 +275,16 @@ final class DataBrowserSharedTest extends KernelTestCase
             'start' => (string) $start,
             'end' => (string) $end,
         ])->templateData();
-        $this->assertSame($start, $data['timestamp_start']);
-        $this->assertSame($end, $data['timestamp_end']);
+        $this->assertSame($start, $data['start']->getTimestamp());
+        $this->assertSame($end, $data['end']->getTimestamp());
         $page = $this->render($data);
-        $this->assertCount(3, $page->filter('.icons-left a.ajax[href^="databrowser?start="][data-runalyze-restart-pace]'));
-        $this->assertCount(1, $page->filter('#calendar-link'));
-        $this->assertCount(1, $page->filter('a.window[href="/my/activity-sum?type=month"]'));
-        $this->assertCount(1, $page->filter('a.window[href="/my/activity-sum?type=week"]'));
-        $this->assertCount(1, $page->filter('a.window[data-size="small"][href="activity/add"]'));
-        $this->assertCount(1, $page->filter('a.window.tab[href="settings/dataset"]'));
-        $this->assertSame('tooltip', $page->filter('a.ajax#refreshDataBrowser')->attr('rel'));
+        $this->assertCount(7, $page->filter('header nav a.ajax[href^="databrowser?start="]'));
+        $this->assertSame(['3. week'], $page->filter('header nav a[aria-current="true"]')->each(static fn (Crawler $link): string => $link->text()));
+        $this->assertSame('/calendar', $page->filter('#data-browser-calendar form[method="get"]')->attr('action'));
+        $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/activity-sum?type=month"]'));
+        $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/activity-sum?type=week"]'));
+        $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/settings/dataset"]'));
+        $this->assertCount(1, $page->filter('a.ajax#refreshDataBrowser'));
 
         $data = $this->createBrowser([
             'start' => 'invalid',
@@ -266,8 +293,34 @@ final class DataBrowserSharedTest extends KernelTestCase
             'data-browser.DB_DISPLAY_MODE' => DataBrowserMode::MONTH,
         ])->templateData();
 
-        $this->assertSame(LocalTime::fromString('2026-12-01 00:00:00 UTC')->getTimestamp(), $data['timestamp_start']);
-        $this->assertSame(LocalTime::fromString('2026-12-31 23:59:59 UTC')->getTimestamp(), $data['timestamp_end']);
+        $this->assertSame(LocalTime::fromString('2026-12-01 00:00:00 UTC')->getTimestamp(), $data['start']->getTimestamp());
+        $this->assertSame(LocalTime::fromString('2026-12-31 23:59:59 UTC')->getTimestamp(), $data['end']->getTimestamp());
+    }
+
+    #[DataProvider('formDates')]
+    public function testTheFormForTheTimeRangeSendsDates(string $start, string $end, string $expectedStart, string $expectedEnd): void
+    {
+        $data = $this->createBrowser([
+            'start' => $start,
+            'end' => $end,
+        ], preferences: [
+            'data-browser.DB_DISPLAY_MODE' => DataBrowserMode::MONTH,
+        ])->templateData();
+
+        $this->assertSame($expectedStart, $data['start']->format('Y-m-d H:i:s'));
+        $this->assertSame($expectedEnd, $data['end']->format('Y-m-d H:i:s'));
+        $this->assertSame([substr($expectedStart, 0, 10), substr($expectedEnd, 0, 10)], $this->render($data)->filter('#data-browser-calendar input[type="date"]')->extract(['value']));
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function formDates(): iterable
+    {
+        yield 'valid' => ['2020-01-13', '2020-01-19', '2020-01-13 00:00:00', '2020-01-19 23:59:59'];
+        yield 'single day' => ['2020-01-13', '2020-01-13', '2020-01-13 00:00:00', '2020-01-13 23:59:59'];
+        yield 'reversed' => ['2020-01-19', '2020-01-13', '2020-01-13 00:00:00', '2020-01-19 23:59:59'];
+        yield 'impossible date' => ['2020-02-30', '2020-03-13', '2026-12-01 00:00:00', '2026-12-31 23:59:59'];
     }
 
     public function testPrivateBrowserUsesTheRequestedDaysForCreationLinksAndReverseOrder(): void
@@ -284,14 +337,14 @@ final class DataBrowserSharedTest extends KernelTestCase
         ])->templateData();
 
         $dates = $this->render($data)
-            ->filter('td.as-small-as-possible');
+            ->filter('[data-day]');
 
         $this->assertCount(3, $dates);
         $this->assertStringStartsWith($tomorrow->format('d.m.'), $dates->eq(0)->text());
         $this->assertCount(0, $dates->eq(0)->filter('a'));
-        $this->assertSame('activity/new?date=31.12.2026', $dates->eq(1)->filter('a.window[data-size="small"]')->attr('href'));
+        $this->assertSame('activity/new?date=31.12.2026', $dates->eq(1)->filter('a:not(.window):not(.ajax)')->attr('href'));
         $this->assertCount(1, $dates->eq(1)->filter('strong'));
-        $this->assertSame('activity/new?date=30.12.2026', $dates->eq(2)->filter('a')->attr('href'));
+        $this->assertSame('activity/new?date=30.12.2026', $dates->eq(2)->filter('a:not(.window):not(.ajax)')->attr('href'));
     }
 
     public function testAnEmptyRangeShowsAMessageIfOnlyActiveDaysAreListed(): void
@@ -304,7 +357,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         ])->templateData();
 
         $this->assertSame([], $data['rows']);
-        $this->assertSame('There are no activities for this time range.', $this->render($data)->filter('#data-browser-container em')->text());
+        $this->assertSame('There are no activities for this time range.', $this->render($data)->filter('#data-browser-container p')->text());
     }
 
     public function testExplicitBrowserPreferencesControlSharedView(): void
@@ -356,7 +409,7 @@ final class DataBrowserSharedTest extends KernelTestCase
      */
     private function render(array $data): Crawler
     {
-        return new Crawler(self::getContainer()->get(\Twig\Environment::class)->render('my/data_browser.html.twig', $data));
+        return new Crawler(self::getContainer()->get(\Twig\Environment::class)->render('dashboard/data_browser/index.html.twig', $data));
     }
 
     /**

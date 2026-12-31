@@ -19,7 +19,7 @@ class TableZonesHeartrate extends TableZonesAbstract
      */
     public const int MINIMUM_TIME_IN_ZONE_MIN_HR = 60;
 
-    public const string DEFAULT_COLOR = '#c6c5c5';
+    public const string DEFAULT_COLOR = 'var(--color-base-300)';
 
     private string $footerHint = '';
 
@@ -48,12 +48,12 @@ class TableZonesHeartrate extends TableZonesAbstract
             if ($Info['time'] > parent::MINIMUM_TIME_IN_ZONE || $Info['#start'] > self::MINIMUM_TIME_IN_ZONE_MIN_HR) {
                 $pace = PaceFormatter::secondsPerKilometer($Info['time'], $Info['distance']);
 
-                // #TSC add more info in the zone column: the range of the % and numbers incl. a text if available
-                $perRange = $this->threeNumbers($Info['%start']) . ' -' . $this->threeNumbers($Info['%end']) . ' %';
-                $bpmRange = $this->threeNumbers($Info['#start']) . ' -' . $this->threeNumbers($Info['#end']) . ' bpm';
+                $percentageRange = $Info['%start'] . '–' . $Info['%end'] . "\u{A0}%";
 
                 $this->Data[] = [
-                    'zone' => $Info['text'] . ' ' . $perRange . ' / ' . $bpmRange,
+                    'zone' => $Info['text'] !== '' ? $Info['text'] : $percentageRange,
+                    'percentage_range' => $Info['text'] !== '' ? $percentageRange : '',
+                    'range' => $Info['#start'] . '–' . $Info['#end'] . "\u{A0}bpm",
                     'time' => $Info['time'],
                     'distance' => $Info['distance'],
                     'average' => $paceFormatter->value($pace) > 0 ? $paceFormatter->format($pace) : '-',
@@ -61,14 +61,6 @@ class TableZonesHeartrate extends TableZonesAbstract
                 ];
             }
         }
-    }
-
-    /**
-     * fill a 2 char number with blanks for a better "column" prepresentation.
-     */
-    private function threeNumbers(int $num): string
-    {
-        return ($num <= 99 ? "\u{A0}\u{A0}" : '') . $num;
     }
 
     /**

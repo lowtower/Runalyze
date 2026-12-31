@@ -1,62 +1,38 @@
-{% extends 'my/statistics/base.html.twig' %}
-
-{% from '_macro/utilities.html.twig' import tableHeadMonths %}
+{% extends 'plugins/statistics/base.html.twig' %}
 
 {% block pluginTitle %}
     {{ 'Monthly Stats'|trans }}
 {% endblock %}
 
-{% block panelHeadingMenu %}
-{% set metric_selection = monthlyData.metricSelection %}
-{% set sport_list = monthlyData.sportSelection %}
-<ul>
-    <li class="with-submenu">
-        <span class="link">{{ metric_selection.currentLabel }}</span>
-        <ul class="submenu">
-            {% for key, label in metric_selection.list %}
-            <li{% if key == metric_selection.currentKey %} class="active"{% endif %}><a class="ajax" target="statistics-inner" href="{{ url('plugin-display', {'id': pluginId, 'sport': sport_list.currentKey, 'dat': key}) }}">{{ label }}</a></li>
-            {% endfor %}
-        </ul>
-    </li><li class="with-submenu">
-        <span class="link">{{ sport_list.currentLabel }}</span>
-        <ul class="submenu">
-            {% for id, name in sport_list.list %}
-                <li{% if id == sport_list.currentKey %} class="active"{% endif %}><a class="ajax" target="statistics-inner" href="{{ url('plugin-display', {'id': pluginId, 'sport': id, 'dat': metric_selection.currentKey}) }}">{{ name }}</a></li>
-            {% endfor %}
-        </ul>
-    </li>
-</ul>
+{% block filters %}
+    {% set parameters = {id: pluginId, sport: monthlyData.sportSelection.currentKey, dat: monthlyData.metricSelection.currentKey} %}
+    {{ include('plugins/statistics/filter.html.twig', {label: 'Value'|trans, key: 'dat', options: monthlyData.metricSelection.list, parameters}, with_context: false) }}
+    {{ include('plugins/statistics/filter.html.twig', {label: 'Sport'|trans, key: 'sport', options: monthlyData.sportSelection.list, parameters}, with_context: false) }}
 {% endblock %}
 
-{% block panelContent %}
-<style type="text/css">
-    .monthly-statistics-table td { position: relative; vertical-align: top; }
-    .monthly-statistics-table td .fa-circle { width: 30px; text-align:center;  color: #800; }
-</style>
-
-<table class="monthly-statistics-table fullwidth zebra-style r">
-    <thead>{{ tableHeadMonths(8, 1) }}</thead>
-    <tbody>
-    {% if monthlyData.empty %}
-        <tr><td colspan="13" class="c"><em>{{ 'No activities found.'|trans }}</em></td></tr>
-    {% else %}
-        {% set maximum = monthlyData.maximum %}
-        {% for year in monthlyData.years %}
-            <tr>
-                <td class="b l">{{ year }}</td>
-                {% for month in range(1, 12) %}
-                    {# @var value \App\Twig\DisplayableValue #}
-                    {% set value = monthlyData.value(year, month) %}
-                    <td>
-                        {% if not value.zero %}
-                        {{ value.withUnit|nbsp }}<br />
-                        <i class="fa fa-circle" style="opacity:{{ min(1, (value.rawValue / maximum * 0.8)|round(2) + 0.2) }}; font-size: {{ (((value.rawValue / maximum) ** 0.5) * 30)|round }}px"></i>
-                        {% endif %}
-                    </td>
-                {% endfor %}
-            </tr>
-        {% endfor %}
-    {% endif %}
-    </tbody>
-</table>
+{% block statistic_content %}
+    {% set metric = monthlyData.metricSelection.currentKey %}
+    <twig:Section id="monthly-statistics">
+        {% if monthlyData.empty %}
+            <p class="p-2 text-muted">{{ 'No activities found.'|trans }}</p>
+        {% else %}
+            {% set unit = metric == 's' ? 'h' : monthlyData.value(monthlyData.years|first, 1).unit %}
+            {% set text = value => metric == 's' ? '%d:%02d'|format(value.rawValue // 3600, value.rawValue % 3600 // 60) : value.value(metric == 'km' ? 1 : 0, ',', '.') %}
+            {{ include('plugins/statistics/period_table.html.twig', {
+                caption: 'Monthly Stats'|trans ~ ': ' ~ monthlyData.metricSelection.currentLabel,
+                row_name: 'Year'|trans,
+                corner: unit,
+                shaded: true,
+                calendar: true,
+                rows: monthlyData.years|map(year => {
+                    label: year,
+                    unit,
+                    cells: range(0, 12)|filter(month => month > 0 and not monthlyData.value(year, month).zero)|map(month => {
+                        text: text|invoke(monthlyData.value(year, month)),
+                        level: monthlyData.level(year, month),
+                    }),
+                }),
+            }, with_context: false) }}
+        {% endif %}
+    </twig:Section>
 {% endblock %}

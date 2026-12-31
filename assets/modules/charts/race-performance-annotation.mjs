@@ -15,7 +15,7 @@ export function bestResultAnnotationLayout(x, y, width) {
 
 export function drawBestResultAnnotation(parent, { x, y, width, title, label }) {
     const layout = bestResultAnnotationLayout(x, y, width);
-    const color = '#328593';
+    const color = 'var(--color-chart-2)';
     const append = (container, tag, attributes, text) => {
         const element = parent.ownerDocument.createElementNS(svgNamespace, tag);
         for (const [name, value] of Object.entries(attributes)) {

@@ -1,20 +1,18 @@
-<table id="{{ id }}" class="fullwidth zebra-style r">
-    <thead>
-        <tr>
-            <th class="l">{{ title }}</th>
-            {% for sport in sports %}
-                <th class="r">{{ sport.name }}</th>
-            {% endfor %}
-        </tr>
-    </thead>
-    <tbody>
-        {% for period, numbers in periods %}
+<twig:Section :title="title">
+    <twig:Table compact :caption="title" id="{{ id }}">
+        <thead>
             <tr>
-                <td class="b l">{{ labels[period] ?? period }}</td>
-                {% for sport_id in sports|keys %}
-                    <td>{{ numbers[sport_id].value ?? '–' }}</td>
-                {% endfor %}
+                <th scope="col"><span class="sr-only">{{ title }}</span></th>
+                {% for sport in sports %}<th scope="col" class="text-end">{{ sport.name }}</th>{% endfor %}
             </tr>
-        {% endfor %}
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            {% for period, numbers in periods %}
+                <tr>
+                    <th scope="row" class="whitespace-nowrap">{{ labels[period] ?? period }}</th>
+                    {% for sport_id in sports|keys %}<td class="text-end">{{ numbers[sport_id].value ?? '–' }}</td>{% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </twig:Table>
+</twig:Section>

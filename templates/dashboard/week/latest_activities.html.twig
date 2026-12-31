@@ -1,0 +1,38 @@
+<section class="rounded-box border border-base-300 bg-base-100 px-3 py-2">
+    <header class="flex items-center justify-between gap-4">
+        <h2 class="font-display text-[0.9375rem]">{{ 'Latest activities'|trans }}</h2>
+        <a class="inline-flex min-h-7 items-center text-xs font-semibold pointer-coarse:min-h-11" href="{{ path('activities') }}">{{ 'All activities'|trans }}</a>
+    </header>
+    {% if activities %}
+        <twig:Table caption="{{ 'Latest activities'|trans }}" compact>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'Date'|trans }}</th>
+                    <th scope="col">{{ 'Title'|trans }}</th>
+                    <th scope="col" class="text-end">{{ 'Distance'|trans }}</th>
+                    <th scope="col" class="text-end">{{ 'Time'|trans }}</th>
+                    <th scope="col" class="text-end">{{ 'Pace'|trans }}</th>
+                    <th scope="col" class="text-end">{{ 'avg. HR'|trans }}</th>
+                    <th scope="col" class="text-end">{{ 'Elevation'|trans }}</th>
+                    <th scope="col" class="text-end">{{ 'TRIMP'|trans }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for activity in activities %}
+                    <tr id="training_{{ activity.id }}" class="training [&.highlight]:bg-info/20">
+                        <td class="whitespace-nowrap">{{ activity.time|local_date('EEEMMMd') }}</td>
+                        <td class="min-w-32"><a class="training font-semibold wrap-anywhere" rel="{{ activity.id }}" href="{{ path('ActivityShow', {id: activity.id}) }}">{{ activity.title }}</a><span class="block text-xs text-muted">{{ activity.sportName }}</span></td>
+                        <td class="text-end whitespace-nowrap">{% if activity.hasDistance %}{{ distance(activity.distance, decimals: 1) }}{% endif %}</td>
+                        <td class="text-end whitespace-nowrap">{{ activity.duration|duration }}</td>
+                        <td class="text-end whitespace-nowrap">{% if activity.pace %}{{ pace(activity.pace, activity.paceUnit) }}{% endif %}</td>
+                        <td class="text-end whitespace-nowrap">{% if activity.heartRate %}{{ heartRate(activity.heartRate) }}{% endif %}</td>
+                        <td class="text-end whitespace-nowrap">{% if activity.elevation %}{{ elevation(activity.elevation) }}{% endif %}</td>
+                        <td class="text-end">{{ activity.trimp }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Table>
+    {% else %}
+        <p class="py-2 text-muted">{{ 'No activities'|trans }}</p>
+    {% endif %}
+</section>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Eddington;
 
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Date\Season;
 use App\Entity\Account;
@@ -121,10 +122,10 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
     }
 
     /**
-     * The curve of the days crosses the diagonal at the Eddington number.
+     * The last bar that reaches the line of the needed days is the Eddington number.
      *
      * @param array<int, list<float>> $distancesBySport
-     * @return array<int, array{id: string, width: int, height: int, specification: string}>
+     * @return array<int, array{id: string, width: int, height: int, specification: string, cut: bool}>
      * @throws JsonException
      */
     private function charts(array $distancesBySport, string $unit): array
@@ -132,51 +133,53 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
         $charts = [];
         foreach ($distancesBySport as $sport => $distances) {
             $number = new EddingtonNumber($distances)->value;
-            $interval = intdiv($number, 2) + 1;
-            $interval = $interval > 5 ? (int) ceil($interval / 5) * 5 : $interval;
+            $days = DaysByDistance::count($distances);
+            // Short distances can have so many days that the line of the needed days would not be visible.
+            $interval = max(5, (int) ceil($number * 0.3) * 5);
+            $cut = $days[1] > 4 * $interval;
             $reached = [];
             $needed = [];
-            foreach (DaysByDistance::count($distances) as $distance => $days) {
-                $reached[] = [$distance, $days];
-                $needed[] = [$distance, $distance];
+            foreach ($days as $distance => $count) {
+                $reached[] = [$distance - 1, $count];
+                $needed[] = [$distance - 1, $distance];
             }
 
-            $charts[$sport] = new ChartDefinition('eddington-chart-' . $sport, 480, 260, [
+            $chart = new ChartDefinition('eddington-chart-' . $sport, 960, 280, [
+                'type' => 'category',
+                'categories' => array_map(static fn (int $distance): string => $distance . ' ' . $unit, array_keys($days)),
+            ], [[
                 'min' => 0,
                 'minInterval' => 1,
                 'axisLine' => true,
                 'splitLine' => true,
-                'tooltipLabel' => $this->translator->trans('Distance'),
-                'formatter' => [
-                    'decimals' => 0,
-                    'unit' => $unit,
-                ],
-            ], [[
-                'min' => 0,
-                // Short distances can have so many days that the crossing would not be visible.
-                'max' => 4 * $interval,
-                'interval' => $interval,
-                'axisLine' => true,
-                'splitLine' => true,
+                ...($cut ? [
+                    'max' => 4 * $interval,
+                    'interval' => $interval,
+                ] : []),
             ]], [
                 [
                     'name' => $this->translator->trans('Days reached'),
-                    'color' => '#C61D17',
-                    // The step down after the number is at the number itself, so it always meets the diagonal there.
-                    'step' => 'start',
+                    'type' => 'bar',
+                    'color' => ChartColor::Blue,
+                    'highlightUntil' => $number - 1,
                     'data' => $reached,
                     'annotations' => $number === 0 ? [] : [[
-                        'x' => $number,
-                        'y' => $number,
+                        'x' => $number - 1,
+                        'y' => min($days[$number], 3.5 * $interval),
                         'text' => (string) $number,
                     ]],
                 ],
                 [
                     'name' => $this->translator->trans('Days needed'),
-                    'color' => '#666666',
+                    'color' => ChartColor::Text,
                     'data' => $needed,
                 ],
-            ])->templateData();
+            ]);
+
+            $charts[$sport] = [
+                ...$chart->templateData(),
+                'cut' => $cut,
+            ];
         }
 
         return $charts;

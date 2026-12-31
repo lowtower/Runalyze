@@ -66,8 +66,6 @@ final class GeneralSettingsFormTest extends TestCase
         yield 'select' => ['general.WEIGHT_UNIT', 'lbs', 'lbs'];
         yield 'unknown select option' => ['activity-view.TRAINING_DECIMALS', '7', '1'];
         yield 'sport' => ['general.MAINSPORT', '42', '42'];
-        yield 'background image' => ['design.DESIGN_BG_FILE', 'leer.png', 'leer.png'];
-        yield 'background image with path' => ['design.DESIGN_BG_FILE', 'public/assets/v2.x/img/backgrounds/leer.png', 'leer.png'];
     }
 
     #[DataProvider('storedValues')]
@@ -93,35 +91,13 @@ final class GeneralSettingsFormTest extends TestCase
             [
                 'value' => '1',
                 'label' => 'Running',
-                'selected' => false,
             ],
             [
                 'value' => '2',
                 'label' => 'Cycling',
-                'selected' => true,
             ],
         ], $this->getField($form, 'MAINSPORT')->getChoices());
-    }
-
-    public function testBackgroundImagesAreOfferedInAlphabeticalOrder(): void
-    {
-        $choices = array_column($this->getField($this->createForm(), 'DESIGN_BG_FILE')->getChoices(), 'value');
-        $sortedChoices = $choices;
-        sort($sortedChoices);
-
-        $this->assertContains('runalyze.jpg', $choices);
-        $this->assertContains('leer.png', $choices);
-        $this->assertSame($sortedChoices, $choices);
-    }
-
-    public function testMissingBackgroundImageIsNotOffered(): void
-    {
-        $choices = $this->getField($this->createForm([
-            'design.DESIGN_BG_FILE' => 'script.php',
-        ]), 'DESIGN_BG_FILE')->getChoices();
-
-        $this->assertNotContains('script.php', array_column($choices, 'value'));
-        $this->assertNotContains(true, array_column($choices, 'selected'));
+        $this->assertSame('2', $this->getField($form, 'MAINSPORT')->getValue());
     }
 
     public function testFormsAreIndependent(): void

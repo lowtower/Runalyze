@@ -1,5 +1,29 @@
 # Configuration
 
+## Registration and legal documents
+
+Set `USER_CAN_REGISTER=true` to allow public registration after creating an
+administrator. Maintain the instance operator's terms and privacy policy under
+Administration → Terms of use and Administration → Privacy policy. Both editors
+support all eight interface languages, plain text and HTML with basic formatting
+and links. The HTML sanitizer removes scripts, styles, embedded media and unsafe
+attributes.
+
+The public pages at `/{locale}/terms` and `/{locale}/privacy` choose the requested
+language if published, otherwise the instance language, English, or another
+published language. The page identifies the language shown when it falls back.
+Leaving one language empty does not disable a document in other languages.
+Registration requires accepting the terms if any language contains published
+terms. If the selected terms change while a registration form is open, the user
+must reload and review them. Existing accounts are not asked to accept changes.
+The privacy policy is publicly linked, including in the registration form, and
+does not have a separate acceptance checkbox. The operator supplies the legal text.
+
+The language catalogs are stored in `data/terms-of-use.json` and
+`data/privacy-policy.json`. An existing single-language terms file is assigned
+to the instance's default language when the next edit is saved. The LAMP instance
+backup includes both files. They are excluded from Git and the image build context.
+
 ## Optional services and API keys
 
 You can install RUNALYZE and import local files without provider keys. External requests can disclose coordinates and activity times. Choose providers and review their usage limits before enabling them.
@@ -11,11 +35,14 @@ You can install RUNALYZE and import local files without provider keys. External 
 | Open-Meteo | `OPEN_METEO_ENABLED` | Historical weather without a key, set to `true` to enable; free for non-commercial use only |
 | Thunderforest | `THUNDERFOREST_API_KEY` | Map tiles |
 | Mapbox | `MAPBOX_API_KEY` | Map access token |
-| HERE | `NOKIA_HERE_APPID` and `NOKIA_HERE_TOKEN` | Map credentials of the old HERE interface |
-| GeoNames | `GEONAMES_USERNAME` | Username for elevation correction |
-| OpenStreetMap Overpass | `OSM_OVERPASS_URL` | Address for route names, peaks, waters and hiking ways during bulk import and in the edit form. `overpass.private.coffee` by default |
+| CARTO | `CARTO_API_KEY` | [Basemaps API key](https://carto.com/basemaps/apikey/) for the Positron map |
+| Terrain Tiles | `TERRAIN_TILES_DOWNLOAD` and `TERRAIN_TILES_URL` | Elevation correction without a key, enabled by default. Set `TERRAIN_TILES_DOWNLOAD=false` to disable the download |
+| GeoNames | `GEONAMES_USERNAME` | Username for elevation correction where no terrain tile is available |
+| OpenStreetMap Overpass | `OSM_OVERPASS_URL` | One or more addresses for route names, peaks, waters and hiking ways during bulk import and in the edit form, separated by commas. `overpass.private.coffee` by default |
 
 These are [application settings](../../config/services.php). A configured variable alone does not establish that a provider still supports the integration. Weather sources are tried in the order OpenWeatherMap, Meteostat, Open-Meteo until one has data. The `GARMIN_API_KEY` entry in [the defaults](../../.env) is currently not used by the application; local FIT import does not need it.
+
+The default interactive maps are OpenStreetMap and OpenStreetMap (de). CARTO, Mapbox and Thunderforest maps require their own operator keys. These map keys are visible to the browser; use restricted public keys and review service terms. Unsupported old layers fall back to OpenStreetMap. See the [provider inventory](https://github.com/lowtower/Runalyze/blob/develop/docs/licensing/data-providers.md) for the applicable service policies and data sources.
 
 Add only the entries you need to the untracked `.env.local` of your installation or development checkout. Replace the empty values with credentials issued by the respective provider. Never commit secrets or share configuration dumps.
 
@@ -24,6 +51,7 @@ OPENWEATHERMAP_API_KEY=
 METEOSTAT_API_KEY=
 THUNDERFOREST_API_KEY=
 MAPBOX_API_KEY=
+CARTO_API_KEY=
 GEONAMES_USERNAME=
 ```
 
@@ -31,15 +59,16 @@ In the development setup, restart the worker after changes with `docker compose 
 
 - Weather is only requested for sports that take place outside.
 - Set `WEATHER_PROXY` and `OSM_OVERPASS_PROXY` if outbound requests require a proxy.
+- Elevation data comes from the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS. The server downloads a missing tile once and keeps it in `data/terrain-tiles`. A tile covers 1° x 1° and takes 26 MB. The provider sees which tile the server requests, but no route and no user. Stored tiles are also used while the download is disabled, and you can delete them at any time.
 - An empty `OSM_OVERPASS_URL` disables the lookup of route names.
+- With several addresses in `OSM_OVERPASS_URL`, the next server is requested if a server does not answer, for example `OSM_OVERPASS_URL=https://overpass.private.coffee/api/interpreter,https://overpass-api.de/api/interpreter`. Every server that is requested sees the simplified track of the activity. Check the [usage policy of each server](https://wiki.openstreetmap.org/wiki/Overpass_API) first: the operators of `overpass-api.de` discourage its use in apps. Servers for a single region find no names outside of it.
 - After a server error or a failed connection, a service is not requested for 60 seconds. Activities that are imported in the meantime get no weather or route name.
 
 ## Programs
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `FIT_DECODER_PATH` | `/usr/local/bin/fit-decoder` | Reads FIT files. If it is empty, a Perl script reads them |
-| `PERL_PATH` | `/usr/bin/perl` | Runs this Perl script |
+| `FIT_DECODER_PATH` | `/usr/local/bin/fit-decoder` | Reads FIT files. An empty path uses the default executable |
 | `TTBIN_PATH` | `/usr/local/bin/ttbincnv` | Converts `*.ttbin` files of TomTom watches |
 | `PYTHON3_PATH`, `RSVG_PATH` | `/opt/venv/bin/python3`, `/usr/bin/rsvg-convert` | Create posters |
 

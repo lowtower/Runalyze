@@ -75,11 +75,9 @@ class HeatIndexEffect extends AbstractEnum
     public static function colorFor(int $enum): string
     {
         return match ($enum) {
-            self::CAUTION => '#ffc930',
-            self::EXTREME_CAUTION => '#ff6530',
-            self::DANGER => '#e04b27',
-            self::EXTREME_DANGER => '#c1321d',
-            default => '#ccc',
+            self::CAUTION, self::EXTREME_CAUTION => 'var(--color-warning)',
+            self::DANGER, self::EXTREME_DANGER => 'var(--color-error)',
+            default => 'var(--color-muted)',
         };
     }
 

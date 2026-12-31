@@ -327,7 +327,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
 
         for ($i = 0; $i < 6; ++$i) {
             $id = 'legend' . $i;
-            $expanded = $i < 2 ? 'true' : 'false';
+            $expanded = $i < 3 ? 'true' : 'false';
             $legend = $crawler->filter('#' . $id . ' > legend[data-runalyze-fieldset-toggle=""]');
             $this->assertCount(1, $legend);
             $this->assertNull($legend->attr('onclick'));
@@ -606,6 +606,11 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(\App\Entity\Account::class, $reloadedAccount);
 
         $this->assertSame($originalMail, $reloadedAccount->getMail());
+
+        $this->Client->xmlHttpRequest('GET', '/_internal/plugin/all-panels');
+        $this->assertStatusCode(200, $this->Client);
+        $this->getEntityManager()->clear();
+        $this->assertSame($originalMail, $this->getEntityManager()->getRepository(Account::class)->find($this->Account->getId())?->getMail());
     }
 
     public function testSubmittingMailFormWithCorrectPasswordChangesTheMailAddress(): void
@@ -630,6 +635,21 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(\App\Entity\Account::class, $reloadedAccount);
 
         $this->assertSame('new-address@example.test', $reloadedAccount->getMail());
+    }
+
+    public function testAnEmptyMailAddressIsRejected(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $form = $this->getSingleForm($this->Client->request('GET', '/settings/mail'));
+
+        $page = $this->Client->submit($form, [
+            'change_mail[password]' => 'defaultPassword',
+            'change_mail[mail]' => '',
+        ]);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('This value should not be blank.', $page->filter('#change_mail_mail_error1')->text());
+        $this->assertCount(0, $page->filter('.flash-messages .d-alert'));
     }
 
     public function testWindowDeleteActionRequiresAuthentication(): void
@@ -738,9 +758,10 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDatasetActionIsAccessibleForLoggedInUser(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/dataset');
+        $page = $this->Client->request('GET', '/settings/dataset');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('main#page form[action="/settings/dataset"]:not(.ajax)'));
     }
 
     public function testDatasetPreviewUsesOneClockTimestamp(): void
@@ -776,14 +797,14 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->request('GET', '/settings/dataset');
         $this->assertStatusCode(200, $this->Client);
-        $rows = $page->filter('#conf-tab-dataset tbody tr');
+        $rows = $page->filter('#conf-tab-dataset > li');
         $this->assertCount(count(DatasetKey::cases()), $rows);
         $examples = [];
 
         foreach ($rows as $node) {
             $row = new Crawler($node);
             $keyId = (int) $row->filter('input[name$="[keyId]"]')->attr('value');
-            $examples[$keyId] = $row->filter('td')->last()->text();
+            $examples[$keyId] = $row->filter('.dataset-example')->text();
         }
 
         $this->assertCount(count(DatasetKey::cases()), $examples);
@@ -794,7 +815,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('43.00', $examples[DatasetKey::FitVO2maxEstimate->value]);
         $this->assertSame('#own-preview', $examples[DatasetKey::Tags->value]);
         $this->assertStringNotContainsString('foreign-preview', $page->filter('#conf-tab-dataset')->text());
-        $this->assertCount(1, $page->filter('#conf-tab-dataset tbody i.fa-cubes'));
+        $this->assertCount(1, $page->filter('#conf-tab-dataset i.fa-cubes'));
     }
 
     public function testDatasetPostActionRequiresAuthentication(): void
@@ -831,6 +852,14 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(\App\Entity\Dataset::class, $persisted);
         $this->assertTrue($persisted->getActive());
         $this->assertSame('my-custom-style', $persisted->getStyle());
+
+        $page = $this->Client->followRedirect();
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(count(DatasetKey::cases()), $page->filter('#conf-tab-dataset > li'));
+        $row = $page->filter('#conf-tab-dataset > li')->reduce(static fn (Crawler $row): bool => (int) $row->filter('input[name$="[keyId]"]')->attr('value') === $keyId);
+        $this->assertCount(1, $row);
+        $this->assertCount(1, $row->filter('input[name$="[active]"][checked]'));
+        $this->assertSame('my-custom-style', $row->filter('input[name$="[style]"]')->attr('value'));
     }
 
     public function testSubmittingDatasetFormWithNonNumericPositionDoesNotPersistChanges(): void

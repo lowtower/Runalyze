@@ -7,6 +7,7 @@ namespace App\Tests\Controller;
 use App\Component\Account\Gender;
 use App\Component\Account\TimezoneIds;
 use App\Component\Activity\Weather\WeatherCondition;
+use App\Component\Activity\Weather\WeatherSource;
 use App\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use App\Component\Configuration\Parameter\TemperatureUnit;
 use App\Component\Dataset\DatasetKey;
@@ -88,6 +89,31 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     private function request(string $method, string $uri): void
     {
         $this->Client->request($method, $uri);
+    }
+
+    private function insertPublicActivity(Connection $db, Training $activity): void
+    {
+        $sport = $activity->getSport();
+        $db->insert($this->databasePrefix . 'account', [
+            'id' => $this->Account->getId(),
+            'username' => $this->Account->getUsername(),
+            'mail' => $this->Account->getMail(),
+        ]);
+        $db->insert($this->databasePrefix . 'sport', [
+            'id' => $sport->getId(),
+            'accountid' => $this->Account->getId(),
+            'name' => $sport->getName(),
+            'internal_sport_id' => $sport->getInternalSportId(),
+        ]);
+        $db->insert($this->databasePrefix . 'training', [
+            'id' => $activity->getId(),
+            'accountid' => $this->Account->getId(),
+            'sportid' => $sport->getId(),
+            'time' => $activity->getTime(),
+            's' => $activity->getS(),
+            'distance' => $activity->getDistance(),
+            'is_public' => 1,
+        ]);
     }
 
     private function requestAsVisitor(string $uri, ?string $processTimezone = null): Crawler
@@ -209,26 +235,28 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame($activityUrl, $crawler->filter('meta[property="og:url"]')->attr('content'));
             $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="' . $basePath . '/build/application-"][href$=".css"]'));
             $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
+            $this->assertCount(1, $crawler->filter('a[href^="' . $basePath . '/"][href$="/privacy"]'));
+            $this->assertCount(1, $crawler->filter('a[href^="' . $basePath . '/"][href$="/terms"]'));
             $athleteUrl = $basePath . '/athlete/' . $this->Account->getUsername();
-            $this->assertCount(1, $crawler->filter('.panel-menu a[href="' . $activityUrl . '"][target="_blank"] .fa-link'));
-            $this->assertCount(1, $crawler->filter('.panel-menu a[href="' . $athleteUrl . '"][target="_blank"] .fa-table'));
-            $this->assertCount(1, $crawler->filter('.boxed-value')->reduce(
+            $this->assertCount(0, $crawler->filter('a[href$="' . $athleteUrl . '"]'));
+            $this->assertStringContainsString('Activity view of ' . $this->Account->getUsername(), $crawler->filter('body > header')->text());
+            $this->assertCount(1, $crawler->filter('dl dd')->reduce(
                 static fn ($value): bool => $value->text() === 'Alex & <img src=partner>'
             ));
-            $this->assertCount(0, $crawler->filter('.boxed-value a[href*="partner"]'));
+            $this->assertCount(0, $crawler->filter('dl dd a[href*="partner"]'));
             $this->assertCount(0, $crawler->filter('img[src="partner"], img[src="notes"], img[src="title"], img[src="creator"], img[src="details"]'));
-            $fitDetails = $crawler->filter('table.fitdetail')->text();
+            $fitDetails = $crawler->filter('#training-view-tabbed-misc-fitdetails')->text();
             $this->assertStringContainsString('<img src=creator>', $fitDetails);
             $this->assertStringContainsString('<img src=details>', $fitDetails);
             $this->assertStringContainsString('Owner running: <img src=title>', $crawler->filter('h1')->text());
-            $this->assertStringContainsString('<img src=notes>', $crawler->filter('p.file')->text());
+            $this->assertStringContainsString('<img src=notes>', $crawler->filter('#training-view-tabbed-misc-notes')->text());
             $this->assertStringContainsString($expectedAgeGrade, $crawler->text());
 
             if ($basePath === '') {
                 foreach (['America/New_York', 'Pacific/Kiritimati'] as $processTimezone) {
                     $freshPage = $this->requestAsVisitor('/shared/' . $hash, $processTimezone);
                     $this->assertStringContainsString('Owner running', (string) $freshPage->filter('meta[property="og:title"]')->attr('content'));
-                    $this->assertCount(1, $freshPage->filter('.boxed-value')->reduce(
+                    $this->assertCount(1, $freshPage->filter('dl dd')->reduce(
                         static fn ($value): bool => $value->text() === 'Alex & <img src=partner>'
                     ));
                     $this->assertCount(0, $freshPage->filter('meta[name="runalyze-panel-write-token"]'));
@@ -284,30 +312,39 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $em->persist(new Conf()->setAccount($this->Account)->setCategory('general')->setKey('DISTANCE_UNIT_SYSTEM')->setValue('imperial'));
         $em->flush();
 
-        $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
+        /** @var Connection $db */
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $db->beginTransaction();
+        try {
+            $this->insertPublicActivity($db, $activity);
 
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
-        $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
-        $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
-        $this->assertStringContainsString('15.06.2010, 00:15', $crawler->filter('#shared-iframe .panel-heading h2')->text());
-        $this->assertSame('mi', $crawler->filter('#training-overview .boxed-value-unit')->first()->text());
-        $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="/build/application-"][href$=".css"]'));
-        $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
-        $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
-        $this->assertSame(
-            'http://localhost/athlete/' . $this->Account->getUsername(),
-            $crawler->filter('#shared-iframe .panel-heading a')->attr('href')
-        );
+            $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
 
-        $freshPage = $this->requestAsVisitor('/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
-        $this->assertCount(1, $freshPage->filter('#shared-iframe #training-overview'));
-        $this->assertStringContainsString('15.06.2010, 00:15', $freshPage->filter('#shared-iframe .panel-heading h2')->text());
-        $this->assertSame('mi', $freshPage->filter('#training-overview .boxed-value-unit')->first()->text());
-        $this->assertSame(
-            'http://localhost/athlete/' . $this->Account->getUsername(),
-            $freshPage->filter('#shared-iframe .panel-heading a')->attr('href')
-        );
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
+            $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
+            $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
+            $this->assertSame('15.06.2010, 00:15', $crawler->filter('#shared-iframe header p')->text());
+            $this->assertStringEndsWith(' mi', $crawler->filter('#training-overview dd')->first()->text());
+            $this->assertCount(1, $crawler->filter('link[rel="stylesheet"][href^="/build/application-"][href$=".css"]'));
+            $this->assertCount(0, $crawler->filter('link[href*="runalyze-style.css"]'));
+            $this->assertCount(0, $crawler->filter('[data-runalyze-map]'));
+            $this->assertSame(
+                'http://localhost/athlete/' . $this->Account->getUsername(),
+                $crawler->filter('#shared-iframe header a')->attr('href')
+            );
+
+            $freshPage = $this->requestAsVisitor('/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
+            $this->assertCount(1, $freshPage->filter('#shared-iframe #training-overview'));
+            $this->assertSame('15.06.2010, 00:15', $freshPage->filter('#shared-iframe header p')->text());
+            $this->assertStringEndsWith(' mi', $freshPage->filter('#training-overview dd')->first()->text());
+            $this->assertSame(
+                'http://localhost/athlete/' . $this->Account->getUsername(),
+                $freshPage->filter('#shared-iframe header a')->attr('href')
+            );
+        } finally {
+            $db->rollBack();
+        }
     }
 
     #[DataProvider('iframeMapPrivacyModes')]
@@ -369,12 +406,11 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
             $this->assertStatusCode(200, $this->Client);
-            $overview = $crawler->filter('#training-overview .boxed-value-outer');
-            $this->assertCount(10, $overview);
-            $this->assertSame('mi', $overview->first()->filter('.boxed-value-unit')->text());
-            foreach ([5, 6, 7, 9] as $index) {
-                $this->assertStringStartsWith('-', $overview->eq($index)->filter('.boxed-value')->text());
-            }
+            $this->assertStringEndsWith(' mi', $crawler->filter('#training-overview dd')->first()->text());
+            $this->assertSame(
+                ['Distance', 'Time', 'avg. Speed', 'Energy'],
+                $crawler->filter('#training-overview dt')->each(static fn (Crawler $label): string => $label->text())
+            );
 
             $map = $crawler->filter('[data-runalyze-map]');
             $this->assertCount($visible ? 1 : 0, $map);
@@ -382,7 +418,6 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             if ($visible) {
                 $this->assertSame('map-' . $activity->getId(), $map->attr('id'));
                 $data = json_decode((string) $map->attr('data-runalyze-map'), true, flags: JSON_THROW_ON_ERROR);
-                $this->assertTrue($data['resizeIframe']);
                 $this->assertTrue($data['scroll']);
                 $this->assertSame('OpenTopoMap', $data['layer']);
                 $this->assertSame(0, $data['activeRoute']);
@@ -396,7 +431,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringNotContainsString('RunalyzeLeaflet.Routes.addRoute(', (string) $this->Client->getResponse()->getContent());
 
             $freshPage = $this->requestAsVisitor('/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
-            $this->assertSame('mi', $freshPage->filter('#training-overview .boxed-value-unit')->first()->text());
+            $this->assertStringEndsWith(' mi', $freshPage->filter('#training-overview dd')->first()->text());
             $freshMap = $freshPage->filter('[data-runalyze-map]');
             $this->assertCount($visible ? 1 : 0, $freshMap);
             $this->assertCount($visible ? 1 : 0, $freshPage->filter('#training-map'));
@@ -411,6 +446,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $db->transactional(function (Connection $db) use ($activity): void {
                 $db->update($this->databasePrefix . 'training', [
                     'weatherid' => WeatherCondition::Sunny->value,
+                    'weather_source' => WeatherSource::OpenMeteo->value,
                     'temperature' => 10,
                     'wind_speed' => 12,
                     'humidity' => 60,
@@ -459,7 +495,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
                 $this->assertSame($visible, isset($chart['route']));
                 $this->assertStringContainsString('sunny', $page->text());
-                $this->assertCount(1, $page->filter('.boxed-value')->reduce(
+                $this->assertCount(1, $page->filter('a[href="https://open-meteo.com/"]'));
+                $this->assertCount(1, $page->filter('a[href="https://creativecommons.org/licenses/by/4.0/"]'));
+                $this->assertCount(0, $page->filter('#training-view-tabbed-misc-notes a[href="https://open-meteo.com/"]'));
+                $this->assertCount(1, $page->filter('dl dd')->reduce(
                     static fn ($value): bool => $value->text() === '50 °F'
                 ));
                 $pauses = $page->filter('#training-view-tabbed-misc-pauses table tbody')->first();
@@ -476,6 +515,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $signedInDetail = $this->Client->request('GET', '/activity/' . $activity->getId());
             $this->assertStatusCode(200, $this->Client);
             $this->assertCount($visible ? 1 : 0, $signedInDetail->filter('[data-runalyze-map]'));
+            $this->assertCount(1, $signedInDetail->filter('article header a[href$="' . $detailUrl . '"][target="_blank"] .fa-link'));
+            $this->assertCount(1, $signedInDetail->filter('article header a[href$="/athlete/' . $this->Account->getUsername() . '"][target="_blank"] .fa-table'));
             $signedInChart = json_decode((string) $signedInDetail->filter($temperatureSelector)->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
             $this->assertSame($visible, isset($signedInChart['route']));
 
@@ -559,6 +600,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->isSuccessful($this->Client->getResponse(), true);
         $this->assertSame('text/xml; charset=UTF-8', $this->Client->getResponse()->headers->get('content-type'));
+        $this->assertStringContainsString('<title>RUNALYZE athlete ' . $this->Account->getUsername() . '</title>', (string) $this->Client->getResponse()->getContent());
     }
 
     public function testPublicFeedContainsOnlyTheOwnersPublicActivitiesWhenPrivateActivitiesAreExcluded(): void
@@ -709,9 +751,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString($title, $crawler->filter('.panel-heading h1')->text());
-        $this->assertGreaterThan(0, $crawler->filter('.panel-menu li.active a[href="' . $url . $query . '"]')->count());
-        $this->assertCount(0, $crawler->filter('.panel-menu a[href*="y=' . ($year - 1) . '&"]'));
+        $this->assertStringContainsString($title, $crawler->filter('header.ui h1')->text());
+        $this->assertGreaterThan(0, $crawler->filter('details a[aria-current="true"][href="' . $url . $query . '"]')->count());
+        $this->assertCount(0, $crawler->filter('details a[href*="y=' . ($year - 1) . '&"]'));
         $chart = $crawler->filter('[data-runalyze-chart]');
         $this->assertCount(1, $chart);
         $this->assertSame($period . 'KM' . $year . '_' . $sport, $chart->attr('id'));
@@ -723,9 +765,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $publicUrl = '/athlete/' . $this->Account->getUsername();
         $freshPage = $this->requestAsVisitor($publicUrl . $query);
-        $this->assertStringContainsString($title, $freshPage->filter('.panel-heading h1')->text());
-        $this->assertGreaterThan(0, $freshPage->filter('.panel-menu li.active a[href="' . $publicUrl . $query . '"]')->count());
-        $this->assertCount(0, $freshPage->filter('.panel-menu a[href*="y=' . ($year - 1) . '&"]'));
+        $this->assertStringContainsString($title, $freshPage->filter('header.ui h1')->text());
+        $this->assertGreaterThan(0, $freshPage->filter('details a[aria-current="true"][href="' . $publicUrl . $query . '"]')->count());
+        $this->assertCount(0, $freshPage->filter('details a[href*="y=' . ($year - 1) . '&"]'));
         $freshChart = $freshPage->filter('[data-runalyze-chart]');
         $this->assertCount(1, $freshChart);
         $this->assertSame($spec, json_decode((string) $freshChart->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR));
@@ -874,26 +916,25 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             ]);
 
             $this->assertStatusCode(200, $this->Client);
-            $rows = $crawler->filter('#data-browser-container tr.training');
+            $rows = $crawler->filter('#data-browser-container li.training');
             $this->assertCount($showPrivateActivities ? 2 : 1, $rows);
             $this->assertCount(0, $rows->filter('[onclick]'));
-            $this->assertCount(1, $rows->filter('[data-runalyze-training-id]'));
+            $this->assertCount(1, $rows->filter('a.training[rel]'));
             $this->assertCount(1, $rows->filter('[data-runalyze-training-url]'));
 
             $publicRow = $rows->filter('#training_' . $publicActivity->getId());
-            $this->assertSame((string) $publicActivity->getId(), $publicRow->attr('data-runalyze-training-id'));
+            $this->assertSame((string) $publicActivity->getId(), $publicRow->filter('a.training')->attr('rel'));
             $this->assertSame(
                 $base . '/shared/' . $this->encodeActivityHash($this->idOf($publicActivity)),
-                $publicRow->attr('data-runalyze-training-url')
+                $publicRow->filter('a.training')->attr('data-runalyze-training-url')
             );
-            $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-id]'));
-            $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId() . '[data-runalyze-training-url]'));
+            $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId()));
 
             $freshPage = $this->requestAsVisitor('/athlete/' . $this->Account->getUsername() . '?start=' . ($time - 86400) . '&end=' . ($time + 86400));
-            $freshRows = $freshPage->filter('#data-browser-container tr.training');
+            $freshRows = $freshPage->filter('#data-browser-container li.training');
             $this->assertCount($showPrivateActivities ? 2 : 1, $freshRows);
-            $this->assertCount(1, $freshRows->filter('#training_' . $publicId . '[data-runalyze-training-url]'));
-            $this->assertCount(0, $freshRows->filter('#training_' . $privateId . '[data-runalyze-training-url]'));
+            $this->assertCount(1, $freshRows->filter('#training_' . $publicId . ' [data-runalyze-training-url]'));
+            $this->assertCount(0, $freshRows->filter('#training_' . $privateId . ' [data-runalyze-training-url]'));
 
             foreach ([$crawler, $freshPage] as $page) {
                 $browser = $page->filter('#data-browser-container');
@@ -902,8 +943,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertStringContainsString('3.11', $publicRow->text());
                 $this->assertStringContainsString('mi', $publicRow->text());
                 $this->assertStringNotContainsString('177', $publicRow->text());
-                $this->assertStringNotContainsString('188', $browser->filter('tr.training')->text());
-                $this->assertCount(0, $browser->filter('td[style*="color:rgb(17, 18, 19)"]'));
+                $this->assertStringNotContainsString('188', $browser->filter('li.training')->text());
+                $this->assertCount(0, $browser->filter('dd[style*="color:rgb(17, 18, 19)"]'));
                 if ($showPrivateActivities) {
                     $this->assertStringContainsString('Private browser run', $browser->text());
                 } else {
@@ -935,10 +976,20 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getTrainingRepository()->save($activity);
         $this->assertNull($activity->getVO2max());
 
-        $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
+        /** @var Connection $db */
+        $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
+        $db->beginTransaction();
+        try {
+            $this->insertPublicActivity($db, $activity);
 
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertStringStartsWith('-', $crawler->filter('#training-overview .boxed-value-outer')->eq(4)->filter('.boxed-value')->text());
+            $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
+            $this->assertStringNotContainsString('max', $crawler->filter('#training-overview')->text());
+        } finally {
+            $db->rollBack();
+        }
     }
 
     public function testSharedActivityWithoutDurationHasNoPaceMetadata(): void
@@ -951,26 +1002,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $db = self::getContainer()->get('doctrine.dbal.unittest_connection');
         $db->beginTransaction();
         try {
-            $db->insert($this->databasePrefix . 'account', [
-                'id' => $this->Account->getId(),
-                'username' => $this->Account->getUsername(),
-                'mail' => $this->Account->getMail(),
-            ]);
-            $db->insert($this->databasePrefix . 'sport', [
-                'id' => $activity->getSport()->getId(),
-                'accountid' => $this->Account->getId(),
-                'name' => 'Running',
-                'internal_sport_id' => InternalSport::Running->value,
-            ]);
-            $db->insert($this->databasePrefix . 'training', [
-                'id' => $activity->getId(),
-                'accountid' => $this->Account->getId(),
-                'sportid' => $activity->getSport()->getId(),
-                'time' => $activity->getTime(),
-                's' => 0,
-                'distance' => 5,
-                'is_public' => 1,
-            ]);
+            $this->insertPublicActivity($db, $activity);
 
             $page = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)));
 

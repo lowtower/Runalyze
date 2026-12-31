@@ -4,18 +4,23 @@ declare(strict_types=1);
 
 namespace App\Tests\Component\Activity\TrainingView;
 
+use App\Component\Activity\Data\ActivityDetails;
 use App\Component\Activity\TrainingView\Section\RowMessage;
-use App\Tests\Component\Activity\RendersTemplatesTrait;
+use App\Component\Activity\TrainingView\Section\SectionMiscellaneousRow;
+use App\Component\Activity\Weather\WeatherSource;
+use App\Tests\Component\Activity\RendersApplicationTemplatesTrait;
+use App\Tests\Fake\FakeContext;
+use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Twig\Markup;
 
-#[Group('default')]
-final class SectionTemplateTest extends TestCase
+#[Group('requiresKernel')]
+final class SectionTemplateTest extends KernelTestCase
 {
-    use RendersTemplatesTrait;
+    use RendersApplicationTemplatesTrait;
 
     /**
      * @param list<string> $urls
@@ -34,13 +39,13 @@ final class SectionTemplateTest extends TestCase
                 ],
                 'show_all' => $showAll,
             ],
-        ])->filter('.change-menu > a.change[target="tabs"]');
+        ])->filter('nav > a.change[target="tabs"]');
 
         $this->assertSame($urls, $links->extract(['href']));
         $this->assertSame($titles, $links->each(static fn (Crawler $link): string => $link->text()));
     }
 
-    #[TestWith(['glossary/hrv', 'a.window:not([target])'])]
+    #[TestWith(['glossary/hrv', 'a:not(.window):not([target])'])]
     #[TestWith(['https://example.test/', 'a[target="_blank"]:not(.window)'])]
     public function testHeaderLinksTheHelp(string $url, string $selector): void
     {
@@ -48,12 +53,110 @@ final class SectionTemplateTest extends TestCase
             'help_url' => $url,
         ])->filter('h2');
 
-        $this->assertSame('Header & more', $header->text());
+        $this->assertSame('Header & more Help', $header->text());
         $this->assertSame([$url], $header->filter($selector)->extract(['href']));
-        $this->assertCount(0, $this->section([])->filter('h2 a, .change-menu'));
+        $this->assertCount(0, $this->section([])->filter('h2 a, nav'));
     }
 
-    public function testMessagesAreEscapedAndCanOpenAWindow(): void
+    /**
+     * @param list<string> $expected
+     */
+    #[TestWith([14, ['1 2 3 4 5 6 7 8 9 10 11 12 13 14 Total']])]
+    #[TestWith([15, ['1 2 3 4 5 6 7 8', '9 10 11 12 13 14 15 Total']])]
+    public function testLongTablesAreShownInTwoHalves(int $rows, array $expected): void
+    {
+        $row = static fn (string $text): array => [
+            'cells' => [[
+                'content' => $text,
+            ]],
+        ];
+        $tables = new Crawler('<body>' . $this->renderTemplate('activity/training_view/row.html.twig', [
+            'caption' => 'Laps',
+            'kind' => 'row',
+            'info' => [
+                'boxed_values' => [],
+                'header_messages' => [],
+                'footer_messages' => [],
+                'table' => [
+                    'header' => [[
+                        'content' => 'Lap',
+                    ]],
+                    'bodies' => [
+                        [
+                            'rows' => array_map(static fn (int $number): array => $row((string) $number), range(1, $rows)),
+                        ],
+                        [
+                            'rows' => [$row('Total')],
+                        ],
+                    ],
+                ],
+            ],
+            'plot' => [
+                'kind' => 'plot',
+                'plot' => null,
+            ],
+        ]) . '</body>')->filter('table');
+
+        $this->assertSame($expected, $tables->each(static fn (Crawler $table): string => implode(' ', $table->filter('tbody td')->each(static fn (Crawler $cell): string => $cell->text()))));
+        $this->assertCount(count($expected), $tables->filter('thead'));
+    }
+
+    /**
+     * @param array<string, string> $expected
+     */
+    #[TestWith([-40, 'text-error', [
+        'x' => '30%',
+        'width' => '20%',
+    ]])]
+    #[TestWith([100, 'text-success', [
+        'x' => '50%',
+        'width' => '50%',
+    ]])]
+    public function testDeviationIsABarFromTheMiddle(int $deviation, string $color, array $expected): void
+    {
+        $bar = $this->deviation($deviation)->filter('td > svg.' . $color . ' > rect');
+
+        $this->assertSame($expected, [
+            'x' => $bar->attr('x'),
+            'width' => $bar->attr('width'),
+        ]);
+    }
+
+    #[TestWith(['var(--color-zone-1)'])]
+    #[TestWith(['#ffcc00'])]
+    public function testZoneBarKeepsItsFillAndHasAContrastingOutline(string $color): void
+    {
+        $table = new Crawler($this->renderTemplate('activity/training_view/table_zones.html.twig', [
+            'caption' => 'Heart rate',
+            'header' => ['Zone', 'Share', 'Time', 'Distance'],
+            'show_average' => false,
+            'rows' => [[
+                'zone' => 'Z1',
+                'range' => '',
+                'percentage' => 25,
+                'color' => $color,
+                'time' => '15:00',
+                'distance' => '3 km',
+            ]],
+            'messages' => [],
+        ]));
+        $bar = $table->filter('tbody svg rect');
+
+        $this->assertSame($color, $bar->attr('fill'));
+        $this->assertSame('var(--color-outline)', $bar->attr('stroke'));
+        $this->assertSame('25%', $bar->attr('width'));
+    }
+
+    public function testMissingDeviationHasNoBar(): void
+    {
+        $table = $this->deviation(null);
+
+        $this->assertCount(1, $table->filter('tbody td'));
+        $this->assertCount(0, $table->filter('svg'));
+        $this->assertSame(['slower', 'faster'], $table->filter('thead [class*="sr-only"]')->each(static fn (Crawler $label): string => $label->text()));
+    }
+
+    public function testMessagesAreEscapedAndLinkToPages(): void
     {
         $messages = new Crawler('<body>' . $this->renderTemplate('activity/training_view/messages.html.twig', [
             'messages' => [
@@ -63,9 +166,38 @@ final class SectionTemplateTest extends TestCase
             ],
         ]) . '</body>');
 
-        $this->assertSame('More & <b>more</b>', $messages->filter('p.info > a.window[data-size="big"][href="activity/1/splits-info"]')->text());
-        $this->assertCount(1, $messages->filter('p.info > a.window:not([data-size])[href="activity/1/vo2max-info"] > sub'));
-        $this->assertSame('Not corrected', $messages->filter('p.warning')->html());
+        $this->assertSame('More & <b>more</b>', $messages->filter('li > a:not(.window):not([data-size])[href="activity/1/splits-info"]')->text());
+        $this->assertCount(1, $messages->filter('li > a:not(.window):not([data-size])[href="activity/1/vo2max-info"] > sub'));
+        $this->assertSame('Not corrected', $messages->filter('li.text-warning')->text());
+    }
+
+    #[TestWith([WeatherSource::OpenMeteo->value, 12, 'https://open-meteo.com/', true])]
+    #[TestWith([WeatherSource::MeteostatNet->value, 12, 'https://meteostat.net/', true])]
+    #[TestWith([WeatherSource::OpenWeatherMap->value, 12, 'https://openweathermap.org/', true])]
+    #[TestWith([WeatherSource::DatabaseCache->value, 12, null, true])]
+    #[TestWith([WeatherSource::DarkSky->value, 12, null, true])]
+    #[TestWith([255, 12, null, false])]
+    #[TestWith([null, 12, null, false])]
+    #[TestWith([WeatherSource::OpenMeteo->value, null, null, false])]
+    public function testWeatherCreditIsVisibleNextToValues(?int $source, ?int $temperature, ?string $url, bool $hasCredit): void
+    {
+        $translator = new FakeTranslator();
+        $activity = new ActivityDetails([
+            ActivityDetails::TEMPERATURE => $temperature,
+            ActivityDetails::WEATHER_SOURCE => $source,
+        ], $translator);
+        $context = FakeContext::withDefaultSport($activity);
+        $data = new SectionMiscellaneousRow($context, false, $translator)->templateData();
+
+        $this->assertCount($hasCredit ? 1 : 0, $data['info']['footer_messages']);
+        $row = new Crawler($this->renderTemplate('activity/training_view/row.html.twig', $data + [
+            'caption' => 'Weather',
+        ]));
+        $this->assertSame($hasCredit, str_contains($row->text(), 'Source of weather data:'));
+
+        if ($url !== null) {
+            $this->assertCount(1, $row->filter('a[href="' . $url . '"]'));
+        }
     }
 
     public function testNotesAreEscapedAndKeepLineBreaks(): void
@@ -74,14 +206,13 @@ final class SectionTemplateTest extends TestCase
             'race_result' => null,
             'notes_label' => 'Notes:',
             'notes' => "<script>alert('x')</script>\nSecond line",
-            'weather_source' => null,
             'created' => null,
             'modified' => null,
         ]) . '</body>');
 
         $this->assertCount(0, $notes->filter('script'));
         $this->assertStringContainsString("<script>alert('x')</script>", $notes->text());
-        $this->assertCount(2, $notes->filter('p.file > br'));
+        $this->assertSame("<script>alert('x')</script>\nSecond line", $notes->filter('p')->text(normalizeWhitespace: false));
     }
 
     public function testFitDetailsLinkTheGlossary(): void
@@ -101,8 +232,25 @@ final class SectionTemplateTest extends TestCase
             ],
         ]));
 
-        $this->assertSame(['glossary/vo2max'], $details->filter('td > a.window.left')->extract(['href']));
+        $this->assertSame(['glossary/vo2max'], $details->filter('dt > a:not(.window)')->extract(['href']));
         $this->assertCount(0, $details->filter('b'));
+    }
+
+    private function deviation(?int $percentage): Crawler
+    {
+        return new Crawler($this->renderTemplate('activity/training_view/table.html.twig', [
+            'header' => [[
+                'content' => '',
+                'range' => ['slower', 'faster'],
+            ]],
+            'bodies' => [[
+                'rows' => [[
+                    'cells' => [[
+                        'deviation' => $percentage,
+                    ]],
+                ]],
+            ]],
+        ]));
     }
 
     /**
@@ -111,7 +259,6 @@ final class SectionTemplateTest extends TestCase
     private function section(array $data): Crawler
     {
         return new Crawler('<body>' . $this->renderTemplate('activity/training_view/section.html.twig', $data + [
-            'is_first' => true,
             'header' => 'Header & more',
             'help_url' => '',
             'change_menu' => null,

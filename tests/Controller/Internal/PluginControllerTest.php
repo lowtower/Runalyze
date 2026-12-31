@@ -300,7 +300,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
-    public function testThatContentPanelsActionMarksAHiddenEnabledPanelWithDisplayNoneStyle(): void
+    public function testThatContentPanelsActionCollapsesAHiddenEnabledPanel(): void
     {
         $this->removeExistingPanelPluginsFor($this->Account);
         $this->persistPluginForAccount(
@@ -319,11 +319,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             ob_end_clean();
 
             $this->isSuccessful($this->Client->getResponse());
-            $this->assertStringContainsString(
-                '<div class="panel-content" style="display:none;">',
-                (string) $this->Client->getResponse()
-                    ->getContent()
-            );
+            $panel = $this->Client->getCrawler();
+            $this->assertCount(1, $panel->filter('.panel-content[hidden]'));
+            $this->assertSame('false', $panel->filter('[data-runalyze-panel-action="toggle"]')->attr('aria-expanded'));
         } finally {
             $this->removeExistingPanelPluginsFor($this->Account);
         }
@@ -353,8 +351,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
             $this->isSuccessful($this->Client->getResponse());
             $this->assertStringContainsString('id="panel-' . $id . '"', (string) $content);
-            $this->assertStringContainsString('<div class="panel-content">', (string) $content);
-            $this->assertStringNotContainsString('style="display:none;"', (string) $content);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('.panel-content:not([hidden])'));
+            $this->assertSame('true', $this->Client->getCrawler()->filter('[data-runalyze-panel-action="toggle"]')->attr('aria-expanded'));
         } finally {
             $this->getEntityManager()->remove($plugin);
             $this->getEntityManager()->flush();

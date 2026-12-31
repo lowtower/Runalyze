@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 #[Group('default')]
 final class SettingsFieldTest extends TestCase
 {
-    public function testSelectFieldMarksTheCurrentChoice(): void
+    public function testSelectFieldOffersChoicesAndTheCurrentValue(): void
     {
         $field = new SettingsField('MAINSPORT', new Select('2', [
             1 => 'Running',
@@ -22,16 +22,15 @@ final class SettingsFieldTest extends TestCase
         ]), 'Main sport');
 
         $this->assertSame('select', $field->getKind());
+        $this->assertSame('2', $field->getValue());
         $this->assertSame([
             [
                 'value' => '1',
                 'label' => 'Running',
-                'selected' => false,
             ],
             [
                 'value' => '2',
                 'label' => 'Cycling & hiking',
-                'selected' => true,
             ],
         ], $field->getChoices());
     }

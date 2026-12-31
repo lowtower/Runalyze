@@ -6,7 +6,7 @@ namespace App\Component\Search;
 
 final class SearchLink
 {
-    public const string WINDOW_URL = 'my/search';
+    public const string WINDOW_URL = 'search';
 
     /**
      * @param string $sign possible signs: is (default), gt, ge, le, lt, ne, like

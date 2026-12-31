@@ -25,8 +25,6 @@ final readonly class EquipmentPanelPresenter implements PanelInterface, PanelReq
 {
     private const string PLUGIN_KEY = 'RunalyzePluginPanel_Equipment';
 
-    private const int USAGE_BAR_MAX_WIDTH_PX = 330;
-
     public function __construct(
         private EquipmentRepository $equipmentRepository,
         private EquipmentTypeRepository $equipmentTypeRepository,
@@ -133,7 +131,7 @@ final readonly class EquipmentPanelPresenter implements PanelInterface, PanelReq
      *         name: string,
      *         search_url: string,
      *         display_value: string,
-     *         usage_width: int,
+     *         usage_percent: int,
      *         is_active: bool
      *     }>
      * }
@@ -209,7 +207,7 @@ final readonly class EquipmentPanelPresenter implements PanelInterface, PanelReq
      *     name: string,
      *     search_url: string,
      *     display_value: string,
-     *     usage_width: int,
+     *     usage_percent: int,
      *     is_active: bool
      * }>
      */
@@ -243,11 +241,11 @@ final readonly class EquipmentPanelPresenter implements PanelInterface, PanelReq
             $rows[] = [
                 'id' => (int) $id,
                 'name' => $item->getName(),
-                'search_url' => 'my/search?get=true&equipmentid=' . (int) $id,
+                'search_url' => 'search?get=true&equipmentid=' . (int) $id,
                 'display_value' => $distanceUnit instanceof DistanceUnit
                     ? $this->formatDistance($item->getTotalDistance(), $distanceUnit)
                     : new Duration($item->getTime())->string(),
-                'usage_width' => (int) round($percentage * self::USAGE_BAR_MAX_WIDTH_PX),
+                'usage_percent' => (int) round(100 * $percentage),
                 'is_active' => $item->isActive(),
             ];
         }

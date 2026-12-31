@@ -108,7 +108,9 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="upload-container"', $this->responseContent());
         $this->assertStringContainsString('data-runalyze-activity-upload', $this->responseContent());
-        $this->assertStringContainsString('<input type="file" data-extensions=".csv,.fit,', $this->responseContent());
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#main #upload-container'));
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#panels'));
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#file-upload input[type="file"][multiple][data-extensions^=".csv,.fit,"]'));
     }
 
     public function testCreateActionFallsBackToUploadFormWhenModeIsGarmin(): void
@@ -121,7 +123,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="upload-container"', $this->responseContent());
         $this->assertStringContainsString('data-runalyze-activity-upload', $this->responseContent());
-        $this->assertStringContainsString('<input type="file" data-extensions=".csv,.fit,', $this->responseContent());
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#file-upload input[type="file"][multiple][data-extensions^=".csv,.fit,"]'));
     }
 
     public function testCreateActionForwardsToNewActionWhenModeIsForm(): void
@@ -165,7 +167,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="upload-container"', $this->responseContent());
         $this->assertStringContainsString('data-upload-endpoint=', $this->responseContent());
         $this->assertStringContainsString('data-import-url=', $this->responseContent());
-        $this->assertStringContainsString('<input type="file" data-extensions=".csv,.fit,', $this->responseContent());
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#file-upload input[type="file"][multiple][data-extensions^=".csv,.fit,"]'));
         $this->assertStringContainsString('*.fit', $this->responseContent());
         $this->assertStringContainsString('*.gpx', $this->responseContent());
         $this->assertStringContainsString('*.zip', $this->responseContent());
@@ -227,7 +229,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->requestImportForm('/activity/upload?files=' . $firstFile . ';' . $secondFile);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('id="multi-import-table" data-runalyze-multi-import', $this->responseContent());
+        $this->assertCount(2, $this->Client->getCrawler()->filter('#multi-import-table[data-runalyze-multi-import] tbody input[type="checkbox"][aria-label]'));
         $this->assertStringNotContainsString('var $table =', $this->responseContent());
     }
 
@@ -278,7 +280,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $form['activity[temporaryHash]'] = $ownerHash;
         $this->Client->submit($form);
 
-        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
         $this->assertSame(1, $this->activityCount());
         $this->assertNull($this->activityCache()->get($this->Account, $ownerHash));
         $this->assertInstanceOf(Training::class, $this->activityCache()->get($foreignAccount, $foreignHash));
@@ -286,7 +288,9 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->activityCache()->remove($foreignAccount, $foreignHash);
     }
 
-    public function testMultiImportValidatesAllTokensBeforeSavingAndConsumingAnActivity(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testMultiImportValidatesAllTokensBeforeSavingAndConsumingAnActivity(bool $ajax): void
     {
         $foreignAccount = $this->getDefaultAccount();
         $this->loginClient($this->Client, $this->Account, 'default');
@@ -332,9 +336,17 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
                 '_token' => $token,
                 'activity' => [$ownerHash],
             ],
-        ]);
+        ], [], $ajax ? [
+            'HTTP_X-Requested-With' => 'XMLHttpRequest',
+        ] : []);
 
-        $this->assertStatusCode(200, $this->Client);
+        if ($ajax) {
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('template[data-runalyze-command="close-overlay"]'));
+        } else {
+            $this->assertStatusCode(302, $this->Client);
+            $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
+        }
         $this->assertSame(1, $this->activityCount());
         $this->assertNull($this->activityCache()->get($this->Account, $ownerHash));
         $this->assertInstanceOf(Training::class, $this->activityCache()->get($foreignAccount, $foreignHash));
@@ -490,12 +502,19 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="fieldset-general"', $this->responseContent());
         $this->assertStringContainsString('id="fieldset-notes"', $this->responseContent());
         $this->assertStringContainsString('id="fieldset-weather"', $this->responseContent());
+        $this->assertCount(5, $this->Client->getCrawler()->filter('#fieldset-weather template[data-weather-attribution]'));
+        $this->assertSame('', $this->Client->getCrawler()->filter('.weatherdata-source')->text());
         $this->assertStringContainsString('data-activity-fieldset-toggle="SPORT"', $this->responseContent());
         $this->assertStringContainsString('aria-controls="fieldset-sports"', $this->responseContent());
-        $this->assertStringContainsString('<button type="button" aria-expanded="true" aria-controls="fieldset-equipment">', $this->responseContent());
+        $this->assertSame('true', $this->Client->getCrawler()->filter('#fieldset-equipment > legend > button')->attr('aria-expanded'));
         $this->assertStringContainsString('data-activity-fieldset-toggle="WEATHER"', $this->responseContent());
         $this->assertStringContainsString('data-activity-fieldset-toggle=""', $this->responseContent());
         $this->assertStringNotContainsString('Runalyze.toggleFieldset(', $this->responseContent());
+        $this->assertSame(
+            ['not_possible', 'no_data', 'auth_failed', 'rate_limited', 'request_failed', 'too_old'],
+            array_keys(json_decode((string) $this->Client->getCrawler()->filter('#activity')->attr('data-activity-form-weather-reasons'), true, flags: JSON_THROW_ON_ERROR))
+        );
+        $this->assertSame('Choose tag(s)', $this->Client->getCrawler()->filter('#activity_tag')->attr('data-placeholder'));
     }
 
     public function testNewActionAcceptsAnExplicitDateQueryParameter(): void
@@ -538,6 +557,31 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testSuccessfulActivityCreationReturnsToTheAppropriateLayout(bool $ajax): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $form = $this->activityFormFrom($this->Client->request('GET', '/activity/new'));
+        $this->Client->submit($form, [
+            'activity[s]' => '30:00',
+        ], $ajax ? [
+            'HTTP_X-Requested-With' => 'XMLHttpRequest',
+        ] : []);
+
+        $this->assertSame(1, $this->activityCount());
+        if ($ajax) {
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('template[data-runalyze-command="close-overlay"]'));
+        } else {
+            $this->assertStatusCode(302, $this->Client);
+            $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
+            $this->assertStringContainsString('The activity has been successfully created.', $this->Client->followRedirect()->text());
+            $week = $this->Client->xmlHttpRequest('GET', '/dashboard/week');
+            $this->assertCount(0, $week->filter('template[data-runalyze-command="reload-content"]'));
+        }
+    }
+
     public function testNewActivityIsSavedWithRouteAndRaceResult(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
@@ -552,7 +596,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
             'activity[is_race]' => '1',
         ]);
 
-        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
         $activity = $this->getEntityManager()->getRepository(Training::class)->findOneBy([
             'account' => $this->Account,
         ]);
@@ -562,6 +606,41 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('City run', $activity->getRaceresult()?->getName());
         $this->assertSame(3000.0, $activity->getRaceresult()->getOfficialTime());
         $this->assertSame(10.0, $activity->getRaceresult()->getOfficialDistance());
+    }
+
+    public function testUnexpectedFieldIsReportedInsteadOfSilentlyDiscardingTheActivity(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $values = $this->activityFormFrom($this->Client->request('GET', '/activity/new'))->getPhpValues();
+        $values['activity']['s'] = '50:00';
+        $values['activity']['splits'] = [[
+            'distance' => '1.00',
+            'duration' => '6:00',
+            'unexpected' => 'R',
+        ]];
+
+        $page = $this->Client->request('POST', '/activity/new', $values);
+
+        $this->assertStringContainsString('This form should not contain extra fields.', $page->filter('form#activity')->text());
+        $this->assertSame(0, $this->activityCount());
+    }
+
+    public function testCollapsedSectionIsOpenedIfItContainsAnError(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->getEntityManager()
+            ->getRepository(Conf::class)
+            ->updateOrInsert($this->Account, 'activity-form', 'FORMULAR_SHOW_GENERAL', 'false');
+        $page = $this->Client->request('GET', '/activity/new');
+
+        $this->assertSame('false', $page->filter('#fieldset-general > legend > button')->attr('aria-expanded'));
+
+        $page = $this->Client->submit($this->activityFormFrom($page), [
+            'activity[s]' => 'invalid',
+        ]);
+
+        $this->assertSame('true', $page->filter('#fieldset-general > legend > button')->attr('aria-expanded'));
+        $this->assertCount(1, $page->filter('#fieldset-general #activity_s_error1'));
     }
 
     public function testMultiImportCanContinueWithTheMultiEditor(): void
@@ -630,7 +709,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/activity/upload?file=' . $fileName);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString($fileName, $this->responseContent());
+        $this->assertStringContainsString($fileName . ': The file format is not supported, or the file contains no activity data.', $this->responseContent());
         $this->assertStringNotContainsString('id="activity"', $this->responseContent());
         $this->assertSame(0, $this->activityCount());
     }

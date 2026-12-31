@@ -74,19 +74,20 @@ final readonly class GoalsProgressCalculator
             $rows[] = $this->headline($this->translator->trans('Head 2 Head'));
         }
 
-        $rows[] = $this->bar($this->translator->trans('Me'), $distanceSum, $goal, $difference > 0 ? '#f99' : '#9f9');
-        $rows[] = $this->bar($this->translator->trans('Pace&nbsp;Bunny'), $goal / $duration * ($days - 1), $goal, '#ccf', $goal / $duration, '#ddf');
+        $rows[] = $this->bar($this->translator->trans('Me'), $distanceSum, $goal, $difference > 0 ? 'error' : 'success');
+        $rows[] = $this->bar($this->translator->trans('Pace&nbsp;Bunny'), $goal / $duration * $days, $goal, 'info');
 
         return $rows;
     }
 
     /**
-     * @return array{name: string, lvl: int, sep: bool, km: float, anz: float}
+     * @return array{name: string, type: string, lvl: int, sep: bool, km: float, anz: float}
      */
     private function headline(string $name, float $distance = 0, float $activities = 0, bool $withoutBorder = false): array
     {
         return [
             'name' => $name,
+            'type' => 'line',
             'lvl' => 1,
             'sep' => ! $withoutBorder,
             'km' => $distance,
@@ -95,22 +96,24 @@ final readonly class GoalsProgressCalculator
     }
 
     /**
-     * @return array{name: string, lvl: int, km: float, anz: float}
+     * @return array{name: string, type: string, lvl: int, sep: bool, km: float, anz: float}
      */
     private function line(string $name, float $distance = 0, float $activities = 0): array
     {
         return [
             'name' => $name,
+            'type' => 'line',
             'lvl' => 2,
+            'sep' => false,
             'km' => $distance,
             'anz' => $activities,
         ];
     }
 
     /**
-     * @return array{name: string, type: string, val: float, max: float, color: string, add: ?float, addcolor: ?string}
+     * @return array{name: string, type: string, val: float, max: float, color: string}
      */
-    private function bar(string $name, float $value, float $max, string $color, ?float $add = null, ?string $addcolor = null): array
+    private function bar(string $name, float $value, float $max, string $color): array
     {
         return [
             'name' => $name,
@@ -118,8 +121,6 @@ final readonly class GoalsProgressCalculator
             'val' => $value,
             'max' => $max,
             'color' => $color,
-            'add' => $add,
-            'addcolor' => $addcolor,
         ];
     }
 }

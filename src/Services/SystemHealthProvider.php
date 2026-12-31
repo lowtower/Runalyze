@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Services\Import\PlaceLookup;
+use App\Services\Import\TimezoneLookup;
+use App\Services\Import\TimezoneLookupException;
 use Doctrine\DBAL\Connection;
 use Doctrine\Migrations\DependencyFactory;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -20,6 +23,8 @@ final readonly class SystemHealthProvider
         #[Autowire(service: 'doctrine.migrations.dependency_factory')]
         private DependencyFactory $migrations,
         private WritableDirectories $writableDirectories,
+        private TimezoneLookup $timezoneLookup,
+        private PlaceLookup $placeLookup,
         #[Autowire(param: 'RUNALYZE_VERSION')]
         private string $version,
         #[Autowire(param: 'app.user_can_register')]
@@ -32,7 +37,7 @@ final readonly class SystemHealthProvider
     ) {}
 
     /**
-     * @return array{version: string, registrationEnabled: bool, databaseAvailable: bool, pendingMigrations: ?int, failedJobs: ?int, unwritableDirectories: list<string>, hostNamesRestricted: bool}
+     * @return array{version: string, registrationEnabled: bool, databaseAvailable: bool, pendingMigrations: ?int, failedJobs: ?int, unwritableDirectories: list<string>, timezoneIndexAvailable: bool, placeIndexAvailable: bool, hostNamesRestricted: bool}
      */
     public function getStatus(): array
     {
@@ -45,6 +50,8 @@ final readonly class SystemHealthProvider
             'pendingMigrations' => $databaseAvailable ? $this->countPendingMigrations() : null,
             'failedJobs' => $databaseAvailable ? $this->readFailedJobs() : null,
             'unwritableDirectories' => $this->writableDirectories->findUnwritable(),
+            'timezoneIndexAvailable' => $this->isTimezoneIndexAvailable(),
+            'placeIndexAvailable' => $this->placeLookup->isAvailable(),
             'hostNamesRestricted' => ! in_array($this->trustedHosts, [null, '', []], true),
         ];
     }
@@ -56,6 +63,15 @@ final readonly class SystemHealthProvider
 
             return true;
         } catch (Throwable) {
+            return false;
+        }
+    }
+
+    private function isTimezoneIndexAvailable(): bool
+    {
+        try {
+            return $this->timezoneLookup->isPossible();
+        } catch (TimezoneLookupException) {
             return false;
         }
     }

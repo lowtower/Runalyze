@@ -30,7 +30,7 @@ final class AdminNotificationControllerTest extends AbstractFixturesAwareWebTest
             'lifetime' => '7',
         ]);
 
-        $this->assertStringContainsString('The notification has been sent. Recipients: ' . $total, $list->filter('.flash-messages .okay')->text());
+        $this->assertStringContainsString('The notification has been sent. Recipients: ' . $total, $list->filter('.flash-messages .d-alert-success')->text());
         $row = $list->filter('.sent-notifications tbody tr');
         $this->assertCount(1, $row);
         $this->assertStringContainsString('Update <today>', $row->text());
@@ -47,7 +47,7 @@ final class AdminNotificationControllerTest extends AbstractFixturesAwareWebTest
         $this->Client->submit($row->filter('form button')->form());
         $this->assertStatusCode(303, $this->Client);
         $list = $this->Client->followRedirect();
-        $this->assertStringContainsString('has been deleted for all accounts', $list->filter('.flash-messages .okay')->text());
+        $this->assertStringContainsString('has been deleted for all accounts', $list->filter('.flash-messages .d-alert-success')->text());
         $this->assertCount(0, $list->filter('.sent-notifications'));
         $this->assertSame(0, $this->countNotifications());
     }
@@ -62,13 +62,13 @@ final class AdminNotificationControllerTest extends AbstractFixturesAwareWebTest
             'text' => 'Cześć',
             'language' => 'pl',
         ]);
-        $this->assertStringContainsString('Recipients: 1', $list->filter('.flash-messages .okay')->text());
+        $this->assertStringContainsString('Recipients: 1', $list->filter('.flash-messages .d-alert-success')->text());
 
         $list = $this->send([
             'text' => 'Hola',
             'language' => 'ca',
         ]);
-        $this->assertStringContainsString('There is no account with this language.', $list->filter('.flash-messages .error')->text());
+        $this->assertStringContainsString('There is no account with this language.', $list->filter('.flash-messages .d-alert-error')->text());
         $this->assertSame(1, $this->countNotifications());
     }
 
@@ -84,7 +84,7 @@ final class AdminNotificationControllerTest extends AbstractFixturesAwareWebTest
             'text' => 'Once',
         ]);
 
-        $this->assertStringContainsString('has just been sent', $list->filter('.flash-messages .error')->text());
+        $this->assertStringContainsString('has just been sent', $list->filter('.flash-messages .d-alert-error')->text());
         $this->assertSame($sent, $this->countNotifications());
     }
 
@@ -116,7 +116,7 @@ final class AdminNotificationControllerTest extends AbstractFixturesAwareWebTest
         $this->submit($data);
 
         $this->assertStatusCode(422, $this->Client);
-        $this->assertCount(1, $this->Client->getCrawler()->filter('.admin-area form p.error'));
+        $this->assertCount(1, $this->Client->getCrawler()->filter('.admin-area form .text-error li'));
         $this->assertSame(0, $this->countNotifications());
     }
 
@@ -147,7 +147,7 @@ final class AdminNotificationControllerTest extends AbstractFixturesAwareWebTest
 
         $this->Client->submit($form);
 
-        $this->assertStringContainsString('does not exist anymore', $this->Client->followRedirect()->filter('.flash-messages .error')->text());
+        $this->assertStringContainsString('does not exist anymore', $this->Client->followRedirect()->filter('.flash-messages .d-alert-error')->text());
     }
 
     public function testActionsRequireCsrfToken(): void

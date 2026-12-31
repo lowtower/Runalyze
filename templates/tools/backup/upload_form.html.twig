@@ -1,50 +1,64 @@
-{% extends 'tools/backup/base_import.html.twig' %}
+{% extends 'tools/page.html.twig' %}
 
-{% block toolContent %}
-    <div class="panel-content">
-        <form action="{{ url('tools-backup-json-import') }}" method="post">
-            <fieldset>
-                <legend>{% trans %}Import data{% endtrans %}</legend>
+{% block tool_title %}{% trans %}Database import{% endtrans %}{% endblock %}
 
-                <div id="backup-import" class="fieldset-messages">
-                    <div id="upload-container" style="margin-bottom:1em;"
-                         data-runalyze-backup-upload
-                         data-upload-endpoint="{{ url('tools-backup-json-upload') }}"
-                         data-csrf-token="{{ csrf_token('backup-upload') }}"
-                         data-import-url="{{ url('tools-backup-json-import') }}">
-                        <label class="c button upload-button" id="file-upload">
-                            {% trans %}Upload file{% endtrans %}
-                            <input type="file" data-extensions=".gz">
-                        </label>
-                    </div>
+{% block tool_content %}
+    {% if results is not null %}
+        <twig:Alert type="success" class="mb-2 mt-1">
+            <p>{% trans %}Your data has been imported.{% endtrans %}</p>
+            <ul id="backup-import-results">
+                {% for result in results %}
+                    <li><strong>{{ result.label }}</strong>: {{ '%d deleted, %d updated, %d inserted'|trans|format(result.deleted, result.updated, result.inserted) }}</li>
+                {% else %}
+                    <li>{% trans %}Nothing changed.{% endtrans %}</li>
+                {% endfor %}
+            </ul>
+            <p><a href="{{ url('tools-cleanup') }}" class="underline{{ app.request.xmlHttpRequest ? ' ajax' }}"{% if app.request.xmlHttpRequest %} target="ajax"{% endif %}>{% trans %}Go to database cleanup{% endtrans %}</a></p>
+        </twig:Alert>
+        {% if app.request.xmlHttpRequest %}<template data-runalyze-command="reload-content"></template>{% endif %}
+    {% endif %}
 
-                    <p class="info">
-                        {% trans %}Allowed file extension:{% endtrans %} *.json.gz
-                    </p>
+    <form action="{{ url('tools-backup-json-upload') }}" method="post" enctype="multipart/form-data" class="mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3">
+        <div id="backup-import">
+            <div id="upload-container" class="[&.loading]:opacity-50 [&_.error]:mt-1 [&_.error]:font-semibold [&_.error]:text-error"
+                 data-runalyze-backup-upload
+                 data-upload-endpoint="{{ url('tools-backup-json-upload') }}"
+                 data-csrf-token="{{ csrf_token('backup-upload') }}"
+                 data-upload-error="{{ 'An unknown error occurred.'|trans }}"
+                 data-import-url="{{ url('tools-backup-json-import') }}">
+                <label id="file-upload" class="flex flex-wrap items-center gap-2">
+                    <span class="font-semibold">{% trans %}Upload file{% endtrans %}</span>
+                    <input type="file" name="file" accept=".gz" data-extensions=".gz" class="d-file-input d-file-input-sm min-w-0 flex-1 basis-60 border-outline text-[0.8125rem] pointer-coarse:d-file-input-md pointer-coarse:text-base">
+                </label>
+                {# The script uploads the file as soon as it is chosen. #}
+                <noscript>
+                    <input type="hidden" name="_token" value="{{ csrf_token('backup-upload') }}">
+                    <twig:Button type="submit" name="submit" value="1" small class="mt-2">{{ 'Upload'|trans }}</twig:Button>
+                </noscript>
+            </div>
 
-                    <p class="info">
-                        {% trans %}Current RUNALYZE version: {% endtrans %} v{{ runalyzeVersion }}
-                    </p>
+            <p class="mt-1 text-xs text-muted">
+                {% trans %}Allowed file extension:{% endtrans %} *.json.gz ·
+                {% trans %}Current RUNALYZE version: {% endtrans %} v{{ runalyzeVersion }}
+            </p>
 
-                    <p class="warning">
-                        {% trans %}All shared links will be invalid if you (re-)import activities and overwrite all existing activities!{% endtrans %}
-                    </p>
-
-                    <p class="warning">
+            <twig:Alert type="warning" class="mt-2">
+                <ul class="ms-4 flex list-disc flex-col gap-1">
+                    <li>{% trans %}All shared links will be invalid if you (re-)import activities and overwrite all existing activities!{% endtrans %}</li>
+                    <li>
                         {% trans %}
                             The file has to be created with the same (minor) version of RUNALYZE.<br />
                             You won't be able to import a file from older versions.
                         {% endtrans %}
-                    </p>
-
-                    <p class="warning">
+                    </li>
+                    <li>
                         {% trans %}
                             The importer will not change existing data for equipment, sports or activity types.<br />
                             You have to make these changes by hand or delete the existing data in advance.
                         {% endtrans %}
-                    </p>
-                </div>
-            </fieldset>
-        </form>
-    </div>
+                    </li>
+                </ul>
+            </twig:Alert>
+        </div>
+    </form>
 {% endblock %}

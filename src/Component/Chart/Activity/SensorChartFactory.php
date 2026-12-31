@@ -7,6 +7,7 @@ namespace App\Component\Chart\Activity;
 use App\Component\Activity\ActivityPresentationContext;
 use App\Component\Activity\Data\TrackSeries;
 use App\Component\Chart\Activity\Collector\DataCollector;
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use InvalidArgumentException;
@@ -33,8 +34,8 @@ final readonly class SensorChartFactory
                 $this->translator->trans('Impact Gs'),
                 TrackSeries::IMPACT_GS_LEFT,
                 TrackSeries::IMPACT_GS_RIGHT,
-                'rgb(98,182,0)',
-                'rgb(47,131,0)',
+                ChartColor::Blue,
+                ChartColor::Orange,
                 'G',
                 1,
                 0.2,
@@ -43,8 +44,8 @@ final readonly class SensorChartFactory
                 $this->translator->trans('Braking Gs'),
                 TrackSeries::BRAKING_GS_LEFT,
                 TrackSeries::BRAKING_GS_RIGHT,
-                'rgb(241,64,41)',
-                'rgb(190,13,0)',
+                ChartColor::Blue,
+                ChartColor::Orange,
                 'G',
                 1,
                 0.2,
@@ -53,8 +54,8 @@ final readonly class SensorChartFactory
                 $this->translator->trans('Footstrike'),
                 TrackSeries::FOOTSTRIKE_TYPE_LEFT,
                 TrackSeries::FOOTSTRIKE_TYPE_RIGHT,
-                'rgb(124,181,236)',
-                'rgb(73,130,185)',
+                ChartColor::Blue,
+                ChartColor::Orange,
                 '',
                 0,
                 1,
@@ -63,8 +64,8 @@ final readonly class SensorChartFactory
                 $this->translator->trans('Pronation excursion'),
                 TrackSeries::PRONATION_EXCURSION_LEFT,
                 TrackSeries::PRONATION_EXCURSION_RIGHT,
-                'rgb(234,46,195)',
-                'rgb(183,0,144)',
+                ChartColor::Blue,
+                ChartColor::Orange,
                 '°',
                 1,
                 1,
@@ -89,13 +90,15 @@ final readonly class SensorChartFactory
                     'axis' => 'y',
                     'from' => 6,
                     'to' => 12,
-                    'color' => 'rgba(124,181,236,0.05)',
+                    'color' => ChartColor::Aqua,
+                    'opacity' => 0.05,
                 ],
                 [
                     'axis' => 'y',
                     'from' => 12,
                     'to' => 16.5,
-                    'color' => 'rgba(124,181,236,0.15)',
+                    'color' => ChartColor::Aqua,
+                    'opacity' => 0.15,
                 ],
             ];
         }
@@ -134,37 +137,42 @@ final readonly class SensorChartFactory
                     'axis' => 'y',
                     'from' => 10.5,
                     'to' => 20.5,
-                    'color' => 'rgba(50,255,50,0.30)',
+                    'color' => ChartColor::Success,
+                    'opacity' => 0.2,
                 ],
                 [
                     'axis' => 'y',
                     'from' => 1.5,
                     'to' => 10.5,
-                    'color' => 'rgba(50,255,50,0.15)',
+                    'color' => ChartColor::Success,
+                    'opacity' => 0.1,
                 ],
                 [
                     'axis' => 'y',
                     'from' => -1.5,
                     'to' => 1.5,
-                    'color' => 'rgba(255,255,50,0.10)',
+                    'color' => ChartColor::Warning,
+                    'opacity' => 0.1,
                 ],
                 [
                     'axis' => 'y',
                     'from' => -10.5,
                     'to' => -1.5,
-                    'color' => 'rgba(255,50,50,0.15)',
+                    'color' => ChartColor::Error,
+                    'opacity' => 0.1,
                 ],
                 [
                     'axis' => 'y',
                     'from' => -20.5,
                     'to' => -10.5,
-                    'color' => 'rgba(255,50,50,0.30)',
+                    'color' => ChartColor::Error,
+                    'opacity' => 0.2,
                 ],
             ],
             'channels' => [[
                 'key' => TrackSeries::PERFORMANCE_CONDITION,
                 'name' => $this->translator->trans('Performance condition'),
-                'color' => 'rgb(100,0,200)',
+                'color' => ChartColor::Purple,
                 'average' => true,
             ]],
         ]]);
@@ -185,13 +193,13 @@ final readonly class SensorChartFactory
                     [
                         'key' => TrackSeries::SMO2_0,
                         'name' => $this->translator->trans('SmO2'),
-                        'color' => 'rgb(0,204,0)',
+                        'color' => ChartColor::Aqua,
                         'average' => true,
                     ],
                     [
                         'key' => TrackSeries::SMO2_1,
                         'name' => $this->translator->trans('SmO2') . ' (2)',
-                        'color' => 'rgb(0,204,0)',
+                        'color' => ChartColor::Blue,
                     ],
                 ],
             ],
@@ -207,7 +215,7 @@ final readonly class SensorChartFactory
                     [
                         'key' => TrackSeries::THB_0,
                         'name' => $this->translator->trans('THb'),
-                        'color' => '#ffa500',
+                        'color' => ChartColor::Orange,
                         'factor' => 0.01,
                         'filterZero' => true,
                         'average' => true,
@@ -215,7 +223,7 @@ final readonly class SensorChartFactory
                     [
                         'key' => TrackSeries::THB_1,
                         'name' => $this->translator->trans('THb') . ' (2)',
-                        'color' => '#ffa500',
+                        'color' => ChartColor::Purple,
                         'factor' => 0.01,
                         'filterZero' => true,
                     ],
@@ -225,7 +233,7 @@ final readonly class SensorChartFactory
     }
 
     /**
-     * @param list<array{axis: array{minInterval: int|float, formatter: array{unit?: string, decimals: int}, min?: int|float, max?: int|float, ticks?: list<int>}, channels: list<array{key: string, name: string, color: string, factor?: float, filterZero?: bool, average?: bool}>, markings?: list<array{axis: string, from: int|float, to: int|float, color: string}>}> $groups
+     * @param list<array{axis: array{minInterval: int|float, formatter: array{unit?: string, decimals: int}, min?: int|float, max?: int|float, ticks?: list<int>}, channels: list<array{key: string, name: string, color: ChartColor, factor?: float, filterZero?: bool, average?: bool}>, markings?: list<array{axis: string, from: int|float, to: int|float, color: ChartColor}>}> $groups
      */
     private function create(ActivityPresentationContext $context, string $key, DistanceUnitSystem $distanceUnit, bool $smooth, array $groups): ActivityChart
     {
@@ -286,12 +294,13 @@ final readonly class SensorChartFactory
                     $seriesMarkings[] = [
                         'axis' => 'y',
                         'from' => $average,
-                        'color' => 'rgba(0,0,0,0.5)',
+                        'color' => ChartColor::Muted,
                     ];
                     $annotations[] = [
                         'x' => $data[0][0],
                         'y' => $average,
                         'text' => trim($this->translator->trans('avg:') . ' ' . $average . ' ' . $unit),
+                        'align' => 'left',
                     ];
                 }
 

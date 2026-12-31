@@ -6,21 +6,14 @@
     {% if not app.request.xmlHttpRequest %}
         {{ include('_include/js_init.html.twig', {'sharedView': true}) }}
 
-        <div id="headline">
-            <a class="tab logo b" href="https://www.runalyze.com/" title="Runalyze" target="_blank">RUNALYZE</a>
-            {% if username %}
-                <div class="headline-menu right">
-                    <div class="submenu-label">
-                        <i class="fa fa-fw fa-lg fa-user"></i>
-                {% if hasPublicList %}
-                    <a href="{{ url('shared-athlete', {'username': username}) }}">{% trans with {'%username%': username} %}Athlete page of %username%{% endtrans %}</a>
-                {% else %}
-                    {% trans with {'%username%': username} %}Activity view of %username%{% endtrans %}
-                {% endif %}
-                    </div>
-                </div>
+        <header class="ui flex min-h-14 flex-wrap items-center gap-x-4 px-3 py-1">
+            {{ include('_include/logo.html.twig', with_context: false) }}
+            {% if username and hasPublicList %}
+                <twig:Button href="{{ url('shared-athlete', {username: username}) }}" variant="ghost" icon="user" small class="ms-auto">{% trans with {'%username%': username} %}Athlete page of %username%{% endtrans %}</twig:Button>
+            {% elseif username %}
+                <p class="ms-auto text-[0.8125rem] text-muted">{% trans with {'%username%': username} %}Activity view of %username%{% endtrans %}</p>
             {% endif %}
-        </div>
+        </header>
     {% endif %}
 
     {% block content %}
@@ -28,5 +21,8 @@
 
     {% if not app.request.xmlHttpRequest %}
         <br class="clear">
+        <footer>
+            {{ include('_include/legal_links.html.twig') }}
+        </footer>
     {% endif %}
 {% endblock %}

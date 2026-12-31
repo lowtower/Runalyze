@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Plugins\Panels\Rechenspiele\Controller;
+
+use App\Entity\Account;
+use App\Entity\Plugin as PluginInstallation;
+use App\Repository\PluginRepository;
+use App\Services\Configuration\ConfigurationManager;
+use DateTimeImmutable;
+use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleExplanationWindowProvider;
+use Runalyze\Plugins\Panels\Rechenspiele\RechenspielePlotSelection;
+use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotDataProvider;
+use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotMaximaUpdater;
+use Runalyze\Plugins\Panels\Rechenspiele\RechenspieleShapePlotOutputAdapter;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Throwable;
+
+#[IsGranted('ROLE_USER')]
+final class RechenspieleController extends AbstractController
+{
+    public function __construct(
+        private readonly PluginRepository $pluginRepository,
+        private readonly ConfigurationManager $configurationManager
+    ) {}
+
+    /**
+     * @throws \Symfony\Component\HttpKernel\Exception\NotFoundHttpException if the Rechenspiele panel is not installed
+     */
+    #[Route(path: '/plugin/rechenspiele/explanation', name: 'rechenspiele-explanation-window', methods: ['GET', 'POST'], priority: 10)]
+    public function rechenspieleWindowAction(
+        RechenspieleExplanationWindowProvider $explanationWindowProvider,
+        #[CurrentUser]
+        Account $account
+    ): Response {
+        if (! $this->pluginRepository->findForAccountAndKey($account, 'RunalyzePluginPanel_Rechenspiele') instanceof PluginInstallation) {
+            throw $this->createNotFoundException('The Rechenspiele panel is not installed.');
+        }
+
+        return $this->render('@Rechenspiele/explanation-window.html.twig', $explanationWindowProvider->getWindowData($account));
+    }
+
+    /**
+     * @throws Throwable if the calculations plot throws
+     */
+    #[Route(path: '/plugin/rechenspiele/shape', name: 'rechenspiele-shape-window', methods: ['GET'], priority: 10)]
+    public function rechenspielePlotWindowAction(
+        Request $request,
+        ClockInterface $clock,
+        RechenspieleShapePlotDataProvider $dataProvider,
+        RechenspieleShapePlotOutputAdapter $outputAdapter,
+        RechenspieleShapePlotMaximaUpdater $maximaUpdater,
+        #[CurrentUser]
+        Account $account
+    ): Response {
+        if (! $this->pluginRepository->findForAccountAndKey($account, 'RunalyzePluginPanel_Rechenspiele') instanceof PluginInstallation) {
+            throw $this->createNotFoundException('The Rechenspiele panel is not installed.');
+        }
+
+        $timezone = $account->getDateTimeZone();
+        $today = $clock->now()->setTimezone($timezone);
+        $startTimestamp = $this->configurationManager->getList($account)->getData()->getStartTime();
+        $firstActivity = new DateTimeImmutable('@' . $startTimestamp)->setTimezone($timezone);
+        $hasHistory = $startTimestamp > 0 && $firstActivity->setTime(0, 0) <= $today->setTime(0, 0);
+        $currentYear = (int) $today->format('Y');
+        $startYear = $hasHistory ? (int) $firstActivity->format('Y') : $currentYear;
+        $selection = RechenspielePlotSelection::fromQuery($request->query->all(), $startYear, $currentYear);
+
+        $data = $hasHistory ? $dataProvider->getPlotData($account, $selection->range, $selection->model) : null;
+        $plot = $outputAdapter->render($selection->range, $selection->model, $data, $timezone);
+        $response = $this->render('@Rechenspiele/shape-window.html.twig', [
+            'range' => $selection->range,
+            'model' => $selection->model,
+            'ranges' => RechenspielePlotSelection::availableRanges($startYear, $currentYear),
+            'models' => RechenspielePlotSelection::availableModels(),
+            'plot' => $plot,
+        ]);
+
+        $maximaUpdater->update($account, $data['recomputed_maxima'] ?? null);
+
+        return $response;
+    }
+}

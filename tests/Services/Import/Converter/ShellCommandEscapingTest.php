@@ -12,7 +12,7 @@ final class ShellCommandEscapingTest extends TestCase
 {
     public function testFitConverterEscapesFileNameArguments(): void
     {
-        $converter = new class('', '', '/tmp/fit decoder') extends FitConverter {
+        $converter = new class('/tmp/fit decoder') extends FitConverter {
             public function buildCommandForTest(string $inputFile, string $outputFile): string
             {
                 return $this->buildCommand($inputFile, $outputFile);

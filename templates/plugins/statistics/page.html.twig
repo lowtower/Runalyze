@@ -1,0 +1,12 @@
+{# Page of a statistic with an address of its own. #}
+{% extends 'dashboard/page.html.twig' %}
+
+{% block page_content %}
+    <header class="ui relative z-10 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 bg-transparent py-1.5">
+        <h1 class="min-w-0 flex-1 font-display text-[0.9375rem] font-semibold">{% block page_title %}{% endblock %}</h1>
+        <div class="flex flex-wrap items-center gap-1 max-sm:w-full">{% block filters %}{% endblock %}</div>
+    </header>
+    <div class="ui statistics-container grid gap-2 bg-transparent text-[0.8125rem]">
+        {% block statistic_content %}{% endblock %}
+    </div>
+{% endblock %}

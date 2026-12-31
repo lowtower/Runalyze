@@ -143,6 +143,14 @@ enum DatasetKey: int
 
     case WithGoal = 67;
 
+    public function isWeatherColumn(): bool
+    {
+        return match ($this) {
+            self::Weather, self::Temperature, self::Wind, self::Humidity, self::AirPressure, self::WindChill, self::HeatIndex => true,
+            default => false,
+        };
+    }
+
     public function column(TranslatorInterface $translator): AbstractDatasetColumn
     {
         $class = match ($this) {

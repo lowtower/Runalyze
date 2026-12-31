@@ -8,18 +8,11 @@ export function createDataBrowser({ $, runalyze }) {
     const self = {};
 
     const options = {
-        selectorContainer:    '#statistics-nav',
         selectorReload:        '#refreshDataBrowser'
     };
 
-    var $container;
-
-    function initObjects() {
-        $container = $( options.selectorContainer );
-    }
-
     function initInlineDropdownLinksForActivities() {
-        $('#data-browser').find('.submenu .link').off('click').on('click', function (e){
+        $('#data-browser').find('.submenu [data-action]').off('click').on('click', function (e){
             e.stopPropagation();
 
             if ($(this).data('action') == 'delete') {
@@ -41,7 +34,6 @@ export function createDataBrowser({ $, runalyze }) {
     }
 
     self.init = function () {
-        initObjects();
         initInlineDropdownLinksForActivities();
     };
 
@@ -58,6 +50,7 @@ export function createDataBrowser({ $, runalyze }) {
         var params;
         var start;
         var end;
+        var page;
 
         if (!href || !href.includes('?')) {
             return {start, end};
@@ -73,12 +66,15 @@ export function createDataBrowser({ $, runalyze }) {
                 start = val[1];
             } else if (val[0] == 'end') {
                 end = val[1];
+            } else if (val[0] == 'page') {
+                page = val[1];
             }
         }
 
         return {
             start: start,
-            end: end
+            end: end,
+            page: page
         };
     };
 

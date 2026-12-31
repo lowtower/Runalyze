@@ -1,18 +1,20 @@
-@d3js-axis-color:               #999;
-@d3js-grid-color:               #eee;
-@d3js-plot-color:               #333;
-@d3js-plot-main-color:          #59B144;
-@d3js-plot-main-color-hover:    #328593;
+@d3js-axis-color:               var(--color-outline);
+@d3js-grid-color:               var(--color-base-300);
+@d3js-plot-main-color:          var(--color-chart-1);
+@d3js-plot-main-color-hover:    var(--color-chart-2);
 
 .d3js {
+  max-width: 100%;
+  height: auto;
+
   .plot-area {
-    fill: #fafafa;
+    fill: var(--color-base-100);
   }
 
   text.c {
     text-anchor: middle;
     font-size: 10px;
-    font-family: Arial, sans-serif;
+    font-family: inherit;
   }
 
   .axis {
@@ -26,9 +28,7 @@
   }
 
   line {
-    &.grid,
-    &.median,
-    &.marker {
+    &.grid {
       fill: none;
       stroke-width: 1;
       shape-rendering: crispEdges;
@@ -39,112 +39,37 @@
     stroke: @d3js-grid-color;
   }
 
-  line.median {
-    stroke: @d3js-plot-color;
-    stroke-dasharray: 5,5;
-  }
-
-  line.marker {
-    stroke: lighten(@d3js-plot-color, 50%);
-    stroke-dasharray: 5,20;
-  }
-
   text.label {
     font-size: 10px;
   }
 
   .elevation {
     fill: none;
-    stroke: rgb(227, 217, 187);
+    stroke: var(--color-chart-1);
     stroke-width: 2px;
   }
   .area.elevation {
-    fill: rgba(227, 217, 187, .5);
+    fill: var(--color-chart-1);
+    fill-opacity: .2;
     stroke-width: 0;
   }
 
   .crossbar {
-    stroke: #999;
+    stroke: var(--color-outline);
     pointer-events: none;
     shape-rendering: crispedges;
   }
   .crossbar-text {
-    fill: #666;
+    fill: var(--color-muted);
     pointer-events: none;
-  }
-
-  .y-axis-labels {
-    text-anchor: middle;
-    font-weight: bold;
-    letter-spacing: 1px;
-    user-select: none;
-
-    rect {
-      fill: transparent;
-      cursor: pointer;
-    }
-
-    tspan {
-      pointer-events: none;
-    }
-
-    .separator {
-      fill: #999;
-      font-weight: normal;
-      letter-spacing: -2px;
-    }
-  }
-}
-
-.boxplot {
-  line,
-  rect,
-  circle {
-    fill: @d3js-plot-main-color;
-    fill-opacity: 1.0;
-    stroke: @d3js-plot-color;
-    stroke-width: 1px;
-  }
-
-  circle:hover, circle.clicked {
-    fill: #328593;
-    fill-opacity: 1;
-    stroke: #328593;
-    stroke-opacity: .5;
-    stroke-width: 7;
-  }
-
-  circle.disabled,
-  circle.disabled:hover,
-  circle.disabled.clicked {
-    fill: #999;
-    stroke: #999;
-  }
-
-  line,
-  rect {
-    shape-rendering: crispEdges;
-  }
-
-  rect:hover {
-    fill: @d3js-plot-main-color-hover;
-  }
-
-  .center {
-    stroke-dasharray: 3,3;
-  }
-
-  .outlier {
-    fill: none;
-    stroke: @d3js-plot-color;
   }
 }
 
 .scatterplot {
   circle {
     fill: @d3js-plot-main-color;
-    stroke: rgba(0, 0, 0, 0.5);
-    stroke-width: 0.5px;
+    stroke: var(--color-base-100);
+    stroke-width: 1px;
   }
 
   circle:hover {
@@ -156,8 +81,9 @@
   pointer-events: none;
 }
 #crossbar-info rect {
-  stroke: #ccc;
-  fill: rgba(255, 255, 255, .9);
+  stroke: var(--color-base-300);
+  fill: var(--color-base-100);
+  fill-opacity: .9;
   shape-rendering: crispedges;
   font-size: .9em;
 }
@@ -167,4 +93,7 @@
 }
 #crossbar-info tspan.label {
   font-weight: normal;
+}
+#crossbar-info text {
+  fill: var(--color-base-content);
 }

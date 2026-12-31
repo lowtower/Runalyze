@@ -51,6 +51,14 @@ final class SensitiveUrlParameterProcessorTest extends TestCase
             'https://example.org/srtm3JSON?lats=49.44,49.45&lngs=7.76%2C7.77',
             'https://example.org/srtm3JSON?lats=[redacted]&lngs=[redacted]',
         ];
+        yield 'name of a terrain tile' => [
+            'https://example.org/skadi/N49/N49E007.hgt.gz',
+            'https://example.org/skadi/[redacted].hgt.gz',
+        ];
+        yield 'path of a stored terrain tile' => [
+            'Failed to open file: /data/terrain-tiles/S34W071.hgt',
+            'Failed to open file: /data/terrain-tiles/[redacted].hgt',
+        ];
         yield 'URL without sensitive values' => [
             'https://example.org/weather?platform=1&language=2',
             'https://example.org/weather?platform=1&language=2',

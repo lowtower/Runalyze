@@ -1,50 +1,38 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'settings/page.html.twig' %}
+
+{% set page_title = 'Plugins'|trans %}
 
 {% block content %}
+    {{ parent() }}
+    {% if app.request.xmlHttpRequest %}
+        {% if submitted %}{{ reload_command }}{% endif %}
+        <template data-runalyze-command="reset-overlay-classes"></template>
+    {% endif %}
+{% endblock %}
+
+{% block settings_content %}
     {% if submitted %}
-        <div class="panel-heading" id="submit-info">
-            <p class="okay"><em>{% trans %}The settings have been saved.{% endtrans %}</em></p>
-        </div>
-        {{ reload_command }}
+        <twig:Alert type="success" id="submit-info" class="mb-2">{{ 'The settings have been saved.'|trans }}</twig:Alert>
     {% endif %}
-    {% if show_container %}
-        <div id="config-tabs">
-    {% endif %}
-    <div class="panel-heading">
-        <h1>{% trans %}Plugins{% endtrans %}</h1>
-    </div>
-    <div class="panel-content">
-        <div class="panel-content">
-            <form action="settings?key=config_tab_plugins&amp;form=true" method="post" id="config_tab_plugins" class="ajax no-automatic-reload">
-                <input type="hidden" name="configTabKey" value="config_tab_plugins">
-                <input type="hidden" name="_token" value="{{ csrf_token }}">
-                <fieldset id="_legend_0" class="collapsed">
-                    <legend data-runalyze-fieldset-toggle="" data-runalyze-fieldset-exclusive><button type="button" aria-expanded="false" aria-controls="_legend_0">{% trans %}Panels{% endtrans %}</button></legend>
-                    <div class="fieldset-messages">
-                        <p class="info">{% trans %}Panels are small statistics always shown on the right side.{% endtrans %}</p>
-                    </div>
-                    <div>{{ include('settings/plugins/installed.html.twig', {plugins: panels, is_panel: true}) }}</div>
-                </fieldset>
-                <fieldset id="_legend_1">
-                    <legend data-runalyze-fieldset-toggle="" data-runalyze-fieldset-exclusive><button type="button" aria-expanded="true" aria-controls="_legend_1">{% trans %}Statistics{% endtrans %}</button></legend>
-                    <div class="fieldset-messages">
-                        <p class="info">{% trans %}Normal statistics are shown below the activitiy log.{% endtrans %}</p>
-                    </div>
-                    <div>{{ include('settings/plugins/installed.html.twig', {plugins: statistics, is_panel: false}) }}</div>
-                </fieldset>
-                <fieldset id="_legend_2" class="collapsed">
-                    <legend data-runalyze-fieldset-toggle="" data-runalyze-fieldset-exclusive><button type="button" aria-expanded="false" aria-controls="_legend_2">{% trans %}Install a new plugin{% endtrans %}</button></legend>
-                    <div class="fieldset-messages">
-                        <p class="info">{% trans %}New plugins can be installed here.{% endtrans %}</p>
-                    </div>
-                    <div>{{ include('settings/plugins/available.html.twig', {plugins: available_plugins}) }}</div>
-                </fieldset>
-                <input type="submit" name="submit" value="{{ 'Save'|trans }}">
+    <form action="{{ path('settings-plugins') }}" method="post" id="config_tab_plugins" class="{{ settings_form_class }}rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0">
+        <input type="hidden" name="configTabKey" value="config_tab_plugins">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <twig:FormSection id="_legend_0" title="{{ 'Panels'|trans }}" :expanded="false" exclusive>
+            {{ include('settings/plugins/installed.html.twig', {plugins: panels, is_panel: true}) }}
+        </twig:FormSection>
+        <twig:FormSection id="_legend_1" title="{{ 'Statistics'|trans }}" exclusive>
+            {{ include('settings/plugins/installed.html.twig', {plugins: statistics, is_panel: false}) }}
+        </twig:FormSection>
+        <twig:FormSection id="_legend_2" title="{{ 'Install a new plugin'|trans }}" :expanded="false" exclusive>
+            {{ include('settings/plugins/available.html.twig', {plugins: available_plugins}) }}
+        </twig:FormSection>
+        <twig:Button type="submit" name="submit" small class="mt-2 px-6">{{ 'Save'|trans }}</twig:Button>
+    </form>
+    {% if not app.request.xmlHttpRequest %}
+        {% for plugin in available_plugins %}
+            <form id="install-plugin-{{ loop.index }}" action="{{ path('plugin-install', {key: plugin.key}) }}" method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token('panel-write') }}">
             </form>
-        </div>
-    </div>
-    {% if show_container %}
-        </div>
+        {% endfor %}
     {% endif %}
-    <template data-runalyze-command="reset-overlay-classes"></template>
 {% endblock %}

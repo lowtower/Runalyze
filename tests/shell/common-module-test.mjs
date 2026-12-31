@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import * as common from '../../assets/modules/common.mjs';
+import { createOptions, initializeOptions } from '../../assets/modules/options.mjs';
+import { createRequestProgress, tracksRequest } from '../../assets/modules/request-progress.mjs';
+import { pollWhileVisible } from '../../assets/modules/visible-polling.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
 import { createMapLifecycle, prepareRoute } from '../../assets/modules/map-lifecycle.mjs';
 import { createHookRegistry } from '../../assets/modules/hook-registry.mjs';
@@ -126,9 +129,9 @@ function checkFormatter(formatter) {
 
     for (const [seconds, expected] of [
         [0, '0.00s'], [0.5, '0.50s'], [9.876, '9.87s'], [59.999, '59.99s'],
-        [60, '1:00.00'], [65.005, '1:05.00'], [599.99, '9:59.99'],
-        [600, '10:00'], [754.4, '12:34'], [3599.6, '60:00'],
-        [3600, '1:00:00'], [90061, '25:01:01']
+        [59.9994, '59.99s'], [59.9995, '60.00s'], [60, '1:00.00'], [65.005, '1:05.00'], [599.99, '9:59.99'],
+        [599.9995, '10:00.00'], [600, '10:00'], [754.4, '12:34'], [3599.6, '60:00'],
+        [3600, '1:00:00'], [90061, '25:01:01'], [360000, '100:00:00']
     ]) {
         assert.equal(formatter.formatRaceDuration(seconds), expected, String(seconds));
     }
@@ -206,7 +209,6 @@ test('reload orchestration delegates to the selected plugin or all plugins in or
     const calls = [];
     const runalyze = {
         Statistics: {
-            shows: id => id === 2,
             reload: () => calls.push('statistics')
         },
         Panels: {
@@ -219,7 +221,7 @@ test('reload orchestration delegates to the selected plugin or all plugins in or
     runalyze.reloadAllPlugins('');
     runalyze.reloadAllPlugins(2);
     runalyze.reloadPlugin(3);
-    assert.deepEqual(calls, ['statistics', 'panels', 'statistics', 'panels', 'statistics', ['panel', 3]]);
+    assert.deepEqual(calls, ['statistics', 'panels', 'statistics', 'panels', ['panel', 2], ['panel', 3]]);
 });
 
 test('reload orchestration resolves the current runtime dependencies and public overrides', () => {
@@ -269,7 +271,7 @@ test('declarative routes resolve only known marker and formatter descriptors', (
     assert.deepEqual(route.segmentsInfoLabels, ['Distance', false]);
     assert.equal(route.segmentsInfoFunctions[0](4), '2.00&nbsp;mi');
     assert.equal(route.segmentsInfoFunctions[1](90061), '01:01:01');
-    assert.deepEqual(route.markertopush[0].options, { icon: ['distance', 1], tooltip: '<strong>1</strong>' });
+    assert.deepEqual(route.markertopush[0].options, { icon: ['distance', 1], keyboard: false, tooltip: '<strong>1</strong>' });
     assert.equal(route.markertopush[1].options.icon, 'end');
     assert.equal(route.autofit, false);
     assert.deepEqual(route.options, { color: '#FF5500' });
@@ -319,7 +321,8 @@ test('map lifecycle preserves bounds ordering and initializes each replacement o
             activeContainer = nodes[0];
             calls.push(['init', id, options.scrollWheelZoom]);
         },
-        map: () => map
+        map: () => map,
+        destroy: () => { activeContainer = null; calls.push('destroy'); }
     };
     const browser = { document: { querySelectorAll: () => nodes }, ResizeObserver: observer.ResizeObserver };
     const initialize = createMapLifecycle({ browser, runtime, leaflet: {} });
@@ -356,73 +359,10 @@ test('map lifecycle preserves bounds ordering and initializes each replacement o
     nodes = [second];
     initialize();
     assert.deepEqual(calls, [
-        ['layer', 'OpenStreetMap'], ['init', 'map', false],
+        'destroy', ['layer', 'OpenStreetMap'], ['init', 'map', false],
         ['bounds', bounds], ['route', 0], ['route', 2]
     ]);
     assert.deepEqual([...observer.observed], [second]);
-});
-
-test('iframe map resizes the active route and removes its resize listener after replacement', () => {
-    const calls = [];
-    let nodes = [];
-    const listeners = new Map();
-    const observer = resizeObserverFixture();
-    const browser = {
-        document: { querySelectorAll: () => nodes },
-        ResizeObserver: observer.ResizeObserver,
-        addEventListener: (name, listener) => {
-            assert.equal(listeners.has(name), false);
-            listeners.set(name, listener);
-        },
-        removeEventListener: (name, listener) => {
-            assert.equal(listeners.get(name), listener);
-            listeners.delete(name);
-        }
-    };
-    let height = 180;
-    let viewport = 600;
-    let container = null;
-    const iframe = {
-        id: 'iframe-map',
-        clientWidth: 300,
-        clientHeight: 180,
-        isConnected: true,
-        getAttribute: () => JSON.stringify({
-            layer: 'OpenStreetMap', scroll: false, resizeIframe: true,
-            routes: [{ id: 0, segments: [[[50, 8], [51, 9]]] }], activeRoute: 0
-        })
-    };
-    const $ = value => {
-        if (value === browser) return { innerHeight: () => viewport };
-        if (value === 'body') return { outerHeight: () => 400 + height };
-        assert.equal(value, iframe);
-        return { height: value => value === undefined ? height : (height = value) };
-    };
-    const map = {
-        getContainer: () => container,
-        invalidateSize: () => calls.push('invalidate')
-    };
-    const runtime = {
-        Routes: { addRoute: () => {}, fitTo: id => calls.push(['fit', id]) },
-        setDefaultLayer: () => {},
-        init: () => { container = nodes[0]; },
-        map: () => map
-    };
-    const initialize = createMapLifecycle({ $, browser, runtime, leaflet: {} });
-    nodes = [iframe];
-    initialize();
-    initialize();
-    assert.equal(height, 180);
-    assert.deepEqual(calls, ['invalidate', ['fit', 0]]);
-    viewport = 700;
-    listeners.get('resize')();
-    assert.equal(height, 280);
-    assert.deepEqual(calls, ['invalidate', ['fit', 0], 'invalidate', ['fit', 0]]);
-    iframe.isConnected = false;
-    nodes = [];
-    initialize();
-    assert.equal(listeners.size, 0);
-    assert.equal(observer.observed.size, 0);
 });
 
 test('AJAX login redirect accepts a localized same-origin path exactly once', () => {
@@ -461,4 +401,137 @@ test('AJAX login redirect accepts a localized same-origin path exactly once', ()
     finish('/runalyze/de/login');
     finish('/runalyze/en/login');
     assert.deepEqual(calls, ['https://example.test/runalyze/de/login']);
+});
+
+
+test('map layers only use supported HTTPS endpoints and require provider keys', () => {
+    const options = createOptions();
+    const runtime = {};
+    const leaflet = { Browser: {retina: false}, tileLayer: (url, settings) => ({url, settings}) };
+    vm.runInNewContext(read('lib/leaflet/runalyze.leaflet.layers.js'), {
+        RunalyzeLeaflet: runtime, Runalyze: {Options: options}, L: leaflet
+    });
+
+    const defaults = runtime.getNewLayers();
+    assert.deepEqual(Object.keys(defaults), ['OpenStreetMap', 'OpenStreetMap (de)']);
+    assert.equal(defaults.OpenStreetMap.url, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+    assert.equal(defaults['OpenStreetMap (de)'].url, 'https://tile.openstreetmap.de/{z}/{x}/{y}.png');
+    assert.match(defaults['OpenStreetMap (de)'].settings.attribution, /CC BY-SA 2.0/);
+
+    initializeOptions(options, {querySelector: () => ({dataset: {
+        cartoApiKey: 'carto&key', thunderforestApiKey: 'forest&key', mapboxApiKey: 'map&key',
+        nokiaAppId: 'old-id', nokiaToken: 'old-token'
+    }})});
+    const layers = runtime.getNewLayers();
+    assert.deepEqual(Object.keys(layers), ['OpenStreetMap', 'OpenStreetMap (de)', 'Carto', 'MapboxOutdoor',
+        'OpenCycleMap', 'Thunderforest']);
+    assert.equal(layers.Carto.url, 'https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key={apikey}');
+    assert.equal(layers.Carto.settings.apikey, 'carto%26key');
+    assert.match(layers.Carto.settings.attribution, /CARTO/);
+    assert.match(layers.MapboxOutdoor.url, /outdoors-v12/);
+    assert.equal(layers.MapboxOutdoor.settings.accesstoken, 'map%26key');
+    assert.match(layers.MapboxOutdoor.settings.attribution, /mapbox-attribution-logo/);
+    for (const layer of Object.values(layers)) {
+        assert.match(layer.url, /^https:\/\//);
+        assert.match(layer.settings.attribution, /OpenStreetMap/);
+    }
+    for (const name of ['OpenCycleMap', 'Thunderforest']) {
+        assert.equal(layers[name].settings.apikey, 'forest%26key');
+        assert.match(layers[name].settings.attribution, /Thunderforest/);
+    }
+    leaflet.Browser.retina = true;
+    const retina = runtime.getNewLayers();
+    assert.match(retina.Carto.url, /@2x\.png/);
+    assert.match(retina.MapboxOutdoor.url, /@2x\?access_token=/);
+});
+
+test('visible polling pauses while hidden and resumes without accumulating timers', () => {
+    const document = new EventTarget();
+    document.hidden = true;
+    const timers = new Map();
+    let next = 0;
+    let polls = 0;
+    const changeVisibility = hidden => {
+        document.hidden = hidden;
+        document.dispatchEvent(new Event('visibilitychange'));
+    };
+    const stop = pollWhileVisible({
+        document,
+        setInterval: (callback, interval) => {
+            assert.equal(interval, 60000);
+            timers.set(++next, callback);
+            return next;
+        },
+        clearInterval: id => timers.delete(id)
+    }, 60, () => polls++);
+    assert.equal(timers.size, 0);
+    changeVisibility(false);
+    assert.equal(timers.size, 1);
+    assert.equal(polls, 1);
+    changeVisibility(false);
+    assert.equal(timers.size, 1);
+    assert.equal(polls, 1);
+    const tick = [...timers.values()][0];
+    tick();
+    assert.equal(polls, 2);
+    changeVisibility(true);
+    assert.equal(timers.size, 0);
+    tick();
+    assert.equal(polls, 2);
+    changeVisibility(false);
+    assert.equal(timers.size, 1);
+    assert.equal(polls, 3);
+    stop();
+    changeVisibility(true);
+    changeVisibility(false);
+    assert.equal(timers.size, 0);
+    assert.equal(polls, 3);
+});
+
+test('request progress waits for slow requests and hides after the last completion', () => {
+    const indicator = { hidden: true };
+    const timers = new Map();
+    let next = 0;
+    const begin = createRequestProgress({
+        indicator,
+        schedule: (callback, delay) => {
+            assert.equal(delay, 150);
+            timers.set(++next, callback);
+            return next;
+        },
+        cancel: id => timers.delete(id)
+    });
+
+    const finishFast = begin();
+    finishFast();
+    assert.equal(timers.size, 0);
+    assert.equal(indicator.hidden, true);
+
+    const finishFirst = begin();
+    const finishSecond = begin();
+    assert.equal(timers.size, 1);
+    finishFirst();
+    assert.equal(indicator.hidden, true);
+    const [id, show] = [...timers.entries()][0];
+    timers.delete(id);
+    show();
+    assert.equal(indicator.hidden, false);
+    const finishThird = begin();
+    assert.equal(timers.size, 0);
+    finishSecond();
+    finishSecond();
+    assert.equal(indicator.hidden, false);
+    finishThird();
+    assert.equal(indicator.hidden, true);
+});
+
+test('progress tracks same-origin requests but not notification polling or the profiler', () => {
+    const base = 'https://example.test/runalyze/';
+    for (const url of ['databrowser?start=1', '/runalyze/activity/42', 'https://example.test/runalyze/plugin/1', '_internal/notifications-settings']) {
+        assert.equal(tracksRequest(url, base), true, url);
+    }
+    for (const url of ['_internal/notifications?last_request=1', '/runalyze/_internal/notifications/read/1',
+        '/runalyze/_wdt/123', 'https://other.example.test/fragment', 'http://example.test/fragment', 'http://[']) {
+        assert.equal(tracksRequest(url, base), false, url);
+    }
 });

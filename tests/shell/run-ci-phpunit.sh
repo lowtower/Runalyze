@@ -28,12 +28,9 @@ docker run --rm --network host --shm-size=512m \
         export COMPOSER_HOME="$(mktemp -d /tmp/composer-home.XXXXXX)"
         export COMPOSER_CACHE_DIR="$COMPOSER_HOME/cache"
         mkdir -p "$COMPOSER_CACHE_DIR"
-        # PHP prepends sqlite3.extension_dir, so this must be a file name, not a path.
-        export SQLITE_MOD_SPATIALITE=mod_spatialite.so
         php -v
         composer install --no-interaction --prefer-dist --no-progress --no-scripts
         composer download:timezone-database
-        composer download:disposable-domains-list
         # ParaTest starts one process for each processor.
         TEST_PROCESSES="$(nproc)" composer test:setup
         mkdir -p var/log var/coverage

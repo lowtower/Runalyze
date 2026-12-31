@@ -1,0 +1,29 @@
+<ol aria-label="{{ 'Days of the week'|trans }}" class="grid grid-cols-7 gap-1 sm:gap-2">
+    {% for day in days %}
+        <li class="flex min-w-0 flex-col gap-1 rounded-field border px-0.5 py-1.5 sm:p-2 {{ day.activities ? 'border-base-300 bg-base-100' : 'border-dashed border-outline text-muted' }}"{% if day.isToday %} aria-current="date"{% endif %}>
+            <p class="flex justify-center gap-1 sm:justify-between">
+                <span class="font-semibold{{ day.isToday ? ' text-primary underline underline-offset-4' : '' }}"><span aria-hidden="true">{{ day.date|local_date('ccc') }}</span><span class="sr-only">{{ day.date|local_date('ccccMMMMd') }}</span></span>
+                <span class="text-xs text-muted max-lg:hidden" aria-hidden="true">{{ day.date|local_date('MMMd') }}</span>
+            </p>
+            {% for activity in day.activities %}
+                {% set sketch = route_sketch(activity.geohashes) %}
+                <a class="training flex min-h-7 flex-col items-center sm:pointer-coarse:min-h-11 rounded-selector text-base-content no-underline hover:bg-base-200 sm:items-start" rel="{{ activity.id }}" href="{{ path('ActivityShow', {id: activity.id}) }}">
+                    <span class="sr-only">{{ activity.title }}:</span>
+                    {% if sketch %}
+                        <svg viewBox="-6 -6 112 112" class="my-1 h-8 w-full text-info sm:h-10" aria-hidden="true"><path d="{{ sketch }}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    {% endif %}
+                    <span class="font-semibold tabular-nums max-sm:text-xs">
+                        {%- if activity.hasDistance -%}
+                            {{ distance(activity.distance, decimals: 1).value }}<span class="max-sm:sr-only"> {{ distance(0).unit }}</span>
+                        {%- else -%}
+                            {{ activity.duration|duration }}
+                        {%- endif -%}
+                    </span>
+                    {% if activity.pace %}<span class="text-xs text-muted tabular-nums max-sm:hidden">{{ pace(activity.pace, activity.paceUnit) }}</span>{% endif %}
+                </a>
+            {% else %}
+                <p class="text-xs max-sm:sr-only">{% if not day.isFuture and not day.isToday %}{{ 'Rest day'|trans }}{% endif %}</p>
+            {% endfor %}
+        </li>
+    {% endfor %}
+</ol>

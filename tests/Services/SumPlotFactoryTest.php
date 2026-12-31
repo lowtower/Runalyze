@@ -388,6 +388,29 @@ final class SumPlotFactoryTest extends TestCase
         $this->assertSame(52, SumChartRange::forWeeks('last12months', $now, $monday)->count());
     }
 
+    public function testRacesAndTrainingUseDifferentThemeColors(): void
+    {
+        $time = new DateTimeImmutable('2026-06-15 12:00 UTC')->getTimestamp();
+        $this->connection->executeStatement("INSERT INTO custom_sport (id, accountid, name, distances) VALUES (5, 1, 'Running', 1)");
+        $this->connection->executeStatement('INSERT INTO custom_training (id, accountid, sportid, time, s, distance) VALUES (1, 1, 5, ?, 3600, 10), (2, 1, 5, ?, 7200, 21.1)', [$time, $time]);
+        $this->connection->executeStatement('INSERT INTO custom_raceresult (accountid, activity_id, official_time) VALUES (1, 2, 7200)');
+        $account = $this->createStub(Account::class);
+        $account->method('getId')->willReturn(1);
+        $repository = $this->createStub(TrainingRepository::class);
+        $repository->method('getStartTime')->willReturn($time);
+
+        $data = $this->factory($repository)->create($account, new InputBag([
+            'y' => '2026',
+            'sportid' => '5',
+        ]), '/plot');
+        $specification = json_decode($data['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame([
+            'Races' => 'chart-2',
+            'Training' => 'chart-1',
+        ], array_column($specification['series'], 'color', 'name'));
+    }
+
     public function testRollingMonthsIncludeTheCurrentMonth(): void
     {
         $now = new DateTimeImmutable('2021-01-03T12:00:00+00:00');

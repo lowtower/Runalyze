@@ -1,0 +1,25 @@
+{% extends not app.request.xmlHttpRequest and is_granted('ROLE_USER') ? 'dashboard/page.html.twig' : extends %}
+
+{% block content %}
+    {% if not app.request.xmlHttpRequest and is_granted('ROLE_USER') %}
+        {{ parent() }}
+    {% else %}
+        {{ block('page_content') }}
+    {% endif %}
+{% endblock %}
+
+{% block page_content %}
+    <div class="ui @container max-w-4xl{{ app.request.xmlHttpRequest ? ' p-3' : ' bg-transparent py-2' }} text-[0.8125rem] leading-snug">
+        <div class="glossary text-content">
+            <h1 class="font-display text-[0.9375rem] font-semibold{{ app.request.xmlHttpRequest ? ' pe-8' }}">
+                <a {{ urlClass|raw }} href="{{ path('glossary-index') }}">{% trans %}Glossary{% endtrans %}</a>
+            </h1>
+            <h2>{% block glossaryHeadline %}{% endblock %}</h2>
+
+            {% block glossaryContent %}{% endblock %}
+        </div>
+        <twig:Alert class="mt-3">
+            This version of Runalyze is not fully translated. Newer features from codeproducer198 are only in german available.
+        </twig:Alert>
+    </div>
+{% endblock %}

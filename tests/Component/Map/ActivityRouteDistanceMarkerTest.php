@@ -63,11 +63,7 @@ final class ActivityRouteDistanceMarkerTest extends TestCase
                 'kind' => 'elapsed-time',
             ],
         ], $data['segmentsInfoFormatters'] ?? null);
-        $this->assertSame([
-            'options' => [
-                'color' => '#FF5500',
-            ],
-        ], $data['routeOptions']);
+        $this->assertSame([], $data['routeOptions']);
     }
 
     public function testExplicitRouteSettingsAndDistanceMarkersAreAccountSpecific(): void

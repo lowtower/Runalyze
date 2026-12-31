@@ -1,0 +1,13 @@
+{# A menu of links with the keys "label", "url" and "active". It opens without a script, only one menu is open at a time. #}
+{% props current, links, label = null %}
+<details {{ attributes.defaults({name: 'page-menu', class: 'group'}) }}>
+    <summary class="flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border border-outline bg-base-100 px-3 text-[0.8125rem] font-semibold hover:bg-base-200 pointer-coarse:min-h-11">
+        {% if label %}<span class="sr-only">{{ label }}:</span> {% endif %}{{ current }}
+        <i class="fa fa-chevron-down text-xs text-muted group-open:rotate-180" aria-hidden="true"></i>
+    </summary>
+    <ul class="absolute end-0 top-full grid w-max max-w-full gap-0.5 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg{{ links|length > 8 ? ' grid-cols-2 sm:grid-cols-3' }}">
+        {% for link in links %}
+            <li><a href="{{ link.url }}"{% if link.active %} aria-current="true"{% endif %} class="flex min-h-8 items-center rounded-field px-3 text-[0.8125rem] text-base-content no-underline hover:bg-base-200 aria-[current=true]:bg-primary aria-[current=true]:text-primary-content pointer-coarse:min-h-11">{{ link.label }}</a></li>
+        {% endfor %}
+    </ul>
+</details>

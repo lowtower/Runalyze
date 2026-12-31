@@ -84,6 +84,7 @@ final class TwoFactorLoginTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->followRedirect();
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(0, $page->filter('script[type="module"][src], link[rel="modulepreload"]'));
         $this->assertSame('This code is not valid or has already been used.', trim($page->filter('p.error')->text()));
         $this->assertDashboardIsAccessible(false);
     }

@@ -1,0 +1,18 @@
+<twig:Table compact :aligned="false" caption="{{ title }}" class="[&_td]:wrap-anywhere">
+    <thead>
+        <tr>
+            <th scope="col">{% trans %}Component{% endtrans %}</th>
+            <th scope="col">{% trans %}Version{% endtrans %}</th>
+            <th scope="col">{% trans %}License{% endtrans %}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for package in packages %}
+            <tr>
+                <td>{{ package.name }}</td>
+                <td>{{ package.version }}</td>
+                <td>{{ package.license is not empty ? package.license : 'Not declared'|trans }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</twig:Table>

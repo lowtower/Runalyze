@@ -37,10 +37,12 @@ Scripts that upload activities cannot enter a code. They use an API token instea
 1. Open **Account settings → Change your password → API tokens**.
 2. Enter a name that tells you later which script uses the token, and select **Create API token**.
 3. Copy the token. It is shown only once.
-4. Replace the password in your script with the token. The username stays the same:
+4. Replace the password in your script with the token. The username stays the same.
+
+Replace `alice` and `runalyze.example.org` with your username and host. Enter the API token at the password prompt.
 
 ```sh
-curl -u "<username>:<api-token>" -X POST https://<domain>/api/import/activity \
+curl -u alice -X POST https://runalyze.example.org/api/import/activity \
   -F 'file1=@activity.fit'
 ```
 
@@ -50,7 +52,7 @@ curl -u "<username>:<api-token>" -X POST https://<domain>/api/import/activity \
 
 ## For operators
 
-- **Lost access:** after verifying the identity of the user, disable two-factor authentication on the account page of the administration. For administrators, use `php bin/console runalyze:account:disable-two-factor <username>`. The password stays unchanged.
+- **Lost access:** after verifying the identity of the user, disable two-factor authentication on the account page of the administration. For administrators, follow the [operator recovery instructions](../two-factor-authentication.md#lost-device). The password stays unchanged.
 - **Time:** the codes depend on the time. Keep the clock of the server synchronized. Differences of up to 30 seconds are accepted.
 - **`APP_SECRET`** encrypts the secrets of the authenticator apps. If you change it, codes of the app no longer work. Affected users can log in with a recovery code and set up two-factor authentication again. API tokens and recovery codes are not affected.
 - **Backups:** the account backup in the tools contains neither the second factor nor API tokens. A full system backup contains both and has to be restored together with the matching `APP_SECRET`.

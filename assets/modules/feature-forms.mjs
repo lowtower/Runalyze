@@ -1,26 +1,30 @@
 /* Derived from Runalyze Feature (c) 2014 Hannes Christiansen. */
+import { refreshMultiSelect } from './multi-select-refresh.mjs';
 import { initializeSportIconPickers } from './sport-icon-picker.mjs';
 
-export function createFeatureForms({ $, runalyze, browser }) {
-    function initFormularElements() {
-        const config = {
-            '.chosen-select-create': {width: "auto", create_option: true, skip_no_results: true, create_option_text:"Add a tag"},
-            '.chosen-select': {width: "auto", no_results_text: "No results match"}
-        };
+let initializeMultiSelects;
+let loadingSelects;
 
-        for (const selector in config) {
-            $(selector).chosen(config[selector]);
+export function createFeatureForms({ $, runalyze, browser }) {
+
+    function initFormularElements() {
+        if (initializeMultiSelects) {
+            initializeMultiSelects(browser.document, runalyze.Options.text);
+        } else if (!loadingSelects && browser.document.querySelector('select[data-runalyze-multi-select]')) {
+            loadingSelects = import('./multi-select.mjs').then(module => {
+                initializeMultiSelects = module.initializeMultiSelects;
+                initializeMultiSelects(browser.document, runalyze.Options.text);
+            }).catch(error => browser.console.error(error));
         }
 
-        $(".chosen-select-all").off('click').on('click', function() {
-            const target = $(this).data('target');
-            $("#"+target+" option:not(:disabled)").prop('selected', true);
-            $("#"+target).change().trigger('chosen:updated');
-        });
-        $(".chosen-select-none").off('click').on('click', function() {
-            const target = $(this).data('target');
-            $("#"+target+" option").prop('selected', false);
-            $("#"+target).change().trigger('chosen:updated');
+        $('[data-runalyze-select-all], [data-runalyze-select-none]').off('click.runalyzeMultiSelect').on('click.runalyzeMultiSelect', function () {
+            const { runalyzeSelectAll, runalyzeSelectNone } = this.dataset;
+            const select = browser.document.getElementById(runalyzeSelectAll ?? runalyzeSelectNone);
+            for (const option of select.options) {
+                option.selected = runalyzeSelectAll !== undefined && !option.disabled;
+            }
+            refreshMultiSelect(select);
+            $(select).trigger('change');
         });
 
         initializeSportIconPickers(browser.document);
@@ -31,9 +35,43 @@ export function createFeatureForms({ $, runalyze, browser }) {
         });
     }
 
+    function initializeSearchActions() {
+        const form = $('#search');
+        $('#searchResult .submenu [data-action]').off('click.runalyzeSearchAction').on('click.runalyzeSearchAction', function () {
+            const element = $(this);
+            const refresh = () => {
+                if (form.hasClass('ajax')) {
+                    form.trigger('submit');
+                } else {
+                    form[0]?.requestSubmit();
+                }
+            };
+            if (element.data('action') === 'delete') {
+                runalyze.Training.deleteActivity(element.data('activityid'), element.data('confirm'), {
+                    success: function () {
+                        if (form.hasClass('ajax')) {
+                            element.closest('[data-activity-result]').remove();
+                        } else {
+                            refresh();
+                        }
+                    }
+                });
+            } else if (element.data('action') === 'privacy') {
+                runalyze.Training.changePrivacyOfActivity(element.data('activityid'), {success: refresh});
+            }
+        });
+    }
+
     function initFormularSubmit() {
-        // Warning: Does only work for formulars in #ajax
-        $("#ajax").find("form.ajax").off('submit').on('submit', function (e) {
+        initializeSearchActions();
+        $('form[data-confirm]:not(.ajax)').off('submit.confirm').on('submit.confirm', function (event) {
+            if (!browser.confirm(this.dataset.confirm)) {
+                event.preventDefault();
+            }
+        });
+
+        // Fragment forms are confined to the legacy overlay or the native multi-editor.
+        $("#ajax, #multi-editor-form").find("form.ajax").off('submit').on('submit', function (e) {
             e.preventDefault();
 
             if ($(this).children(":submit").hasClass('debug')) {
@@ -51,7 +89,7 @@ export function createFeatureForms({ $, runalyze, browser }) {
             const noreload = $(this).hasClass('no-automatic-reload');
             const data = $(this).serializeArray();
             const url = $(this).attr('action');
-            let elem = $("#ajax");
+            let elem = $(this).closest("#ajax, #multi-editor-form");
 
             data.push({
                 name:    'submit',
@@ -59,24 +97,7 @@ export function createFeatureForms({ $, runalyze, browser }) {
             });
 
             if (formID === "search" && $("form.ajax input[name=send-to-multi-editor]:checked").length === 0) {
-                $("#searchResult").loadDiv(url+'?pager=true', data, {success: function () {
-                    $('#searchResult').find('.submenu .link').off('click').on('click', function () {
-                        const element = $(this);
-                        if (element.data('action') === 'delete') {
-                            runalyze.Training.deleteActivity(element.data('activityid'), element.data('confirm'), {
-                                success: function() {
-                                    element.closest('tr').remove();
-                                }
-                            });
-                        } else if (element.data('action') === 'privacy') {
-                            runalyze.Training.changePrivacyOfActivity(element.data('activityid'), {
-                                success: function() {
-                                    $('#search').submit();
-                                }
-                            });
-                        }
-                    });
-                }});
+                $("#searchResult").loadDiv(url+'?pager=true', data, {success: initializeSearchActions});
                 return false;
             }
 

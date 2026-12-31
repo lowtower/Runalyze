@@ -68,6 +68,38 @@ final class DatasetProjectionTest extends TestCase
         $this->assertSame(1, substr_count($projection->queryToSelectActiveKeys(), '`t`.`vo2max_with_elevation`'));
     }
 
+    public function testWeatherSourceIsProjectedOnlyForSelectedWeatherColumns(): void
+    {
+        $translator = new FakeTranslator();
+        $configuration = DatasetConfiguration::fromRows([
+            [
+                'keyid' => DatasetKey::Temperature->value,
+                'active' => 0,
+                'style' => '',
+                'privacy' => 1,
+            ],
+            [
+                'keyid' => DatasetKey::Wind->value,
+                'active' => 0,
+                'style' => '',
+                'privacy' => 1,
+            ],
+            [
+                'keyid' => DatasetKey::Distance->value,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
+        ], $translator);
+        $projection = new DatasetProjection($configuration, $translator, 'custom_');
+        $this->assertStringNotContainsString('weather_source', $projection->queryToSelectActiveKeys());
+        $this->assertSame(1, substr_count($projection->queryToSelectAllKeys(), '`t`.`weather_source`'));
+
+        $configuration->activateAllKeys();
+        $this->assertSame(1, substr_count($projection->queryToSelectActiveKeys(), '`t`.`weather_source`'));
+        $this->assertSame(1, substr_count($projection->queryToSelectActiveKeys(), '`t`.`s`'));
+    }
+
     public function testJoinsAreUniqueAndUseTheExplicitPrefix(): void
     {
         $translator = new FakeTranslator();

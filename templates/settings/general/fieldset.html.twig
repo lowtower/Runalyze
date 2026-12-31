@@ -1,9 +1,8 @@
-{% set id = '_legend_' ~ index %}
-{% set collapsed = index > 0 %}
-<fieldset id="{{ id }}"{% if collapsed %} class="collapsed"{% endif %}>
-    <legend data-runalyze-fieldset-toggle="" data-runalyze-fieldset-exclusive><button type="button" aria-expanded="{{ collapsed ? 'false' : 'true' }}" aria-controls="{{ id }}">{{ fieldset.title }}</button></legend>
-    {% for field in fieldset.fields %}
-        {{ include('settings/general/field.html.twig', {field: field}, with_context: false) }}
-    {% endfor %}
-    <div class="fieldset-messages"></div>
-</fieldset>
+<twig:FormSection id="_legend_{{ index }}" :title="fieldset.title" :expanded="index == 0" exclusive>
+    <div class="grid grid-cols-1 gap-x-8 @2xl:grid-cols-2">
+        {% for field in fieldset.fields %}
+            <twig:Field name="{{ field.name }}" :label="field.label" type="{{ field.kind }}" :value="field.kind == 'checkbox' ? '' : field.value" :checked="field.checked" :choices="field.choices" unit="{{ field.unit }}" :help="field.tooltip" :wide="field.size == 'middle-size'" />
+            {% if field.kind == 'checkbox' %}<input type="hidden" name="{{ field.name }}_sent" value="true">{% endif %}
+        {% endfor %}
+    </div>
+</twig:FormSection>

@@ -1,75 +1,60 @@
-{% import _self as this %}
-
-{% macro placement(placement=null) %}
-    {%- if placement is null -%}
-        -
-    {%- elseif placement.tooltip is empty -%}
-        {{ placement.place }}
-    {%- else -%}
-        <span rel="tooltip" title="{{ placement.tooltip }}">{{ placement.place }}</span>
-    {%- endif -%}
-{% endmacro %}
-
-<table class="fullwidth zebra-style" id="{{ tableId }}" data-runalyze-tablesorter>
-    <thead>
-        <tr class="c">
-            <th data-sorter="false" colspan="{{ hasAgeGrade ? 7 : 6 }}">{{ 'Official distance & time'|trans }}</th>
-            <th data-sorter="false" colspan="3">{{ 'Activity details'|trans }}</th>
-            <th data-sorter="false" colspan="3">{{ 'Placement'|trans }}</th>
-            <th data-sorter="false">&nbsp;</th>
-        </tr>
-        <tr class="c">
-            <th data-sorter="false">&nbsp;</th>
-            <th data-sorter="germandate">{{ 'Date'|trans }}</th>
-            <th colspan="2">{{ 'Name'|trans }}</th>
-            <th data-sorter="distance">{{ 'Distance'|trans }}</th>
-            <th data-sorter="resulttime">{{ 'Time'|trans }}</th>
-            {% if hasAgeGrade %}
-                <th rel="tooltip" title="{{ 'Your result in proportion to the world best performance in your age/gender.'|trans }}">{{ 'Age grade'|trans }} <i class="fa fa-fw fa-info-circle"></i></th>
-            {% endif %}
-            <th>{{ 'Pace'|trans }}</th>
-            <th rel="tooltip" title="{{ 'Heart rate'|trans }}">{{ 'HR'|trans }}</th>
-            <th data-sorter="temperature">{{ 'Weather'|trans }}</th>
-            <th>{{ 'Overall'|trans }}</th>
-            <th rel="tooltip" title="{{ 'Age group'|trans }}">{{ 'AG'|trans }}</th>
-            <th rel="tooltip" title="{{ 'male/female'|trans }}">{{ 'M/F'|trans }}</th>
-            <th data-sorter="false">&nbsp;</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for row in rows %}
-            <tr class="r">
-                <td>
-                    <a class="window" href="{{ path('raceresult-form', {activityId: row.id}) }}"><i class="fa fa-fw fa-pencil-alt" rel="tooltip" title="{{ 'Edit the race result details'|trans }}"></i></a>
-                </td>
-                <td class="c small"><a {{ include('my/data_browser/link_attributes.html.twig', row.weekLink, with_context=false) }}>{{ row.date }}</a></td>
-                <td>
-                    <a class="window" data-size="small" href="{{ path('activity-edit', {id: row.id}) }}"><i class="{{ sport.img }}" rel="tooltip" title="{{ 'Edit the activity'|trans }}"></i></a>
-                </td>
-                <td class="l"><strong><a class="training" href="{{ path('ActivityShow', {id: row.id}) }}" rel="{{ row.id }}">{{ row.name }}</a></strong></td>
-                <td>{{ row.distance }}</td>
-                <td>{{ row.time }}</td>
-                {% if hasAgeGrade %}
-                    <td class="small"{% if row.gradeTooltip is not empty %} rel="tooltip" title="{{ row.gradeTooltip }}"{% endif %}>{{ row.grade }}</td>
-                {% endif %}
-                <td class="small">{{ row.pace }}</td>
-                <td class="small">{{ row.heartRate }}</td>
-                <td class="small">{% if row.weather is not null %}{{ row.weather.icon }} {{ row.weather.text }}{% endif %}</td>
-                <td>{{ this.placement(row.overall) }}</td>
-                <td>{{ this.placement(row.ageGroup) }}</td>
-                <td>{{ this.placement(row.gender) }}</td>
-                <td>
-                    {% set toggle = (row.fun ? 'nofun-' : 'fun-') ~ row.id %}
-                    <button type="button" class="link" data-runalyze-post-url="{{ path('plugin-display', {id: pluginId, sport: sport.id, dat: toggle}) }}" data-target="statistics-inner" data-csrf-token="{{ csrf_token('panel-write') }}">
-                        <i class="fa fa-fw fa-clock{% if row.fun %} unimportant{% endif %}" rel="tooltip" title="{{ row.fun ? "Fun race | Click to mark this activity as a 'normal race'."|trans : "Race | Click to mark this activity as a 'fun race'."|trans }}"></i>
-                    </button>
-                </td>
-            </tr>
-        {% else %}
-            <tr class="a"><td colspan="{{ hasAgeGrade ? 14 : 13 }}"><em>{{ emptyMessage }}</em></td></tr>
-        {% endfor %}
-    </tbody>
-</table>
-{% if showHelp %}
-    <p class="info">{{ "You can mark any activity as race by checking the respective checkbox in the activity's form."|trans }}</p>
-{% endif %}
+{% set icon_button = 'd-btn d-btn-ghost d-btn-xs d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11' %}
+<twig:Section>
+    {% if rows is empty %}
+        <p id="{{ tableId }}" class="p-1.5 text-muted">{{ emptyMessage }}</p>
+    {% else %}
+        <twig:Table compact stacked="wide" :caption="caption" id="{{ tableId }}" data-runalyze-tablesorter>
+            <thead>
+                <tr>
+                    <th data-sorter="germandate">{{ 'Date'|trans }}</th>
+                    <th>{{ 'Name'|trans }}</th>
+                    <th data-sorter="distance">{{ 'Distance'|trans }}</th>
+                    <th data-sorter="resulttime">{{ 'Time'|trans }}</th>
+                    {% if hasAgeGrade %}
+                        <th title="{{ 'Your result in proportion to the world best performance in your age/gender.'|trans }}">{{ 'Age grade'|trans }}</th>
+                    {% endif %}
+                    <th>{{ 'Pace'|trans }}</th>
+                    <th title="{{ 'Heart rate'|trans }}">{{ 'HR'|trans }}</th>
+                    <th data-sorter="temperature">{{ 'Weather'|trans }}</th>
+                    <th>{{ 'Overall'|trans }}</th>
+                    <th title="{{ 'Age group'|trans }}">{{ 'AG'|trans }}</th>
+                    <th title="{{ 'male/female'|trans }}">{{ 'M/F'|trans }}</th>
+                    <th data-sorter="false"><span class="sr-only">{{ 'Edit'|trans }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <td><a rel="week-link" title="{{ 'Show week'|trans }}" href="{{ path('calendar', {start: row.weekStart, end: row.weekEnd}) }}">{{ row.date }}</a></td>
+                        <td class="race-name whitespace-normal"><a class="training font-semibold wrap-anywhere" href="{{ path('ActivityShow', {id: row.id}) }}" rel="{{ row.id }}">{{ row.name }}</a></td>
+                        <td class="whitespace-nowrap">{{ row.distance }}</td>
+                        <td class="font-semibold whitespace-nowrap">{{ row.time }}</td>
+                        {% if hasAgeGrade %}
+                            <td class="race-grade whitespace-nowrap"{% if row.grade != '-' %} data-label="{{ 'Age grade'|trans }}"{% endif %}{% if row.gradeTooltip is not empty %} rel="tooltip" title="{{ row.gradeTooltip }}"{% endif %}>{{ row.grade == '-' ? '' : row.grade }}</td>
+                        {% endif %}
+                        <td class="whitespace-nowrap">{{ row.pace }}</td>
+                        <td class="whitespace-nowrap">{{ row.heartRate }}</td>
+                        <td class="race-weather whitespace-normal">{% if row.weather is not null %}{{ row.weather.icon }} {{ row.weather.text }}{% endif %}</td>
+                        {% for label, placement in {('Overall'|trans): row.overall, ('AG'|trans): row.ageGroup, ('M/F'|trans): row.gender} %}
+                            <td class="race-place"{% if placement is not null %} data-label="{{ label }}"{% endif %}>
+                                {%- if placement is not null %}<span{% if placement.tooltip is not empty %} rel="tooltip" title="{{ placement.tooltip }}"{% endif %}>{{ placement.place }}</span>{% endif -%}
+                            </td>
+                        {% endfor %}
+                        <td>
+                            {% set toggle = (row.fun ? 'nofun-' : 'fun-') ~ row.id %}
+                            {% set toggle_label = row.fun ? "Fun race | Click to mark this activity as a 'normal race'."|trans : "Race | Click to mark this activity as a 'fun race'."|trans %}
+                            <div class="flex items-center justify-end">
+                                <a class="{{ icon_button }}" href="{{ path('raceresult-form', {activityId: row.id}) }}" title="{{ 'Edit the race result details'|trans }}" aria-label="{{ 'Edit the race result details'|trans }}: {{ row.name }}"><i class="fa fa-pencil-alt" aria-hidden="true"></i></a>
+                                <a class="{{ icon_button }}" href="{{ path('activity-edit', {id: row.id}) }}" title="{{ 'Edit the activity'|trans }}" aria-label="{{ 'Edit the activity'|trans }}: {{ row.name }}"><i class="{{ sport.img }}" aria-hidden="true"></i></a>
+                                <form action="{{ path('plugin-display', {id: pluginId, sport: sport.id, view, dat: toggle}) }}" method="post">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('panel-write') }}">
+                                    <button type="submit" class="{{ icon_button }}{{ row.fun ? ' text-muted' }}" title="{{ toggle_label }}" aria-label="{{ toggle_label }}"><i class="fa {{ row.fun ? 'fa-face-smile' : 'fa-stopwatch' }}" aria-hidden="true"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Table>
+    {% endif %}
+</twig:Section>

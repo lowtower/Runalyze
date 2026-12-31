@@ -1,0 +1,14 @@
+{% props type = 'info' %}
+{% set types = {
+    info: {class: 'd-alert-info', icon: 'circle-info'},
+    success: {class: 'd-alert-success', icon: 'circle-check'},
+    warning: {class: 'd-alert-warning', icon: 'triangle-exclamation'},
+    error: {class: 'd-alert-error', icon: 'circle-exclamation'},
+} %}
+<div {{ attributes.defaults({
+    role: type == 'error' ? 'alert' : 'status',
+    class: 'd-alert d-alert-soft text-[1em] ' ~ types[type].class,
+}) }}>
+    <i class="fa fa-{{ types[type].icon }}" aria-hidden="true"></i>
+    <div class="min-w-0">{% block content %}{% endblock %}</div>
+</div>

@@ -38,21 +38,23 @@ function initialize(select) {
 
     const document = select.ownerDocument;
     const details = document.createElement('details');
-    details.className = 'sport-icon-picker';
+    details.className = 'w-full';
     details.setAttribute('data-runalyze-sport-icon-picker', '');
 
     const summary = document.createElement('summary');
     const preview = createIcon(document, select.value);
     const description = document.createElement('span');
+    summary.className = 'd-select d-select-sm flex w-full cursor-pointer items-center gap-2 border-outline text-[0.8125rem] pointer-coarse:min-h-11 pointer-coarse:text-base';
     summary.append(preview, description);
 
     const choices = document.createElement('div');
-    choices.className = 'sport-icon-picker-choices';
+    choices.className = 'grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1 pt-1';
     details.append(summary, choices);
 
     const buttons = options.map(option => {
         const button = document.createElement('button');
         button.type = 'button';
+        button.className = 'd-btn d-btn-ghost d-btn-sm h-11 text-xl aria-pressed:bg-primary aria-pressed:text-primary-content';
         button.title = iconLabel(option);
         button.setAttribute('aria-label', iconLabel(option));
         button.append(createIcon(document, option.value));
@@ -96,6 +98,7 @@ function initialize(select) {
     details.addEventListener('toggle', synchronize);
     select.addEventListener('change', synchronize);
     select.after(details);
+    select.hidden = true;
     initialized.set(select, synchronize);
     synchronize();
 }

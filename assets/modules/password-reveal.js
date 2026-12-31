@@ -5,6 +5,7 @@ export function initializePasswordReveal(root = document) {
             continue;
         }
 
+        control.hidden = false;
         const reveal = () => { input.type = 'text'; };
         const conceal = () => { input.type = 'password'; };
 

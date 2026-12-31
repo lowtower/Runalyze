@@ -1,6 +1,6 @@
 {# Without activity_id the entries are not linked, for the example in the settings. #}
 {% if has_splits %}
-    {{ _self.entry(activity_id, 'splits-info', 'fa-chart-bar', 'Analyze splits'|trans, 'big') }}
+    {{ _self.entry(activity_id, 'splits-info', 'fa-chart-bar', 'Analyze splits'|trans) }}
 {% endif %}
 {% if has_elevation %}
     {{ _self.entry(activity_id, 'elevation-info', 'fa-chart-area', 'Elevation info'|trans) }}
@@ -9,12 +9,12 @@
 {{ _self.entry(activity_id, 'time-series-info', 'fa-chart-line', 'Time series'|trans) }}
 {{ _self.entry(activity_id, 'sub-segments-info', 'fa-chart-bar', 'Sub segments'|trans) }}
 
-{% macro entry(activity_id, path, icon, label, size='') %}
+{% macro entry(activity_id, path, icon, label) %}
     <li>
         {%- if activity_id is null -%}
-            <span class="link"><i class="fa fa-fw {{ icon }}"></i> {{ label }}</span>
+            <button type="button" class="dropdown-item"><i class="fa fa-fw {{ icon }}" aria-hidden="true"></i> {{ label }}</button>
         {%- else -%}
-            <a class="window"{% if size %} data-size="{{ size }}"{% endif %} href="activity/{{ activity_id }}/{{ path }}"><i class="fa fa-fw {{ icon }}"></i> {{ label }}</a>
+            <a class="dropdown-item" href="activity/{{ activity_id }}/{{ path }}"><i class="fa fa-fw {{ icon }}" aria-hidden="true"></i> {{ label }}</a>
         {%- endif -%}
     </li>
 {% endmacro %}

@@ -1,80 +1,62 @@
-{% extends "base.html.twig" %}
+{% extends 'base.html.twig' %}
 
-{% block body_attributes %} id="installer"{% endblock %}
+{% block html_head_scripts %}{% endblock %}
+
+{% block body_attributes %} class="ui"{% endblock %}
 
 {% block body %}
-    <div id="headline">
-        {% block headline %}
-            <a class="tab logo" href="https://www.runalyze.com/" target="_blank">Runalyze</a>
-        {% endblock %}
-    </div>
-
     {% if not app.request.xmlHttpRequest %}
-        <div hidden data-runalyze-bootstrap></div>
+        <header class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6">
+            {{ include('_include/logo.html.twig', with_context: false) }}
+            {% block languages %}
+                {% if app.current_route %}
+                    <details class="relative ms-auto">
+                        <summary class="d-btn d-btn-outline rounded-full border-outline">
+                            <i class="fa fa-globe" aria-hidden="true"></i> {% trans %}Language{% endtrans %}
+                        </summary>
+                        <ul class="absolute end-0 z-10 mt-1 max-h-[60dvh] w-52 overflow-y-auto rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+                            {% for key, locale in locales %}
+                                <li><a href="{{ path(app.current_route, app.current_route_parameters|merge({_locale: key})) }}" lang="{{ key }}" hreflang="{{ key }}" class="flex min-h-11 items-center rounded-field px-3 hover:bg-base-200 aria-[current]:font-bold"{% if key == app.locale %} aria-current="true"{% endif %}>{{ locale.name }}</a></li>
+                            {% endfor %}
+                        </ul>
+                    </details>
+                {% endif %}
+            {% endblock %}
+        </header>
     {% endif %}
 
-    <div id="overlay" style="display:block;"></div>
-
-    <div id="ajax-outer">
-        <div id="ajax" class="panel" style="display:block;">
-            <div class="panel-heading">
-                <div class="panel-menu">
-                    <ul>
-                        <li class="with-submenu">
-                            <span class="link">{% trans %}Language{% endtrans %}</span>
-                            <ul class="submenu">
-                                {% for key, locale in locales %}
-                                    <li{% if key == app.request.locale %} class="triggered"{% endif %}>
-                                        <a href="{{ path(app.request.attributes.get('_route'), app.request.attributes.get('_route_params')|merge({'_locale': key})) }}">{{ locale.name }}</a>
-                                    </li>
-                                {% endfor %}
-                            </ul>
-                        </li>
-                    </ul>
-                </div>
-
-                <h1>{{ page_title|default('RUNALYZE') }}</h1>
-            </div>
-
-            <div class="panel-content">
-                <p class="c text">
-                    <img src="{{ asset('assets/images/runalyze-start.png') }}" alt="RUNALYZE">
-                </p>
-            </div>
-
-            <div class="panel-content">
-                <div class="installer-window-container">
-                    <div class="w50" id="login-window">
-                        {% block content %}
-                        {% endblock %}
-                    </div>
-
-                    {% block login_panel %}
-                    <div id="login-panel">
-                        {% if app.request.attributes.get('_route') == 'login' or app.request.attributes.get('_route') == 'base_url' %}
-                        <a href="{{ path('register') }}"><i class="fa fa-fw fa-lg fa-user"></i> {% trans %}Sign up now{% endtrans %}</a>
+    <main class="ui public-page mx-auto w-full max-w-5xl px-3 pb-6 wrap-anywhere">
+        <div class="mx-auto flex {% block width %}max-w-xl{% endblock %} flex-col gap-5">
+            <section id="login-window" class="rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+                {% block content %}{% endblock %}
+            </section>
+            {% if not app.request.xmlHttpRequest %}
+                {% block login_panel %}
+                    <div class="text-center font-semibold">
+                        {% if app.current_route in ['login', 'base_url'] %}
+                            <a class="d-btn d-btn-outline rounded-full" href="{{ path('register') }}">{% trans %}Sign up now{% endtrans %}</a>
                         {% else %}
-                        <a href="{{ path('login') }}"><i class="fa fa-fw fa-lg fa-sign-in-alt"></i> {% trans %}Login{% endtrans %}</a>
+                            <a class="d-btn d-btn-outline rounded-full" href="{{ path('login') }}">{% trans %}Login{% endtrans %}</a>
                         {% endif %}
                     </div>
-                    {% endblock %}
-
-                    {% block showcase %}
-                        {% include 'home_feature_showcase.html.twig' %}
-                    {% endblock %}
-
-                    <p class="small clearfix">
-                        <span class="right">
-                            <a href="http://help.runalyze.com/" target="_blank">{% trans %}Help and Support{% endtrans %}</a>
-                            &nbsp;&middot;&nbsp; <a href="https://forum.runalyze.com/" target="_blank">{% trans %}Forum{% endtrans %}</a>
-                            &nbsp;&middot;&nbsp; <a href="http://translate.runalyze.com/" target="_blank">{% trans %}Translation{% endtrans %}</a>
-                            &nbsp;&middot;&nbsp; <a href="https://blog.runalyze.com/" target="_blank">{% trans %}Blog{% endtrans %}</a>
-                        </span>
-
-                        &copy; {{ "now"|date("Y") }} RUNALYZE Team
-                    </p>
-                </div>
-            </div>
+                {% endblock %}
+            {% endif %}
         </div>
-    </div>
+        {% if not app.request.xmlHttpRequest %}
+            {% block showcase %}{{ include('home_feature_showcase.html.twig') }}{% endblock %}
+        {% endif %}
+    </main>
+
+    {% if not app.request.xmlHttpRequest %}
+        <footer class="mx-auto flex max-w-5xl flex-col items-center gap-3 border-t border-base-300 px-4 py-6 text-center text-sm text-muted">
+            {{ include('_include/legal_links.html.twig') }}
+            <div class="flex flex-wrap justify-center gap-x-4 gap-y-2">
+                <a href="https://github.com/lowtower/Runalyze/wiki/Home">{% trans %}Help and Support{% endtrans %}</a>
+                <a href="https://github.com/lowtower/Runalyze/issues">{% trans %}Issues{% endtrans %}</a>
+                <a href="https://github.com/lowtower/Runalyze_translations">{% trans %}Translation{% endtrans %}</a>
+                <a href="https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md">{% trans %}Changelog{% endtrans %}</a>
+            </div>
+            <span>&copy; {{ "now"|date("Y") }} RUNALYZE Team</span>
+        </footer>
+    {% endif %}
 {% endblock %}

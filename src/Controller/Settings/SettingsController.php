@@ -368,6 +368,7 @@ class SettingsController extends AbstractController
             'accountid' => $account->getId(),
             'creator' => '',
             'creator_details' => '',
+            'file_name' => '',
             'activity_id' => '',
             'elevation_corrected' => 1,
             'swolf' => 29,

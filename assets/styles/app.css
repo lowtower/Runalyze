@@ -1,3 +1,634 @@
-body {
-    background-color: skyblue;
+@layer legacy, theme, base, components, utilities;
+
+/* Preflight stays out as long as lib/less exists, because it would reset the legacy pages. */
+@import "tailwindcss/theme.css" layer(theme);
+/* Legacy templates use class names such as "block" and "table", so list the converted templates with @source. */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "@fontsource-variable/archivo/wdth.css";
+@import "tom-select/dist/css/tom-select.css" layer(components);
+@source "../../templates/components";
+@source "../../templates/{base_not_logged_in,home_feature_showcase}.html.twig";
+@source "../../templates/{login,account,register,system,admin}";
+@source "../../templates/shared/athlete/{base,base_plot_sum_data,plot_sum_data}.html.twig";
+@source "../../templates/form/ui.html.twig";
+@source "../../templates/ui";
+@source "../modules/sport-icon-picker.mjs";
+@source "../../templates/base_logged_in.twig";
+@source "../../templates/_include/{add_menu_items,bottom_navigation,flash_messages,header,impersonation_marker,legal_links,logo,navigation}.html.twig";
+@source "../../templates/dashboard/{activities,activity_list,analysis,base,calendar,page,panels-sidebar,statistics}.html.twig";
+@source "../../templates/dashboard/data_browser";
+@source "../../templates/dashboard/week";
+@source "../../templates/activity/{activity_has_been_removed,form,import_upload,multi_editor_navigation,multi_importer,training_view,training_view_window,value}.html.twig";
+@source "../../templates/activity/training_view";
+@source "../../templates/activity/form";
+@source "../../templates/util/{close_overlay,flashmessages_only}.html.twig";
+@source "../../templates/settings/{base,page,account,account-delete,account-delete-requested,account-mail,account-password,api-tokens,dataset,privacy}.html.twig";
+@source "../../templates/settings/{general,plugins,sport,tag,two-factor}";
+@source "../../templates/body-values";
+@source "../../templates/settings/equipment";
+@source "../../templates/race-results/{deleted,form,performance_chart}.html.twig";
+@source "../../templates/settings/plugins/configuration.html.twig";
+@source "../../templates/plugins/message.html.twig";
+@source "../../templates/{feedback,notifications,dashboard/data_browser/index}.html.twig";
+@source "../../templates/search";
+@source "../../templates/dataset";
+@source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
+@source "../../templates/plugins/{panels,statistics}";
+@source "../../plugins/Statistics/*/templates/*.html.twig";
+@source "../../plugins/Panels/*/templates/*.html.twig";
+@source "../../templates/activity/tool";
+@source "../../templates/activity/vo2max_info.html.twig";
+@source "../../templates/tools";
+@source "../../templates/static";
+@source "../../templates/bundles";
+@source "../../templates/activity/export/snippet.html.twig";
+@source "../modules/charts/analysis-form.mjs";
+
+@plugin "daisyui" {
+    themes: false;
+    prefix: "d-";
+    /* These parts style the document itself and would change the legacy pages. */
+    exclude: rootcolor, rootscrollgutter, rootscrolllock, scrollbar, reset, svg;
+    logs: false;
+}
+
+@plugin "daisyui/theme" {
+    name: "runalyze";
+    default: true;
+    color-scheme: light;
+    --color-base-100: #ffffff;
+    --color-base-200: #f3f6fd;
+    --color-base-300: #d3dcef;
+    --color-zebra: #e4eaf7;
+    --color-base-content: #0b1538;
+    --color-muted: #4c5877;
+    --color-outline: #6f7da3;
+    --color-primary: #10277f;
+    --color-primary-content: #ffffff;
+    --color-secondary: #ff7a59;
+    --color-secondary-content: #06102f;
+    --color-accent: #06717a;
+    --color-accent-content: #ffffff;
+    --color-neutral: #10277f;
+    --color-neutral-content: #c2d4fd;
+    --color-nav-active: #ffffff;
+    --color-nav-active-content: #10277f;
+    --color-info: #2247d1;
+    --color-info-content: #ffffff;
+    --color-success: #057743;
+    --color-success-content: #ffffff;
+    --color-warning: #865900;
+    --color-warning-content: #ffffff;
+    --color-error: #b3123a;
+    --color-error-content: #ffffff;
+    --color-chart-1: #2247d1;
+    --color-chart-2: #e0552f;
+    --color-chart-3: #0695a6;
+    --color-chart-4: #813faa;
+    --color-zone-1: #c2d4fd;
+    --color-zone-2: #99b8fd;
+    --color-zone-3: #6e96fb;
+    --color-zone-4: #2247d1;
+    --color-zone-5: #10277f;
+    --radius-selector: 0.5rem;
+    --radius-field: 0.75rem;
+    --radius-box: 1rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.275rem;
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+    name: "runalyze-dark";
+    color-scheme: dark;
+    --color-base-100: #0f1a42;
+    --color-base-200: #080f2a;
+    --color-base-300: #26366f;
+    --color-zebra: #080f2a;
+    --color-base-content: #eef3ff;
+    --color-muted: #aebbdf;
+    --color-outline: #6f7da3;
+    --color-primary: #99b8fd;
+    --color-primary-content: #06102f;
+    --color-secondary: #ff8a6c;
+    --color-secondary-content: #06102f;
+    --color-accent: #3bcddc;
+    --color-accent-content: #06102f;
+    --color-neutral: #0b1538;
+    --color-neutral-content: #c2d4fd;
+    --color-nav-active: #99b8fd;
+    --color-nav-active-content: #06102f;
+    --color-info: #6e96fb;
+    --color-info-content: #06102f;
+    --color-success: #41d686;
+    --color-success-content: #06102f;
+    --color-warning: #ffbd59;
+    --color-warning-content: #06102f;
+    --color-error: #ff8f9e;
+    --color-error-content: #06102f;
+    --color-chart-1: #5b82f5;
+    --color-chart-2: #e8663f;
+    --color-chart-3: #17b0be;
+    --color-chart-4: #a655d0;
+    --color-zone-1: #1f3fb8;
+    --color-zone-2: #3e6aee;
+    --color-zone-3: #6e96fb;
+    --color-zone-4: #99b8fd;
+    --color-zone-5: #e0eafe;
+    --radius-selector: 0.5rem;
+    --radius-field: 0.75rem;
+    --radius-box: 1rem;
+    --size-selector: 0.25rem;
+    --size-field: 0.275rem;
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
+}
+
+@theme inline reference {
+    --color-muted: var(--color-muted);
+    --color-zebra: var(--color-zebra);
+    --color-outline: var(--color-outline);
+    --color-nav-active: var(--color-nav-active);
+    --color-nav-active-content: var(--color-nav-active-content);
+}
+
+@theme {
+    --font-sans: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+}
+
+@utility font-display {
+    font-stretch: 118%;
+    font-weight: 750;
+}
+
+/*
+ * Converted pages and components are inside of an element with the class "ui". The legacy styles do not apply there,
+ * the reset corresponds to Preflight. Icons and charts are part of the legacy layer and keep their styles.
+ */
+@layer base {
+    :where(.ui, .ui *):where(:not(svg, svg *, img, iframe, [class*="fa-"], [class*="icons8"], .weather, [class*="runalyze-chart"], .runalyze-chart-frame *, [data-runalyze-map], .leaflet-container, .leaflet-container *)) {
+        all: revert;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        border: 0 solid;
+    }
+
+    /* Chrome treats the attribute as a style of the author, which "all: revert" removes. */
+    :where(.ui) [hidden] {
+        display: none !important;
+    }
+
+    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"], .weather, .leaflet-container *))::before,
+    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"], .weather, .leaflet-container *))::after {
+        all: revert;
+        box-sizing: border-box;
+    }
+
+    :where(.ui) {
+        background: var(--color-base-200);
+        color: var(--color-base-content);
+        font-family: var(--font-sans);
+        font-size: 1rem;
+        line-height: 1.5;
+    }
+
+    :where(.ui) :where(h1, h2, h3, h4, h5, h6, button, input, select, textarea) {
+        font: inherit;
+        color: inherit;
+    }
+
+    :where(.ui) :where(button) {
+        background: transparent;
+    }
+
+    :where(.ui) ::file-selector-button {
+        font: inherit;
+    }
+
+    :where(.ui) :where(ul, ol) {
+        list-style: none;
+    }
+
+    :where(.ui) :where(table) {
+        border-collapse: collapse;
+    }
+
+    :where(.ui) :where(a) {
+        color: var(--color-primary);
+    }
+
+    :where(.ui) :where(:focus-visible) {
+        outline: 3px solid var(--color-secondary);
+        outline-offset: 2px;
+    }
+}
+
+@layer components {
+    /* Text of the glossary, the help and the legal documents, which has no classes of its own. */
+    .text-content {
+        > :is(p, ul, ol, table, details, div) { @apply mt-2; }
+        h2 { @apply mt-4 text-[0.9375rem] font-semibold; }
+        :is(ul, ol) { @apply list-outside ps-5; }
+        ul { @apply list-disc; }
+        ol { @apply list-decimal; }
+        li { @apply mt-1; }
+        a { @apply underline underline-offset-2; }
+    }
+
+    .glossary {
+        .see-also {
+            @apply list-none ps-0;
+
+            li { @apply inline; }
+            li:not(:last-of-type)::after { content: ", "; }
+        }
+
+        /* The bundle has fixed colors: make them darker for text and lighter behind text. */
+        span[style] { filter: brightness(0.7); }
+        td[style] { box-shadow: inset 0 0 0 100vmax rgb(255 255 255 / 0.6); }
+
+        :is(th, td) { @apply px-1.5 py-1 text-start align-top wrap-break-word; }
+
+        /* A table with many columns has several lines for each row on phones, the names of the columns too. */
+        @container (width < 42rem) {
+            table:has(th:nth-child(6)) {
+                @apply block;
+
+                :is(thead, tbody) { @apply block; }
+                tr { @apply mb-1 grid grid-cols-[3rem_minmax(0,1fr)_auto]; }
+                :is(th, td):nth-child(2) { @apply font-semibold; }
+                :is(th, td):nth-child(6) { @apply order-first col-start-3 row-start-1; }
+                :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(5)) { @apply col-span-full py-0.5; }
+            }
+        }
+    }
+
+    .zebra tbody tr:nth-child(even),
+    .zebra > li:nth-child(even) {
+        background: var(--color-zebra);
+    }
+
+    /* On phones every light row has a frame of its own instead of one around the whole table. */
+    @media (width < 40rem) {
+        .framed-rows table.zebra:not(.framed-columns),
+        .framed-rows .zebra:not(.framed-columns) tbody {
+            display: block;
+        }
+
+        .framed-rows .zebra:not(.framed-columns) tbody tr + tr,
+        .framed-rows .zebra > li + li {
+            margin-top: 3px;
+        }
+
+        .framed-rows .zebra:not(.framed-columns) tbody tr {
+            display: flex;
+        }
+
+        .framed-rows .zebra:not(.framed-columns) tbody tr,
+        .framed-rows .zebra > li {
+            border-radius: var(--radius-field);
+        }
+
+        .framed-rows .zebra:not(.framed-columns) tbody tr:nth-child(odd),
+        .framed-rows .zebra > li:nth-child(odd) {
+            background: var(--color-base-100);
+            box-shadow: inset 0 0 0 1px var(--color-base-300);
+        }
+
+        /* Rows of a real table keep their columns, so the cells carry the frame. */
+        .framed-rows .framed-columns {
+            border-collapse: separate;
+            border-spacing: 0 3px;
+
+            tbody tr {
+                background: none;
+            }
+
+            tbody tr > * {
+                border: 1px solid var(--color-base-300);
+                border-inline-width: 0;
+                background: var(--color-base-100);
+            }
+
+            tbody tr:nth-child(even) > :not([aria-current]) {
+                border-color: var(--color-zebra);
+                background: var(--color-zebra);
+            }
+
+            tbody tr > :first-child {
+                border-inline-start-width: 1px;
+                border-start-start-radius: var(--radius-field);
+                border-end-start-radius: var(--radius-field);
+            }
+
+            tbody tr > :last-child {
+                border-inline-end-width: 1px;
+                border-start-end-radius: var(--radius-field);
+                border-end-end-radius: var(--radius-field);
+            }
+        }
+    }
+
+    .ui.loading {
+        opacity: 0.5;
+    }
+
+    /* Overlay with a converted page */
+    #ajax:has(> .ui) {
+        border: 0;
+        background: var(--color-base-200);
+    }
+
+    @media (width > 50rem) {
+        #ajax.small-window:has([data-activity-form]) {
+            width: 820px;
+            max-width: 100%;
+            margin-left: -410px;
+        }
+    }
+
+    /* Multi editor: the list is above the form, on wide screens next to it. */
+    #ajax-outer:has(> #ajax-navigation) {
+        > #ajax,
+        > #ajax-navigation {
+            position: static;
+            inset: auto;
+            flex: none;
+            width: 100%;
+            height: auto;
+            margin: 0 !important;
+            overflow: visible;
+        }
+
+        > #ajax-navigation {
+            order: -1;
+            padding: 0.75rem 0.75rem 0;
+        }
+
+        body.overlay &,
+        #page & {
+            display: flex;
+            flex-direction: column;
+        }
+
+        @media (width >= 64rem) {
+            body.overlay &,
+            #page & {
+                flex-direction: row;
+                align-items: flex-start;
+                justify-content: center;
+                gap: 0.75rem;
+            }
+
+            #page & {
+                padding-inline-start: 0.75rem;
+            }
+
+            > #ajax {
+                position: relative;
+                flex: 0 1 820px;
+                width: auto;
+                min-width: 0;
+                margin-block: 25px !important;
+            }
+
+            > #ajax-navigation {
+                position: sticky;
+                top: 25px;
+                width: 15rem;
+                margin-top: 25px !important;
+                padding: 0;
+                background: none;
+            }
+        }
+    }
+
+    /* Tom Select, also on pages with the legacy styles */
+    .ts-wrapper {
+        display: inline-block;
+        text-align: start;
+    }
+
+    .ts-wrapper .ts-control,
+    .ts-wrapper.multi.has-items .ts-control {
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.25rem;
+        border-color: var(--color-outline);
+        border-radius: var(--radius-field);
+        background: var(--color-base-100);
+        color: var(--color-base-content);
+        cursor: text;
+    }
+
+    .ts-wrapper.focus .ts-control {
+        outline: 2px solid var(--color-primary);
+    }
+
+    .ts-wrapper.multi .ts-control > .item,
+    .ts-wrapper.multi .ts-control > .item.active {
+        margin: 0;
+        padding: 0 0 0 0.5rem;
+        border-radius: var(--radius-selector);
+        background: var(--color-base-200);
+        color: var(--color-base-content);
+    }
+
+    .ts-wrapper.multi .ts-control > .item.active {
+        background: var(--color-base-300);
+    }
+
+    .ts-wrapper .ts-control > input {
+        padding-inline: 0.25rem !important;
+        color: inherit;
+        font: inherit;
+    }
+
+    .ts-dropdown {
+        z-index: 100;
+        overflow: hidden;
+        border: 1px solid var(--color-base-300);
+        border-radius: var(--radius-field);
+        background: var(--color-base-100);
+        color: var(--color-base-content);
+    }
+
+    .ts-dropdown .active,
+    .ts-dropdown .active.create {
+        background: var(--color-primary);
+        color: var(--color-primary-content);
+    }
+
+    .ts-dropdown .create {
+        color: inherit;
+    }
+
+    .ts-dropdown [data-selectable] .highlight {
+        background: none;
+        font-weight: 700;
+    }
+
+    @media (pointer: coarse) {
+        .ts-wrapper .ts-control {
+            min-height: 2.75rem;
+        }
+
+        .ts-wrapper.plugin-remove_button .item .remove {
+            padding: 0.375rem 0.75rem;
+        }
+
+        .ts-dropdown .option,
+        .ts-dropdown .create,
+        .ts-dropdown .no-results {
+            padding-block: 0.75rem;
+        }
+    }
+
+}
+
+#navigation-dialog {
+    position: fixed;
+    inset-block: 0;
+    inset-inline: 0 auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    width: min(15rem, 100vw);
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+}
+
+#navigation-dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+}
+
+#navigation-dialog > #navigation {
+    width: 100%;
+    height: 100%;
+}
+
+:root:has(#navigation-dialog[open]) {
+    overflow: hidden;
+}
+
+@media (width < 80rem) {
+    #navigation {
+        display: none;
+    }
+
+    #navigation[data-navigation-open],
+    #navigation:not([data-navigation-enhanced]):target {
+        display: flex;
+    }
+
+    #navigation:not([data-navigation-enhanced]):target {
+        position: fixed;
+        inset-block: 0;
+        inset-inline-start: 0;
+        max-width: 100vw;
+        z-index: 1100;
+    }
+}
+
+.native-dashboard-page {
+    container-type: inline-size;
+}
+.native-dashboard-page fieldset {
+    min-width: 0;
+}
+@container (max-width: 65rem) {
+    .native-dashboard-page fieldset > :is(.w25, .w33, .w50, .w100) {
+        clear: both;
+        float: none;
+        width: 100%;
+        min-width: 0;
+    }
+    .native-dashboard-page fieldset > :is(.w25, .w33, .w50, .w100) > label {
+        float: none;
+        display: block;
+        width: 100%;
+    }
+    .native-dashboard-page fieldset .full-size,
+    .native-dashboard-page fieldset .ts-wrapper {
+        width: 100%;
+        max-width: 100%;
+    }
+    .native-dashboard-page fieldset input,
+    .native-dashboard-page fieldset select {
+        max-width: 100%;
+    }
+}
+
+.native-dashboard-page {
+    overflow-wrap: anywhere;
+}
+.native-dashboard-page .panel-content {
+    min-width: 0;
+    overflow-x: auto;
+}
+.native-dashboard-page :is(img, iframe) {
+    max-width: 100%;
+}
+
+@layer components {
+    .public-page #login-window,
+    .public-page :where(form, fieldset) {
+        @apply flex min-w-0 flex-col gap-4;
+    }
+
+    .public-page :where(h1, legend),
+    .admin-area h2 {
+        @apply font-display text-xl;
+    }
+
+    .public-page legend {
+        @apply pb-3;
+    }
+
+    .public-page :where(#terms-content, #privacy-content) {
+        @apply flex flex-col gap-3;
+    }
+
+    .public-page :where(#terms-content, #privacy-content) :is(ul, ol) {
+        list-style: revert;
+        padding-inline-start: 1.5rem;
+    }
+
+    .public-page a:not(.d-btn),
+    .admin-area .panel-content a:not(.d-btn) {
+        @apply underline underline-offset-2;
+    }
+
+    :is(.public-page, .admin-area) :where(p.error, p.warning, p.info, p.okay) {
+        @apply rounded-field border-s-4 bg-base-200 p-3;
+    }
+
+    :is(.public-page, .admin-area) p.error { @apply text-error; }
+    :is(.public-page, .admin-area) p.warning { @apply text-warning; }
+    :is(.public-page, .admin-area) p.info { @apply text-info; }
+    :is(.public-page, .admin-area) p.okay { @apply text-success; }
+
+    .admin-area nav a {
+        @apply inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold hover:bg-base-100;
+    }
+
+    .admin-area nav a[aria-current] {
+        @apply bg-primary text-primary-content;
+    }
+
+    .admin-area .admin-details {
+        @apply grid min-w-0 gap-x-4 gap-y-1 rounded-field bg-base-200 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)];
+    }
+
+    .admin-area dt { @apply font-semibold; }
+    .admin-area dd { @apply min-w-0 pb-2 tabular-nums; }
+    .admin-area form:not(.admin-filter) { @apply flex min-w-0 flex-col items-start gap-2; }
+    .admin-area form > :is(dl, textarea) { @apply w-full; }
+    .admin-area button[type="submit"] { @apply h-auto min-h-11 py-2 whitespace-normal; }
 }

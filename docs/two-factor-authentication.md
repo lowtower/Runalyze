@@ -18,10 +18,12 @@ Users can enable two-factor authentication under *Account settings → Change yo
 
 ## Import API
 
-Clients of `/api` authenticate with HTTP Basic. Instead of the password they can send an API token, which users create under *Account settings → Change your password → API tokens*:
+Clients of `/api` authenticate with HTTP Basic. Instead of the password they can send an API token, which users create under *Account settings → Change your password → API tokens*.
+
+Replace `alice` and `runalyze.example.org` with your username and host. Enter the API token at the password prompt.
 
 ```sh
-curl -u "<username>:<api-token>" -X POST https://<domain>/api/import/activity -F 'file1=@activity.fit'
+curl -u alice -X POST https://runalyze.example.org/api/import/activity -F 'file1=@activity.fit'
 ```
 
 - An account with two-factor authentication needs a token. Its password is rejected with status 401.
@@ -32,11 +34,13 @@ curl -u "<username>:<api-token>" -X POST https://<domain>/api/import/activity -F
 
 ## Lost device
 
-The user can log in with a recovery code and disable two-factor authentication. If the recovery codes are lost as well, verify the identity of the user and run:
+The user can log in with a recovery code and disable two-factor authentication. If the recovery codes are lost as well, verify the identity of the user. Replace `alice` with the verified username.
 
 ```sh
-php bin/console runalyze:account:disable-two-factor <username>
+sudo -u www-data php bin/console runalyze:account:disable-two-factor alice
 ```
+
+The operator command also works for an administrator account. It does not change the password, role or suspension state. The access audit records a change under *System*. Repeating the command after a successful recovery makes no further change.
 
 ## Storage and `APP_SECRET`
 

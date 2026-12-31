@@ -12,6 +12,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: AccountAccessEventRepository::class)]
 class AccountAccessEvent
 {
+    // Account ids are positive. Zero identifies an action by a server operator.
+    public const int ACTOR_OPERATOR = 0;
+
     public const string ACTION_SUSPENDED = 'suspended';
 
     public const string ACTION_RESTORED = 'restored';

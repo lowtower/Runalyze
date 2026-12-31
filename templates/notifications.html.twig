@@ -1,43 +1,38 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
-    <div class="panel-heading">
-        <h1>{% trans %}Notifications{% endtrans %}</h1>
-    </div>
-    <div id="full-notifications-list" class="panel-content notifications-list" data-notifications-list>
+{% block page_title %}{% trans %}Notifications{% endtrans %}{% endblock %}
+
+{% block page_body %}
+    <div id="full-notifications-list" class="flex flex-col gap-2" data-notifications-list>
         {% if notifications is empty %}
-            <p class="text c">
-                <i class="fa fa-5x fa-envelope fa-grey"></i>
-            </p>
-
-            <h2 class="c">{% trans %}There are no new notifications.{% endtrans %}</h2>
-
-            <p class="text">
-                &nbsp;
-            </p>
+            <p class="flex items-center gap-2 text-muted"><i class="fa fa-envelope-open" aria-hidden="true"></i> {% trans %}There are no new notifications.{% endtrans %}</p>
         {% else %}
-            <p class="text c">
-                <i class="fa fa-fw fa-check"></i> <a class="read-all-notifications-link external" href="#">{% trans %}Mark all as read{% endtrans %}</a>
-            </p>
-            <ul>
-                {% for notification in notifications %}
-                    {# @var message \App\Component\Notifications\Message\MessageInterface #}
-                    {% set message = notification.message %}
-                    <li{% if not notification.wasRead %} class="is-new"{% endif %} data-id="{{ notification.id }}">
-                        {% if message.hasLink %}
-                            {% if message.linkInternal %}
-                                <a class="internal" href="{{ message.link(router) }}" data-size="{{ message.windowSizeForInternalLink }}">{{ message.text(translator) }}</a>
-                            {% else %}
-                                <a href="{{ message.link(router) }}" target="_blank">{{ message.text(translator) }}</a>
-                            {% endif %}
-                        {% else %}
-                            <span class="no-link">{{ message.text(translator) }}</span>
-                        {% endif %}
-
-                        <relative-time lang="{{ app.request.locale }}" tense="past" datetime="{{ notification.createdAt|date('c') }}">{{ notification.createdAt|date('Y-m-d H:i') }}</relative-time>
-                    </li>
-                {% endfor %}
-            </ul>
+            <div>
+                <twig:Button variant="outline" small icon="check" class="read-all-notifications-link">{% trans %}Mark all as read{% endtrans %}</twig:Button>
+            </div>
+            <twig:Section>
+                <ul class="zebra">
+                    {% for notification in notifications %}
+                        {# @var message \App\Component\Notifications\Message\MessageInterface #}
+                        {% set message = notification.message %}
+                        <li class="group{{ notification.wasRead ? '' : ' is-new' }} flex min-h-9 items-center gap-2 rounded-field px-2 py-1 pointer-coarse:min-h-11" data-id="{{ notification.id }}">
+                            <span class="size-2 shrink-0 rounded-full bg-secondary not-group-[.is-new]:invisible" aria-hidden="true"></span>
+                            <span class="min-w-0 flex-1 group-[.is-new]:font-semibold">
+                                {% if message.hasLink %}
+                                    {% if message.linkInternal %}
+                                        <a class="internal" href="{{ message.link(router) }}" data-size="{{ message.windowSizeForInternalLink }}">{{ message.text(translator) }}</a>
+                                    {% else %}
+                                        <a href="{{ message.link(router) }}" target="_blank">{{ message.text(translator) }}</a>
+                                    {% endif %}
+                                {% else %}
+                                    {{ message.text(translator) }}
+                                {% endif %}
+                            </span>
+                            <relative-time class="shrink-0 text-xs text-muted" lang="{{ app.request.locale }}" tense="past" datetime="{{ notification.createdAt|date('c') }}">{{ notification.createdAt|date('Y-m-d H:i') }}</relative-time>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </twig:Section>
         {% endif %}
     </div>
 {% endblock %}

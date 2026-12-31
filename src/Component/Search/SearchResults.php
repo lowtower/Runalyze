@@ -23,7 +23,7 @@ use Twig\Markup;
 
 /**
  * Runs the activity search and prepares the results table data for
- * templates/my/search_results.html.twig, replacing the legacy
+ * templates/search/results.html.twig, replacing the legacy
  * SearchResults class. Search statements, dataset configuration and metadata use DBAL;
  * individual dataset keys still use the legacy value formatters.
  */
@@ -657,7 +657,7 @@ class SearchResults
     }
 
     /**
-     * @return array<string, mixed> data for templates/my/search_results.html.twig
+     * @return array<string, mixed> data for templates/search/results.html.twig
      */
     public function templateData(?SharedActivityUrlGenerator $sharedActivityUrls = null): array
     {
@@ -677,6 +677,7 @@ class SearchResults
             'foundText' => sprintf($this->translator->trans('Found %s activities'), $this->totalNumberOfTrainings),
             'columnLabels' => $table->columnLabels(),
             'rows' => $this->rowsForTemplate($table, $sharedActivityUrls),
+            'weatherAttribution' => $table->weatherAttribution(),
         ];
     }
 

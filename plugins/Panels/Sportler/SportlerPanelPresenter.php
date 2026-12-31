@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Sportler;
 
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Entity\Account;
 use App\Entity\Plugin;
@@ -101,7 +102,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
 
         $weightSeries = [
             'name' => $this->translator->trans('Weight'),
-            'color' => '#008',
+            'color' => ChartColor::Blue,
             'data' => $weights,
             'showPoints' => true,
             'symbolSize' => 4,
@@ -138,7 +139,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
                 $weightSeries,
                 [
                     'name' => $this->translator->trans('Resting HR'),
-                    'color' => '#800',
+                    'color' => ChartColor::Orange,
                     'axis' => 1,
                     'data' => $restingHeartRates,
                     'showPoints' => true,
@@ -171,14 +172,14 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
             ], [
                 [
                     'name' => $this->translator->trans('Fat'),
-                    'color' => '#800',
+                    'color' => ChartColor::Orange,
                     'data' => $fat,
                     'showPoints' => true,
                     'symbolSize' => 4,
                 ],
                 [
                     'name' => $this->translator->trans('Water'),
-                    'color' => '#008',
+                    'color' => ChartColor::Blue,
                     'axis' => 1,
                     'data' => $water,
                     'showPoints' => true,
@@ -186,7 +187,7 @@ final readonly class SportlerPanelPresenter implements PanelInterface, PanelConf
                 ],
                 [
                     'name' => $this->translator->trans('Muscles'),
-                    'color' => '#080',
+                    'color' => ChartColor::Aqua,
                     'axis' => 1,
                     'data' => $muscles,
                     'showPoints' => true,

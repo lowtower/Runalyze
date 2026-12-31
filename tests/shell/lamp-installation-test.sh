@@ -13,4 +13,7 @@ docker build --tag runalyze-ci-lamp tests/lamp
 docker run --rm --mount "type=bind,source=$tmp/source,target=/source,readonly" \
     runalyze-ci-lamp bash /source/tests/lamp/install.sh
 
+docker run --rm --mount "type=bind,source=$tmp/source,target=/source,readonly" \
+    runalyze-ci-lamp bash /source/tests/lamp/installer.sh
+
 echo 'LAMP installation checks passed.'

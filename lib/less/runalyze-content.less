@@ -1,5 +1,5 @@
 @heading-border:				#ccc;
-@heading-color:					#800;
+@heading-color:					var(--color-base-content);
 @heading-font-size:				11px;
 @heading-line-height:			18px;
 @heading-padding-left:			2px;
@@ -8,32 +8,29 @@
 @link-hover:					#000;
 @list-margin:					5px 10px 15px 10px;
 @list-padding:					0 0 0 20px;
-@p-text-link-color:				@red-light;
+@p-text-link-color:				var(--color-error);
 @p-margin:						2px 5px;
 @p-message-okay-icon:			"\f058";
-@p-message-okay-color:			#8ab856;
-@p-message-okay-background:		#f5faf0;
+@p-message-okay-color:			var(--color-success);
+@p-message-okay-background:		color-mix(in oklab, var(--color-success) 8%, var(--color-base-100));
 @p-message-info-icon:			"\f05a";
-@p-message-info-color:			#5c9ac9;
-@p-message-info-background:		#eff5fa;
+@p-message-info-color:			var(--color-info);
+@p-message-info-background:		color-mix(in oklab, var(--color-info) 8%, var(--color-base-100));
 @p-message-warning-icon:		"\f071";
-@p-message-warning-color:		#d49822;
-@p-message-warning-background:	#ffffdd;
+@p-message-warning-color:		var(--color-warning);
+@p-message-warning-background:	color-mix(in oklab, var(--color-warning) 8%, var(--color-base-100));
 @p-message-error-icon:			"\f056";
-@p-message-error-color:			#cc5555;
-@p-message-error-background:	#faeeee;
+@p-message-error-color:			var(--color-error);
+@p-message-error-background:	color-mix(in oklab, var(--color-error) 8%, var(--color-base-100));
 // Font Awesome 5: \f016 exists in the regular (400) font only, while these
 // message icons are rendered with font-weight: 900 (solid). The solid file
 // icon is \f15b; \f016 renders as a blank glyph.
 @p-message-file-icon:			"\f15b";
-@p-message-file-color:			#000;
-@p-message-file-background:		#f1f1f1;
-@content-wk-color:				#fdd;
-@content-error-color:			#f00;
-@content-minus-color:			#ca3030;
-@content-plus-color:			#30aa30;
-
-
+@p-message-file-color:			var(--color-base-content);
+@p-message-file-background:		var(--color-base-200);
+@content-error-color:			var(--color-error);
+@content-minus-color:			var(--color-error);
+@content-plus-color:			var(--color-success);
 
 a:link, a:visited {
 	color: @link-color;
@@ -65,10 +62,6 @@ a.external, a.external {
 	}
 }
 
-.links-with-margin a {
-	margin-left: 10px;
-}
-
 h1 {
 	padding-left: @heading-padding-left;
 	margin-bottom: @heading-margin-bottom;
@@ -96,26 +89,6 @@ abbr {
 	border-bottom: 1px dotted;
 }
 
-.show-on-hover-parent {
-	.show-on-hover {
-		opacity: 0;
-		transition: opacity 0.3s ease-out;
-	}
-	.hide-on-hover {
-		opacity: 1;
-		transition: opacity 0.3s ease-out;
-	}
-
-	&:hover {
-		.show-on-hover {
-			opacity: 1;
-		}
-		.hide-on-hover {
-			opacity: 0;
-		}
-	}
-}
-
 .flash-messages p:last-of-type {
 	margin-bottom: 1em;
 }
@@ -127,14 +100,9 @@ p {
 	&.text {
 		margin: 2px 5px 12px;
 	}
-
-	&.text-headline {
-		margin: 0 0 8px;
-		font-weight: bold;
-	}
 }
 
-td.errortype, p.okay, p.info, p.warning, p.error, p.file {
+p.okay, p.info, p.warning, p.error, p.file {
 	position: relative;
 	padding: 4px 2px 5px 22px !important;
 
@@ -156,19 +124,19 @@ p.okay {
 	color: @p-message-okay-color;
 }
 
-p.info, tr.TODO td.errortype, tr.NOTICE td.errortype, tr.DEBUG td.errortype {
+p.info {
 	&:before { content: @p-message-info-icon; }
 	background-color: @p-message-info-background;
 	color: @p-message-info-color;
 }
 
-p.warning, tr.WARNING td.errortype {
+p.warning {
 	&:before { content: @p-message-warning-icon; }
 	background-color: @p-message-warning-background;
 	color: @p-message-warning-color;
 }
 
-p.error, tr.ERROR td.errortype {
+p.error {
 	&:before { content: @p-message-error-icon; }
 	background-color: @p-message-error-background;
 	color: @p-message-error-color;
@@ -176,7 +144,6 @@ p.error, tr.ERROR td.errortype {
 
 p.file {
 	&:before { content: @p-message-file-icon; }
-	&.file-search:before { content: "\f002"; }
 	background-color: @p-message-file-background;
 	color: @p-message-file-color;
 }
@@ -200,24 +167,6 @@ div.checkbox {
 	}
 }
 
-tr.TODO td, tr.NOTICE td, tr.DEBUG td {
-	color: @p-message-info-color;
-	background-color: @p-message-info-background;
-	padding: 4px 2px 5px 2px;
-}
-
-tr.WARNING td {
-	color: @p-message-warning-color;
-	background-color: @p-message-warning-background;
-	padding: 4px 2px 5px 2px;
-}
-
-tr.ERROR td {
-	color: @p-message-error-color;
-	background-color: @p-message-error-background;
-	padding: 4px 2px 5px 2px;
-}
-
 .block { display: block; }
 .hide { display: none !important; }
 .left { float: left; }
@@ -227,76 +176,23 @@ tr.ERROR td {
 .c { text-align: center; }
 .l { text-align: left; }
 .r { text-align: right; }
-.vc { vertical-align: middle; }
 .small { font-size: 0.8em; }
-.small.not-smaller .small { font-size: 1em; }
-.wk.highlight td { background: @table-background-highlight !important; font-weight: bold; }
-.wk td { background: @content-wk-color !important; font-weight: bold; }
 .link { padding-bottom: 1px; cursor: pointer; }
 .inline { display: inline; }
 .minus { color: @content-minus-color; }
 .plus { color: @content-plus-color; }
 .error { color: @content-error-color; font-weight: bold; }
-.nopadding { padding: 0; }
-.padding-5 { padding: 5px; }
-.nomargin { margin: 0; }
-.margin-5 { margin: 0 5px; }
-.margin-10 { margin: 0 10px; }
 .margin-top { margin-top: 1em; }
-.margin-top-2x { margin-top: 2em; }
-.margin-top-4x { margin-top: 4em; }
 .margin-bottom { margin-bottom: 1em; }
-.margin-bottom-2x { margin-bottom: 2em; }
-.margin-bottom-4x { margin-bottom: 4em; }
-.transparent-70 { opacity: .7; }
 .w100, .fullwidth { width: 100%; }
 .w50 { width: 50%; }
 .w33 { width: 33%; }
 .w25 { width: 25%; }
-.marginr50 { margin-right: 50%; }
-.mono { font-family: monospace; }
 .nowrap { white-space: nowrap; }
-.cursor-not-allowed { cursor: not-allowed; }
 
 .disabled { opacity: .5; pointer-events: none; }
 .unimportant { opacity: .5; }
 .unimportant:hover { opacity: 1; }
-.nopadding tr, .nopadding td { padding: 0; }
-.nopadding input { margin: 0; }
-
-#schuhe p { background-position: bottom left; background-repeat: no-repeat; }
-
-.window-plot-navigation a { margin-right: 20px; }
-.window-plot-navigation a.current { font-weight: bold; }
-
-.multi-import-table tbody { font: normal normal normal 11px/2em Verdana, Arial, sans-serif; }
-.multi-import-table th { padding: 2px 10px; }
-.multi-import-table td { padding: 1px 5px; }
-.multi-import-table td input { font-size: 1em; top: 0; }
-
-.multi-edit-table { line-height: 1.5em; }
-.multi-edit-sport-icon { padding-top: 8px; position: relative; }
-.multi-edit-icon { padding: 8px 0 0 0; }
-.multi-edit-icon i { opacity: 0.7; }
-.multi-edit-remove-link { position: absolute; top: 10px; left: -10px; }
-.multi-edit-table tr.edited { opacity: 0.5; }
-
-.data_browser-labels td {
-    position: relative;
-    height: 1em;
-    overflow: hidden;
-
-	span {
-		position: absolute;
-		display: block;
-		top: 0;
-		right: 0;
-		left: 0;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		overflow: hidden;
-	}
-}
 
 .notifications-list {
 	ul {
@@ -378,10 +274,6 @@ tr.ERROR td {
 			content: "";
 		}
 	}
-}
-
-.inline-span-menu-item:not(.hide) ~ .inline-span-menu-item::before {
-	content: " | ";
 }
 
 .loading-ellipsis:after {

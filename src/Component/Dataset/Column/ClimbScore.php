@@ -39,6 +39,6 @@ final class ClimbScore extends AbstractDatasetColumn
                 ->climbScore();
         }
 
-        return CellTemplate::windowLink('activity/' . $context->activity()->id() . '/climb-score', $context->dataview()->climbScore());
+        return CellTemplate::pageLink('activity/' . $context->activity()->id() . '/climb-score', $context->dataview()->climbScore());
     }
 }

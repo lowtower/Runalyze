@@ -36,6 +36,5 @@ class Smo2 extends AbstractBox
             '%',
             $label
         );
-        $this->defineAsFloatingBlock('w50');
     }
 }

@@ -19,6 +19,7 @@ use Exception;
 use IntlTimeZone;
 use InvalidArgumentException;
 use LogicException;
+use SensitiveParameter;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -112,7 +113,7 @@ class Registration
         $this->Account->setLanguage($locale);
     }
 
-    public function setPassword(string $password): void
+    public function setPassword(#[SensitiveParameter] string $password): void
     {
         $this->Account->setPassword($this->passwordHasher->hashPassword($this->Account, $password));
     }

@@ -1,83 +1,52 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'settings/page.html.twig' %}
 
-{% from '_macro/form.html.twig' import deleteButton %}
+{% set page_title = 'Your sports'|trans %}
 
-{% block content %}
-    <div class="panel-heading">
-        <h1>{% trans %}Your sports{% endtrans %}</h1>
-    </div>
+{% block settings_content %}
+    {% set main_sport = config().general.getMainSport %}
 
-    <div class="panel-content">
-        {% include 'flashmessages.html.twig' %}
+    <twig:Section>
+        <ul id="sports" class="zebra">
+            {% for sport in sports %}
+                {# @var sport \App\Entity\Sport #}
+                <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" :name="sport.name" icon="{{ sport.img }}" :edit="url('sport-edit', {id: sport.id})" :search="url('search', {get: 'true', sportid: sport.id})">
+                    <twig:block name="details">
+                        {% if sport.main %}<span>{{ 'Main sport'|trans }}</span>{% endif %}
+                        {% if sport.distances %}<span>{{ sport.speedUnit.label }}</span>{% endif %}
+                        <span><i class="fa fa-{{ sport.defaultPrivacy ? 'lock' : 'unlock' }} me-1" aria-hidden="true"></i>{{ (sport.defaultPrivacy ? 'private' : 'public')|trans }}</span>
+                        {% if sport.hrZoneBounds or sport.paceZones %}<span>{{ 'Zones'|trans }}</span>{% endif %}
+                        {% if sport.short %}<span>{{ 'Calendar view'|trans }}: {{ 'only icon'|trans }}</span>{% endif %}
+                    </twig:block>
+                    <twig:block name="actions">
+                        {% if main_sport == sport.id %}
+                            <twig:LockedDelete reason="{{ 'Sport cannot be deleted.'|trans }} {{ 'This is your main sport.'|trans }}" />
+                        {% elseif hasTrainings[sport.id] is defined %}
+                            <twig:LockedDelete reason="{{ 'Sport cannot be deleted.'|trans }} {{ 'You have activities associated with this type.'|trans }}" />
+                        {% else %}
+                            <twig:DeleteButton :ajax="app.request.xmlHttpRequest" :action="url('sport-delete', {id: sport.id})" token="deleteSport" :name="sport.name" />
+                        {% endif %}
+                    </twig:block>
+                </twig:ListItem>
+            {% endfor %}
+        </ul>
+    </twig:Section>
 
-        <table id="sports" class="fullwidth zebra-style more-padding">
-            <thead>
-            <tr>
-                <th>&nbsp;</th>
-                <th colspan="2">{{ 'Name'|trans }}</th>
-                <th>{{ 'Main sport'|trans }}</th>
-                <th>{{ 'Speed unit'|trans }}</th>
-                <th>{{ 'Default privacy'|trans }}</th>
-                <th>{{ 'Zones'|trans }}</th>
-                <th>{{ 'Calendar view'|trans }}</th>
-                <th>&nbsp;</th>
-            </tr>
-            </thead>
-            <tbody class="c">
-            {% set general_config = config().general %}
-            {# @var config_list \App\Component\Configuration\Category\General #}
-            {% set main_sport = general_config.getMainSport %}
-
-            {% if sports|length > 0 %}
-                {% for sport in sports %}
-                    {# @var sport \App\Entity\Sport #}
-                    <tr>
-                        <td>
-                            <a class="window" href="{{ url('sport-edit', {'id': sport.id}) }}"><i class="fa fa-fw fa-pencil-alt"></i></a>
-                            <a class="window" href="{{ url('my-search') }}?get=true&amp;sportid={{ sport.id }}" data-size="big"><i class="fa fa-fw fa-search" title="{% trans %}Search activities{% endtrans %}"></i></a>
-                        </td>
-                        <td><i class="{{ sport.img }}"></i></td>
-                        <td>{{ sport.name }}</td>
-                        <td>{% if sport.main is defined %}<i class="fa fa-check"></i>{% endif %}</td>
-                        <td class="small">{{ sport.distances ? sport.speedUnit.label : '' }}</td>
-                        <td class="small">{{ sport.defaultPrivacy ? '<i class="fa fa-lock"></i>' : '<i class="fa fa-unlock"></i>' }}</td>
-                        <td>{% if sport.hrZoneBounds or sport.paceZones %}<i class="fa fa-check"></i>{% endif %}</td>
-                        <td>{{ (sport.short ? 'only icon' : 'complete row')|trans }}</td>
-                        <td>
-                            {% if main_sport == sport.id %}
-                                <i class="fa fa-fw fa-trash unimportant cursor-not-allowed" rel="tooltip" title="{% trans %}Sport cannot be deleted.{% endtrans %}<br />{% trans %}This is your main sport.{% endtrans %}"></i>
-                            {% elseif hasTrainings[sport.id] is not defined %}
-                                {{ deleteButton(url('sport-delete', {'id': sport.id}), 'deleteSport') }}
-                            {% else %}
-                                <i class="fa fa-fw fa-trash unimportant cursor-not-allowed" rel="tooltip" title="{% trans %}Sport cannot be deleted.{% endtrans %}<br />{% trans %}You have activities associated with this type.{% endtrans %}"></i>
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
+    <h2 class="mt-3 mb-1 text-[0.9375rem] font-semibold">{{ 'Add new sport'|trans }}</h2>
+    {% if freeInternalTypes is not empty %}
+        <p class="mb-2">{% trans %}Runalyze offers default configurations for common types of sport. This mapping is required to recognize the correct type of sport when syncing activities. You can still adjust all settings.{% endtrans %}</p>
+    {% endif %}
+    <div class="flex flex-wrap gap-2">
+        {% for id, name in freeInternalTypes %}
+            {% set add_label = 'Add "%s"'|trans({'%s': name}) %}
+            {% if app.request.xmlHttpRequest %}
+                <twig:Button variant="outline" small icon="plus" data-runalyze-post-url="{{ url('sport-add', {internalType: id}) }}" data-target="ajax" data-csrf-token="{{ csrf_token('sport-add') }}" aria-label="{{ add_label }}">{{ name }}</twig:Button>
+            {% else %}
+                <form action="{{ path('sport-add', {internalType: id}) }}" method="post">
+                    <input type="hidden" name="_token" value="{{ csrf_token('sport-add') }}">
+                    <twig:Button variant="outline" small icon="plus" type="submit" aria-label="{{ add_label }}">{{ name }}</twig:Button>
+                </form>
             {% endif %}
-            </tbody>
-        </table>
-    </div>
-
-    <div class="panel-heading panel-sub-heading">
-        <h1>{{ 'Add new sport'|trans }}</h1>
-    </div>
-
-    <div class="panel-content">
-        {% if freeInternalTypes|length > 0 %}
-            <p class="info margin-bottom">
-                {% trans %}Runalyze offers default configurations for common types of sport. This mapping is required to recognize the correct type of sport when syncing activities. You can still adjust all settings.{% endtrans %}
-            </p>
-
-            <div class="c blocklist blocklist-width-auto">
-                {% for id, name in freeInternalTypes %}
-                    <button type="button" class="link" data-runalyze-post-url="{{ url('sport-add', {'internalType': id}) }}" data-target="ajax" data-csrf-token="{{ csrf_token('sport-add') }}"><i class="fa fa-cube"></i> <strong>{% trans with {'%s': name} %}Add "%s"{% endtrans %}</strong></button>
-                {% endfor %}
-            </div>
-        {% endif %}
-
-        <div class="c blocklist blocklist-width-auto">
-            <a class="window" href="{{ url('sport-add-custom') }}"><i class="fa fa-cube"></i> <strong>{{ 'Add a custom sport'|trans }}</strong></a>
-        </div>
+        {% endfor %}
+        <twig:Button variant="outline" small icon="plus" class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ url('sport-add-custom') }}">{{ 'Add a custom sport'|trans }}</twig:Button>
     </div>
 {% endblock %}

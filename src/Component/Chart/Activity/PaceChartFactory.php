@@ -7,6 +7,7 @@ namespace App\Component\Chart\Activity;
 use App\Component\Activity\ActivityPresentationContext;
 use App\Component\Activity\Data\TrackSeries;
 use App\Component\Chart\Activity\Collector\DataCollector;
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use App\Component\Math\MovingAverage;
@@ -60,7 +61,7 @@ final readonly class PaceChartFactory
     }
 
     /**
-     * @return array{axisType: int, axis: array<string, mixed>, series: list<array{name: string, color: string, smooth: bool, visible: bool, data: list<array{int|float, float|null}>}>}|null
+     * @return array{axisType: int, axis: array<string, mixed>, series: list<array{name: string, color: ChartColor, smooth: bool, visible: bool, data: list<array{int|float, float|null}>}>}|null
      */
     public function pace(
         ActivityPresentationContext $context,
@@ -96,7 +97,7 @@ final readonly class PaceChartFactory
 
         $series = [[
             'name' => $this->translator->trans('Pace'),
-            'color' => 'rgb(0,0,136)',
+            'color' => ChartColor::Blue,
             'smooth' => $smooth,
             'visible' => true,
             'data' => $points,
@@ -105,7 +106,7 @@ final readonly class PaceChartFactory
         if ($includeAverage) {
             $series[] = [
                 'name' => $this->translator->trans('Moving average'),
-                'color' => 'rgb(200,200,255)',
+                'color' => ChartColor::Aqua,
                 'smooth' => $smooth,
                 'visible' => false,
                 'data' => $this->calculatedPoints($context, $trackdata, MovingAverage::cumulative($trackdata->pace(), $trackdata->distance()), $unit),
@@ -126,7 +127,7 @@ final readonly class PaceChartFactory
 
                 $series[] = [
                     'name' => $this->translator->trans('Grade adjusted pace') . ' (beta)',
-                    'color' => 'rgb(100,184,100)',
+                    'color' => ChartColor::Purple,
                     'smooth' => $smooth,
                     'visible' => false,
                     'data' => $this->calculatedPoints($context, $trackdata, $gap, $unit),

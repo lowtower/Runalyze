@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Component\Account\TimezoneIds;
 use App\Component\Account\UserRole;
+use App\Component\Legal\LegalDocument;
 use App\Component\Sport\InternalSport;
 use App\Entity\Account;
 use App\Entity\Conf;
@@ -18,6 +20,7 @@ use App\Entity\Training;
 use App\Entity\User;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\Configuration\ConfigurationUpdater;
+use App\Services\LegalDocumentStore;
 use App\Services\PluginInstallationManager;
 use App\Services\UnsubscribeHashGenerator;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
@@ -25,6 +28,7 @@ use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Mime\Email;
 
@@ -92,16 +96,22 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
     }
 
-    private function assertApplicationAssets(Crawler $page, string $basePath = ''): void
+    private function assertApplicationAssets(Crawler $page, ?string $entry = null, string $basePath = ''): void
     {
         $stylesheet = 'link[rel="stylesheet"][href^="' . $basePath . '/build/application-"][href$=".css"]';
-        $moduleScript = 'script[type="module"][src^="' . $basePath . '/build/runtime-full-"][src$=".js"]';
 
         $this->assertCount(1, $page->filter($stylesheet));
         $this->assertCount(0, $page->filter('link[href*="runalyze-style.css"]'));
         $this->assertCount(0, $page->filter('link[href*="/build/installer-"]'));
         $this->assertCount(0, $page->filter('script[src*="scripts.min.js"]'));
         $this->assertCount(0, $page->filter('script[src*="/build/app-"], script[src*="/build/runtime-foundation-"]'));
+        if ($entry === null) {
+            $this->assertCount(0, $page->filter('script[type="module"][src], link[rel="modulepreload"]'));
+
+            return;
+        }
+
+        $moduleScript = 'script[type="module"][src^="' . $basePath . '/build/' . $entry . '-"][src$=".js"]';
         $this->assertCount(1, $page->filter($moduleScript));
 
         $assets = $page->filter($stylesheet . ', ' . $moduleScript);
@@ -116,7 +126,8 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/en/login');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $crawler->filter('[data-runalyze-bootstrap]'));
+        $this->assertCount(0, $crawler->filter('[data-runalyze-bootstrap]'));
+        $this->assertCount(0, $crawler->filter('[data-runalyze-request-progress]'));
         $this->assertApplicationAssets($crawler);
         $this->assertStringNotContainsString('Runalyze.init(', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('document.addEventListener("touchstart"', (string) $this->Client->getResponse()->getContent());
@@ -131,7 +142,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/' . $locale . '/login');
 
         $this->assertSame($locale, $page->attr('lang'));
-        $this->assertCount(1, $page->filter('img[alt="RUNALYZE"]'));
+        $this->assertCount(1, $page->filter('img[alt="Runalyze Next"]'));
     }
 
     public function testLoginActionUsesApplicationAssetsBelowWebRoot(): void
@@ -142,7 +153,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertApplicationAssets($page, '/runalyze');
+        $this->assertApplicationAssets($page, basePath: '/runalyze');
     }
 
     public function testLoginActionRedirectsToDashboardWhenAlreadyAuthenticated(): void
@@ -161,7 +172,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('/en/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
-        $this->assertCount(1, $page->filter('p.error a[href="/en/login"]'));
+        $this->assertCount(1, $page->filter('[role="alert"] a[href="/en/login"]'));
         $this->assertCount(0, $page->filter('script'));
         $this->assertCount(0, $page->filter('link[rel="stylesheet"]'));
         $this->assertTrue($this->Client->getResponse()->headers->hasCacheControlDirective('no-store'));
@@ -177,7 +188,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('/runalyze/de/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
-        $this->assertCount(1, $page->filter('p.error a[href="/runalyze/de/login"]'));
+        $this->assertCount(1, $page->filter('[role="alert"] a[href="/runalyze/de/login"]'));
     }
 
     public function testUnauthenticatedAjaxDashboardRedirectsToLoginResponse(): void
@@ -470,10 +481,13 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/en/register');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertApplicationAssets($crawler);
+        $this->assertApplicationAssets($crawler, 'registration');
         $this->assertCount(1, $crawler->filter('form[name="registration"]'));
+        $this->assertCount(0, $crawler->filter('#registration_termsAccepted'));
+        $this->assertGreaterThan(0, $crawler->filter('a[href="/en/privacy"]')->count());
         $this->assertCount(1, $crawler->filter('input[type="hidden"][name="registration[textTimezone]"][data-registration-timezone]'));
-        $this->assertCount(1, $crawler->filter('[data-password-reveal="registration_plainPassword"]'));
+        $this->assertCount(1, $crawler->filter('button[type="button"][hidden][data-password-reveal="registration_plainPassword"]'));
+        $this->assertCount(1, $crawler->filter('main.ui #registration_plainPassword[autocomplete="new-password"]'));
         $this->assertStringNotContainsString('moment.tz.guess()', (string) $this->Client->getResponse()->getContent());
     }
 
@@ -483,21 +497,106 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/en/register');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertApplicationAssets($page);
         $this->assertStringContainsString('Registrations are currently disabled.', $page->text());
         $this->assertCount(0, $page->filter('form[name="registration"]'));
     }
 
-    private function registrationForm(): Form
+    #[TestWith(['/en/account/recover'])]
+    #[TestWith(['/en/privacy'])]
+    #[TestWith(['/en/terms'])]
+    public function testPublicPagesKeepTheirStylesWithoutApplicationScripts(string $path): void
     {
-        $page = $this->Client->request('GET', '/en/register');
+        $page = $this->Client->request('GET', $path);
 
-        return $page->filter('form[name="registration"]')->form([
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertApplicationAssets($page);
+    }
+
+    public function testRegistrationRequiresAcceptanceOfConfiguredTerms(): void
+    {
+        $terms = self::getContainer()->get(LegalDocumentStore::class);
+        $this->assertInstanceOf(LegalDocumentStore::class, $terms);
+        $terms->save(LegalDocument::Terms, 'en', 'text', 'Terms of the local operator.');
+        try {
+            $page = $this->Client->request('GET', '/en/register');
+            $this->assertCount(1, $page->filter('#registration_termsAccepted'));
+            $this->assertSame('/en/terms', $page->filter('label[for="registration_termsAccepted"] a')->attr('href'));
+            $this->Client->submit($this->registrationForm(false));
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString('You have to accept our terms of use', (string) $this->Client->getResponse()->getContent());
+            $this->assertNull($this->getEntityManager()->getRepository(Account::class)->findOneBy([
+                'username' => 'new_runner',
+            ]));
+            $this->assertEmailCount(0);
+
+            $form = $this->registrationForm();
+            $terms->save(LegalDocument::Terms, 'en', 'text', 'Changed terms.');
+            $this->Client->submit($form);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertStringContainsString('The terms of use have changed.', (string) $this->Client->getResponse()->getContent());
+            $this->assertNull($this->getEntityManager()->getRepository(Account::class)->findOneBy([
+                'username' => 'new_runner',
+            ]));
+            $this->assertEmailCount(0);
+
+            $this->submitRegistration();
+            $this->assertEmailCount(1);
+        } finally {
+            $terms->save(LegalDocument::Terms, 'en', 'text', '');
+        }
+    }
+
+    public function testPrivacyPolicyDoesNotRequireAcceptanceAndRegistrationUsesLocalizedTerms(): void
+    {
+        $store = self::getContainer()->get(LegalDocumentStore::class);
+        $this->assertInstanceOf(LegalDocumentStore::class, $store);
+        $store->save(LegalDocument::Privacy, 'de', 'text', 'Datenschutzerklärung.');
+        try {
+            $page = $this->Client->request('GET', '/de/register');
+            $this->assertCount(0, $page->filter('#registration_termsAccepted'));
+            $this->assertGreaterThan(0, $page->filter('a[href="/de/privacy"]')->count());
+            $store->save(LegalDocument::Terms, 'en', 'text', 'English terms.');
+            $page = $this->Client->request('GET', '/de/register');
+            $this->assertCount(1, $page->filter('#registration_termsAccepted'));
+            $this->assertSame('/de/terms', $page->filter('label[for="registration_termsAccepted"] a')->attr('href'));
+            $oldForm = $this->registrationForm(true, 'de');
+            $store->save(LegalDocument::Terms, 'de', 'text', 'Deutsche Nutzungsbedingungen.');
+            $this->Client->submit($oldForm);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertNull($this->getEntityManager()->getRepository(Account::class)->findOneBy([
+                'username' => 'new_runner',
+            ]));
+            $this->assertEmailCount(0);
+            $this->Client->submit($this->registrationForm(true, 'de'));
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertInstanceOf(Account::class, $this->getEntityManager()->getRepository(Account::class)->findOneBy([
+                'username' => 'new_runner',
+            ]));
+        } finally {
+            $store->save(LegalDocument::Terms, 'en', 'text', '');
+            $store->save(LegalDocument::Terms, 'de', 'text', '');
+            $store->save(LegalDocument::Privacy, 'de', 'text', '');
+        }
+    }
+
+    private function registrationForm(bool $acceptTerms = true, string $language = 'en'): Form
+    {
+        $page = $this->Client->request('GET', '/' . $language . '/register');
+
+        $form = $page->filter('form[name="registration"]')->form([
             'registration[username]' => 'new_runner',
             'registration[mail]' => 'new_runner@example.test',
             'registration[plainPassword]' => self::KNOWN_PASSWORD,
-            'registration[termsAccepted]' => true,
             'registration[textTimezone]' => 'Europe/Berlin',
         ]);
+        if ($form->has('registration[termsAccepted]')) {
+            $field = $form->get('registration[termsAccepted]');
+            $this->assertInstanceOf(ChoiceFormField::class, $field);
+            $acceptTerms ? $field->tick() : $field->untick();
+        }
+
+        return $form;
     }
 
     private function submitRegistration(): Account
@@ -560,6 +659,22 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEmailCount(1);
     }
 
+    public function testRegistrationWithoutJavaScriptUsesTheServerTimezone(): void
+    {
+        $form = $this->registrationForm();
+        $form->setValues([
+            'registration[textTimezone]' => '',
+        ]);
+        $this->Client->submit($form);
+
+        $this->assertStatusCode(200, $this->Client);
+        $account = $this->getEntityManager()->getRepository(Account::class)->findOneBy([
+            'username' => 'new_runner',
+        ]);
+        $this->assertInstanceOf(Account::class, $account);
+        $this->assertSame(TimezoneIds::idOf(date_default_timezone_get()), $account->getTimezone());
+    }
+
     public function testRegistrationSendsActivationLinkForTheNewAccount(): void
     {
         $account = $this->submitRegistration();
@@ -571,7 +686,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEmailAddressContains($email, 'To', $account->getMail());
         $this->assertEmailHtmlBodyContains($email, (string) $account->getActivationHash());
         $this->assertEmailHtmlBodyContains($email, '<html lang="en"');
-        $this->assertEmailHtmlBodyContains($email, 'alt="RUNALYZE"');
+        $this->assertEmailHtmlBodyContains($email, 'alt="Runalyze Next"');
     }
 
     #[WithEnvironmentVariable('USER_DISABLE_ACCOUNT_ACTIVATION', 'true')]
@@ -607,8 +722,20 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
+        $this->assertCount(1, $crawler->filter('progress[data-runalyze-request-progress][hidden][aria-label]:not([value])'));
         $this->assertSame('false', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
-        $this->assertApplicationAssets($crawler);
+        $this->assertSame(
+            [
+                'addTag' => 'Add a tag',
+                'fullscreen' => 'Fullscreen',
+                'loadError' => 'There was an error',
+                'noResults' => 'No results match',
+                'remove' => 'Remove',
+                'selectOptions' => 'Select some options',
+            ],
+            json_decode((string) $crawler->filter('[data-runalyze-options]')->attr('data-texts'), true, flags: JSON_THROW_ON_ERROR)
+        );
+        $this->assertApplicationAssets($crawler, 'runtime-full');
 
         $content = (string) $this->Client->getResponse()->getContent();
 
@@ -637,19 +764,20 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         try {
             $this->loginClient($this->Client, $this->Account, 'default');
-            $this->Client->request('GET', '/dashboard?pluginid=' . $pluginId . '&sport=all');
+            $this->Client->request('GET', '/analysis?pluginid=' . $pluginId . '&sport=all');
 
             $this->assertStatusCode(200, $this->Client);
 
             $content = (string) $this->Client->getResponse()->getContent();
 
             $this->assertStringContainsString('Monthly Stats', $content);
-            $this->assertStringContainsString('monthly-statistics-table', $content);
-            $this->assertStringContainsString('colspan="13"', $content);
+            $this->assertStringContainsString('monthly-statistics', $content);
+            $this->assertStringContainsString('No activities found.', $content);
             $this->assertSame(1, substr_count($content, 'id="headline"'));
-            $reload = $this->Client->getCrawler()->filter('#statistics-inner [data-runalyze-plugin-reload="' . $pluginId . '"]');
-            $this->assertCount(1, $reload);
-            $this->assertNull($reload->attr('onclick'));
+            $this->assertSame(
+                ['/plugin/' . $pluginId],
+                array_values(array_unique($this->Client->getCrawler()->filter('#statistics-nav a[aria-current=page]')->extract(['href'])))
+            );
         } finally {
             $this->getEntityManager()->remove($plugin);
             $this->getEntityManager()->flush();
@@ -691,16 +819,16 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         try {
             $this->loginClient($this->Client, $this->Account, 'default');
-            $this->Client->request('GET', '/dashboard?pluginid=' . $pluginId . '&sport=all');
+            $this->Client->request('GET', '/analysis?pluginid=' . $pluginId . '&sport=all');
 
             $this->assertStatusCode(200, $this->Client);
 
             $content = (string) $this->Client->getResponse()->getContent();
 
             $this->assertStringContainsString('Monthly Stats', $content);
-            $this->assertStringContainsString('monthly-statistics-table', $content);
+            $this->assertStringContainsString('monthly-statistics', $content);
             $this->assertStringContainsString('2025', $content);
-            $this->assertStringNotContainsString('colspan="13"', $content);
+            $this->assertStringNotContainsString('No activities found.', $content);
         } finally {
             $this->getEntityManager()->remove($plugin);
             $this->getEntityManager()->flush();
@@ -708,7 +836,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
-    public function testDashboardWithoutActiveStatisticsShowsAHint(): void
+    public function testAnalysisWithoutActiveStatisticsShowsAHint(): void
     {
         foreach ($this->getEntityManager()->getRepository(PluginEntity::class)->findBy([
             'account' => $this->Account,
@@ -720,11 +848,11 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $page = $this->Client->request('GET', '/dashboard');
+        $page = $this->Client->request('GET', '/analysis');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(0, $page->filter('#statistics-nav li'));
-        $this->assertSame('There are no statistics available. Activate a plugin in your configuration.', $page->filter('#statistics-inner > em')->text());
+        $this->assertCount(0, $page->filter('#statistics-nav'));
+        $this->assertSame('There are no statistics available. Activate a plugin in your configuration.', $page->filter('#main .d-alert')->text());
     }
 
     public function testLinksOfTheDashboardStayInTheSubdirectoryOfTheInstallation(): void
@@ -763,9 +891,9 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/dashboard');
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringNotContainsString('RetiredPlugin_', (string) $this->Client->getResponse()->getContent());
-        $this->assertCount(1, $page->filter('#statistics-inner .summary-month'));
+        $this->assertCount(1, $page->filter('#panels'));
 
-        $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $statisticId);
+        $this->Client->xmlHttpRequest('GET', '/plugin/' . $statisticId);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('The plugin could not be found.', (string) $this->Client->getResponse()->getContent());
 
@@ -773,7 +901,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('Something went wrong', (string) $this->Client->getResponse()->getContent());
 
-        $this->Client->request('GET', '/settings?key=config_tab_plugins&external=true');
+        $this->Client->request('GET', '/settings/plugins');
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringNotContainsString('RetiredPlugin_', (string) $this->Client->getResponse()->getContent());
 
@@ -804,23 +932,16 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString('id="prognosis-calculator"', (string) $this->Client->getResponse()->getContent());
             $this->assertSame('vo2max', $this->Client->getCrawler()->filter('select[name="model"] option[selected]')->attr('value'));
             $crawler = $this->Client->getCrawler();
-            $this->assertCount(2, $crawler->filter('#prognosis-calculator fieldset:first-of-type > div.w50.marginr50'));
-            $this->assertCount(3, $crawler->filter('#prognosis-calculator fieldset:first-of-type > div.w50.hide-on-model-change.only-vo2max'));
-            $this->assertCount(2, $crawler->filter('#prognosis-calculator fieldset:first-of-type > div.w50.hide-on-model-change.only-robert-bock:not(.only-herbert-steffny)'));
-            $this->assertCount(1, $crawler->filter('span.input-with-unit > input[name="distances"].full-size'));
-            $this->assertCount(1, $crawler->filter('span.input-with-unit > input[name="best-result-km"].small-size'));
-            $this->assertCount(1, $crawler->filter('span.input-with-unit > input[name="endurance-value"].small-size'));
-            $this->assertCount(1, $crawler->filter('#prognosis-calculator fieldset:first-of-type > div.fieldset-messages'));
             $this->assertCount(1, $this->Client->getCrawler()->filter('input[name="distances"]'));
             $this->assertCount(1, $this->Client->getCrawler()->filter('input[name="endurance"][checked]'));
-            $this->assertStringContainsString('ajax no-automatic-reload', (string) $this->Client->getResponse()->getContent());
+            $this->assertCount(1, $crawler->filter('#main form#prognosis-calculator:not(.ajax)'));
+            $this->assertCount(1, $crawler->filter('#panels'));
             $this->assertSame(
                 '/plugin/prognosis/calculator',
                 $this->Client->getCrawler()->filter('form#prognosis-calculator')->attr('action')
             );
             $fieldNames = $this->Client->getCrawler()
-                ->filter('#prognosis-calculator fieldset')
-                ->first()
+                ->filter('#prognosis-calculator')
                 ->filter('input[name], select[name]')
                 ->each(static fn ($node): ?string => $node->attr('name'));
             $this->assertSame([
@@ -882,7 +1003,10 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/plugin/rechenspiele/explanation');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('id="rechenspiele-calculator"', (string) $this->Client->getResponse()->getContent());
+        $content = (string) $this->Client->getResponse()->getContent();
+        $this->assertStringContainsString('id="rechenspiele-calculator"', $content);
+        $this->assertStringContainsString('Weekly distance', $content);
+        $this->assertStringNotContainsString('&lt;sub&gt;', $content);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
@@ -952,7 +1076,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
-    public function testRechenspieleShapePlotPreservesAjaxMenuAndValidatesQuery(): void
+    public function testRechenspieleShapePlotOffersMenusAndValidatesQuery(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
@@ -964,10 +1088,12 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $content = (string) $this->Client->getResponse()->getContent();
-        $this->assertStringStartsWith('<div class="panel-heading">', trim($content));
+        $this->assertStringNotContainsString('id="main"', $content);
         $this->assertStringContainsString('formlasthalfbanister', $content);
-        $this->assertStringContainsString('class="submenu"', $content);
-        $this->assertStringContainsString('class="window" href="/plugin/rechenspiele/shape?y=all&amp;m=banister"', $content);
+        $crawler = $this->Client->getCrawler();
+        $this->assertCount(2, $crawler->filter('details'));
+        $this->assertSame('/plugin/rechenspiele/shape?y=lasthalf&m=banister', $crawler->filter('details a[aria-current="true"]')->first()->attr('href'));
+        $this->assertCount(1, $crawler->filter('details a[href="/plugin/rechenspiele/shape?y=all&m=banister"]'));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
@@ -1002,7 +1128,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             );
             $this->assertSame('50', $this->Client->getCrawler()->filter('input[name="vo2max"]')->attr('value'));
             $this->assertCount(1, $this->Client->getCrawler()->filter('input[name="endurance"][checked]'));
-            $this->assertStringContainsString('Personal best', $content);
+            $this->assertStringContainsString('Best time', $content);
             $this->assertStringNotContainsString('Your input is invalid', $content);
         } finally {
             $_POST = $originalPost;
@@ -1055,8 +1181,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $content = (string) $this->Client->getResponse()->getContent();
 
         $this->assertStringContainsString('formverlauf_10', $content);
-        $this->assertStringContainsString('panel-heading', $content);
-        $this->assertStringContainsString('class="window"', $content);
+        $this->assertCount(1, $this->Client->getCrawler()->filter('details a[aria-current="true"][href="/plugin/prognosis/trend?distance=10"]'));
         $this->assertStringNotContainsString('<html', $content);
     }
 
@@ -1241,6 +1366,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="statistics"', $content);
         $this->assertStringNotContainsString('<!DOCTYPE html>', $content);
         $this->assertStringNotContainsString('data-runalyze-bootstrap', $content);
+        $this->assertStringNotContainsString('data-runalyze-request-progress', $content);
         $this->assertStringNotContainsString('id="headline"', $content);
         $this->assertStringNotContainsString('/build/application-', $content);
         $this->assertStringNotContainsString('runalyze-style.css', $content);
@@ -1351,13 +1477,34 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->Client->submit($form);
 
-        $this->assertStatusCode(200, $this->Client);
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertSame('/feedback', $this->Client->getResponse()->headers->get('Location'));
         $this->assertEmailCount(1);
         $email = $this->getMailerMessage();
         $this->assertInstanceOf(Email::class, $email);
         $this->assertEmailAddressContains($email, 'To', 'feedback@example.test');
         $this->assertEmailAddressContains($email, 'Reply-To', $this->Account->getMail());
         $this->assertEmailTextBodyContains($email, 'Please add another chart.');
+
+        $page = $this->Client->followRedirect();
+        $this->assertSame('Thanks for sharing your thoughts!', trim($page->filter('.flash-messages')->text()));
+        $this->assertCount(1, $page->filter('form[name="feedback"]'));
+    }
+
+    #[WithEnvironmentVariable('FEEDBACK_MAIL', 'feedback@example.test')]
+    public function testEmptyFeedbackIsNotSentAndShowsTheError(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->request('GET', '/feedback');
+
+        $page = $this->Client->submitForm('Send feedback', [
+            'feedback[message]' => '',
+        ]);
+
+        $this->assertStatusCode(422, $this->Client);
+        $this->assertEmailCount(0);
+        $this->assertStringContainsString('An empty feedback makes no sense.', $page->filter('form[name="feedback"]')->text());
+        $this->assertStringNotContainsString('Thanks for sharing your thoughts!', $page->text());
     }
 
     public function testSwitchedUserStaysLoggedInOnTheFollowingRequest(): void
@@ -1411,7 +1558,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $content = (string) $this->Client->getResponse()->getContent();
 
-            $this->assertStringContainsString('class="panel dont-reload-for-training" id="panel-' . $plugin->getId() . '"', $content);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel.dont-reload-for-training'));
             $this->assertStringContainsString('Body values', $content);
             $reload = $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . ' [data-runalyze-plugin-reload="' . $plugin->getId() . '"]');
             $this->assertCount(1, $reload);
@@ -1473,7 +1620,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $content = (string) $this->Client->getResponse()->getContent();
 
-            $this->assertStringContainsString('class="panel" id="panel-' . $plugin->getId() . '"', $content);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)'));
             $this->assertStringContainsString('id="sports_0"', $content);
             $this->assertStringContainsString('id="sports_3"', $content);
         } finally {
@@ -1561,13 +1708,16 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $content = (string) $this->Client->getResponse()->getContent();
 
-            $this->assertStringContainsString('class="panel" id="panel-' . $plugin->getId() . '"', $content);
+            $panel = $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)');
+            $this->assertCount(1, $panel);
+            $this->assertCount(1, $panel->filter('a[href="/settings/equipment"]:not(.window)'));
+            $this->assertCount(1, $panel->filter('a[href="/settings/equipment/category/' . $firstTypeId . '/table"]:not(.window)'));
             $this->assertStringContainsString('Trail shoes', $content);
             $this->assertStringContainsString('Show/Hide unused equipment', $content);
             $this->assertStringContainsString('Old shoes', $content);
             $this->assertStringContainsString('equipmentid=' . $activeEquipment->getId(), $content);
 
-            $this->Client->request('GET', '/my/plugin/' . $plugin->getId() . '?type=' . $secondType->getId());
+            $this->Client->request('GET', '/plugin/' . $plugin->getId() . '?type=' . $secondType->getId());
 
             $this->assertStatusCode(200, $this->Client);
 
@@ -1653,7 +1803,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(200, $this->Client);
 
             $content = (string) $this->Client->getResponse()->getContent();
-            $this->assertStringContainsString('class="panel" id="panel-' . $plugin->getId() . '"', $content);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)'));
             $this->assertStringContainsString('id="rechenspiele-values"', $content);
             $this->assertStringContainsString('/plugin/rechenspiele/shape', $content);
         } finally {
@@ -1700,7 +1850,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(200, $this->Client);
 
             $content = (string) $this->Client->getResponse()->getContent();
-            $this->assertStringContainsString('class="panel" id="panel-' . $plugin->getId() . '"', $content);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)'));
             $this->assertStringContainsString('id="tags-summary"', $content);
             $this->assertStringContainsString('tagssummary_timescale', $content);
         } finally {
@@ -1748,9 +1898,9 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $content = (string) $this->Client->getResponse()->getContent();
 
-            $this->assertStringContainsString('class="panel" id="panel-' . $plugin->getId() . '"', $content);
+            $this->assertCount(1, $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)'));
             $this->assertStringContainsString('Prognosis', $content);
-            $this->assertStringContainsString('title="Prognosis calculator"', $content);
+            $this->assertCount(1, $this->Client->getCrawler()->selectLink('Prognosis calculator'));
         } finally {
             if ($created) {
                 $this->getEntityManager()->remove($plugin);

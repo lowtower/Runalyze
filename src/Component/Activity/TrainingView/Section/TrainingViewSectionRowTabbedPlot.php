@@ -44,8 +44,6 @@ abstract class TrainingViewSectionRowTabbedPlot extends TrainingViewSectionRow
         $this->cssID = $cssID;
     }
 
-    final protected function setPlot(): void {}
-
     abstract protected function setRightContent(): void;
 
     /**
@@ -77,6 +75,7 @@ abstract class TrainingViewSectionRowTabbedPlot extends TrainingViewSectionRow
         foreach ($this->RightContent as $key => $Content) {
             $tabs[] = [
                 'key' => (string) $key,
+                'title' => $this->RightContentTitle[$key],
                 'plot' => $Content instanceof ActivityChart ? $Content->templateData() : null,
                 'table' => is_array($Content) ? $Content : null,
             ];

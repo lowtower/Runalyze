@@ -44,7 +44,7 @@ final class VO2maxIcon extends AbstractDatasetColumn
             $icon = new Markup($context->dataview()->effectiveVO2maxIcon(), 'UTF-8');
 
             if (! $context->isShared() && $context->activity()->id() > 0) {
-                return CellTemplate::windowLink('activity/' . $context->activity()->id() . '/vo2max-info', $icon);
+                return CellTemplate::pageLink('activity/' . $context->activity()->id() . '/vo2max-info', $icon);
             }
 
             return $icon;

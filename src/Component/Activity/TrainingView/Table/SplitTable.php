@@ -94,6 +94,14 @@ final class SplitTable
     {
         $splitRows = [];
         $hasDistance = $this->appendSplits($splitRows);
+        $header = $this->headerTemplateData();
+
+        if ($hasDistance) {
+            $header[] = [
+                'content' => '',
+                'range' => [$this->translator->trans('slower'), $this->translator->trans('faster')],
+            ];
+        }
 
         $summaryRows = [];
         $this->appendGoalRow($summaryRows);
@@ -104,15 +112,12 @@ final class SplitTable
         }
 
         return [
-            'class' => 'fullwidth zebra-style',
-            'wrapper_style' => '',
-            'header' => $this->headerTemplateData(),
+            'header' => $header,
             'bodies' => [
                 [
                     'rows' => $splitRows,
                 ],
                 [
-                    'class' => 'top-spacer',
                     'rows' => $summaryRows,
                 ],
             ],
@@ -125,16 +130,19 @@ final class SplitTable
     private function headerTemplateData(): array
     {
         return [
-            $this->headerCell(''),
-            $this->headerCell($this->translator->trans('Distance')),
-            $this->headerCell($this->translator->trans('Time')),
-            $this->headerCell($this->translator->trans('Pace')),
-            $this->headerCell($this->translator->trans('diff')),
+            $this->cell(''),
+            $this->cell($this->translator->trans('Distance')),
+            $this->cell($this->translator->trans('Time')),
+            [
+                ...$this->cell($this->translator->trans('Pace')),
+                'unit' => $this->paceFormatter->appendix(),
+            ],
+            $this->cell($this->translator->trans('diff')),
         ];
     }
 
     /**
-     * Append all splits as rows, separated by an empty line if only active laps are shown.
+     * Append all splits as rows, marked after a rest if only active laps are shown.
      *
      * @param array<int, array<string, mixed>> $rows
      * @return bool whether any split comes with distance/pace
@@ -142,23 +150,18 @@ final class SplitTable
     private function appendSplits(array &$rows): bool
     {
         $i = 0;
-        $separated = false;
+        $followsRest = false;
         $hasDistance = false;
+        $paces = [];
 
         $showOnlyActive = $this->Splits->hasActiveAndInactiveRounds() && $this->Splits->hasActiveRounds(2);
 
         foreach ($this->Splits as $Split) {
             if ($showOnlyActive && ! $Split->isActive()) {
-                if (! $separated && ($i > 0)) {
-                    $rows[] = $this->separatorRow('space-line');
-                    $rows[] = $this->separatorRow('space-line zebra-corrector');
-                    $separated = true;
-                }
+                $followsRest = $i > 0;
 
                 continue;
             }
-
-            $separated = false;
 
             $pace = PaceFormatter::secondsPerKilometer($Split->getDuration(), $Split->getDistance());
 
@@ -166,17 +169,26 @@ final class SplitTable
                 $hasDistance = true;
             }
 
+            $paces[] = $pace;
             $rows[] = [
-                'class' => 'r',
-                'style' => '',
+                'is_separated' => $followsRest,
                 'cells' => [
-                    $this->numberCell(++$i),
+                    $this->cell(++$i . '.'),
                     $this->cell($hasDistance ? $this->formatDistance($Split->getDistance()) : ''),
                     $this->cell(Duration::format($Split->getDuration())),
-                    $hasDistance ? $this->paceCell($pace) : $this->cell(''),
+                    $hasDistance ? $this->cell($this->paceFormatter->value($pace)) : $this->cell(''),
                     $this->cell($hasDistance ? $this->paceDifference($pace) : ''),
                 ],
             ];
+            $followsRest = false;
+        }
+
+        if ($hasDistance) {
+            foreach (PaceDeviations::percentages($paces, $this->referencePace()) as $index => $percentage) {
+                $rows[$index]['cells'][] = [
+                    'deviation' => $percentage,
+                ];
+            }
         }
 
         return $hasDistance;
@@ -192,11 +204,9 @@ final class SplitTable
         }
 
         $rows[] = [
-            'class' => 'small r no-zebra',
-            'style' => '',
             'cells' => [
                 $this->spanCell($this->translator->trans('Goal') . ': ', 3),
-                $this->cell($this->paceFormatter->format($this->demandedPace)),
+                $this->cell($this->paceFormatter->value($this->demandedPace)),
                 $this->cell(''),
             ],
         ];
@@ -209,22 +219,18 @@ final class SplitTable
     {
         if ($this->achievedPaceActive !== null) {
             $rows[] = [
-                'class' => 'small r no-zebra',
-                'style' => '',
                 'cells' => [
                     $this->spanCell($this->translator->trans('Average (active)') . ': ', 3),
-                    $this->cell($this->paceFormatter->format($this->achievedPaceActive)),
+                    $this->cell($this->paceFormatter->value($this->achievedPaceActive)),
                     $this->cell($this->paceDifference($this->achievedPaceActive, true)),
                 ],
             ];
         }
 
         $rows[] = [
-            'class' => 'small r no-zebra',
-            'style' => '',
             'cells' => [
                 $this->spanCell($this->translator->trans('Average (total)') . ': ', 3),
-                $this->cell($this->paceFormatter->format($this->achievedPace)),
+                $this->cell($this->paceFormatter->value($this->achievedPace)),
                 $this->cell(''),
             ],
         ];
@@ -240,13 +246,7 @@ final class SplitTable
         }
 
         $rows[] = [
-            'class' => 'no-zebra',
-            'style' => '',
-            'cells' => [$this->spanCell("\u{A0}", 5)],
-        ];
-        $rows[] = [
-            'class' => 'b bottom-spacer no-zebra',
-            'style' => '',
+            'is_heading' => true,
             'cells' => [$this->spanCell($this->translator->trans('1st/2nd Half'), 5)],
         ];
 
@@ -264,14 +264,12 @@ final class SplitTable
             $pace = PaceFormatter::secondsPerKilometer($Half['s'], $Half['km']);
 
             $rows[] = [
-                'class' => 'r',
-                'style' => '',
                 'cells' => [
                     $this->cell(''),
                     $this->cell($this->formatDistance($Half['km'])),
                     $this->cell(Duration::format($Half['s'])),
-                    $this->cell($this->paceFormatter->format($pace)),
-                    $this->cell($this->paceFormatter->compare($pace, $totalPace)),
+                    $this->cell($this->paceFormatter->value($pace)),
+                    $this->cell($this->paceFormatter->compare($pace, $totalPace, false)),
                 ],
             ];
         }
@@ -280,61 +278,10 @@ final class SplitTable
     /**
      * @return array<string, mixed>
      */
-    private function separatorRow(string $class): array
-    {
-        return [
-            'class' => $class,
-            'style' => '',
-            'cells' => [$this->spanCell('', 5)],
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function numberCell(int $num): array
-    {
-        return [
-            'class' => 'c',
-            'style' => '',
-            'content' => $num . '.',
-        ];
-    }
-
-    /**
-     * Cell without a class key, so that the template's default class for
-     * header cells (r, i.e. right aligned) is applied.
-     *
-     * @return array<string, mixed>
-     */
-    private function headerCell(string $content): array
-    {
-        return [
-            'style' => '',
-            'content' => $content,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
     private function cell(string|SignedDifference|null $content): array
     {
         return [
-            'class' => '',
-            'style' => '',
             'content' => $content,
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function paceCell(int $pace): array
-    {
-        return [
-            ...$this->cell($this->paceFormatter->value($pace)),
-            'unit' => $this->paceFormatter->appendix(),
         ];
     }
 
@@ -344,8 +291,6 @@ final class SplitTable
     private function spanCell(string $content, int $colspan): array
     {
         return [
-            'class' => '',
-            'style' => '',
             'content' => $content,
             'colspan' => $colspan,
         ];
@@ -360,14 +305,11 @@ final class SplitTable
             return null;
         }
 
-        if ($this->demandedPace > 0) {
-            return $this->paceFormatter->compare($pace, $this->demandedPace);
-        }
+        return $this->paceFormatter->compare($pace, $this->referencePace(), false);
+    }
 
-        if ($this->achievedPaceActive !== null) {
-            return $this->paceFormatter->compare($pace, $this->achievedPaceActive);
-        }
-
-        return $this->paceFormatter->compare($pace, $this->achievedPace);
+    private function referencePace(): int
+    {
+        return $this->demandedPace > 0 ? $this->demandedPace : $this->achievedPaceActive ?? $this->achievedPace;
     }
 }

@@ -1,74 +1,52 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% import _self as this %}
-
-{% macro tableCellFor(value) %}
-    {# @var value \App\Twig\DisplayableValue #}
-    {{ value.value }} <small>{{ value.unit }}</small>
-{% endmacro %}
-
-{% macro tableRow(rowLabel, baseValue, pace, from, to) %}
-    {% import _self as this %}
-
-    <tr class="c">
-        <td class="l"><strong>{{ rowLabel }}</strong></td>
-        <td>{{ baseValue }}</td>
-        <td>{{ this.tableCellFor(pace) }}</td>
-        <td>{{ this.tableCellFor(distance(from)) }} - {{ this.tableCellFor(distance(to)) }}</td>
-    </tr>
-{% endmacro %}
-
-{% block content %}
-    <div class="panel-heading">
-        <h1>{% trans %}Best sub segments{% endtrans %}</h1>
-    </div>
-
+{% block page_content %}
     {# @var distance_segments \App\Component\Math\SubSegmentMaximization #}
     {% set distance_segments = statistics.distanceSegments %}
     {# @var time_segments \App\Component\Math\SubSegmentMaximization #}
     {% set time_segments = statistics.timeSegments %}
 
-    <div class="panel-content">
-        <table class="zebra-style more-padding" style="width: 400px;">
-            <thead>
-            <tr>
-                <th colspan="2">{% trans %}Best segment{% endtrans %}</th>
-                <th>{% trans %}Pace{% endtrans %}</th>
-                <th>{% trans %}Position{% endtrans %}</th>
-            </tr>
-            </thead>
-            <tbody class="top-and-bottom-border">
-            {% for i, distance in statistics.distances %}
-                {% if distance_segments.hasMaximumForLengthIndex(i) %}
-                    {% set from_to = distance_segments.indizesOfMaximumForLengthIndex(i) %}
-                    {% set achieved_time = distance_segments.maximumForLengthIndex(i) %}
+    {% set by_distance = [] %}
+    {% for i, length in statistics.distances|filter((length, i) => distance_segments.hasMaximumForLengthIndex(i)) %}
+        {% set from_to = distance_segments.indizesOfMaximumForLengthIndex(i) %}
+        {% set achieved_time = distance_segments.maximumForLengthIndex(i) %}
+        {% set by_distance = by_distance|merge([{length: distance(length), result: achieved_time|duration, pace: achieved_time / length, from: distanceArray[from_to[0]], to: distanceArray[from_to[1]]}]) %}
+    {% endfor %}
+    {% set by_time = [] %}
+    {% for i, time in statistics.times|filter((time, i) => time_segments.hasMaximumForLengthIndex(i)) %}
+        {% set from_to = time_segments.indizesOfMaximumForLengthIndex(i) %}
+        {% set achieved_distance = time_segments.maximumForLengthIndex(i) %}
+        {% set by_time = by_time|merge([{length: time|date('H:i:s', false), result: distance(achieved_distance), pace: achieved_distance > 0 ? time / achieved_distance : 0, from: distanceArray[from_to[0]], to: distanceArray[from_to[1]]}]) %}
+    {% endfor %}
 
-                    {{ this.tableRow(
-                        this.tableCellFor(distance(distance)),
-                        achieved_time|duration,
-                        pace(achieved_time / distance, paceUnit),
-                        distanceArray[from_to[0]],
-                        distanceArray[from_to[1]]
-                    ) }}
-                {% endif %}
-            {% endfor %}
-            </tbody>
-            <tbody class="top-and-bottom-border">
-            {% for i, time in statistics.times %}
-                {% if time_segments.hasMaximumForLengthIndex(i) %}
-                    {% set from_to = time_segments.indizesOfMaximumForLengthIndex(i) %}
-                    {% set achieved_distance = time_segments.maximumForLengthIndex(i) %}
-
-                    {{ this.tableRow(
-                        time|date('H:i:s', false),
-                        this.tableCellFor(distance(achieved_distance)),
-                        pace(achieved_distance > 0 ? time / achieved_distance : 0, paceUnit),
-                        distanceArray[from_to[0]],
-                        distanceArray[from_to[1]]
-                    ) }}
-                {% endif %}
-            {% endfor %}
-            </tbody>
-        </table>
+    <twig:PageHeader title="{{ 'Best sub segments'|trans }}" />
+    <div class="ui grid grid-cols-1 gap-2 bg-transparent pb-2 text-[0.8125rem]">
+        {% for table in [
+            {title: 'Distance'|trans, result: 'Duration'|trans, rows: by_distance},
+            {title: 'Duration'|trans, result: 'Distance'|trans, rows: by_time},
+        ]|filter(table => table.rows is not empty) %}
+            <twig:Section :title="table.title">
+                <twig:Table compact caption="{{ 'Best sub segments'|trans }}: {{ table.title }}">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'Best segment'|trans }}</th>
+                            <th scope="col">{{ table.result }}</th>
+                            <th scope="col">{{ 'Pace'|trans }}</th>
+                            <th scope="col">{{ 'Position'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in table.rows %}
+                            <tr>
+                                <td class="font-semibold">{{ row.length }}</td>
+                                <td>{{ row.result }}</td>
+                                <td>{{ pace(row.pace, paceUnit) }}</td>
+                                <td>{{ distance(row.from).value }} - {{ distance(row.to) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </twig:Table>
+            </twig:Section>
+        {% endfor %}
     </div>
 {% endblock %}

@@ -18,6 +18,7 @@ use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractType<EntityEquipmentType>
@@ -26,7 +27,8 @@ class EquipmentCategoryType extends AbstractType
 {
     public function __construct(
         protected SportRepository $SportRepository,
-        protected TokenStorageInterface $TokenStorage
+        protected TokenStorageInterface $TokenStorage,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
@@ -61,8 +63,8 @@ class EquipmentCategoryType extends AbstractType
                 if (! $equipmentType || $equipmentType->getId() === null) {
                     $form->add('input', ChoiceType::class, [
                         'choices' => [
-                            'Single choice' => EntityEquipmentType::CHOICE_SINGLE,
-                            'Multiple Choice' => EntityEquipmentType::CHOICE_MULTIPLE,
+                            $this->translator->trans('Single choice') => EntityEquipmentType::CHOICE_SINGLE,
+                            $this->translator->trans('Multiple choice') => EntityEquipmentType::CHOICE_MULTIPLE,
                         ],
                         'choice_translation_domain' => false,
                         'label' => 'Mode',
@@ -86,8 +88,9 @@ class EquipmentCategoryType extends AbstractType
                 'choice_label' => 'name',
                 'label' => 'Assigned sports',
                 'attr' => [
-                    'class' => 'chosen-select full-size',
-                    'data-placeholder' => 'Choose sport(s)',
+                    'class' => 'full-size',
+                    'data-runalyze-multi-select' => '',
+                    'data-placeholder' => $this->translator->trans('Choose sport(s)'),
                 ],
                 'multiple' => true,
                 'required' => true,

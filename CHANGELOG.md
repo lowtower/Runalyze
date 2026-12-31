@@ -13,26 +13,158 @@ part of **5.0.0**, the first fork release version. Upstream release history
 The entries up to 2026-06-11 describe the work of Hawk (codeproducer198) in the
 preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Runalyze).
 
-## 5.0.0
+## 5.0.0 (Unreleased)
 
 > [!CAUTION]
 > **Create a full backup before updating to 5.0.0.** The update contains
 > irreversible database migrations, see
-> [Back up and restore](docs/wiki/Backup-and-Restore.md).
+> [Back up and restore](https://github.com/lowtower/Runalyze/wiki/Backup-and-Restore).
 
-### 2026-12-28
+### 2026-12-31
 
 #### Added
 
-- The statistics plugin "Eddington number" shows the number of each sport in
-  total, per year and per season, and the days per distance as a chart.
-  **Existing accounts have to install it in the plugin settings.**
-- Each sport can have its own first month of the season, for example November for
-  skiing. Without a choice, the season is the calendar year. **Run the database
-  migrations.**
+- The details of an activity show the name of the imported file. The name of activities that are already imported stays unknown. Migration: `Version20261231120000`.
+- CI publishes an SPDX software bill of materials, license notices and PHP extension versions from the built development Docker image. See the [component inventory](docs/licensing/components.md#built-docker-image).
+- Python poster installations verify pinned PyPI archive hashes and use pinned build tools. Docker and LAMP use the same lockfiles; the two Git-sourced packages are installed separately.
+- `runalyze:system:status` reports a missing or outdated timezone index and then returns exit code 1.
+- LAMP servers download the current list of disposable email domains every week. Existing servers get the job with the crontab of the [update procedure](docs/lamp-installation.md#update).
+- `runalyze:system:status` shows if the place index is available. A missing place index does not change the exit code.
+- The statistics plugin "Eddington number" shows the number of each sport in total, per year and per season, and the days per distance as a bar chart. **Existing accounts have to install it in the plugin settings.**
+- Each sport can have its own first month of the season, for example November for skiing. Without a choice, the season is the calendar year. Migration: `Version20261228160000`.
 
 #### Changed
 
+- Imported activities without a title in the file get the place of the start and the sport as title, for example "Houyet Cycling", instead of the file name. Without GPS data, the title is the sport. The place comes from a local index of GeoNames data, so no service receives the start position. Existing LAMP installations must run `php bin/download-data.php places` once. See [Updating](docs/wiki/Updating.md#updating-to-the-state-of-2026-12-31-or-later).
+- `OSM_OVERPASS_URL` accepts several servers, separated by commas. If a server does not answer, the lookup of route names requests the next one. See [Configuration](https://github.com/lowtower/Runalyze/wiki/Configuration).
+- The lookup of route names sends a simplified track and a query that needs less work on the Overpass server. Route names of long activities can differ from earlier lookups, because the query follows the track more closely.
+- If there is no named element at the track, the lookup of route names uses settlements within 250 m. This helps for virtual routes that do not follow real ways.
+- The lookup of route names no longer adds tourist information, such as display boards, to the notes. If a new lookup has nothing for the notes, it removes the block of an earlier lookup. Existing activities are not changed.
+- If an Overpass server aborts the query, the lookup reports a failure or requests the next server. Before, it looked like a route without names.
+- The pages, emails, shared links and the installer show the new wordmark. The logo on the pages without login is as large as the logo in the menu.
+- Buttons, links, the logo and the favicon use the darker blue of the menu in the light theme. Buttons in emails use the same blue.
+- [Server backups](docs/lamp-installation.md#back-up) no longer contain the timezone index and downloaded terrain tiles. The restore steps create the index again.
+
+#### Fixed
+
+- Imports of activities in Xinjiang get the official time of China again. The new timezone index had left their timezone empty. In other areas where timezones overlap, imports set the offset if all of them agree on it.
+
+#### Changed
+
+- The search has a new design (#706): the conditions are grouped by topic, and a group is open if one of its filters is used. The results are a list without horizontal scrolling. It shows date, sport, title, distance, duration, pace, elevation, energy, heart rate, VO2max and TRIMP. All other values open with a button, and empty values are left out. The list of activities uses the same rows and no longer depends on the configured dataset.
+- The menu of an activity in lists opens with a click instead of hovering, so it works with touch and the keyboard.
+- The tools overview has a new design, the heading "Gimmick" is only shown if the poster generator is available.
+- The colors for TRIMP values and distances have enough contrast.
+
+#### Fixed
+
+- The search form keeps the selected number of results per page.
+
+### 2026-12-30
+
+#### Added
+
+- The [LAMP installer](docs/lamp-installation.md#automated-installation) provisions a fresh Ubuntu 26.04 server. The console and browser share installation checks and first administrator setup.
+- Operators can check the installation with `runalyze:system:status`, preview migrations with `runalyze:update --dry-run` and run scheduled cleanup with `runalyze:cleanup`.
+- [Server backups](docs/lamp-installation.md#back-up) always record the Git revision. Use `--include-source` to add the committed code. Checksums cover all saved files.
+
+#### Changed
+
+- Fresh MariaDB installations use the updated schema and migration history. Existing installations still need [the update procedure](docs/lamp-installation.md#update).
+- Sport and weather icons now use Material Symbols Rounded SVGs instead of the Icons8 and Forecast Font icon fonts. Existing sport icon choices remain compatible.
+- The timezone of an activity comes from a local index of the 2026f boundaries, without SpatiaLite. Existing installations need Python 3.11 or later and must run `php bin/download-data.php timezone` once. See [Updating](https://github.com/lowtower/Runalyze/wiki/Updating).
+- Interactive maps use current HTTPS endpoints and provider attribution. CARTO now requires `CARTO_API_KEY`. Mapbox Outdoors and Thunderforest use their supported APIs. See [Configuration](https://github.com/lowtower/Runalyze/wiki/Configuration).
+
+#### Fixed
+
+- Weather values in the activity view and edit form now display consistent linked data-source and license credits for known providers, including cached values. Historical sources and existing weather values remain unchanged. Compact activity, search and public athlete tables use one weather footnote per activity, preferably next to the weather icon, with distinct source credits below the table.
+
+#### Removed
+
+- The unused browser Geohash library is no longer bundled. Server-side Geohash calculations and stored routes are unchanged.
+- Retired or unverified map tile endpoints have been removed, including the old HERE, Stamen, Google and Esri layers. A saved unavailable layer falls back to OpenStreetMap.
+- The legacy Perl FIT reader has been removed. Build the Go FIT decoder when updating if you previously used Perl. An empty `FIT_DECODER_PATH` uses the default Go executable.
+
+### 2026-12-29
+
+#### Changed
+
+- Runalyze has a new logo in the colors of the new design, with a version for dark
+  backgrounds. Its curves follow the dots of the old logo. The browser tab, the
+  home screen of phones, the sign-in page and the emails use it as well.
+
+#### Fixed
+
+- FIT files from Biketerra now import even when a developer field such as
+  `draft_percent` has no native message number.
+
+### 2026-12-28
+
+**Migrations required:** `Version20261228180000` deletes the stored setting for
+the background image, `Version20261228220000` the one for scrolling tables,
+`Version20261228230000` the one for the axis of the laps chart.
+
+#### Added
+
+- Tailwind CSS, daisyUI, the font Archivo and the colors of the new design are
+  part of the frontend build. Runalyze now needs at least Chrome 111, Safari 16.4 or Firefox 128.
+- Cards, tables, forms and other components of the new design exist as Twig
+  components. A sample page shows them at `/_ui`, only in the development
+  environment.
+
+#### Changed
+
+- Signed-in pages have a new frame: a sidebar with all menu entries on wide
+  screens, a bar at the bottom and a menu on small ones. The upload is always
+  one or two clicks away. The content of the pages looks the same as before.
+- The calendar, the list of all activities and the analysis have their own pages
+  in the navigation. An activity opens below the calendar or the list.
+- The overview starts with one week instead of the calendar: progress towards the
+  weekly goal of the Goals panel, one card for each day with a sketch of the
+  route, and the latest activities. Without a goal it shows the main sport.
+- The overview compares the last twelve months with the monthly goal. The statistics
+  are only on the page "Analysis" now, their weeks and months open the calendar.
+- The panels are beside the week on wide screens and below it, in one or two
+  columns, on smaller ones.
+- The panels of the overview are cards of the new design. The menu of a panel
+  contains its functions, its configuration and the buttons for the order.
+- The tables of laps have a bar for each lap instead of a separate chart. It shows how
+  much faster or slower the lap was than the goal or the average. The setting for the
+  axis of the chart is obsolete. The tables of zones fit on phones.
+- The upload, the selection of activities after an upload and the multi editor have the new
+  design. Files can be dropped on the upload form. On phones the list of the multi editor is
+  above the form and no longer covers it.
+- The general settings, the account, the privacy settings, the API tokens and the
+  two-factor authentication have the new design. Long explanations open with a
+  button beside the field. After saving, notes such as a recalculated value stay
+  visible instead of disappearing after a few seconds.
+- The dataset, the list of plugins and the configuration of each plugin have the new design.
+  The position of a row can be changed with the keyboard. The fields for CSS in the dataset
+  are hidden until they are needed.
+- The sports, activity types, tags, equipment, body values and the details of a race have
+  the new design. The lists show the details of an entry below its name instead of in a wide
+  table, and the icon of a sport is chosen from a grid.
+- The form of an activity has the new design. It needs less space, works better on
+  phones, and a collapsed section opens if one of its fields has an error.
+- Fields with several values, such as tags and equipment, use
+  [Tom Select](https://tom-select.js.org/) instead of Chosen. They work better
+  with the keyboard and on touchscreens.
+- The public page of an activity and the widget for other websites (iframe) have
+  the new design. The widget leaves out values that are missing, and its map uses
+  the space that is left.
+- Maps draw routes in the color of the theme. A tap on the route shows distance and
+  time. On touchscreens, one finger scrolls the page and two fingers move the map;
+  in fullscreen, one finger moves it.
+- Failed imports show a short translated reason instead of the English message
+  of the parser. The technical details are in `var/log/activity_uploads.log`.
+  Other hard-coded English texts of forms, mails, the activity feed and the race
+  performance chart are translatable as well, and so are the texts of the
+  JavaScript modules.
+- The elevation correction uses the
+  [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS instead of
+  SRTM files from CGIAR. The server downloads missing tiles and keeps them in
+  `data/terrain-tiles`. **Set `TERRAIN_TILES_DOWNLOAD=false` to disable the
+  download.**
 - The remaining English texts of the interface have a German translation,
   including validation messages.
 - The Docker files moved from `docker/` to `deploy/docker/`. **Adjust Compose
@@ -45,6 +177,16 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - TomTom files (`*.ttbin`) can be imported again. The bundled program did not
   start any more. Servers have to build it, see
   [TomTom files](docs/lamp-installation.md#tomtom-files).
+- An empty mail address in the account settings shows a message instead of an error
+  page.
+- The setting for the heart rate unit shows "% HRmax" instead of "&#37; HRmax". The
+  link to the sports configuration after changing the unit of distances works again.
+- Activities can be saved again after laps were added, copied or removed in the form. The
+  form also shows errors that do not belong to a single field.
+- The list of sports marks only main sports as such, and the activity types only quality sessions.
+  Before, all of them were marked.
+- The names of the training effect, such as "Tempo", are easier to read because of darker
+  colors. The description of the panel "Calculations" no longer shows HTML tags.
 - The labels of the database cleanup no longer show HTML tags.
 - Activities from FIT, TTBIN and KMZ files without a title get the name of the
   uploaded file instead of the converted one, for example `run.fit` instead of
@@ -53,9 +195,12 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Removed
 
-- The last five SRTM tiles in `data/srtm`. CGIAR does not allow their
-  redistribution. The tests download them instead. **If you use the tiles for
-  elevation correction, copy them before the update.**
+- The SRTM tiles in `data/srtm` and the support for them. CGIAR does not allow
+  their redistribution.
+- The setting for the background image and the images themselves. The new design
+  has a plain background.
+- The setting to show the rows of an activity in full height. The tables no longer
+  scroll and always show all laps.
 
 ### 2026-12-27
 
@@ -70,7 +215,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - TCX, GPX and FITLOG exports contain the sport and the notes, GPX and FITLOG
   also the title, and TCX the energy. The import reads the sport of GPX files
   and the title and notes of FITLOG files.
-- The guide [Upgrade from v4.3](docs/wiki/Upgrade-from-v4.3.md) describes how
+- The guide [Upgrade from v4.3](https://github.com/lowtower/Runalyze/wiki/Upgrade-from-v4.3) describes how
   to move an installation of v4.3 to version 5.0.
 
 **Migrations required:** `Version20261227120000` and `Version20261227180000`. The
@@ -193,8 +338,7 @@ last one converts all tables to `utf8mb4` and is irreversible.
 
 - The option "Clear your personal cache" of the database cleanup. It had no
   effect.
-- Most SRTM tiles in `data/srtm`, which were only committed for tests. **If you
-  use them for elevation correction, copy them before the update.**
+- Most SRTM tiles in `data/srtm`, which were only committed for tests.
 
 ### 2026-12-25
 
@@ -324,7 +468,7 @@ last one converts all tables to `utf8mb4` and is irreversible.
 
 - Optional two-factor authentication with an authenticator app and recovery
   codes, see
-  [Two-factor authentication](docs/wiki/Two-Factor-Authentication.md).
+  [Two-factor authentication](https://github.com/lowtower/Runalyze/wiki/Two-Factor-Authentication).
 - API tokens that upload scripts use instead of the password. Accounts with
   two-factor authentication need one for `/api/import/activity`; their
   password is rejected there.
@@ -688,7 +832,7 @@ before production use.
   window shows whether data come from a barometric device and whether they
   are corrected, and displays the device's ascent/descent for comparison.
   Existing routes default to `route.altitude_barometric = 0`; see the
-  [database snippets](docs/wiki/Database.md)
+  [database snippets](https://github.com/lowtower/Runalyze/wiki/Database)
   for the migration SQL.
 
 **Migration required:** `20221212190000`.
@@ -825,7 +969,7 @@ before production use.
   `null`; calculations and displays handle `null` values correctly (mostly
   affecting round details of running dynamics). Repair SQL for existing data
   (GroundContactTime, VerticalOscillation, GroundContactBalance) is in the
-  [database snippets](docs/wiki/Database.md).
+  [database snippets](https://github.com/lowtower/Runalyze/wiki/Database).
 
 ### 2021-12-20
 
@@ -862,7 +1006,7 @@ before production use.
   newest watches; shown as a value between -20/+20 in the "fit detail"
   section. Supported watches: Forerunner 640, 645, 935, 945, 735 and Fenix 3,
   5, 6. Values are stored in `runalyze_training.fit_hrv_analysis`; see the
-  [database snippets](docs/wiki/Database.md) for
+  [database snippets](https://github.com/lowtower/Runalyze/wiki/Database) for
   the SQL to move existing values to `fit_performance_condition`.
 
 #### Changed

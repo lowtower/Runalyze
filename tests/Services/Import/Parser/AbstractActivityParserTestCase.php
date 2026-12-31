@@ -153,10 +153,7 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
 
     protected function createTimezoneLookup(): TimezoneLookup
     {
-        return new TimezoneLookup(
-            dirname(__DIR__, 4) . '/data/timezone.sqlite',
-            getenv('SQLITE_MOD_SPATIALITE') ?: 'mod_spatialite.so'
-        );
+        return new TimezoneLookup(dirname(__DIR__, 4) . '/data/timezone.sqlite');
     }
 
     /**
@@ -190,7 +187,7 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
             return false;
         }
 
-        $timezoneName = $lookup->getTimezoneForCoordinate($longitude, $latitude);
+        $timezoneName = $lookup->getTimezonesForCoordinate($longitude, $latitude)[0] ?? null;
         if ($timezoneName === null) {
             return false;
         }

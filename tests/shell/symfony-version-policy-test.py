@@ -62,6 +62,7 @@ class SymfonyVersionPolicyTest(unittest.TestCase):
             "symfony/flex": "2.12.0",
             "symfony/monolog-bundle": "4.1.0",
             "symfony/reprise": "1.5.1",
+            "symfony/ux-twig-component": "3.9.1",
             "symfony/service-contracts": "3.8.1",
             "symfony/polyfill-php86": "1.44.1",
             "doctrine/orm": "3.8.0",

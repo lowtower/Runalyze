@@ -1,0 +1,13 @@
+{# values: see BoxedValue::templateData(), the first one is the headline #}
+{% set headline = values|first %}
+<section id="training-overview" aria-label="{{ 'Overview'|trans }}" class="rounded-box bg-neutral px-4 py-3 text-white">
+    <dl class="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div class="@max-xl:basis-full">
+            <dt class="sr-only">{{ headline.info }}</dt>
+            <dd class="font-display text-4xl leading-none tabular-nums">{{ headline.value }}<span class="text-lg"> {{ headline.unit }}</span></dd>
+        </div>
+        {% for value in values|slice(1) %}
+            {{ include('activity/training_view/boxed_value.html.twig', value|merge({inverted: true}), with_context=false) }}
+        {% endfor %}
+    </dl>
+</section>

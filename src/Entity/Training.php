@@ -633,6 +633,9 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     #[ORM\Column(name: 'creator_details', type: \Doctrine\DBAL\Types\Types::TEXT, length: 255, nullable: true)]
     private ?string $creatorDetails = null;
 
+    #[ORM\Column(name: 'file_name', type: \Doctrine\DBAL\Types\Types::STRING, length: 255, nullable: true)]
+    private ?string $fileName = null;
+
     #[ORM\Column(name: 'activity_id', type: \Doctrine\DBAL\Types\Types::INTEGER, nullable: true, options: [
         'unsigned' => true,
     ])]
@@ -2119,6 +2122,18 @@ class Training implements IdentifiableEntityInterface, AccountRelatedEntityInter
     public function getCreatorDetails(): ?string
     {
         return $this->creatorDetails;
+    }
+
+    public function setFileName(?string $fileName): self
+    {
+        $this->fileName = $fileName === null || $fileName === '' ? null : mb_substr($fileName, 0, 255);
+
+        return $this;
+    }
+
+    public function getFileName(): ?string
+    {
+        return $this->fileName;
     }
 
     public function setActivityId(?int $activityId): self

@@ -1,0 +1,27 @@
+<header id="headline" class="ui flex min-h-16 items-center gap-2 px-4 py-2">
+    {{ include('_include/logo.html.twig', {class: 'xl:hidden'}, with_context: false) }}
+
+    {% if is_granted('ROLE_USER') %}
+        <div class="ms-auto flex items-center gap-2">
+            <twig:Button href="{{ path('search') }}" variant="ghost" icon="search" class="d-btn-square xl:hidden"><span class="sr-only">{{ 'Search'|trans }}</span></twig:Button>
+
+            {# assets/modules/notifications.mjs fills the menu and toggles the class "hide". #}
+            <twig:Menu id="new-notifications-menu" label="{{ 'Notifications'|trans }}" icon="bell" variant="ghost" iconOnly data-notifications-since="1" data-notifications-icon="{{ asset('favicon.ico') }}">
+                <twig:block name="badge"><span class="new-notifications-indicator hide pointer-events-none absolute end-2 top-2 size-2.5 rounded-full bg-secondary"></span></twig:block>
+                <li class="no-notifications-messages p-3 text-muted">{{ 'No new notifications'|trans }}</li>
+                <li id="tpl-notification-message-with-internal-link" class="hide notification-message is-new"><a class="internal dropdown-item min-h-11 text-base-content no-underline" href=""><span></span></a></li>
+                <li id="tpl-notification-message-with-external-link" class="hide notification-message is-new"><a class="dropdown-item min-h-11 text-base-content no-underline" href="" target="_blank"><span></span></a></li>
+                <li id="tpl-notification-message-without-link" class="hide notification-message is-new p-3"><span></span></li>
+                <twig:Menu:Item href="{{ path('notifications-list') }}" icon="list">{{ 'Show all notifications'|trans }}</twig:Menu:Item>
+                <twig:Menu:Item icon="desktop" data-notifications-permission>{{ 'Enable desktop notifications'|trans }}</twig:Menu:Item>
+            </twig:Menu>
+
+            <div class="flex items-center gap-2 max-xl:hidden">
+                <twig:Button href="{{ path('activity-upload') }}" variant="secondary" icon="upload">{{ 'Upload'|trans }}</twig:Button>
+                <twig:Menu label="{{ 'Add'|trans }}" icon="plus" iconOnly>
+                    {{ include('_include/add_menu_items.html.twig', {with_upload: false}, with_context: false) }}
+                </twig:Menu>
+            </div>
+        </div>
+    {% endif %}
+</header>

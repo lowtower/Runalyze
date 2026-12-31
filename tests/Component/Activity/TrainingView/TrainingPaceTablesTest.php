@@ -26,7 +26,6 @@ use App\Component\Activity\TrainingView\Section\SectionRouteOnlyMap;
 use App\Component\Activity\TrainingView\Section\SectionRunningDynamics;
 use App\Component\Activity\TrainingView\Section\SectionRunScribeData;
 use App\Component\Activity\TrainingView\Section\SectionSwimLane;
-use App\Component\Activity\TrainingView\Section\TrainingViewSectionRow;
 use App\Component\Activity\TrainingView\Table\TableLaps;
 use App\Component\Activity\TrainingView\Table\TableLapsComputed;
 use App\Component\Activity\TrainingView\Table\TablePauses;
@@ -71,9 +70,9 @@ final class TrainingPaceTablesTest extends TestCase
         $context->method('hasRoute')->willReturn(false);
         $context->method('viewSettings')->willReturn(new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
 
-        $lapCell = new TableLapsComputed($context, $translator)->templateData()['bodies'][0]['rows'][0]['cells'][2];
-        $this->assertSame($lap, $lapCell['content']);
-        $this->assertSame($lapUnit, $lapCell['unit']);
+        $laps = new TableLapsComputed($context, $translator)->templateData();
+        $this->assertSame($lap, $laps['bodies'][0]['rows'][0]['cells'][2]['content']);
+        $this->assertSame($lapUnit, $laps['header'][2]['unit']);
         $paceZones = new TableZonesPace($context, $translator)->templateData();
         $this->assertNotNull($paceZones);
         $this->assertSame($zone, $paceZones['rows'][1]['zone']);
@@ -125,33 +124,6 @@ final class TrainingPaceTablesTest extends TestCase
         yield 'speed' => [PaceUnit::KilometerPerHour, ["Interval faster than 18,0\u{A0}km/h", "12,0 - 18,0\u{A0}km/h", "slower than 12,0\u{A0}km/h"]];
     }
 
-    public function testRowUsesContextPlotSettings(): void
-    {
-        $translator = new FakeTranslator();
-        $configuration = new RunalyzeConfigurationList($translator, [
-            'activity-view.SHOW_SECTIONS_FULLHEIGHT' => 'false',
-        ]);
-        $context = $this->createStub(ActivityPresentationContext::class);
-        $context->method('activityPlotSettings')->willReturn($configuration->getActivityView());
-
-        $row = new class($context) extends TrainingViewSectionRow {
-            protected function setContent(): void
-            {
-                $this->withShadow = true;
-            }
-
-            protected function setPlot(): void {}
-        };
-
-        $this->assertSame('with-shadow', $row->templateData()['info']['class']);
-        $this->assertTrue($row->templateData()['with_shadow']);
-
-        $configuration->set('activity-view.SHOW_SECTIONS_FULLHEIGHT', 'true');
-
-        $this->assertSame('fullheight', $row->templateData()['info']['class']);
-        $this->assertFalse($row->templateData()['with_shadow']);
-    }
-
     public function testZoneTablesUseExplicitAccountSettingsAndPreserveRecordedMaximum(): void
     {
         $translator = new FakeTranslator();
@@ -183,8 +155,8 @@ final class TrainingPaceTablesTest extends TestCase
         $this->assertNotNull($ownerZones);
         $this->assertNotNull($viewerZones);
 
-        $this->assertStringContainsString('141 -160 bpm', (string) $ownerZones['rows'][0]['zone']);
-        $this->assertStringContainsString('145 -162 bpm', (string) $viewerZones['rows'][0]['zone']);
+        $this->assertSame("141–160\u{A0}bpm", $ownerZones['rows'][0]['range']);
+        $this->assertSame("145–162\u{A0}bpm", $viewerZones['rows'][0]['range']);
         $this->assertStringContainsString('200 from the user body data', $ownerHeartRate->footerHint());
         $this->assertStringContainsString('180 from the user body data', $viewerHeartRate->footerHint());
         $this->assertStringEndsWith("\u{A0}mi", $ownerZones['rows'][0]['distance']);
@@ -209,7 +181,7 @@ final class TrainingPaceTablesTest extends TestCase
 
         $recordedZones = $recordedTable->templateData();
         $this->assertNotNull($recordedZones);
-        $this->assertStringContainsString('134 -152 bpm', (string) $recordedZones['rows'][0]['zone']);
+        $this->assertSame("134–152\u{A0}bpm", $recordedZones['rows'][0]['range']);
         $this->assertSame('Shows the default zones with a maximum user heart rate of 190 from the activity.', $recordedTable->footerHint());
 
         $owner->set('data.HF_MAX', '0');
@@ -356,12 +328,7 @@ final class TrainingPaceTablesTest extends TestCase
         $context->method('hasRoute')->willReturn(true);
         $context->method('hideMap')->willReturn(true);
 
-        $data = new SectionRouteOnlyMap($context, $translator)->templateData();
-
-        $this->assertSame('Course', $data['header']);
-        $this->assertCount(1, $data['rows']);
-        $this->assertSame('training-map', $data['rows'][0]['data']['id']);
-        $this->assertNull($data['rows'][0]['data']['map']);
+        $this->assertSame([], new SectionRouteOnlyMap($context, $translator)->templateData());
         $this->assertSame([], new SectionRouteOnlyElevation($context, $translator)->templateData());
     }
 
@@ -537,7 +504,7 @@ final class TrainingPaceTablesTest extends TestCase
         $imperial = new TableLaps($context, $translator);
         $this->assertSame("0.62\u{A0}mi", $imperial->templateData()['bodies'][0]['rows'][0]['cells'][1]['content']);
         $this->assertSame('5:00', $imperial->templateData()['bodies'][0]['rows'][0]['cells'][3]['content']);
-        $this->assertSame('/km', $imperial->templateData()['bodies'][0]['rows'][0]['cells'][3]['unit']);
+        $this->assertSame('/km', $imperial->templateData()['header'][3]['unit']);
 
         $configuration->set('general.DISTANCE_UNIT_SYSTEM', DistanceUnitSystem::METRIC);
 
@@ -566,17 +533,17 @@ final class TrainingPaceTablesTest extends TestCase
 
         $rows = new TableLaps($context, $translator)->templateData()['bodies'][1]['rows'];
 
-        $this->assertCount(5, $rows);
-        $this->assertSame('1st/2nd Half', $rows[2]['cells'][0]['content']);
-        $this->assertSame(5, $rows[2]['cells'][0]['colspan']);
-        $this->assertStringEndsWith("\u{A0}km", $rows[3]['cells'][1]['content']);
-        $this->assertSame($rows[3]['cells'][1]['content'], $rows[4]['cells'][1]['content']);
-        $this->assertSame('5:00', $rows[3]['cells'][2]['content']);
-        $this->assertSame('5:20', $rows[4]['cells'][2]['content']);
-        $this->assertSame('5:00/km', $rows[3]['cells'][3]['content']);
-        $this->assertSame('5:20/km', $rows[4]['cells'][3]['content']);
-        $this->assertEquals(new SignedDifference(true, '+0:10/km'), $rows[3]['cells'][4]['content']);
-        $this->assertEquals(new SignedDifference(false, '-0:10/km'), $rows[4]['cells'][4]['content']);
+        $this->assertCount(4, $rows);
+        $this->assertSame('1st/2nd Half', $rows[1]['cells'][0]['content']);
+        $this->assertSame(5, $rows[1]['cells'][0]['colspan']);
+        $this->assertStringEndsWith("\u{A0}km", $rows[2]['cells'][1]['content']);
+        $this->assertSame($rows[2]['cells'][1]['content'], $rows[3]['cells'][1]['content']);
+        $this->assertSame('5:00', $rows[2]['cells'][2]['content']);
+        $this->assertSame('5:20', $rows[3]['cells'][2]['content']);
+        $this->assertSame('5:00', $rows[2]['cells'][3]['content']);
+        $this->assertSame('5:20', $rows[3]['cells'][3]['content']);
+        $this->assertEquals(new SignedDifference(true, '+0:10'), $rows[2]['cells'][4]['content']);
+        $this->assertEquals(new SignedDifference(false, '-0:10'), $rows[3]['cells'][4]['content']);
     }
 
     #[DataProvider('lapVisibility')]
@@ -619,9 +586,7 @@ final class TrainingPaceTablesTest extends TestCase
         $this->assertCount(3, $data['rows']);
         $this->assertSame(['Manual Laps', 'Computed Laps', 'Pace Goal'], $data['change_menu']['titles']);
         $this->assertFalse($data['change_menu']['show_all']);
-        $this->assertSame('laps_manual', $data['rows'][0]['data']['plot']['plot']['key']);
-        $this->assertSame('laps_computed', $data['rows'][1]['data']['plot']['plot']['key']);
-        $this->assertSame('table', $data['rows'][2]['data']['plot']['kind']);
+        $this->assertSame(['plot', 'plot', 'table'], array_column(array_column(array_column($data['rows'], 'data'), 'plot'), 'kind'));
         $this->assertSame('5:00/km', $data['rows'][2]['data']['plot']['table']['bodies'][0]['rows'][0]['cells'][8]['content']);
         foreach ($data['rows'] as $row) {
             $this->assertEquals(

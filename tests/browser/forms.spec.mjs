@@ -1,0 +1,588 @@
+import AxeBuilder from '@axe-core/playwright';
+import { fileURLToPath } from 'node:url';
+import { expect, signIn, test, waitForApplication } from './support.mjs';
+
+test.beforeEach(async ({ page }) => {
+    await signIn(page);
+    await page.waitForURL('**/dashboard');
+    await waitForApplication(page);
+});
+
+test('a new tag can be added and removed with the keyboard', async ({ page }) => {
+    await page.goto('/activity/new');
+    const tags = page.locator('#activity_tag');
+    const input = page.getByRole('combobox', { name: 'Assigned tags' });
+    await input.fill('Hill <repeats>');
+
+    await expect(page.locator('.ts-dropdown').getByRole('option')).toHaveText(['Add a tag: Hill <repeats>']);
+    await input.press('Enter');
+    await expect(tags).toHaveValues(['Hill <repeats>']);
+
+    await input.press('Backspace');
+    await expect(tags).toHaveValues([]);
+});
+
+test('all sports of the search can be selected at once', async ({ page }) => {
+    await page.goto('/search');
+    await waitForApplication(page);
+    await expect(page.locator('#main #search')).toBeVisible();
+    const sports = page.locator('#sportid');
+    const names = await sports.locator('option').allTextContents();
+    const selected = page.locator('#sportid + .ts-wrapper .item');
+
+    await page.getByRole('button', { name: 'none', exact: true }).click();
+    await expect(selected).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'all', exact: true }).click();
+    await expect(selected).toHaveCount(names.length);
+});
+
+test('search opens as a page and preserves its filters after submitting', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.locator('#headline').getByRole('link', { name: 'Search', exact: true }).click();
+    await expect(page).toHaveURL(/\/search$/);
+    await waitForApplication(page);
+    const form = page.locator('#main #search');
+    await expect(form).toBeVisible();
+    await expect(page.locator('#panels > .panel').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const [mainBox, panelsBox] = await Promise.all([page.locator('#main').boundingBox(), page.locator('#panels').boundingBox()]);
+    expect(panelsBox.y).toBeGreaterThanOrEqual(mainBox.y + mainBox.height - 1);
+    await form.locator('input[name="title"]').fill('Nonexistent activity for search test');
+    await form.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.locator('#main #searchResult')).toContainText('Found 0 activities');
+    await expect(form.locator('input[name="title"]')).toHaveValue('Nonexistent activity for search test');
+    await waitForApplication(page);
+    await expect(page.locator('#overlay')).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('search results fit on phones and their menu opens with the keyboard', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/search');
+    await waitForApplication(page);
+    await page.locator('#search').getByRole('button', { name: 'Search', exact: true }).click();
+    const result = page.locator('#searchResult [data-activity-result]').first();
+    await expect(result).toBeVisible();
+    await waitForApplication(page);
+
+    await result.locator('summary').click();
+    await expect(result.locator('details dl')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+    await result.getByRole('button', { name: 'More', exact: true }).press('Enter');
+    await expect(result.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
+    expect(violations).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(result.getByRole('link', { name: 'Edit', exact: true })).toBeHidden();
+});
+
+test('analysis forms submit in their tools page', async ({ page }) => {
+    const trendRequests = [];
+    page.on('request', request => {
+        if (/\/build\/trend-[^/]+\.js$/.test(new URL(request.url()).pathname)) {
+            trendRequests.push(request.url());
+        }
+    });
+    for (const [path, form, result, resultKey] of [
+        ['/tools/anova', '#anova-form', '#anova-plot', 'groups'],
+        ['/tools/trend-analysis', '#trend-analysis-form', '#trend-analysis-plot', 'values'],
+    ]) {
+        await page.goto(path);
+        await waitForApplication(page);
+        expect(trendRequests).toHaveLength(0);
+        const request = page.waitForResponse(response => response.url().endsWith(path) && response.request().method() === 'POST');
+        await page.locator(form).getByRole('button', { name: 'Start analysis' }).click();
+        const response = await request;
+        expect(response.ok()).toBe(true);
+        expect(await response.json()).toHaveProperty(resultKey);
+        await expect(page.locator(result)).not.toHaveClass(/loading/);
+        await expect(page.locator(result)).not.toBeEmpty();
+        // The response creates a chart element before the lazy-loaded renderer mounts its canvas.
+        // Wait for that chart to render before leaving the page.
+        await expect(page.locator(result).locator('[data-runalyze-chart] canvas').first()).toBeVisible();
+        await page.evaluate(async () => { await document.fonts.ready; });
+        await expect(page.locator('#overlay')).toBeHidden();
+        expect(trendRequests).toHaveLength(resultKey === 'values' ? 1 : 0);
+    }
+});
+
+test('a period fills both dates of an analysis', async ({ page }) => {
+    const year = String(new Date().getFullYear());
+    await page.goto('/tools/trend-analysis');
+    await waitForApplication(page);
+    const periods = page.locator('#trend_analysis_dateSelect');
+    await periods.evaluate((select, value) => select.add(new Option('Year', value)), `${year}-01-01/${year}-12-31`);
+    await periods.selectOption({ label: 'Year' });
+    await expect(page.locator('#trend_analysis_dateFrom')).toHaveValue(`${year}-01-01`);
+    await expect(page.locator('#trend_analysis_dateTo')).toHaveValue(`${year}-12-31`);
+});
+
+test('tools have no accessibility violations and no scrollable areas on phones', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const path of ['trend-analysis', 'vo2max-analysis', 'tables', 'tables/vo2max-pace', 'tables/general-pace', 'poster', 'backup', 'backup-import', 'cleanup']) {
+        await page.goto('/tools/' + path);
+        await waitForApplication(page);
+        const { violations } = await new AxeBuilder({ page }).include('#tools-page').analyze();
+        expect(violations, path).toEqual([]);
+        for (const table of await page.locator('#tools-page [role="region"]').all()) {
+            expect(await table.evaluate(element => element.scrollWidth - element.clientWidth), path).toBeLessThanOrEqual(0);
+        }
+    }
+});
+
+test('the cleanup runs with the keyboard', async ({ page }) => {
+    await page.goto('/tools/cleanup');
+    await waitForApplication(page);
+    await page.getByLabel('Recalculate your marathon shape').press('Space');
+    await page.getByRole('button', { name: 'Start cleanup' }).press('Enter');
+    await expect(page.locator('#cleanup-job-result')).toContainText('Marathon shape');
+    await expect(page).toHaveURL(/\/tools\/cleanup$/);
+});
+
+test.describe('without JavaScript', () => {
+    test('tools keep their basic actions', async ({ page, browser }) => {
+        const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
+        const plain = await context.newPage();
+
+        await plain.goto('/tools/cleanup');
+        await plain.getByRole('button', { name: 'Start cleanup' }).click();
+        await expect(plain.locator('.flash-messages')).toContainText('Please select at least one task.');
+
+        await plain.goto('/tools/tables');
+        await plain.getByRole('link', { name: /General pace table/ }).click();
+        await expect(plain.locator('#main table')).toBeVisible();
+
+        await plain.goto('/tools/backup-import');
+        await plain.locator('#file-upload input').setInputFiles('tests/testfiles/backup/default-empty.json.gz');
+        await plain.getByRole('button', { name: 'Upload', exact: true }).click();
+        await expect(plain).toHaveURL(/\/tools\/backup-import\/import$/);
+        await expect(plain.getByRole('button', { name: 'Import', exact: true })).toBeVisible();
+
+        await plain.goto('/tools/anova');
+        await expect(plain.locator('#anova-form [role="status"]')).toBeVisible();
+        await context.close();
+    });
+});
+
+test('backup upload opens a native import preview', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/tools/backup-import');
+    await waitForApplication(page);
+    const upload = page.locator('#main [data-runalyze-backup-upload] input[type="file"]');
+    await upload.setInputFiles('tests/testfiles/backup/default-empty.json.gz');
+    await expect(page).toHaveURL(/\/tools\/backup-import\/import$/);
+    await expect(page.locator('#main form[action$="/tools/backup-import/import/do"]:not(.ajax)')).toBeVisible();
+    await waitForApplication(page);
+    await expect(page.locator('#overlay')).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('an activity with a new lap can be saved', async ({ page }) => {
+    await page.goto('/activity/new');
+    await waitForApplication(page);
+    await page.getByLabel('Duration', { exact: true }).first().fill('30:00');
+    await page.getByRole('button', { name: 'add new lap' }).click();
+    await page.getByRole('combobox', { name: 'Intensity' }).selectOption('Rest');
+
+    const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
+    expect(violations).toEqual([]);
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.waitForURL('**/dashboard');
+    await waitForApplication(page);
+    await expect(page.getByText('The activity has been successfully created.')).toBeVisible();
+});
+
+test('several uploaded files are listed for the import', async ({ page }) => {
+    await page.goto('/activity/upload');
+    await waitForApplication(page);
+    await page.locator('#file-upload input').setInputFiles(['FR265-with-self-evaluation.fit', 'FR630-with-lth.fit'].map(
+        name => fileURLToPath(new URL(`../testfiles/fit/${name}`, import.meta.url))
+    ));
+
+    await page.waitForURL(url => url.pathname.endsWith('/activity/upload') && url.searchParams.has('files'));
+    await waitForApplication(page);
+    await expect(page.getByRole('heading', { name: 'Choose activities' })).toBeVisible();
+    await expect(page.locator('#multi-import-table tbody').getByRole('checkbox')).toHaveCount(2);
+    await waitForApplication(page);
+
+    const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
+    expect(violations).toEqual([]);
+});
+
+for (const [device, width, isListOpen] of [['phones', 390, false], ['wide screens', 1280, true]]) {
+    test(`the list of the multi editor does not cover the form on ${device}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/activity/multi-editor');
+        await waitForApplication(page);
+        const list = page.locator('#multi-editor-navigation');
+        const form = page.locator('#activity');
+        await expect(form).toBeVisible();
+        // The loaded form fades in, until then its contrast is too low.
+        await expect(page.locator('#multi-editor-form')).toHaveCSS('opacity', '1');
+        await expect(page.locator('#overlay')).toBeHidden();
+        await expect(list.getByRole('list')).toBeVisible({ visible: isListOpen });
+
+        const [listBox, formBox] = [await list.boundingBox(), await form.boundingBox()];
+        expect(listBox.x + listBox.width <= formBox.x || listBox.y + listBox.height <= formBox.y).toBe(true);
+
+        const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
+        expect(violations).toEqual([]);
+    });
+}
+
+test('the native multi editor saves and continues with the next activity', async ({ page }) => {
+    await page.goto('/activity/multi-editor');
+    await waitForApplication(page);
+    const list = page.locator('#multi-editor-navigation');
+    const form = page.locator('#multi-editor-form #activity');
+    await expect(form).toBeVisible();
+    const second = list.locator('[data-activity]').nth(1);
+    const secondId = await second.getAttribute('data-activity');
+    await form.getByRole('button', { name: 'Save and continue', exact: true }).click();
+    await expect(form).toHaveAttribute('data-activity-form-multi-id', secondId);
+    await expect(second.getByRole('button').first()).toHaveAttribute('aria-current', 'true');
+    await expect(page).toHaveURL(/\/activity\/multi-editor$/);
+    await expect(page.locator('#overlay')).toBeHidden();
+});
+
+test('the prognosis calculator submits in the main content area', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/plugin/prognosis/calculator');
+    await waitForApplication(page);
+    const form = page.locator('#main #prognosis-calculator');
+    await form.locator('#prognosis-vo2max').fill('45');
+    await form.locator('#prognosis-distances').fill('5, 10');
+    await form.getByRole('button', { name: 'Show prognosis' }).click();
+    await waitForApplication(page);
+    await expect(form.locator('#prognosis-vo2max')).toHaveValue('45');
+    await expect(form.locator('table')).toBeVisible();
+    await expect(page.locator('#overlay')).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the model decides about the fields of the prognosis calculator without scripts', async ({ browser, page }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() });
+    const plainPage = await context.newPage();
+    await plainPage.goto(new URL('/plugin/prognosis/calculator', page.url()).href);
+    const form = plainPage.locator('#prognosis-calculator');
+    await expect(form.getByLabel('Effective VO2max')).toBeVisible();
+    await expect(form.getByLabel('Best result', { exact: true })).toBeHidden();
+    await form.getByLabel('Model').selectOption('robert-bock');
+    await expect(form.getByLabel('Effective VO2max')).toBeHidden();
+    await expect(form.getByLabel('Second best result')).toBeVisible();
+    await form.getByLabel('Model').selectOption('david-cameron');
+    await expect(form.getByLabel('Best result', { exact: true })).toBeVisible();
+    await expect(form.getByLabel('Second best result')).toBeHidden();
+    await context.close();
+});
+
+test('the race performance chart is operable with the keyboard', async ({ page }) => {
+    await page.route('**/race-results/all', async route => {
+        const { sportId } = JSON.parse(await page.locator('[data-runalyze-race-performance]').getAttribute('data-runalyze-race-performance'));
+        const race = { sport_id: sportId, date: '2026-05-01T10:00:00Z', name: 'City run', age_grade: 0.6, vo2max_by_time: 45, is_fun: false };
+        await route.fulfill({ json: [{ ...race, distance: 5, duration: 1272 }, { ...race, distance: 5, duration: 1300 }, { ...race, distance: 10, duration: 2645 }] });
+    });
+    await page.goto('/race-results/performance-chart');
+    await waitForApplication(page);
+    const main = page.locator('#main');
+    await expect(main.locator('.race circle').first()).toBeVisible();
+    await main.getByLabel('Value').selectOption('pace');
+    await expect(main.locator('.y.axis')).toContainText('/km');
+    await expect(main.locator('.other-races circle')).toHaveCount(1);
+    await main.getByLabel('Show only personal bests').press('Space');
+    await expect(main.locator('.other-races circle')).toHaveCount(0);
+    const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
+    expect(violations).toEqual([]);
+});
+
+test('the general settings can be saved', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/settings/general');
+    await waitForApplication(page);
+    const form = page.locator('main#page form#config_tab_general');
+    await expect(form).toBeVisible();
+    const weekStart = form.getByLabel('Beginning of the week');
+    const original = await weekStart.inputValue();
+    const changed = original === '1' ? '0' : '1';
+    await weekStart.selectOption(changed);
+    await page.getByRole('button', { name: 'Activity form', exact: true }).click();
+    await expect(page.getByLabel('Heart rate unit')).toBeHidden();
+    await expect(page.getByRole('checkbox', { name: 'Calculate energy' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('The settings have been saved.')).toBeVisible();
+    await waitForApplication(page);
+    await expect(page.locator('#ajax form#config_tab_general')).toHaveCount(0);
+    expect((await page.reload()).request().method()).toBe('GET');
+    await waitForApplication(page);
+    await expect(weekStart).toHaveValue(changed);
+    await weekStart.selectOption(original);
+    await form.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('The settings have been saved.')).toBeVisible();
+    await waitForApplication(page);
+});
+
+test('plugins can be reordered and saved with the keyboard', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/settings/plugins');
+    await waitForApplication(page);
+    const names = page.locator('#_legend_1 li p:first-child');
+    const [first, second] = await names.allTextContents();
+
+    const moveDown = page.getByRole('button', { name: `Move down: ${first}`, exact: true });
+    await moveDown.press('Enter');
+    await expect(names.nth(0)).toHaveText(second);
+    await expect(names.nth(1)).toHaveText(first);
+    await expect(moveDown).toBeFocused();
+    await expect(page.getByRole('textbox', { name: `Order: ${first}`, exact: true })).toHaveValue('2');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('The settings have been saved.')).toBeVisible();
+    await waitForApplication(page);
+    await page.goto('/settings/plugins');
+    await waitForApplication(page);
+    await expect(names.nth(0)).toHaveText(second);
+    // Restore the original order for the following tests.
+    await page.getByRole('button', { name: `Move up: ${first}`, exact: true }).press('Enter');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('The settings have been saved.')).toBeVisible();
+    await waitForApplication(page);
+    await page.goto('/settings/plugins');
+    await expect(names.nth(0)).toHaveText(first);
+});
+
+test('plugin configuration opens as a page with the keyboard', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/settings/plugins');
+    await waitForApplication(page);
+    const panels = page.getByRole('button', { name: 'Panels', exact: true });
+    await panels.press('Enter');
+    await expect(panels).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('link', { name: 'Configuration: Prognosis', exact: true }).press('Enter');
+    await expect(page.locator('main#page').getByRole('heading', { name: 'Plugin configuration: Prognosis' })).toBeVisible();
+    await waitForApplication(page);
+    await expect(page.getByRole('checkbox', { name: 'Use marathon shape' })).toHaveAccessibleDescription(/adapt prognosis for long distances/);
+    const { violations } = await new AxeBuilder({ page }).include('main#page').analyze();
+    expect(violations).toEqual([]);
+    await page.locator('main#page').getByRole('link', { name: 'Plugins', exact: true }).click();
+    await expect(page).toHaveURL(/\/settings\/plugins$/);
+    await expect(page.locator('main#page').getByRole('heading', { name: 'Plugins', exact: true })).toBeVisible();
+    await waitForApplication(page);
+});
+
+test('the styles of the dataset only show up on demand', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/settings/dataset');
+    await waitForApplication(page);
+    const style = page.getByRole('textbox', { name: 'CSS-Style: Distance', exact: true });
+    await expect(style).toBeHidden();
+    await page.getByRole('checkbox', { name: 'CSS-Style', exact: true }).check();
+    await expect(style).toBeVisible();
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Dataset' })).toBeVisible();
+    await waitForApplication(page);
+});
+
+test('zones and the icon of a sport can be changed', async ({ page }) => {
+    await page.goto('/settings/sport');
+    await page.getByRole('link', { name: 'Running', exact: true }).click();
+    await expect(page.locator('main#page').getByRole('heading', { name: 'Edit sport' })).toBeVisible();
+
+    const zones = page.getByRole('group', { name: 'Pace zones' });
+    const count = await zones.getByRole('listitem').count();
+    await zones.getByRole('button', { name: 'Add pace zone' }).click();
+    await zones.getByRole('textbox', { name: 'Name' }).last().fill('Tempo');
+    await zones.getByRole('button', { name: 'Copy' }).last().click();
+    await expect(zones.getByRole('textbox', { name: 'Name' }).last()).toHaveValue('Tempo');
+    await expect(zones.getByRole('listitem')).toHaveCount(count + 2);
+    await zones.getByRole('button', { name: 'Remove' }).last().click();
+    await expect(zones.getByRole('listitem')).toHaveCount(count + 1);
+
+    const icon = page.locator('summary[aria-label^="Icon"]');
+    await icon.press('Enter');
+    await page.getByRole('button', { name: 'Trekking', exact: true }).press('Enter');
+    await expect(icon).toHaveAccessibleName(/Trekking/);
+    await expect(icon).toBeFocused();
+
+    await expect(page.getByLabel('Speed unit')).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Has a distance' }).uncheck();
+    await expect(page.getByLabel('Speed unit')).toBeHidden();
+});
+
+test('a sport can be created and deleted on a phone without an overlay', async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/settings/sport');
+    await page.getByRole('link', { name: 'Add a custom sport' }).click();
+    await expect(page.locator('main#page').getByRole('heading', { name: 'Add new sport' })).toBeVisible();
+    await page.getByLabel('Name', { exact: true }).fill('Mobile test sport');
+    await page.locator('main#page form[name="sport"]').getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page.locator('main#page').getByRole('heading', { name: 'Edit sport' })).toBeVisible();
+    await page.locator('main#page').getByRole('link', { name: 'back to list' }).click();
+    const sport = page.getByRole('link', { name: 'Mobile test sport', exact: true });
+    await expect(sport).toBeVisible();
+    const remove = page.getByRole('button', { name: 'Delete: Mobile test sport', exact: true });
+    const canceled = page.waitForEvent('dialog');
+    page.once('dialog', dialog => dialog.dismiss());
+    await remove.click();
+    expect((await canceled).type()).toBe('confirm');
+    await expect(sport).toBeVisible();
+    page.once('dialog', dialog => dialog.accept());
+    await remove.click();
+    await expect(sport).toHaveCount(0);
+    await expect(page).toHaveURL(/\/settings\/sport$/);
+    await expect(page.locator('#overlay')).toBeHidden();
+});
+
+test('equipment categories and objects can be managed on a phone without an overlay', async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/settings/equipment');
+    await waitForApplication(page);
+    const main = page.locator('main#page');
+    await main.getByRole('link', { name: 'Add an equipment category' }).click();
+    await expect(main.getByRole('heading', { name: 'Add an equipment category' })).toBeVisible();
+    await main.getByLabel('Name', { exact: true }).fill('Mobile equipment category');
+    const sports = main.getByRole('combobox', { name: 'Assigned sports' });
+    await sports.fill('Running');
+    await page.locator('.ts-dropdown').getByRole('option', { name: 'Running', exact: true }).click();
+    await main.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(main.getByRole('heading', { name: 'Edit equipment category' })).toBeVisible();
+    await waitForApplication(page);
+    const categoryUrl = page.url();
+
+    await main.getByRole('link', { name: 'Add an equipment object' }).click();
+    await expect(main.getByRole('heading', { name: 'Add an equipment object' })).toBeVisible();
+    await main.getByLabel('Name', { exact: true }).fill('Mobile equipment item');
+    await main.getByLabel('prev. distance', { exact: true }).fill('10');
+    await main.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page).toHaveURL(categoryUrl);
+    await expect(main.getByRole('link', { name: 'Mobile equipment item' })).toBeVisible();
+    await waitForApplication(page);
+
+    await page.goto(categoryUrl.replace(/\/edit$/, '/table'));
+    await waitForApplication(page);
+    await expect(main.getByRole('heading', { name: 'Your equipment: Mobile equipment category' })).toBeVisible();
+    await expect(main.getByText('There are no equipment objects for this category.')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await main.getByRole('link', { name: 'back to list' }).click();
+    await expect(page).toHaveURL(categoryUrl);
+    await waitForApplication(page);
+    await main.getByRole('link', { name: 'Mobile equipment item', exact: true }).click();
+    await expect(main.getByRole('heading', { name: 'Edit equipment' })).toBeVisible();
+    await main.getByLabel('Name', { exact: true }).fill('Mobile equipment renamed');
+    await main.getByRole('button', { name: 'Update', exact: true }).click();
+    await expect(page).toHaveURL(categoryUrl);
+    const item = main.getByRole('link', { name: 'Mobile equipment renamed' });
+    await expect(item).toBeVisible();
+    const remove = main.getByRole('button', { name: 'Delete: Mobile equipment renamed' });
+    await waitForApplication(page);
+    page.once('dialog', dialog => dialog.dismiss());
+    await remove.click();
+    await expect(item).toBeVisible();
+    page.once('dialog', dialog => dialog.accept());
+    await remove.click();
+    await expect(item).toHaveCount(0);
+    await waitForApplication(page);
+
+    await main.getByRole('link', { name: 'back to list' }).click();
+    await expect(page).toHaveURL(/\/settings\/equipment$/);
+    await waitForApplication(page);
+    page.once('dialog', dialog => dialog.accept());
+    await main.getByRole('button', { name: 'Delete: Mobile equipment category' }).click();
+    await expect(main.getByRole('link', { name: 'Mobile equipment category' })).toHaveCount(0);
+    await waitForApplication(page);
+    await expect(page.locator('#overlay')).toBeHidden();
+});
+
+test('body values can be added and deleted on a phone', async ({ page, browser }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/body-values/add');
+    await waitForApplication(page);
+    await expect(page.locator('#main form')).toBeVisible();
+    await expect(page.locator('#overlay')).toBeHidden();
+    await page.getByLabel('Date').fill('2020-02-03');
+    await page.getByLabel('Weight').fill('71.5');
+
+    const saved = page.waitForResponse(response =>
+        response.request().method() === 'POST' && new URL(response.url()).pathname === '/body-values/add'
+    );
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    expect((await saved).status()).toBe(302);
+    await expect(page).toHaveURL(/\/body-values\/table$/);
+    await waitForApplication(page);
+
+    const table = page.locator('#list-of-all-body-values');
+    await expect(page.locator('[data-runalyze-tablesorter-target]')).toHaveCount(0);
+    expect(await table.evaluate(element => Boolean(element.hasInitialized))).toBe(false);
+    expect(await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /\/build\/table-sorting-[^/]+\.js$/.test(entry.name)).length)).toBe(0);
+    await page.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('time');
+    await page.getByRole('combobox', { name: 'Order', exact: true }).selectOption('1');
+    await page.getByRole('combobox', { name: 'per page', exact: true }).selectOption('50');
+    await page.getByRole('button', { name: 'Update', exact: true }).click();
+    await expect(page).toHaveURL(/sort=time&ascending=1&size=50/);
+    await expect(table.locator('th[aria-sort]')).toHaveAttribute('aria-sort', 'ascending');
+    const entry = table.getByRole('link', { name: '03.02.2020' });
+    await expect(entry).toBeVisible();
+    expect(await table.evaluate(element => element.scrollWidth <= element.parentElement.clientWidth)).toBe(true);
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 800 }, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
+    try {
+        const plain = await context.newPage();
+        await plain.goto('/body-values/table');
+        await plain.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('time');
+        await plain.getByRole('combobox', { name: 'Order', exact: true }).selectOption('1');
+        await plain.getByRole('combobox', { name: 'per page', exact: true }).selectOption('50');
+        await plain.getByRole('button', { name: 'Update', exact: true }).press('Enter');
+        await expect(plain).toHaveURL(/sort=time&ascending=1&size=50/);
+        await expect(plain.locator('#list-of-all-body-values').getByRole('link', { name: '03.02.2020' })).toBeVisible();
+        await expect(plain.locator('#list-of-all-body-values th[aria-sort]')).toHaveAttribute('aria-sort', 'ascending');
+    } finally {
+        await context.close();
+    }
+    page.once('dialog', dialog => dialog.accept());
+    await table.getByRole('button', { name: 'Delete: 03.02.2020' }).click();
+    await expect(entry).toHaveCount(0);
+});
+
+test('a wrong password is rejected when changing the mail address', async ({ page }) => {
+    await page.goto('/settings/account');
+    await page.getByRole('link', { name: 'Change your mail address' }).click();
+    await expect(page.locator('main#page #main form')).toBeVisible();
+    await page.getByLabel('Enter your current password').fill('wrong password');
+    await page.getByLabel('Mail', { exact: true }).fill('new-address@example.org');
+    await page.getByRole('button', { name: 'Change', exact: true }).click();
+
+    await expect(page.getByLabel('Enter your current password')).toHaveAccessibleDescription('Please enter your current password');
+    await waitForApplication(page);
+
+    await page.getByRole('link', { name: 'Account settings' }).last().click();
+    await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
+});
+
+test('the options of the public athlete page only show up when it is enabled', async ({ page }) => {
+    await page.goto('/settings/privacy');
+    const option = page.getByRole('checkbox', { name: 'Show private activities in list' });
+
+    await page.getByRole('checkbox', { name: 'Enable public athlete page' }).check();
+    await expect(option).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Enable public athlete page' }).uncheck();
+    await expect(option).toBeHidden();
+});
+
+for (const path of ['/settings/general', '/settings/account', '/settings/password', '/settings/account/delete', '/settings/privacy', '/settings/api-tokens', '/settings/two-factor', '/settings/dataset', '/settings/plugins', '/settings/sport', '/settings/sport/add/custom', '/settings/tags', '/settings/equipment', '/settings/equipment/category/add', '/body-values/add', '/body-values/table']) {
+    test(`${path} fits on a small screen`, async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 640 });
+        await page.goto(path);
+        await waitForApplication(page);
+        const content = page.locator('.ui:has(> header h1)').last();
+        await expect(content).toBeVisible();
+        await content.locator('fieldset.collapsed').evaluateAll(sections => sections.forEach(section => section.classList.remove('collapsed')));
+
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        const { violations } = await new AxeBuilder({ page }).include('.ui:has(> header h1)').analyze();
+        expect(violations).toEqual([]);
+    });
+}

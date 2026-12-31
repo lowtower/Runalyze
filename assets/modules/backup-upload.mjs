@@ -1,5 +1,3 @@
-import { uploadFiles } from './upload.mjs';
-
 const initialized = Symbol.for('runalyze.backupUpload');
 
 export function initializeBackupUploads({ $, runalyze, browser }) {
@@ -10,17 +8,20 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
 
         const input = root.querySelector('input[type="file"]');
         const target = root.closest('#ajax');
-        const { uploadEndpoint, importUrl, csrfToken } = root.dataset;
-        if (!input || !target || !uploadEndpoint || !importUrl) {
+        const nativePage = root.closest('[data-runalyze-tool-page]');
+        const { uploadEndpoint, importUrl, csrfToken, uploadError } = root.dataset;
+        if (!input || (!target && !nativePage) || !uploadEndpoint || !importUrl) {
             return;
         }
 
-        const isCurrent = () => runalyze.Overlay.isCurrentContent(root);
-        const clearErrors = () => $(root).find('.appended-by-uploader').remove();
+        const isCurrent = () => target ? runalyze.Overlay.isCurrentContent(root) : root.isConnected && root.closest('[data-runalyze-tool-page]') === nativePage;
+        const clearErrors = () => root.querySelectorAll('.appended-by-uploader').forEach(error => error.remove());
         const appendError = (name, reason) => {
-            $('<p>').addClass('error appended-by-uploader')
-                .text(name + ': ' + (reason || 'An unknown error occurred.'))
-                .appendTo(root);
+            const paragraph = browser.document.createElement('p');
+            paragraph.className = 'error appended-by-uploader';
+            paragraph.setAttribute('role', 'alert');
+            paragraph.textContent = name + ': ' + (reason || uploadError);
+            root.append(paragraph);
         };
 
         root[initialized] = true;
@@ -33,17 +34,35 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
 
             clearErrors();
             input.disabled = true;
-            $(root).addClass('loading');
-            const [result] = await uploadFiles(files, {
-                endpoint: uploadEndpoint,
-                csrfToken,
-                allowedFileTypes: input.dataset.extensions.split(','),
-                onRejected: appendError,
-            });
-            $(root).removeClass('loading');
+            root.classList.add('loading');
+            let result;
+            try {
+                const { uploadFiles } = await import('./upload.mjs');
+                if (!isCurrent()) {
+                    return;
+                }
+                [result] = await uploadFiles(files, {
+                    endpoint: uploadEndpoint,
+                    csrfToken,
+                    allowedFileTypes: input.dataset.extensions.split(','),
+                    onRejected: appendError,
+                });
+            } catch (error) {
+                if (isCurrent()) {
+                    appendError(files[0].name, uploadError);
+                }
+                input.disabled = false;
+                return;
+            } finally {
+                root.classList.remove('loading');
+            }
 
             if (result?.success && isCurrent()) {
-                $(target).loadDiv(importUrl, null, {latestOnly: true});
+                if (target) {
+                    $(target).loadDiv(importUrl, null, {latestOnly: true});
+                } else {
+                    browser.location.assign(importUrl);
+                }
                 return;
             }
 

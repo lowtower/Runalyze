@@ -1,0 +1,9 @@
+{# Names and values of the "values" object below each other. #}
+<dl class="grid grid-cols-1 gap-x-6 px-1.5 tabular-nums @xl:grid-cols-2">
+    {% for label, value in values %}
+        <div class="flex min-h-7 items-center justify-between gap-3">
+            <dt class="text-muted">{{ label }}</dt>
+            <dd class="font-semibold">{{ value }}</dd>
+        </div>
+    {% endfor %}
+</dl>

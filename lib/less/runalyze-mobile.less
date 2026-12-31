@@ -1,69 +1,22 @@
 @media (max-width: 1024px) {
-	body#home, body#shared {
+	body#home {
 		min-width: 320px;
 	}
 
 	#container {
 		min-width: 320px;
-		padding-right: 0;
 	}
 
-	#panels {
-		position: static;
-		max-width: 344px;
-		margin: 0 auto;
-	}
-
-	#data-browser-inner h1 {
-		text-align: center;
-
-		span.right {
-			float: none;
-			display: block;
-		}
-	}
-
-	#data-browser-calendar {
-		width: auto;
-	}
-
-	#data-browser, #statistics-inner {
+	#statistics-inner {
 		overflow: hidden;
-	}
-
-	#data-browser-container,
-	.statistics-container {
-		overflow: auto;
 	}
 
 	table, tr, td {
 		white-space: nowrap;
 	}
 
-	#training-table td {
-		white-space: normal;
-	}
-
-	.training-row {
-			margin-left: 0;
-	}
-
-	.training-row-info {
-			float: none; width: auto; margin-left: 0;
-	}
-
 	#statistics-inner {
 		clear: both;
-
-		> ul.jbar {
-			position: static;
-			float: none;
-			margin: 0 auto 5px;
-
-			li, .right {
-				float: none;
-			}
-		}
 	}
 
 	#ajax {
@@ -77,35 +30,6 @@
 }
 
 @media (max-width: 800px) {
-	#home #headline {
-		max-height: 100%;
-		overflow-y: scroll;
-
-		.tab, .headline-menu { display: none; width: 90%; margin: 5px 0; padding: 2px 5%; }
-		&.menu-expanded {
-			.tab, .logo, .headline-menu, .submenu { display: block; position: static; }
-		}
-		.left, .right { float: none; }
-		.logo { display: inline-block; margin-left: auto; margin-right: auto; }
-		.submenu { border: 0; }
-	}
-	#shared #headline {
-		max-height: 36px;
-	}
-
-	#menu-link {
-		cursor: pointer;
-		display: block;
-		position: absolute;
-		right: 0;
-		top: 0;
-		margin: 7px;
-		height: 20px;
-		line-height: 20px;
-		font-size: 20px;
-		color: #fff;
-	}
-
 	#ajax, #ajax.small-window, #ajax.big-window {
 		position: fixed;
 		left: 0;
@@ -129,75 +53,7 @@
 		max-width: 100%;
 	}
 
-	.toolbar-content span.right {
-		float: none;
-		display: block;
-		margin: 3px 0;
-	}
-
-	.databox {
-		float: none !important;
-		margin: 5px 0;
-		width: 100% !important;
-		width: calc(100% - 8px) !important;
-	}
-
 	.map {
 		min-width: 0;
-	}
-
-
-	#installer #copy {
-		display: none;
-	}
-
-	.installer-window-container {
-		padding: 0;
-	}
-
-	#installer .w50 {
-		width: 100%;
-	}
-
-	#installer fieldset label {
-		float: none;
-		width: 100%;
-		display: block;
-	}
-
-	#installer fieldset input {
-		float: none;
-		width: 90%;
-		margin-bottom: 1em;
-	}
-
-	#installer fieldset .checkbox-first input {
-		width: auto;
-	}
-
-	#login-panel {
-		position: static;
-		border-top: 1px solid #DDD;
-		border-left: none;
-		width: 100%;
-		top: 0;
-		left: 0;
-		margin: 2em 0;
-	}
-
-	#login-panel a {
-		border-bottom: 1px solid #DDD !important;
-	}
-
-	.login-window-stats,
-	.installer-footer-links,
-	.installer-footer-text { display: none; }
-}
-
-@media (max-width: 340px) {
-	#panels {
-		position: static;
-		width: 320px;
-		margin: 0 auto;
 	}
 }

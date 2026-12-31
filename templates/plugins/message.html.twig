@@ -1,0 +1,8 @@
+{% extends app.current_route == 'plugin-config' ? 'settings/page.html.twig' : 'settings/base.html.twig' %}
+
+{% set page_title = 'Plugins'|trans %}
+{% set back = {url: path('settings-plugins'), label: 'Plugins'|trans} %}
+
+{% block settings_content %}
+    <twig:Alert type="{{ type }}">{{ message }}</twig:Alert>
+{% endblock %}

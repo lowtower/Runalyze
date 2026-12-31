@@ -1,21 +1,32 @@
 {% extends "base_logged_in.twig" %}
 
 {% block content %}
-    <main class="admin-area" data-runalyze-dashboard-url="{{ dashboardAvailable ? path('dashboard') : '' }}">
-        {% include 'flashmessages.html.twig' %}
-
-        <div class="panel">
-            <div class="panel-heading">
-                <nav class="panel-menu" aria-label="{{ 'Administration'|trans }}">
-                    <ul>
-                        <li{% if app.current_route == 'admin_overview' %} class="active"{% endif %}><a href="{{ path('admin_overview') }}"{% if app.current_route == 'admin_overview' %} aria-current="page"{% endif %}>{% trans %}Overview{% endtrans %}</a></li><li{% if app.current_route starts with 'admin_account' %} class="active"{% endif %}><a href="{{ path('admin_accounts') }}"{% if app.current_route starts with 'admin_account' %} aria-current="{{ app.current_route == 'admin_accounts' ? 'page' : 'location' }}"{% endif %}>{% trans %}Accounts{% endtrans %}</a></li><li{% if app.current_route starts with 'admin_notification' %} class="active"{% endif %}><a href="{{ path('admin_notifications') }}"{% if app.current_route starts with 'admin_notification' %} aria-current="page"{% endif %}>{% trans %}Notifications{% endtrans %}</a></li><li{% if app.current_route starts with 'admin_system' %} class="active"{% endif %}><a href="{{ path('admin_system') }}"{% if app.current_route starts with 'admin_system' %} aria-current="{{ app.current_route == 'admin_system' ? 'page' : 'location' }}"{% endif %}>{% trans %}System{% endtrans %}</a></li>
-                    </ul>
-                </nav>
-                <h1>{% block admin_title %}{% trans %}Administration{% endtrans %}{% endblock %}</h1>
-            </div>
-            <div class="panel-content">
+    <div class="ui admin-area mx-auto max-w-6xl min-w-0 px-3 py-3 wrap-anywhere" data-runalyze-dashboard-url="{{ dashboardAvailable ? path('dashboard') : '' }}">
+        {{ include('_include/flash_messages.html.twig') }}
+        <nav class="mb-3" aria-label="{{ 'Administration'|trans }}">
+            <ul class="flex flex-wrap gap-1">
+                {% set sections = [
+                    {route: 'admin_overview', label: 'Overview'|trans},
+                    {route: 'admin_accounts', label: 'Accounts'|trans, prefix: 'admin_account'},
+                    {route: 'admin_notifications', label: 'Notifications'|trans, prefix: 'admin_notification'},
+                    {route: 'admin_terms', label: 'Terms of use'|trans},
+                    {route: 'admin_privacy', label: 'Privacy policy'|trans},
+                    {route: 'admin_system', label: 'System'|trans, prefix: 'admin_system'}
+                ] %}
+                {% for section in sections %}
+                    {% set current = app.current_route == section.route %}
+                    {% set active = current or (section.prefix is defined and app.current_route starts with section.prefix) %}
+                    <li{% if active %} class="active"{% endif %}>
+                        <a href="{{ path(section.route) }}"{% if active %} aria-current="{{ current ? 'page' : 'location' }}"{% endif %}>{{ section.label }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+        <section class="rounded-box border border-base-300 bg-base-100 p-3 sm:p-6">
+            <h1 class="font-display text-xl">{% block admin_title %}{% trans %}Administration{% endtrans %}{% endblock %}</h1>
+            <div class="panel-content @container mt-4 flex min-w-0 flex-col gap-3">
                 {% block admin_content %}{% endblock %}
             </div>
-        </div>
-    </main>
+        </section>
+    </div>
 {% endblock %}

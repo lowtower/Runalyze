@@ -19,7 +19,6 @@ export function createFeature(dependencies) {
             navigation.initToggle();
             navigation.initToolbars();
             navigation.initChangeDiv();
-            navigation.initCalendarLink();
             forms.initFormularElements();
             initializeFeatureFormControls(dependencies.$);
             initializeFieldsetControls(dependencies);
@@ -29,7 +28,6 @@ export function createFeature(dependencies) {
             widgets.initDeclarativeControls();
         },
 
-        initToggle: navigation.initToggle,
-        radialProgress: widgets.radialProgress
+        initToggle: navigation.initToggle
     };
 }

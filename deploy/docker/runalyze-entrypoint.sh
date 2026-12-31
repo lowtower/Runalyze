@@ -28,28 +28,6 @@ log() {
     echo "[runalyze] $(date '+%Y-%m-%d %H:%M:%S') - $*"
 }
 
-runtime_directories=(
-    data
-    var
-    data/backup-tool/backup
-    data/backup-tool/import
-    data/cache
-    data/import
-    data/poster
-    data/sessions
-    data/views
-    var/cache
-    var/email
-    var/log
-    var/poster
-    var/queue
-    var/sessions
-)
-
-create_runtime_directories() {
-    mkdir -p "${runtime_directories[@]}"
-}
-
 grant_runtime_permissions() {
     # Only grant permissions to runtime paths, not to the web root or source assets.
     local -a writable_paths=(data var)
@@ -70,10 +48,9 @@ grant_runtime_permissions() {
 setup() {
     log "Got the setup lock (PID $$). Starting the initialization ..."
 
-    create_runtime_directories
-    mkdir -p /tmp/composer-cache
-
     rm -f "${READY_FILE}"
+    php bin/prepare-runtime-directories.php
+    mkdir -p /tmp/composer-cache
 
     # Keep persistent runtime state; only remove regenerable caches.
     log "Cleaning caches ..."
@@ -86,14 +63,13 @@ setup() {
 
     grant_runtime_permissions
 
-    if [ ! -f vendor/autoload.php ]; then
-        log "Installing development PHP dependencies with Composer ..."
-        composer install --no-interaction --ignore-platform-reqs
+    # The named vendor volume can outlive a branch change or the image that seeded it.
+    log "Synchronizing development PHP dependencies with Composer ..."
+    composer install --no-interaction --no-scripts --ignore-platform-reqs
 
-        if [ ! -f vendor/autoload.php ]; then
-            log "ERROR: Composer did not generate vendor/autoload.php." >&2
-            exit 1
-        fi
+    if [ ! -f vendor/autoload.php ] || [ ! -f vendor/autoload_runtime.php ]; then
+        log "ERROR: Composer did not generate vendor/autoload.php and vendor/autoload_runtime.php." >&2
+        exit 1
     fi
 
     # Show useful debugging info on startup.
@@ -114,21 +90,23 @@ setup() {
     done
     log "Database is ready."
 
-    touch "${READY_FILE}"
-    log "Cache marked as ready (${READY_FILE})."
-
     # Startup Scripts
-    if [ -f "/var/www/html/bin/download-timezone-sqlite.sh" ]; then
-        if ! bash /var/www/html/bin/download-timezone-sqlite.sh; then
+    if [ -f "/var/www/html/bin/download-data.php" ]; then
+        if ! php bin/download-data.php timezone; then
             log "WARNING: Timezone database could not be provisioned; continuing development startup."
         fi
-    fi
 
-    if [ -f "/var/www/html/bin/download-disposable-email-domains.sh" ]; then
-        if ! bash /var/www/html/bin/download-disposable-email-domains.sh; then
+        if ! php bin/download-data.php places; then
+            log "WARNING: Place index could not be provisioned; continuing development startup."
+        fi
+
+        if ! php bin/download-data.php disposable-domains; then
             log "WARNING: Disposable email domains could not be updated; continuing development startup."
         fi
     fi
+
+    touch "${READY_FILE}"
+    log "Cache marked as ready (${READY_FILE})."
 }
 
 # -----------------------------------------------------------------------------
@@ -167,8 +145,8 @@ initialize() {
         wait_for_cache_ready
     fi
 
-    if [ ! -f vendor/autoload.php ]; then
-        log "ERROR: Missing vendor/autoload.php. Rebuild the image with its Composer dependencies." >&2
+    if [ ! -f vendor/autoload.php ] || [ ! -f vendor/autoload_runtime.php ]; then
+        log "ERROR: Missing Composer autoloaders. Restart the app container to synchronize dependencies." >&2
         exit 1
     fi
 

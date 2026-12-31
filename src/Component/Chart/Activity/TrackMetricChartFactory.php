@@ -10,6 +10,7 @@ use App\Component\Activity\Cadence\Running;
 use App\Component\Activity\Data\SwimSeries;
 use App\Component\Chart\Activity\Collector\DataCollector;
 use App\Component\Chart\Activity\Collector\DataCollectorWithSwimdata;
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use InvalidArgumentException;
@@ -45,19 +46,19 @@ final readonly class TrackMetricChartFactory
         $thresholds = $cadence instanceof Running ? [
             [
                 'above' => 185,
-                'color' => '#8E44AD',
+                'color' => ChartColor::Purple,
             ],
             [
                 'above' => 173,
-                'color' => '#2980B9',
+                'color' => ChartColor::Blue,
             ],
             [
                 'above' => 162,
-                'color' => '#27AE60',
+                'color' => ChartColor::Success,
             ],
             [
                 'above' => 151,
-                'color' => '#E67E22',
+                'color' => ChartColor::Warning,
             ],
         ] : [];
 
@@ -72,7 +73,7 @@ final readonly class TrackMetricChartFactory
             $cadence->unitAsString(),
             0,
             10,
-            'rgb(41,128,185)',
+            ChartColor::Blue,
             $cadence->useFactor($average),
             scatter: true,
             thresholds: $thresholds
@@ -108,7 +109,7 @@ final readonly class TrackMetricChartFactory
             $distanceUnit->strideLengthUnit(),
             2,
             1,
-            'rgb(41,128,185)',
+            ChartColor::Blue,
             $averageCentimeters === null ? null : $averageCentimeters * $factor,
             scatter: true
         );
@@ -142,28 +143,28 @@ final readonly class TrackMetricChartFactory
             '%',
             1,
             1,
-            'rgb(200,100,0)',
+            ChartColor::Blue,
             $average === null ? null : $average * 0.1,
             scatter: true,
             thresholds: [
                 [
                     'above' => 10.1,
-                    'color' => '#E74C3C',
+                    'color' => ChartColor::Error,
                 ],
                 [
                     'above' => 8.6,
-                    'color' => '#E67E22',
+                    'color' => ChartColor::Warning,
                 ],
                 [
                     'above' => 7.4,
-                    'color' => '#27AE60',
+                    'color' => ChartColor::Success,
                 ],
                 [
                     'above' => 6.1,
-                    'color' => '#2980B9',
+                    'color' => ChartColor::Blue,
                 ],
             ],
-            thresholdFallback: '#8E44AD'
+            thresholdFallback: ChartColor::Purple
         );
     }
 
@@ -195,28 +196,28 @@ final readonly class TrackMetricChartFactory
             'cm',
             1,
             1,
-            'rgb(200,100,0)',
+            ChartColor::Blue,
             $average === null ? null : $average * 0.1,
             scatter: true,
             thresholds: [
                 [
                     'above' => 11.8,
-                    'color' => '#E74C3C',
+                    'color' => ChartColor::Error,
                 ],
                 [
                     'above' => 10.0,
-                    'color' => '#E67E22',
+                    'color' => ChartColor::Warning,
                 ],
                 [
                     'above' => 8.3,
-                    'color' => '#27AE60',
+                    'color' => ChartColor::Success,
                 ],
                 [
                     'above' => 6.7,
-                    'color' => '#2980B9',
+                    'color' => ChartColor::Blue,
                 ],
             ],
-            thresholdFallback: '#8E44AD'
+            thresholdFallback: ChartColor::Purple
         );
     }
 
@@ -238,28 +239,28 @@ final readonly class TrackMetricChartFactory
             'ms',
             0,
             10,
-            'rgb(200,100,0)',
+            ChartColor::Blue,
             $average,
             scatter: true,
             thresholds: [
                 [
                     'above' => 305,
-                    'color' => '#E74C3C',
+                    'color' => ChartColor::Error,
                 ],
                 [
                     'above' => 272,
-                    'color' => '#E67E22',
+                    'color' => ChartColor::Warning,
                 ],
                 [
                     'above' => 240,
-                    'color' => '#27AE60',
+                    'color' => ChartColor::Success,
                 ],
                 [
                     'above' => 208,
-                    'color' => '#2980B9',
+                    'color' => ChartColor::Blue,
                 ],
             ],
-            thresholdFallback: '#8E44AD'
+            thresholdFallback: ChartColor::Purple
         );
     }
 
@@ -291,28 +292,28 @@ final readonly class TrackMetricChartFactory
             '%',
             1,
             0.2,
-            'rgb(200,100,0)',
+            ChartColor::Blue,
             $average === null ? null : $average * 0.01,
             scatter: true,
             thresholds: [
                 [
                     'above' => 52.2,
-                    'color' => '#E74C3C',
+                    'color' => ChartColor::Error,
                 ],
                 [
                     'above' => 50.7,
-                    'color' => '#E67E22',
+                    'color' => ChartColor::Warning,
                 ],
                 [
                     'above' => 49.2,
-                    'color' => '#27AE60',
+                    'color' => ChartColor::Success,
                 ],
                 [
                     'above' => 47.7,
-                    'color' => '#E67E22',
+                    'color' => ChartColor::Warning,
                 ],
             ],
-            thresholdFallback: '#E74C3C'
+            thresholdFallback: ChartColor::Error
         );
     }
 
@@ -353,7 +354,7 @@ final readonly class TrackMetricChartFactory
             $unit,
             0,
             10,
-            'rgb(41,128,185)',
+            ChartColor::Blue,
             $average,
             scatter: true
         );
@@ -377,7 +378,7 @@ final readonly class TrackMetricChartFactory
             'brpm',
             1,
             10,
-            'rgb(100,0,200)',
+            ChartColor::Purple,
             null,
             smooth: $smooth,
             extrema: true
@@ -386,7 +387,7 @@ final readonly class TrackMetricChartFactory
 
     /**
      * @param list<array{int|float, float|null}> $points
-     * @param list<array{above: int|float, color: string}> $thresholds
+     * @param list<array{above: int|float, color: ChartColor}> $thresholds
      */
     private function create(
         string $key,
@@ -399,13 +400,13 @@ final readonly class TrackMetricChartFactory
         string $unit,
         int $decimals,
         int|float $minInterval,
-        string $color,
+        ChartColor $color,
         ?float $average,
         bool $scatter = false,
         bool $smooth = false,
         bool $extrema = false,
         array $thresholds = [],
-        string $thresholdFallback = '#E74C3C'
+        ChartColor $thresholdFallback = ChartColor::Error
     ): ActivityChart {
         $id = $key . '_' . $activityId;
         $sum = 0.0;
@@ -439,6 +440,7 @@ final readonly class TrackMetricChartFactory
             'x' => $points[0][0],
             'y' => $average,
             'text' => $this->translator->trans('avg:') . ' ' . $average . ' ' . $unit,
+            'align' => 'left',
         ]];
 
         if ($extrema && $minimum !== null && $maximum !== null) {
@@ -477,7 +479,7 @@ final readonly class TrackMetricChartFactory
                 'markings' => [[
                     'axis' => 'y',
                     'from' => $average,
-                    'color' => 'rgba(0,0,0,0.5)',
+                    'color' => ChartColor::Muted,
                 ]],
                 'annotations' => $annotations,
             ]],

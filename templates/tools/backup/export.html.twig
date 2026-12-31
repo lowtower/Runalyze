@@ -1,78 +1,52 @@
-{% extends 'tools/backup/base.html.twig' %}
+{% extends 'tools/page.html.twig' %}
 
-{% block toolContent %}
+{% block tool_title %}{% trans %}Database export{% endtrans %}{% endblock %}
+
+{% block tool_content %}
     {% if backupjobWasCreated %}
-        <div class="panel-container">
-            <p class="okay">
-                {% trans %}Your backup job has been created and is performed in the background.{% endtrans %}
-                {% trans %}We will notify you when the file is ready for downloading.{% endtrans %}
-                {% trans %}You can close this window.{% endtrans %}</p>
-        </div>
+        <twig:Alert type="success" class="mt-1">
+            {% trans %}Your backup job has been created and is performed in the background.{% endtrans %}
+            {% trans %}We will notify you when the file is ready for downloading.{% endtrans %}
+        </twig:Alert>
     {% else %}
-        <div class="panel-content">
-            {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'class': 'ajax no-automatic-reload'}, 'action': url('tools-backup')}) }}
-
-            <fieldset>
-                <legend>{% trans %}Details{% endtrans %}</legend>
-                {{ form_row(form.fileFormat, {'div_class': 'w50'}) }}
-            </fieldset>
-
-            <div class="c">
-                <input type="submit" value="{% trans %}Create backup{% endtrans %}">
+        {{ form_start(form, {attr: {novalidate: 'novalidate', class: (app.request.xmlHttpRequest ? 'ajax no-automatic-reload ') ~ 'mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3'}, action: url('tools-backup')}) }}
+            {{ form_errors(form) }}
+            <div class="flex flex-wrap items-end gap-2">
+                <div class="min-w-0 flex-1 basis-60">{{ form_row(form.fileFormat) }}</div>
+                <twig:Button type="submit" small>{{ 'Create backup'|trans }}</twig:Button>
             </div>
-
-            <div class="fieldset-messages">
-                <p class="info">
-                    <strong>{% trans %}JSON-format{% endtrans %} (*.json.gz)</strong><br />
-                    <small>
-                        {% trans %}Portable backup of your configuration and data -
+            <dl class="mt-2 text-xs text-muted [&_dt]:font-semibold [&_dt]:text-base-content [&_dd]:mb-1.5">
+                <dt>{% trans %}JSON-format{% endtrans %} (*.json.gz)</dt>
+                <dd>
+                    {% trans %}Portable backup of your configuration and data -
                         This file can be imported into any other installation, using this plugin.<br />
                         This way you can transfer your data from to local to an online installation and back.
                         {% endtrans %}
-                    </small>
-                </p>
-                <p class="info">
-                    <strong>{% trans %}SQL-format{% endtrans %} (*.sql.gz)</strong><br />
-                    <small>
-                        {% trans %}Backup of the complete database -
+                </dd>
+                <dt>{% trans %}SQL-format{% endtrans %} (*.sql.gz)</dt>
+                <dd>
+                    {% trans %}Backup of the complete database -
                         This file can be imported manually with e.g. PHPMyAdmin into any database.<br />
                         This is recommended to create a backup copy or to import your data into a new installation.
                         {% endtrans %}
-                    </small>
-                </p>
-                <p class="info">
-                    <strong>{% trans %}All activities{% endtrans %} (*.zip)</strong><br />
-                    <small>
-                        {% trans %}One TCX or GPX file for each activity with recorded data, for other programs.{% endtrans %}<br />
-                        {% trans %}TCX files require recorded times, GPX files require a recorded route. The file activities.csv lists all activities.{% endtrans %}
-                    </small>
-                </p>
-            </div>
-
-            {{ form_rest(form) }}
-            {{ form_end(form) }}
-
-        </div>
+                </dd>
+                <dt>{% trans %}All activities{% endtrans %} (*.zip)</dt>
+                <dd>
+                    {% trans %}One TCX or GPX file for each activity with recorded data, for other programs.{% endtrans %}
+                    {% trans %}TCX files require recorded times, GPX files require a recorded route. The file activities.csv lists all activities.{% endtrans %}
+                </dd>
+            </dl>
+        {{ form_end(form) }}
     {% endif %}
 
     {% if hasFiles %}
-    <div class="panel-content">
-        <div id="backup-list">
-            <fieldset>
-                <legend>{% trans %}Available exports{% endtrans %}</legend>
-
-                {% set prefix = app.user.id ~ "-runalyze-backup-" %}
-
-                <div class="fieldset-messages">
-                    {% for file in files %}
-                        <p class="file">
-                            <strong>{{ file.mTime|date('d.m.Y, H:i') }}:</strong>
-                            <a href="{{ url('tools-backup-download', {'filename': file.filename|replace({(prefix): ''})}) }}">{{ file.filename|replace({(prefix): ''}) }}, {{ file.size|filesize }}</a>
-                        </p>
-                    {% endfor %}
-                </div>
-            </fieldset>
-        </div>
-    </div>
+        {% set prefix = app.user.id ~ '-runalyze-backup-' %}
+        <h2 class="mt-3 font-display text-[0.9375rem] font-semibold">{% trans %}Available exports{% endtrans %}</h2>
+        {{ include('tools/file_list.html.twig', {id: 'backup-list', files: files|map(file => {
+            name: file.filename|replace({(prefix): ''}),
+            url: url('tools-backup-download', {filename: file.filename|replace({(prefix): ''})}),
+            size: file.size,
+            date: file.mTime,
+        })}, with_context: false) }}
     {% endif %}
 {% endblock %}

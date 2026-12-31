@@ -1,0 +1,7 @@
+{# A menu with links to the "route", "parameters" are the current parameters of the page and "key" is the parameter that the menu changes. #}
+{% set selected = parameters[key] ?? '' %}
+<twig:LinkMenu name="statistics-filter" data-filter="{{ key }}" :label="label" :current="options[selected] ?? current|default(label)" :links="options|map((name, value) => {
+    label: name,
+    url: path(route|default('plugin-display'), parameters|merge({(key): value})),
+    active: value ~ '' == selected ~ '',
+})" />

@@ -22,14 +22,14 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 #[CoversClass(LapWindowTable::class)]
 #[Group('default')]
-final class LapWindowTableTest extends TestCase
+final class LapWindowTableTest extends KernelTestCase
 {
-    use RendersTemplatesTrait;
+    use RendersPagesTrait;
 
     public function testAdditionalMeasurementsAreRenderedWithTheirLabels(): void
     {
@@ -67,7 +67,8 @@ final class LapWindowTableTest extends TestCase
 
         $table->setAverage(300);
 
-        $html = $this->render($table);
+        $page = $this->render($table);
+        $html = $page->filter('thead')->html();
 
         $this->assertStringContainsString('Cadence', $html);
         $this->assertStringContainsString('Ground contact time', $html);
@@ -75,17 +76,17 @@ final class LapWindowTableTest extends TestCase
         $this->assertStringContainsString('Vertical oscillation', $html);
         $this->assertStringContainsString('Vertical ratio', $html);
         $this->assertStringContainsString('Stride length', $html);
-        $this->assertStringContainsString('<th class="small">VO<sub>2</sub>max</th>', $html);
+        $this->assertStringContainsString('VO<sub>2</sub>max', $html);
         $this->assertStringContainsString('Total strokes', $html);
         $this->assertStringContainsString('Swolf', $html);
         $this->assertStringContainsString('SWOLFcycles', $html);
-        $this->assertStringContainsString('<td>20.5</td>', $html);
-        $this->assertStringContainsString('<td colspan="14"></td>', $html);
+        $this->assertContains('20.5', $this->cellTexts($page));
+        $this->assertCount(1, $page->filter('td[colspan="14"]'));
     }
 
     public function testColumnsDeclareHowTheyAreSorted(): void
     {
-        $page = new Crawler($this->render($this->createTable('W1.000|5:00')));
+        $page = $this->render($this->createTable('W1.000|5:00'));
 
         $this->assertSame(
             ['order', 'type', 'distance', 'resulttime', 'distance', 'resulttime', 'false'],
@@ -128,15 +129,15 @@ final class LapWindowTableTest extends TestCase
         $table = new LapWindowTable($laps, new Duration(), 0.0, PaceUnit::SecondsPerKilometer, InternalSport::Running, $translator);
         $table->setAverage(300);
 
-        $this->assertStringContainsString('<td>' . $expected . '</td>', $this->render($table));
+        $this->assertContains($expected, $this->cellTexts($this->render($table)));
     }
 
     #[DataProvider('activeAndInactiveLaps')]
     public function testInactiveLapsCanOnlyBeHiddenIfThereAreAlsoActiveLaps(string $splits, int $expected): void
     {
-        $page = new Crawler($this->render($this->createTable($splits)));
+        $page = $this->render($this->createTable($splits));
 
-        $this->assertCount($expected, $page->filter('input[data-runalyze-visibility-target="#rounds-info-window tr.unimportant"][checked]'));
+        $this->assertCount($expected, $page->filter('input#toggle-active-splits[type="checkbox"][checked]'));
     }
 
     /**
@@ -151,14 +152,14 @@ final class LapWindowTableTest extends TestCase
 
     public function testActiveAndInactiveLapsAreNumberedSeparately(): void
     {
-        $page = new Crawler($this->render($this->createTable('1.000|5:00-R0.400|2:00-1.000|5:00')));
+        $page = $this->render($this->createTable('1.000|5:00-R0.400|2:00-1.000|5:00'));
 
         $this->assertSame(
             ['1.', '(1.)', '2.'],
-            $page->filter('td.small')
+            $page->filter('tbody td:first-child')
                 ->each(static fn (Crawler $cell): string => $cell->text())
         );
-        $this->assertCount(1, $page->filter('tr.unimportant'));
+        $this->assertCount(1, $page->filter('tr[data-inactive]'));
     }
 
     private function createTable(string $splits, PaceUnit $paceUnit = PaceUnit::SecondsPerKilometer): LapWindowTable
@@ -172,8 +173,8 @@ final class LapWindowTableTest extends TestCase
         return $table;
     }
 
-    private function render(LapWindowTable $table): string
+    private function render(LapWindowTable $table): Crawler
     {
-        return $this->renderTemplate('activity/tool/laps_table.html.twig', $table->templateData());
+        return $this->renderPage('activity/tool/laps_table.html.twig', $table->templateData());
     }
 }

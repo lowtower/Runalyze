@@ -1,0 +1,26 @@
+{% extends 'base_logged_in.twig' %}
+
+{% block content %}
+    {% if app.request.xmlHttpRequest %}
+        {{ block('page_content') }}
+    {% else %}
+        <div class="grid min-w-0 grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_21.5rem]">
+            <div id="main" class="min-w-0" data-runalyze-dashboard-url="{{ path('dashboard') }}">
+                <div class="native-dashboard-page min-w-0 px-2 sm:px-3">
+                    {{ block('page_content') }}
+                </div>
+            </div>
+            {{ include('dashboard/panels-sidebar.html.twig', {}, with_context: false) }}
+        </div>
+        {% do automaticReloadCommand(app.session.flashBag) %}
+    {% endif %}
+{% endblock %}
+
+{# Pages with text only need a title and a body. In a window the button to close it is next to the title. #}
+{% block page_content %}
+    <div class="ui @container flex max-w-4xl flex-col gap-2 py-2 text-[0.8125rem] leading-snug{{ app.request.xmlHttpRequest ? ' p-3' }}">
+        <h1 class="font-display text-[0.9375rem] font-semibold{{ app.request.xmlHttpRequest ? ' pe-8' }}">{% block page_title %}{% endblock %}</h1>
+        {{ include('_include/flash_messages.html.twig') }}
+        {% block page_body %}{% endblock %}
+    </div>
+{% endblock %}

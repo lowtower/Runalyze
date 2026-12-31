@@ -7,6 +7,7 @@ namespace App\Component\Chart\Activity;
 use App\Component\Activity\ActivityPresentationContext;
 use App\Component\Activity\Data\TrackSeries;
 use App\Component\Chart\Activity\Collector\DataCollector;
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use App\Component\Configuration\Parameter\HeartRateUnit;
@@ -56,7 +57,7 @@ final readonly class HeartRateChartFactory
     }
 
     /**
-     * @return array{axisType: int, axis: array<string, mixed>, series: array{name: string, color: string, smooth: bool, data: list<array{int|float, float|null}>, markings: list<array{axis: string, from: int|float, to?: int|float, color: string}>, annotations: list<array{x: int|float, y: int|float, text: string}>}}|null
+     * @return array{axisType: int, axis: array<string, mixed>, series: array{name: string, color: ChartColor, smooth: bool, data: list<array{int|float, float|null}>, markings: list<array{axis: string, from: int|float, to?: int|float, color: ChartColor}>, annotations: list<array{x: int|float, y: int|float, text: string}>}}|null
      */
     public function heartRate(
         ActivityPresentationContext $context,
@@ -122,12 +123,13 @@ final readonly class HeartRateChartFactory
         $annotations = [];
 
         if ($zoneMaximum > 0) {
-            foreach ([0.3, 0.2, 0.1, 0.05] as $index => $opacity) {
+            foreach ([ChartColor::Zone5, ChartColor::Zone4, ChartColor::Zone3, ChartColor::Zone2] as $index => $color) {
                 $markings[] = [
                     'axis' => 'y',
                     'from' => $zoneMaximum * (100 - 10 * $index) / 100,
                     'to' => $zoneMaximum * (90 - 10 * $index) / 100,
-                    'color' => 'rgba(255,100,100,' . $opacity . ')',
+                    'color' => $color,
+                    'opacity' => 0.2,
                 ];
             }
         }
@@ -138,12 +140,13 @@ final readonly class HeartRateChartFactory
             $markings[] = [
                 'axis' => 'y',
                 'from' => $average,
-                'color' => 'rgba(0,0,0,0.5)',
+                'color' => ChartColor::Muted,
             ];
             $annotations[] = [
                 'x' => $points[0][0],
                 'y' => $average,
                 'text' => $this->translator->trans('avg:') . ' ' . $average . ' ' . $unitLabel,
+                'align' => 'left',
             ];
         }
 
@@ -160,7 +163,7 @@ final readonly class HeartRateChartFactory
             ],
             'series' => [
                 'name' => $this->translator->trans('Heartrate'),
-                'color' => 'rgb(136,0,0)',
+                'color' => ChartColor::Orange,
                 'smooth' => $smooth,
                 'data' => $points,
                 'markings' => $markings,

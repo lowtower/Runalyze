@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\Wettkampf;
 
-use App\Component\Activity\DataBrowserLinker;
 use App\Component\Activity\PaceFormatter;
 use App\Component\Activity\RaceResultDataview;
 use App\Component\Activity\Value\Distance;
@@ -14,6 +13,7 @@ use App\Component\Activity\Weather\WeatherCondition;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Component\Date\LocalTime;
 use App\Entity\Account;
 use App\Entity\Plugin;
 use App\Entity\Sport;
@@ -36,6 +36,10 @@ use Twig\Markup;
 final readonly class RaceStatisticsPresenter implements StatisticsInterface, StatisticsConfigurationInterface, StatisticsActionHandlerInterface
 {
     public const string KEY = 'RunalyzePluginStat_Wettkampf';
+
+    private const string VIEW_BESTS = 'bests';
+
+    private const string VIEW_ALL = 'all';
 
     public function __construct(
         private StatisticsFilterFactory $filters,
@@ -151,17 +155,26 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             ? $settings['mainDistance']
             : ($plots[0]['km'] ?? null);
         $weather = [];
-        foreach ($this->races->countWeatherConditionsForStatistics($account) as $condition => $count) {
+        foreach ($this->races->countWeatherConditionsForStatistics($account) as $id => $count) {
+            $condition = WeatherCondition::fromId($id);
             $weather[] = [
                 'count' => $count,
-                'icon' => new Markup(WeatherCondition::fromId($condition)->icon(), 'UTF-8'),
+                'label' => new Markup($condition->icon() . ' ' . htmlspecialchars($condition->trans($this->translator)), 'UTF-8'),
             ];
         }
 
         return [
             'pluginId' => $installation->getId(),
             'sport' => $sport,
-            'sports' => $sports,
+            'sports' => array_combine(
+                array_map(static fn (Sport $sport): int => (int) $sport->getId(), $sports),
+                array_map(static fn (Sport $sport): string => $sport->getName(), $sports)
+            ),
+            'views' => [
+                self::VIEW_BESTS => $this->translator->trans('Personal bests'),
+                self::VIEW_ALL => $this->translator->trans('All race results'),
+            ],
+            'view' => ($query->all()['view'] ?? null) === self::VIEW_ALL ? self::VIEW_ALL : self::VIEW_BESTS,
             'races' => $rows,
             'bests' => $bests,
             'comparison' => RaceYearComparison::table($this->translator, $races, $settings['distances'], $units),
@@ -199,12 +212,14 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
 
         $ageStandard = $grade?->getAgeStandard();
         $openStandard = $grade?->getOpenStandard();
+        $time = new LocalTime($race['time']);
 
         return [
             'id' => $race['id'],
             'name' => $race['name'],
             'date' => gmdate('d.m.Y', $race['time']),
-            'weekLink' => new DataBrowserLinker(weekStart: $general->getWeekStart())->week($race['time']),
+            'weekStart' => $time->startOfWeek($general->getWeekStart())->getTimestamp(),
+            'weekEnd' => $time->endOfWeek($general->getWeekStart())->getTimestamp(),
             'distance' => $race['officialDistance'] > 0
                 ? ($race['isTrack'] ? $distance->stringMeter() : $distance->string(true, (int) $configuration->get('activity-view.TRAINING_DECIMALS')))
                 : '',

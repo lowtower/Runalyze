@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Repository;
 
+use App\Component\Account\BodyValueSorting;
 use App\Entity\Account;
 use App\Entity\Conf;
 use App\Entity\User;
@@ -11,6 +12,7 @@ use App\Repository\ConfRepository;
 use App\Repository\UserRepository;
 use App\Services\Configuration\ConfigurationUpdater;
 use App\Services\HeartRateStatisticsUpdater;
+use SortDirection;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresDoctrine')]
 final class UserRepositoryTest extends AbstractRepositoryTestCase
@@ -33,6 +35,24 @@ final class UserRepositoryTest extends AbstractRepositoryTestCase
         $this->assertNull($this->UserRepository->getCurrentMaximalHeartRate(new Account(1_700_000_000)));
         $this->assertNull($this->UserRepository->getLatestEntryFor(new Account(1_700_000_000)));
         $this->assertEmpty($this->UserRepository->findAllFor(new Account(1_700_000_000)));
+    }
+
+    public function testFindPageSortsEveryColumnWithStableOrdering(): void
+    {
+        $first = new User()->setAccount($this->Account)->setTime(100)->setWeight(9.5)->setSleepDuration(90)->setPulseRest(40)->setPulseMax(100)->setFat(9.5)->setWater(40.0)->setMuscles(10.0)->setNotes('Alpha');
+        $second = new User()->setAccount($this->Account)->setTime(200)->setWeight(100.0)->setSleepDuration(600)->setPulseRest(70)->setPulseMax(200)->setFat(20.0)->setWater(60.0)->setMuscles(30.0)->setNotes('Beta');
+        $third = clone $second;
+        $third->setNotes('Beta');
+        foreach ([$first, $second, $third] as $entry) {
+            $this->UserRepository->save($entry, $this->Account);
+        }
+
+        foreach (BodyValueSorting::cases() as $sort) {
+            $this->assertSame([$first, $third], $this->UserRepository->findPageFor($this->Account, $sort, SortDirection::Ascending, 0, 2), $sort->value);
+            $this->assertSame([$second], $this->UserRepository->findPageFor($this->Account, $sort, SortDirection::Ascending, 2, 2), $sort->value);
+            $this->assertSame([$third, $second, $first], $this->UserRepository->findPageFor($this->Account, $sort, SortDirection::Descending, 0, 3), $sort->value);
+        }
+        $this->assertSame([], $this->UserRepository->findPageFor($this->getEmptyAccount(), BodyValueSorting::Date, SortDirection::Descending, 0, 20));
     }
 
     public function testFindBodyValueHistoryForAccountWithLimit(): void

@@ -1,0 +1,124 @@
+{% use 'form_div_layout.html.twig' %}
+
+{%- block form_row -%}
+    {%- set row_attr = row_attr|merge({class: ('flex min-w-0 flex-col gap-0.5 ' ~ row_attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock form_row -%}
+
+{%- block form_row_render -%}
+    {%- set tag = compound ? 'fieldset' : 'div' -%}
+    <{{ tag }}{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        {%- if 'checkbox' in block_prefixes -%}
+            <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">
+                {{- form_widget(form, widget_attr) -}}
+                {{- form_label(form) -}}
+                {{- block('help_button') -}}
+            </div>
+        {%- else -%}
+            {%- if help_tooltip|default(false) and help is not empty and not compound -%}
+                <div class="flex items-center gap-1">{{ form_label(form) }}{{ block('help_button') }}</div>
+            {%- else -%}
+                {{- form_label(form, null, compound ? {element: 'legend'} : {}) -}}
+            {%- endif -%}
+            {{- form_widget(form, widget_attr) -}}
+        {%- endif -%}
+        {%- if not help_tooltip|default(false) -%}{{- form_help(form) -}}{%- endif -%}
+        {{- form_errors(form) -}}
+    </{{ tag }}>
+{%- endblock form_row_render -%}
+
+{# Long help texts are shown on demand if the row gets "help_tooltip". #}
+{%- block help_button -%}
+    {%- if help_tooltip|default(false) and help is not empty -%}
+        <button type="button" id="{{ id }}_help" rel="tooltip" title="{{ translation_domain is same as(false) ? help : help|trans(help_translation_parameters|default({}), translation_domain) }}" class="relative inline-flex cursor-help text-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
+    {%- endif -%}
+{%- endblock help_button -%}
+
+{%- block form_label -%}
+    {%- set is_option = 'checkbox' in block_prefixes or 'radio' in block_prefixes -%}
+    {%- set class = [
+        is_option ? '' : 'font-semibold',
+        compound ? 'mb-0.5' : '',
+        required and not disabled ? "after:ms-1 after:text-error after:content-['*']" : '',
+        label_attr.class|default(''),
+    ]|filter(name => name)|join(' ') -%}
+    {%- set label_attr = label_attr|merge({class}) -%}
+    {{- parent() -}}
+{%- endblock form_label -%}
+
+{%- block form_help -%}
+    {%- set help_attr = help_attr|merge({class: ('text-xs text-muted ' ~ help_attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock form_help -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        <ul class="text-xs font-semibold text-error">
+            {%- for error in errors -%}
+                <li id="{{ id ~ '_error' ~ loop.index }}">{{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{%- endblock form_errors -%}
+
+{%- block form_widget_simple -%}
+    {%- set type = type|default('text') -%}
+    {%- set border = errors|length > 0 ? 'border-error' : 'border-outline' -%}
+    {%- set classes = {
+        hidden: '',
+        range: 'd-range d-range-primary w-full',
+        color: 'h-11 w-16',
+        file: 'd-file-input d-file-input-sm pointer-coarse:d-file-input-md w-full text-[0.8125rem] pointer-coarse:text-base ' ~ border,
+    } -%}
+    {%- if input_unit and type != 'hidden' -%}
+        <label class="d-input d-input-sm pointer-coarse:min-h-11 gap-1 w-full text-[0.8125rem] pointer-coarse:text-base {{ border }}">
+            {{- parent() -}}
+            <span class="text-xs text-muted">{{ input_unit }}</span>
+        </label>
+    {%- else -%}
+        {%- set attr = attr|merge({class: (classes[type]|default(type == 'hidden' ? '' : 'd-input d-input-sm pointer-coarse:min-h-11 w-full text-[0.8125rem] pointer-coarse:text-base ' ~ border) ~ ' ' ~ attr.class|default(''))|trim}) -%}
+        {{- parent() -}}
+    {%- endif -%}
+{%- endblock form_widget_simple -%}
+
+{%- block textarea_widget -%}
+    {%- set attr = attr|merge({class: ('d-textarea d-textarea-sm w-full text-[0.8125rem] pointer-coarse:text-base ' ~ (errors|length > 0 ? 'border-error' : 'border-outline') ~ ' ' ~ attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock textarea_widget -%}
+
+{%- block choice_widget_collapsed -%}
+    {# Tom Select copies the classes to its own element. #}
+    {%- set classes = attr['data-runalyze-multi-select'] is defined ? 'w-full ' : 'd-select d-select-sm pointer-coarse:min-h-11 w-full text-[0.8125rem] pointer-coarse:text-base ' ~ (errors|length > 0 ? 'border-error' : 'border-outline') ~ (multiple ? ' h-auto' : ' appearance-none truncate') ~ ' ' -%}
+    {%- set attr = attr|merge({class: (classes ~ attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock choice_widget_collapsed -%}
+
+{%- block choice_widget_expanded -%}
+    {%- set attr = attr|merge({class: ('flex flex-wrap gap-x-6 ' ~ attr.class|default(''))|trim}) -%}
+    <div {{ block('widget_container_attributes') }}>
+        {%- for child in form -%}
+            {%- set child_attr = child.vars.help ? child.vars.attr|merge({'aria-describedby': child.vars.id ~ '_help'}) : child.vars.attr -%}
+            <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">
+                {{- form_widget(child, {attr: child_attr}) -}}
+                {{- form_label(child, null, {translation_domain: choice_translation_domain, required: false}) -}}
+                {{- form_help(child) -}}
+            </div>
+        {%- endfor -%}
+    </div>
+{%- endblock choice_widget_expanded -%}
+
+{%- block checkbox_widget -%}
+    {%- set attr = attr|merge({class: ('d-checkbox d-checkbox-sm d-checkbox-primary ' ~ (errors|length > 0 ? 'border-error' : 'border-outline') ~ ' ' ~ attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock checkbox_widget -%}
+
+{%- block radio_widget -%}
+    {%- set attr = attr|merge({class: ('d-radio d-radio-sm d-radio-primary border-outline ' ~ attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock radio_widget -%}
+
+{%- block button_widget -%}
+    {%- set color = type|default('button') == 'submit' ? 'd-btn-primary' : 'd-btn-outline border-outline' -%}
+    {%- set attr = attr|merge({class: ('d-btn d-btn-sm rounded-full px-5 text-[0.8125rem] pointer-coarse:min-h-11 ' ~ color ~ ' ' ~ attr.class|default(''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock button_widget -%}

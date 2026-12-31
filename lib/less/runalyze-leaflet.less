@@ -1,14 +1,7 @@
-@leaflet-marker-size:				12px;
-@leaflet-marker-font-size:			8px;
-
 // Adjustments for the npm-managed Leaflet stylesheet
 // Keep Leaflet panes below application menus without changing fullscreen layering.
 .leaflet-container {
     z-index: 0;
-}
-// Preserve Leaflet's native pane/control stacking inside the map.
-#polyline-info {
-    pointer-events: none;
 }
 .leaflet-top .leaflet-control {
 	margin-top: 5px;
@@ -60,41 +53,103 @@
     line-height: inherit;
     text-align: center;
 }
+// Official logo from Mapbox's attribution guide, displayed only on Mapbox layers.
+.leaflet-control-attribution .mapbox-attribution-logo {
+    display: inline-block;
+    width: 80px;
+    height: 20px;
+    vertical-align: middle;
+    overflow: hidden;
+    text-indent: -9999px;
+    background: url("../leaflet/mapbox-attribution-logo.svg") center / contain no-repeat;
+}
+.route-line {
+    stroke: var(--color-chart-1);
+}
+.route-casing {
+    stroke: #fff;
+}
+// The keyboard does not reach the line, but a tap would draw a box around the route.
+path.leaflet-interactive:focus {
+    outline: none;
+}
+.leaflet-tooltip {
+    border-color: var(--color-outline);
+    background-color: var(--color-base-100);
+    color: var(--color-base-content);
+    font: 13px/1.4 var(--font-sans);
+}
+.leaflet-tooltip-top::before {
+    border-top-color: var(--color-base-100);
+}
+.leaflet-tooltip-left::before {
+    border-left-color: var(--color-base-100);
+}
+.leaflet-tooltip-right::before {
+    border-right-color: var(--color-base-100);
+}
+
 .polyline-marker {
-	border-radius: @leaflet-marker-size;
-	line-height: @leaflet-marker-size;
-	text-align: center;
-	font-size: @leaflet-marker-font-size;
-	background-color: #fff;
+    box-sizing: border-box;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    line-height: 16px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 600;
+    background-color: var(--color-neutral);
+    color: var(--color-neutral-content);
+    box-shadow: 0 0 2px var(--color-neutral);
+
+    // Larger than the marker for a finger
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -8px;
+    }
+}
+.polyline-marker-start::before,
+.polyline-marker-end::before,
+.polyline-marker-pause::before {
+    font-family: 'Font Awesome 7 Free';
+    font-weight: 900;
+    font-size: 8px;
 }
 .polyline-marker-start {
-	border: 3px solid #009500;
-	background-color: #fff;
-}
-.polyline-marker-pos {
-    border: 3px solid #000095;
-    background-color: #fff;
+    background-color: var(--color-success);
+    color: var(--color-success-content);
+
+    &::before {
+        content: "\f04b";
+    }
 }
 .polyline-marker-end {
-	border: 3px solid #950000;
-	background-color: #fff;
+    background-color: var(--color-error);
+    color: var(--color-error-content);
+
+    &::before {
+        content: "\f11e";
+    }
 }
 .polyline-marker-pause {
-	border: 2px solid #959595;
-	background-color: #fff;
+    background-color: var(--color-muted);
+    color: var(--color-base-100);
 
-	&:before {
-		content: "\f04c";
-		font-family: 'Font Awesome 7 Free'; font-weight: 900;
-		color: #000095;
-		font-size: 6px;
-	}
+    &::before {
+        content: "\f04c";
+    }
 }
-.polyline-marker-dist {
-	border: 2px solid #959595;
+.polyline-marker-pos {
+    border-width: 3px;
+    background-color: var(--color-chart-2);
 }
-.polyline-marker i.fa {
-	width: @leaflet-marker-size;
-	height: @leaflet-marker-size;
-	text-align: center;
+
+@media (pointer: coarse) {
+    .leaflet-touch .leaflet-bar a,
+    .leaflet-touch .leaflet-control-layers-toggle,
+    .leaflet-control-layers-toggle::before {
+        width: 44px;
+        height: 44px;
+        line-height: 44px;
+    }
 }

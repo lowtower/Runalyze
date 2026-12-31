@@ -1,0 +1,269 @@
+# JavaScript inventory
+
+Run the [frontend build](frontend-build.md) to compare changes. The same build runs in CI.
+The JavaScript table lists each output chunk once. Start with the entries used by the
+page and follow their static imports. Count a shared file once. Follow a dynamic
+import only when the page requests that feature.
+
+## Baseline after #943
+
+Production build of `c29e320` with Node 22.23.5. All sizes are bytes.
+The report compresses each file separately with Node zlib at gzip level 6 and
+Brotli quality 5. Compression can vary between versions. The table excludes CSS,
+fonts, HTTP headers and caching. Measure actual transfer and execution in the
+browser with a cold cache and record the page, interactions and browser version.
+
+| Chunk | Raw | gzip | Brotli | When requested |
+| --- | ---: | ---: | ---: | --- |
+| runtime-full | 714233 | 220217 | 209237 | Full pages using the default script block, including sign-in |
+| renderer | 632899 | 209320 | 196793 | ECharts chart |
+| race-performance-chart-view | 11298 | 3671 | 3500 | Race performance plot |
+| climb-score-view | 9101 | 3492 | 3302 | Climb score plot |
+| d3-plot | 75344 | 25199 | 23698 | Shared by both plot views |
+
+The three direct dynamic imports in `public/build/entrypoints.json` omit the shared
+D3 dependency. Both plots on one page add 95743 raw bytes in total. The renderer
+and D3 code reuse the runtime. Do not sum every file to estimate the sign-in cost.
+
+## Sources and dependencies
+
+All 92 JavaScript files under `assets/` and both Runalyze extensions under
+`lib/leaflet/` occur in the Vite module graph. This establishes reachability,
+not whether every handler or export runs. Check direct visits, AJAX fragments,
+plugins and shared pages before removing a consumer. The files under
+`public/build/` are generated copies. The lockfile pins browser packages.
+The build configuration, Playwright and shell tests run separately.
+
+| Source | Dependencies and consumers |
+| --- | --- |
+| `assets/runtime-base.js` | jQuery and compatibility helpers. Tablesorter is deferred. The page request indicator uses a native progress element. Navigation uses Bootstrap Dropdown and a native dialog. Tooltips also use Bootstrap. Dropdown and Tooltip use Popper. |
+| `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. The activity menu, overlays, settings, dashboard and editor still share this runtime. |
+| `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Race times use native integer arithmetic. |
+| `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
+| `assets/runtime-maps-and-vendors.js` | Sport and the relative time element. Notification polling uses the Page Visibility API. |
+| `assets/modules/application-lifecycle.mjs` | Registers the dashboard, forms, editor, notifications, settings and charts. Password reveal and registration time zone detection only need browser APIs. |
+| `assets/modules/charts/` | Trend analysis imports polynomial regression only after a successful form response. The renderer imports ECharts. The two plot views share D3 array, axis, scale, color, selection and shape modules. |
+
+Check the consumers of `window.$`, `window.jQuery`, `window.Runalyze`,
+`window.L` when splitting entries.
+The lazy map module creates the global map object and both extensions before
+mounting the current map. Chart controls resolve the current map during interaction.
+
+## Public pages and tests
+
+The default script block in `templates/base.html.twig` includes
+`_include/reprise_entry_tags.html.twig`. AJAX responses skip the document head.
+A scan of the tracked Twig and application PHP sources found no literal inline
+script tags, JavaScript URLs or HTML event handlers. Check rendered pages too,
+especially local analytics overrides.
+
+Start with the public account layout. Keep shared athlete and activity pages
+separate because they can render charts and maps. Reuse the controller asset
+checks in `DefaultControllerTest`, including subdirectory and AJAX requests.
+The shell registration fixture checks pointer and keyboard events and unavailable
+time zones. The dashboard fixture checks the entry list. Extend the existing
+Playwright sign-in and recovery tests with JavaScript disabled.
+
+
+## Bundle 3: load features on demand
+
+Production build compared with develop `7a35fd9` (after #947) (Node 22.23.5, gzip 6, Brotli 5).
+These are per-file sizes, not browser transfer or execution measurements.
+
+| Chunk | Raw | gzip | Brotli | When requested |
+| --- | ---: | ---: | ---: | --- |
+| runtime-full (before) | 712663 | 219991 | 208880 | Full application |
+| runtime-full (after) | 451778 | 140316 | 133250 | Full application |
+| maps | 159150 | 46452 | 44411 | A map is present |
+| multi-select | 42846 | 15080 | 14664 | An enhanced select is present |
+| upload | 49264 | 16325 | 15837 | A file is selected for activity or backup import |
+| activity-form | 10393 | 3332 | 3172 | An activity form is present |
+
+The initial runtime is 260885 bytes smaller (36.6%). The four feature chunks
+reuse the existing dependencies when necessary. CSS, fonts, charts and map tile
+requests are not included. The map and select tests use actual script requests,
+including a delayed response while a fragment is replaced; the upload fixture
+checks that the upload module is requested only after file selection, at both
+the web root and a subdirectory. Native select values and the upload error
+message remain available if a feature module fails to load. Maps display the
+existing map error message. Uploads require JavaScript.
+
+
+## Bundle 4: dependency review
+
+The production build on develop `b59e4df` (after #950) uses Node 22.23.5,
+gzip 6 and Brotli 5. All sizes are bytes.
+
+| Chunk | Raw | gzip | Brotli | When requested |
+| --- | ---: | ---: | ---: | --- |
+| runtime-full (before) | 451778 | 140316 | 133250 | Full application |
+| runtime-full (after) | 319950 | 103245 | 98578 | Full application |
+| trend | 58780 | 14325 | 13705 | After a successful trend analysis response |
+| renderer | 632899 | 209321 | 196793 | A declarative chart is present |
+| d3-plot | 75344 | 25202 | 23698 | Race performance or climb score plot |
+
+The initial runtime is 131828 bytes smaller (29.2%) than after #950 and
+394283 bytes smaller (55.2%) than the baseline after #943. Registration
+remains 1101 bytes. These are build sizes, not network timings.
+
+| Dependency | Decision |
+| --- | --- |
+| Luxon | Remove. Race performance used only duration formatting; the test suite used only the current UTC date. Preserve the thresholds, rounding and truncated hundredths with native arithmetic and use an ISO date in the test. |
+| ifvisible.js | Remove. Notification polling was its only application consumer. Pause the minute timer while the document is hidden and check on return, subject to the existing request and 30-second guards. A visible but idle page can now receive notifications. The old 30-second inactivity timer could stop the 60-second poll before it ran. |
+| Pace | Keep for now. It reflects initial document loading and AJAX requests, including explicit activity-navigation restarts. Existing fragment loading states cover individual targets, but removing the global bar changes user feedback. Review that bar with the navigation and component work in #706 (Part 5). |
+| D3 | Keep the six modular imports. Race performance uses logarithmic scales, SVG axes, interactive points and annotations. Climb score uses scales, curves, color and pointer interaction. Native SVG can draw these plots, but a rewrite would duplicate the scales, interpolation and interaction logic. The shared D3 chunk and both views already load on demand. |
+| ECharts | Keep. The declarative chart renderer uses canvas charts, axes, legends, tooltips, zoom and linked activity interactions. There is no equivalent native chart API. Revisit the chart module set only with measured usage and equivalent interaction and accessibility tests. |
+| Polynomial regression | Keep the fourth-degree normalized fit and the existing sample count and quantiles. The controller returns timestamped measurements. Moving the fit to the server would change that response and introduce numerical work in PHP; do not replace the tested numerical library just to reduce dependency count. Split the chart options from the calculation and defer the calculation to a separate chunk imported after the trend request succeeds. ANOVA and other charts do not import the numerical library. |
+
+The tests check the minute timer during visibility changes and after
+cleanup, including a queued callback while hidden. Trend tests check
+actual script requests, replacement of a form during the import, and
+a failed module request. The chart specification tests still check the
+same polynomial fit. The production lockfile and license inventory no
+longer contain Luxon or ifvisible.js. The stylesheet and supplementary
+license notices are unchanged.
+
+### Integration after #949
+
+The merged statistics and theme changes in develop `22641554` modify the
+initial runtime. Rebuilding the combined sources gives 319056 bytes
+(gzip 102973, Brotli 98332), compared with 450884 bytes (gzip 140043,
+Brotli 133024) on that develop revision. The reduction from Bundle 4
+remains 131828 bytes (29.2%). No statistics or theme changes are added
+to this pull request.
+
+
+## Bundle 5: components and loading feedback
+
+Production build on develop `d24a4af` (after #951), Node 22.23.5,
+gzip 6 and Brotli 5. All sizes are bytes.
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 319056 | 102973 | 98332 |
+| runtime-full (after) | 306526 | 99097 | 94619 |
+
+The initial runtime is 12530 bytes smaller (3.9%). Registration remains
+1101 bytes. Pace, its global adapter, manual restart attributes and the
+legacy progress styles are removed, together with the npm package and
+its browser license entry.
+
+The existing Twig progress component now supports an indeterminate
+state. The page indicator shows after 150 ms for an unfinished
+same-origin jQuery AJAX request. It stays visible until the last tracked
+request finishes, including errors and cancellations. Notification
+requests, the debug toolbar and other origins do not trigger it. It is
+hidden on pages without JavaScript and is not included in AJAX
+fragments or account pages without the application runtime. It does not
+intercept network APIs or simulate a percentage. Browsers provide their
+own full-document navigation feedback. The existing per-feature
+loading and error states (including native fetch, charts and uploads)
+remain in place.
+
+### Component review with #706
+
+| Area | Remaining consumers and next step |
+| --- | --- |
+| Sorting and pagination | Tablesorter is still used by equipment, race results and lap tables. Bundle 6 defers the enhancement. Bundle 8 moves body value sorting and pagination to the account-scoped repository and removes the unused client-side pager. Migrate the remaining consumers with their numeric sort and keyboard tests. |
+| Navigation | The sidebar uses native details groups and Bundle 7 replaces its Bootstrap Offcanvas with a native modal dialog on small screens. Twig Menu and the dataset menu still use Bootstrap Dropdown; migrate those separately with keyboard, focus and positioning tests. |
+| Dialogs | Confirmation and short overlays still use the legacy overlay adapter. Most full forms have already moved to native pages. Keep confirmations and short dialogs until native dialog focus, Escape and cancellation behavior is tested; do not reintroduce full-page overlays. |
+| Forms | Symfony renders fields, constraints and submission targets; the editor and select enhancements load only when needed. Keep native controls and actual form posts. The upload and chart forms have local loading and error feedback. |
+| Dashboard | Statistics navigation and filters from #949 already render links and forms that can work without JavaScript. Partial reloads still use the shared jQuery transport. Keep the existing behavior and replace obsolete handlers per component as the remaining panels are converted. |
+
+These are separate migrations, not prerequisites for changing the
+global loading indicator. The design and component work in #706
+continues in parallel; coordinate before retiring a remaining
+dependency in Part 6.
+
+## Bundle 6: load sortable tables on demand
+
+Production build on develop `b7f84847` (after #953 and #954), using
+Node 22.23.5, gzip 6 and Brotli 5. All sizes are bytes.
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 306517 | 99083 | 94603 |
+| runtime-full (after) | 239516 | 77878 | 74368 |
+| table-sorting (on demand) | 67567 | 21717 | 21076 |
+
+The initial runtime is 67001 bytes smaller (21.9%). The table-sorting
+chunk includes Tablesorter, its pager, the jQuery 4 compatibility
+functions and the existing parser and lifecycle code. It is requested
+only when the application finds a sortable table or an existing selector
+or pager marker. The sport form is still initialized synchronously. A
+fragment replaced during loading is not initialized; the module scans
+the current document after loading and on subsequent load hooks. The
+pager is hidden until its table is enhanced. Without JavaScript, or if
+the module cannot be fetched, all server-rendered rows remain readable.
+The numeric parsers, initial order, keyboard sorting and page-size
+controls retain their existing behavior. The compatibility functions
+are not added to jQuery on pages without sortable tables.
+
+Pages that use sorting request 307083 bytes in total, 566 bytes more
+than the previous initial runtime. This is a build-size comparison,
+not a network timing measurement. Registration remains 1101 bytes.
+No dependency versions or license notices change. Replacing the
+remaining sortable table consumers with native or server-side controls
+is separate work; do not remove their functionality while the design
+changes in #706 are still being integrated.
+
+
+## Bundle 7: native mobile navigation
+
+Production build on develop `4c5bd4e` (after #956), using Node 22.23.5,
+gzip 6 and Brotli 5. All sizes are bytes.
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 239516 | 77878 | 74368 |
+| runtime-full (after) | 231344 | 76065 | 72641 |
+
+The initial runtime is 8172 bytes smaller (3.4%). The mobile navigation
+uses `dialog.showModal()` instead of Bootstrap Offcanvas. The same
+sidebar is moved into the dialog on a small screen and restored to its
+original position on close or desktop resize. No duplicate navigation
+markup is needed. The browser manages modality, inert background and
+Escape; the close button receives initial focus, focus is returned to
+the opener, and the menu closes when a link or the backdrop is selected.
+The current page, link targets and desktop details groups are unchanged.
+Without JavaScript, ordinary links in the mobile bar and sidebar use
+same-document fragments on the current request URI, with a CSS target
+fallback. There is no modal focus trap in the no-script fallback.
+
+The obsolete Offcanvas import, dismiss attributes and backdrop styles
+are removed. Bootstrap Dropdown, Tooltip and Popper remain for their
+other consumers. No package or license changes. Registration stays
+1101 bytes. These are build sizes, not network timings.
+
+### Integration after #955
+
+Rebuilding after the parallel prognosis, calculation and chart changes
+in develop `bd1973e0` gives 230982 bytes (gzip 75959, Brotli 72553),
+compared with 239154 bytes on that develop revision. The reduction from
+Bundle 7 remains 8172 bytes. The design and translation changes in #955
+are preserved.
+
+## Bundle 8: server-side body value sorting
+
+The body values list uses a GET form for its sort field, order and page size.
+The repository selects only the current account's requested page, orders by
+stored numeric values or notes, and uses the timestamp and ID to resolve ties.
+Page links work without JavaScript and keep the selected sort and page size.
+The former Tablesorter pager, unused Twig component and macro are removed.
+Other Tablesorter consumers retain deferred sorting without the pager plugin.
+
+Production build on develop `4c2cc230` (after #958), using Node 22.23.5:
+
+| Chunk | Before (bytes) | After (bytes) |
+| --- | ---: | ---: |
+| runtime-full | 230271 | 230235 |
+| table-sorting (on demand) | 67567 | 46726 |
+
+The deferred sorting chunk is 20841 bytes smaller (30.8%).
+The body values list no longer requests that chunk. The remaining
+Tablesorter consumers still use it. No package versions or license
+notices change. These measurements are build sizes, not network timings.
+
+Integration with develop `497527fc` (after #959) preserves the calendar and
+activity-list redesign. The initial runtime changes from 229486 to 229450
+bytes and the deferred sorting chunk remains 46726 bytes instead of 67567.

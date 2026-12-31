@@ -32,7 +32,6 @@ use App\Repository\SwimdataRepository;
 use App\Repository\TrackdataRepository;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\Configuration\ConfigurationUpdater;
-use App\Services\Configuration\GeneralSettingsRenderer;
 use App\Services\Configuration\GeneralSettingsUpdater;
 use App\Services\Configuration\SettingsSubmissionValidator;
 use App\Services\Import\ActivityBulkImporter;
@@ -45,7 +44,7 @@ use App\Services\Import\Converter\FitConverter;
 use App\Services\Import\Converter\TtbinConverter;
 use App\Services\Import\ElevationCorrection;
 use App\Services\Import\FileImporter;
-use App\Services\Import\GeoTiffReader;
+use App\Services\Import\PlaceLookup;
 use App\Services\Import\TimezoneLookup;
 use App\Services\Import\WeatherForecast;
 use App\Services\Recalculation\RecalculationManager;
@@ -101,7 +100,6 @@ final class ServiceDiscoveryTest extends TestCase
             PosterGenerationMessageHandler::class,
             ConfigurationManager::class,
             ConfigurationUpdater::class,
-            GeneralSettingsRenderer::class,
             GeneralSettingsUpdater::class,
             SettingsSubmissionValidator::class,
             ActivityBulkImporter::class,
@@ -113,7 +111,7 @@ final class ServiceDiscoveryTest extends TestCase
             ElevationCorrection::class,
             FileImporter::class,
             FitConverter::class,
-            GeoTiffReader::class,
+            PlaceLookup::class,
             TimezoneLookup::class,
             TtbinConverter::class,
             WeatherForecast::class,

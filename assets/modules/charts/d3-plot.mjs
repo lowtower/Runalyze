@@ -54,6 +54,7 @@ export function createD3Plot(d3, plotData) {
         svg = d3.select(selector).append("svg")
             .attr("width", width + margin.left + margin.right)
             .attr("height", height + margin.top + margin.bottom)
+            .attr("viewBox", [0, 0, width + margin.left + margin.right, height + margin.top + margin.bottom].join(" "))
             .attr("class", "d3js")
             .append("g")
             .attr("transform", "translate(" + margin.left + "," + margin.top + ")");

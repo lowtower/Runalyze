@@ -1,3 +1,5 @@
+import { refreshMultiSelect } from './multi-select-refresh.mjs';
+
 const initializedImportTables = new WeakSet();
 
 function initializeMultiImportTables($) {
@@ -25,63 +27,6 @@ function initializeMultiImportTables($) {
     });
 }
 
-function initializeLapsForms($) {
-    $('form[data-runalyze-laps-form]').each(function () {
-        const form = $(this);
-        const updateButtonVisibility = () => {
-            const hasValues = form.find('input:text').filter(function () {
-                return this.value !== '';
-            }).length > 0;
-            form.find('input[name="submit-calculated-laps"]').toggleClass('hide', !hasValues);
-            form.find('input[name="submit-manual-laps"]').toggleClass('hide', hasValues);
-        };
-
-        form.off('change.runalyzeLaps', 'input[type="text"]')
-            .on('change.runalyzeLaps', 'input[type="text"]', updateButtonVisibility);
-        updateButtonVisibility();
-    });
-}
-
-function initializePrognosisForms($) {
-    $('form[data-runalyze-prognosis-form]').each(function () {
-        const form = $(this);
-        const modelSelector = 'select[name="model"]';
-        const updateModelVisibility = () => {
-            const model = form.find(modelSelector).val();
-            form.find('.hide-on-model-change').each(function () {
-                $(this).toggle(typeof model === 'string' && model !== '' && !/\s/.test(model) && this.classList.contains('only-' + model));
-            });
-        };
-
-        form.off('change.runalyzePrognosis', modelSelector)
-            .on('change.runalyzePrognosis', modelSelector, updateModelVisibility);
-        updateModelVisibility();
-    });
-}
-
-function initializeDatabaseCleanupForms($) {
-    $('form[data-runalyze-database-cleanup]').each(function () {
-        const form = $(this);
-        const modeSelector = 'input[type="radio"][name="database_cleanup[mode]"]';
-        const updateControls = () => {
-            const mode = form.find(modeSelector + ':checked').val();
-            form.find('.radio-content[data-radio]').each(function () {
-                const active = this.dataset.radio === mode;
-                $(this).toggleClass('transparent-70', !active)
-                    .find('input[type="checkbox"]').prop('disabled', !active);
-            });
-
-            const hasSelection = form.find('.radio-content[data-radio] input[type="checkbox"]:enabled:checked').length > 0;
-            form.find('input[type="submit"]').prop('disabled', !hasSelection)
-                .toggleClass('transparent-70', !hasSelection);
-        };
-
-        form.off('change.runalyzeDatabaseCleanup')
-            .on('change.runalyzeDatabaseCleanup', modeSelector + ', .radio-content[data-radio] input[type="checkbox"]', updateControls);
-        updateControls();
-    });
-}
-
 function initializeSearchPagination($) {
     $('#ajax #searchResult [data-runalyze-search-page]').off('click.runalyzeSearch')
         .on('click.runalyzeSearch', function () {
@@ -100,15 +45,12 @@ function initializeSearchPagination($) {
 export function initializeFeatureFormControls($) {
     initializeMultiImportTables($);
     initializeSearchPagination($);
-    initializeLapsForms($);
-    initializePrognosisForms($);
-    initializeDatabaseCleanupForms($);
 
     $('[data-runalyze-row-move]').off('click.runalyzeFeature').on('click.runalyzeFeature', function (event) {
         event.preventDefault();
-        const row = $(this).closest('tr');
+        const row = $(this).closest('tr, li');
         const direction = this.dataset.runalyzeRowMove;
-        const neighbor = direction === 'up' ? row.prev('tr') : row.next('tr');
+        const neighbor = direction === 'up' ? row.prev() : row.next();
         const position = row.find('[data-runalyze-row-position]');
         const neighborPosition = neighbor.find('[data-runalyze-row-position]');
         if (!position.length || !neighborPosition.length || !['up', 'down'].includes(direction)) {
@@ -118,17 +60,17 @@ export function initializeFeatureFormControls($) {
         const currentValue = position.val();
         position.val(neighborPosition.val());
         neighborPosition.val(currentValue);
-        row.add(neighbor).toggleClass('swapped');
+        // The button keeps the focus, because the neighbor moves in the document instead of its own row.
         if (direction === 'up') {
-            neighbor.before(row);
+            row.after(neighbor);
         } else {
-            neighbor.after(row);
+            row.before(neighbor);
         }
     });
 
     $('select[data-runalyze-range-from][data-runalyze-range-to]')
         .off('change.runalyzeFeature').on('change.runalyzeFeature', function () {
-            const range = (this.value || '').split('-');
+            const range = (this.value || '').split('/');
             if (range.length !== 2) {
                 return;
             }
@@ -147,7 +89,7 @@ export function initializeFeatureFormControls($) {
                 this.selected = false;
             }
         });
-        types.trigger('chosen:updated');
+        refreshMultiSelect(types[0]);
     }
 
     $('select[data-runalyze-type-target]').off('change.runalyzeFeature')

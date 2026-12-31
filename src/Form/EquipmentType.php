@@ -20,6 +20,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * @extends AbstractType<Equipment>
@@ -28,7 +29,8 @@ class EquipmentType extends AbstractType
 {
     public function __construct(
         protected EquipmentTypeRepository $EquipmentRepository,
-        protected TokenStorageInterface $TokenStorageInterface
+        protected TokenStorageInterface $TokenStorageInterface,
+        private readonly TranslatorInterface $translator
     ) {}
 
     /**
@@ -100,8 +102,9 @@ class EquipmentType extends AbstractType
                 'choice_label' => 'name',
                 'label' => 'Assigned sports',
                 'attr' => [
-                    'class' => 'chosen-select full-size',
-                    'data-placeholder' => 'Choose sport(s)',
+                    'class' => 'full-size',
+                    'data-runalyze-multi-select' => '',
+                    'data-placeholder' => $this->translator->trans('Choose sport(s)'),
                 ],
                 'multiple' => true,
                 'required' => false,

@@ -3,26 +3,30 @@
     row classes.
 
     Variables:
+    - caption: describes a table
     - kind: plot | tabbed_plot | table
     - plot: single plot data (see plot.html.twig; null if there is no plot)
-    - tabbed_plot: css_id, map (optional Markup), tabs (key, plot, table)
+    - tabbed_plot: css_id, map (optional Markup), tabs (key, title, plot, table)
     - table: template data (an optional 'template' key selects the twig
       template, defaults to table.html.twig, e.g. table_zones.html.twig,
       notes.html.twig or fitdetails.html.twig)
 #}
 {% if kind == 'tabbed_plot' %}
-    <div id="training-view-tabbed-{{ css_id }}" class="training-row-plot">
-        {% if map %}<div id="training-map">{{ map }}</div>{% endif %}
+    {# assets/modules/feature-navigation.mjs shows one or all elements with the class "change". #}
+    <div id="training-view-tabbed-{{ css_id }}" class="flex min-w-0 flex-col gap-2">
+        {% if map %}<div id="training-map" class="overflow-hidden rounded-lg">{{ map }}</div>{% endif %}
         {% for tab in tabs %}
-            <div class="change" id="training-view-tabbed-{{ css_id }}-{{ tab.key }}"{% if not loop.first %} style="display:none;"{% endif %}>
-                {% if tab.table %}{% include tab.table.template|default('activity/training_view/table.html.twig') with tab.table %}{% elseif tab.plot %}{% include 'activity/training_view/plot.html.twig' with tab.plot %}{% endif %}
+            <div class="change{{ loop.first ? '' : ' hidden' }}" id="training-view-tabbed-{{ css_id }}-{{ tab.key }}">
+                {% if tab.table %}
+                    {{ include(tab.table.template|default('activity/training_view/table.html.twig'), tab.table|merge({caption: tab.title}), with_context=false) }}
+                {% elseif tab.plot %}
+                    {{ include('activity/training_view/plot.html.twig', tab.plot, with_context=false) }}
+                {% endif %}
             </div>
         {% endfor %}
     </div>
 {% elseif kind == 'table' %}
-    {% include table.template|default('activity/training_view/table.html.twig') with table %}
-{% else %}
-    <div class="training-row-plot">
-        {% if plot %}{% include 'activity/training_view/plot.html.twig' with plot %}{% endif %}
-    </div>
+    {{ include(table.template|default('activity/training_view/table.html.twig'), table|merge({caption: caption}), with_context=false) }}
+{% elseif plot %}
+    {{ include('activity/training_view/plot.html.twig', plot, with_context=false) }}
 {% endif %}

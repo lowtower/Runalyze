@@ -25,7 +25,28 @@ class RaceAnalysis
      */
     public function getDate(): string
     {
-        return gmdate('d.m.Y', $this->Activity->getTime());
+        return gmdate('d.m.Y', $this->getTimestamp());
+    }
+
+    public function getTimestamp(): int
+    {
+        return $this->Activity->getTime();
+    }
+
+    /**
+     * @return ?float [km]
+     */
+    public function getDistanceInKilometers(): ?float
+    {
+        return $this->Activity->getDistance();
+    }
+
+    /**
+     * @return int [s]
+     */
+    public function getDurationInSeconds(): int
+    {
+        return (int) $this->Activity->getS();
     }
 
     public function getName(): string
@@ -46,7 +67,7 @@ class RaceAnalysis
 
     public function getDuration(): string
     {
-        return $this->formatTime((int) $this->Activity->getS());
+        return $this->formatTime($this->getDurationInSeconds());
     }
 
     /**
@@ -106,16 +127,18 @@ class RaceAnalysis
         return $this->prognosisFor($this->VO2maxShape, $this->Activity->getDistance());
     }
 
-    public function getShapeDeviation(): string
+    /**
+     * @return ?float [%]
+     */
+    public function getShapeDeviation(): ?float
     {
         $prognosis = $this->prognosisInSecondsFor($this->VO2maxShape, $this->Activity->getDistance());
-        $duration = (int) $this->Activity->getS();
+        $duration = $this->getDurationInSeconds();
         if ($prognosis === null || $duration === 0) {
-            return '-';
+            return null;
         }
 
-        $difference = 100 * ($prognosis - $duration) / $duration;
-        return sprintf('%01.2f', $difference);
+        return 100 * ($prognosis - $duration) / $duration;
     }
 
     public function getCorrectionFactor(): float

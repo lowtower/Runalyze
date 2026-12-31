@@ -1,4 +1,4 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'plugins/statistics/page.html.twig' %}
 
 {% import '_macro/leaflet.html.twig' as leaflet %}
 
@@ -12,62 +12,47 @@
     {% endif %}
 {% endmacro %}
 
-{% block content %}
-    <div class="panel-heading">
-        <div class="panel-menu">
-            {% set parameters = {posint: interval, sport: filter.sport, y: filter.year} %}
-            {% set intervals = {1: 'All'|trans, 2: '2', 3: '3', 4: '4', 5: '5'} %}
-            {% set menus = [
-                {key: 'posint', label: 'Position interval'|trans, options: intervals},
-                {key: 'sport', label: 'Choose sport'|trans, options: filter.sports},
-                {key: 'y', label: 'Choose year'|trans, options: filter.years},
-            ] %}
-            <ul>
-                {% for menu in menus %}
-                    <li class="with-submenu">
-                        <span class="link">{{ menu.label }}</span>
-                        <ul class="submenu">
-                            {% for value, label in menu.options %}
-                                <li{% if value is same as(parameters[menu.key]) %} class="active"{% endif %}>
-                                    <a class="window" data-size="big" href="{{ path('statistics-route-network', parameters|merge({(menu.key): value})) }}">{{ label }}</a>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    </li>
-                {% endfor %}
-            </ul>
-        </div>
-        <h1>{{ 'Route network'|trans }}</h1>
-    </div>
-    <div class="panel-content">
-        {% if routes is not empty %}
-            {% set map_routes = routes|map(route => {
-                id: route.id,
-                segments: route.segments,
-                routeOptions: {
-                    autofit: false,
-                    options: {color: '#FF5500'},
-                    tooltip: _self.tooltip(route)|trim
-                }
-            }) %}
-            {{ leaflet.map('map-routenet', {
-                height: '600px',
-                layer: layer,
-                scroll: scroll,
-                bounds: [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]],
-                bounds_before_routes: false,
-                bounds_padding: [16, 16],
-                routes: map_routes,
-                active_route: routes[0].id
-            }) }}
-        {% else %}
-            <p class="error">{{ 'There are no routes matching the criterias.'|trans }}</p>
-        {% endif %}
-        <p class="info">
-            {{ 'The map contains your %s most recent routes matching the criterias.'|trans|format(routes|length) }}
-            {{ 'Positions'|trans }} {{ pointCount }}.
-            {{ 'More routes are not possible at the moment due to performance issues.'|trans }}
-            {{ 'Limit'|trans }} {{ limit }}.
-        </p>
-    </div>
+{% block page_title %}{{ 'Route network'|trans }}{% endblock %}
+
+{% block filters %}
+    {% set parameters = {posint: interval, sport: filter.sport, y: filter.year} %}
+    {% for menu in [
+        {key: 'posint', label: 'Position interval'|trans, options: {1: 'All'|trans, 2: '2', 3: '3', 4: '4', 5: '5'}},
+        {key: 'sport', label: 'Choose sport'|trans, options: filter.sports},
+        {key: 'y', label: 'Choose year'|trans, options: filter.years},
+    ] %}
+        {{ include('plugins/statistics/filter.html.twig', menu|merge({route: 'statistics-route-network', parameters}), with_context: false) }}
+    {% endfor %}
+{% endblock %}
+
+{% block statistic_content %}
+    {% if routes is not empty %}
+        {% set map_routes = routes|map(route => {
+            id: route.id,
+            segments: route.segments,
+            routeOptions: {
+                autofit: false,
+                tooltip: _self.tooltip(route)|trim
+            }
+        }) %}
+        {% set map = leaflet.map('map-routenet', {
+            height: 'min(600px, 70vh)',
+            layer: layer,
+            scroll: scroll,
+            bounds: [bounds[0][0], bounds[0][1], bounds[1][0], bounds[1][1]],
+            bounds_before_routes: false,
+            bounds_padding: [16, 16],
+            routes: map_routes,
+            active_route: routes[0].id
+        }) %}
+        <twig:Section>{{ map }}</twig:Section>
+    {% else %}
+        <twig:Alert type="warning">{{ 'There are no routes matching the criterias.'|trans }}</twig:Alert>
+    {% endif %}
+    <p class="network-note px-1.5 text-xs text-muted">
+        {{ 'The map contains your %s most recent routes matching the criterias.'|trans|format(routes|length) }}
+        {{ 'Positions'|trans }} {{ pointCount }}.
+        {{ 'More routes are not possible at the moment due to performance issues.'|trans }}
+        {{ 'Limit'|trans }} {{ limit }}.
+    </p>
 {% endblock %}

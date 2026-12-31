@@ -15,7 +15,6 @@ use App\Component\Activity\TrainingView\Section\SectionHeartrate;
 use App\Component\Activity\TrainingView\Section\SectionHRV;
 use App\Component\Activity\TrainingView\Section\SectionLaps;
 use App\Component\Activity\TrainingView\Section\SectionMiscellaneous;
-use App\Component\Activity\TrainingView\Section\SectionOverview;
 use App\Component\Activity\TrainingView\Section\SectionPace;
 use App\Component\Activity\TrainingView\Section\SectionRoute;
 use App\Component\Activity\TrainingView\Section\SectionRouteOnlyElevation;
@@ -24,9 +23,9 @@ use App\Component\Activity\TrainingView\Section\SectionRunningDynamics;
 use App\Component\Activity\TrainingView\Section\SectionRunScribeData;
 use App\Component\Activity\TrainingView\Section\SectionSwimLane;
 use App\Component\Activity\TrainingView\Section\TrainingViewSection;
+use App\Component\Date\LocalTime;
 use App\Component\Sport\InternalSport;
 use Symfony\Contracts\Translation\TranslatorInterface;
-use Twig\Markup;
 
 /**
  * Display a training
@@ -59,8 +58,6 @@ class TrainingView
     private function toolbar(): array
     {
         $activity = $this->Context->activity();
-        $linker = new ActivityLinker($activity, $this->Context->viewSettings()->weekStart());
-        $dataview = $this->Context->dataview();
 
         return [
             'share_menu' => $this->shareMenu,
@@ -69,8 +66,6 @@ class TrainingView
             'activity_id' => $activity->id(),
             'is_public' => $activity->isPublic(),
             'has_race_result' => $this->Context->hasRaceResult(),
-            'week_link' => new Markup($linker->weekLink(), 'UTF-8'),
-            'date' => $dataview->weekday() . ', ' . $dataview->dateAndDaytime(),
         ];
     }
 
@@ -120,8 +115,6 @@ class TrainingView
             $this->Sections[] = new SectionComposite($this->Context, $this->translator);
             $this->Sections[] = new SectionLaps($this->Context, $this->translator);
         } else {
-            $this->Sections[] = new SectionOverview($this->Context, $this->translator);
-
             if ($mapFirst) {
                 $this->Sections[] = new SectionRouteOnlyMap($this->Context, $this->translator);
             } else {
@@ -192,15 +185,20 @@ class TrainingView
      */
     public function templateData(): array
     {
+        $activity = $this->Context->activity();
         $isShared = $this->Context->isShared();
 
         return [
             'is_shared' => $isShared,
             'title' => $this->Context->titleWithComment(),
+            'time' => new LocalTime($activity->timestamp()),
+            'has_time_of_day' => $this->Context->dataview()->daytime() !== '',
+            'week_url' => $isShared ? null : new ActivityLinker($activity, $this->Context->viewSettings()->weekStart())->weekUrl(),
             'toolbar' => $isShared ? null : $this->toolbar(),
             'show_navigation' => ! $isShared || $this->previousActivityId !== null || $this->nextActivityId !== null,
             'previous_activity_id' => $this->previousActivityId,
             'next_activity_id' => $this->nextActivityId,
+            'overview' => new Overview($this->Context, $this->translator)->templateData(),
             'sections' => $this->sectionsTemplateData(),
         ];
     }

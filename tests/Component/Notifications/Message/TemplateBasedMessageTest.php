@@ -20,7 +20,7 @@ final class TemplateBasedMessageTest extends \PHPUnit\Framework\TestCase
 
         $this->assertTrue($message->hasLink());
         $this->assertSame('foobar', $message->getText());
-        $this->assertSame('http://runalyze.com/', $message->getLink());
+        $this->assertSame('https://github.com/lowtower/Runalyze', $message->getLink());
         $this->assertFalse($message->isLinkInternal());
     }
 }

@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Component\Activity\ActivityPresentationContext;
 use App\Component\Activity\ActivityPresentationNotFoundException;
 use App\Component\Activity\Export\Share\Facebook;
+use App\Component\Activity\TrainingView\Overview;
 use App\Component\Activity\TrainingView\TrainingView;
 use App\Component\Map\ActivityRoute;
 use App\Entity\Account;
@@ -12,7 +13,6 @@ use App\Entity\Training;
 use App\EventListener\SecurityHeadersListener;
 use App\Repository\AccountRepository;
 use App\Repository\TrainingRepository;
-use App\Services\Activity\ActivityContextFactory;
 use App\Services\Activity\ActivityFeedRenderer;
 use App\Services\Activity\ActivityPresentationContextFactory;
 use App\Services\Activity\AgeGradeLookup;
@@ -36,7 +36,6 @@ class SharedController extends AbstractController
         private readonly TrainingRepository $trainingRepository,
         private readonly AccountRepository $accountRepository,
         private readonly ConfigurationManager $configurationManager,
-        private readonly ActivityContextFactory $activityContextFactory,
         private readonly ActivityPresentationContextFactory $activityPresentationContextFactory,
         private readonly PrivacyGuard $privacyGuard,
         private readonly ActivityFeedRenderer $activityFeed,
@@ -88,47 +87,35 @@ class SharedController extends AbstractController
     private function renderSharedActivity(Training $activity, int $activityId, bool $publicList, SharedActivityUrlGenerator $sharedActivityUrls, bool $isIframe): Response
     {
         $account = $activity->getAccount();
-        $activityContext = $this->activityContextFactory
-            ->getContext($activity);
-        $hasRoute = $activityContext->canShowMap() && $this->privacyGuard
-            ->isMapVisible($activity, $activityContext->getRaceResult());
-        $presentationContext = null;
+        $referenceYear = (int) $activity->getDateTime()->format('Y');
 
-        if (! $isIframe || $hasRoute) {
-            $referenceYear = (int) $activity->getDateTime()->format('Y');
-
-            try {
-                $presentationContext = $this->activityPresentationContextFactory->create(
-                    $activityId,
-                    $account,
-                    isShared: true,
-                    ageGradeLookup: $this->ageGradeLookup->getLookup($account, $referenceYear),
-                    ageGradeReferenceYear: $referenceYear
-                );
-            } catch (ActivityPresentationNotFoundException) {
-                return $this->render('shared/invalid_activity.html.twig');
-            }
+        try {
+            $context = $this->activityPresentationContextFactory->create(
+                $activityId,
+                $account,
+                isShared: true,
+                ageGradeLookup: $this->ageGradeLookup->getLookup($account, $referenceYear),
+                ageGradeReferenceYear: $referenceYear
+            );
+        } catch (ActivityPresentationNotFoundException) {
+            return $this->render('shared/invalid_activity.html.twig');
         }
-
-        $hasRoute = $hasRoute && $presentationContext instanceof ActivityPresentationContext && $presentationContext->hasRoute() && ! $presentationContext->hideMap();
 
         if ($isIframe) {
             return $this->render('shared/widget/iframe/base.html.twig', [
                 'username' => $account->getUsername(),
                 'hasPublicList' => $publicList,
-                'context' => $activityContext,
-                'route' => $hasRoute && $presentationContext instanceof ActivityPresentationContext ? new ActivityRoute(
-                    'route-' . $activity->getId(),
-                    $presentationContext->route(),
+                'activity' => $activity,
+                'title' => $context->titleWithComment(),
+                'overview' => new Overview($context, $this->translator)->templateData(),
+                'route' => $this->isRouteVisible($activity, $context) ? new ActivityRoute(
+                    'route-' . $activityId,
+                    $context->route(),
                     $this->translator,
-                    $presentationContext->activityMapSettings(),
-                    $presentationContext->trackdata()
-                ) : false,
+                    $context->activityMapSettings(),
+                    $context->trackdata()
+                ) : null,
             ]);
-        }
-
-        if (! $presentationContext instanceof ActivityPresentationContext) {
-            return $this->render('shared/invalid_activity.html.twig');
         }
 
         return $this->render('shared/activity/base.html.twig', [
@@ -136,10 +123,17 @@ class SharedController extends AbstractController
             'activity' => $activity,
             'hasPublicList' => $publicList,
             'activityUrl' => $sharedActivityUrls->generate($activityId),
-            'activityHasRoute' => $hasRoute,
-            'metaTitle' => new Facebook($presentationContext, translator: $this->translator)->metaTitle(),
-            'view' => new TrainingView($presentationContext, $this->translator),
+            'metaTitle' => new Facebook($context, translator: $this->translator)->metaTitle(),
+            'view' => new TrainingView($context, $this->translator),
         ]);
+    }
+
+    private function isRouteVisible(Training $activity, ActivityPresentationContext $context): bool
+    {
+        return $activity->getRoute()?->hasGeohashes() === true
+            && $this->privacyGuard->isMapVisible($activity, $activity->getRaceresult())
+            && $context->hasRoute()
+            && ! $context->hideMap();
     }
 
     #[Route(path: '/shared/{username}/', methods: ['GET'])]

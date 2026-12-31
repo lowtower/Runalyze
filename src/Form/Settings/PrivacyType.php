@@ -22,8 +22,7 @@ class PrivacyType extends AbstractType
                 'required' => false,
                 'label' => 'Enable public athlete page',
                 'attr' => [
-                    'data-runalyze-visibility-target' => '#athlete-page-link',
-                    'data-runalyze-disabled-target' => '#athlete-page-details',
+                    'data-runalyze-visibility-target' => '#athlete-page-details',
                 ],
             ])
             ->add('ShowPrivateInList', CheckboxType::class, [

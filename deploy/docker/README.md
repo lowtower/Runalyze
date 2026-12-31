@@ -4,7 +4,7 @@ Docker is only for development and tests. For production, install RUNALYZE on a 
 
 ## Services
 
-`docker-compose.yml` mounts the checkout into the containers. Build the image before the first start and after changing the Dockerfile or the Composer dependencies:
+`docker-compose.yml` mounts the checkout into the containers. Build the image before the first start and after changing the Dockerfile or build-time dependencies (for example the PHP runtime, system libraries or poster tools):
 
 ```sh
 docker compose build app
@@ -125,16 +125,19 @@ See the [frontend build documentation](../../docs/frontend-build.md) for rebuild
 
 ## Startup
 
-The app container installs missing Composer dependencies, clears `data/cache/` and `var/cache/`, and downloads the timezone database and the list of disposable email domains. Startup continues with a warning if a download fails. The worker waits until the app container has finished. Run the downloads again with:
+The app container installs missing Composer dependencies, clears `data/cache/` and `var/cache/`, and downloads the timezone database, the place index and the list of disposable email domains. Startup continues with a warning if a download fails. The worker waits until the app container has finished. Run the downloads again with:
 
 ```sh
 docker compose exec app composer download:timezone-database
+docker compose exec app composer download:place-database
 docker compose exec app composer download:disposable-domains-list
 ```
 
-Each download is checked before it replaces the existing file. An existing valid timezone database is kept, so delete `data/timezone.sqlite` first to get a new one.
+Each download is checked before it replaces the existing file. The disposable-domain list is refreshed from the latest upstream commit. The installer verifies the Git blob and the retained license notice before using the data, and records the exact source revision and SHA-256 in `data/email/disposable-domains.source.json`. An unchanged list is reused; a failed refresh leaves the previous list in place. The first startup downloads a pinned 50 MiB archive and builds the [timezone index](../../tools/timezone/README.md) locally. Later starts reuse a valid current index. The old database is incompatible. Rebuild the app image after upgrading.
 
 ## Restart behavior
+
+The app and worker run the entrypoint from the mounted checkout. The app synchronizes the named Composer vendor volume with the checked-out lockfile before starting; the worker waits for the app to be healthy. Recreate both containers with `docker compose up -d --no-build --force-recreate app worker` after switching branches while they are running. No vendor or database volume deletion is required.
 
 The development app entrypoint clears only `data/cache/` and `var/cache/` during startup. Application logs in `var/log/` and session files in `data/sessions/` (Symfony's configured session path) and `var/sessions/` are no longer deleted by startup cleanup.
 

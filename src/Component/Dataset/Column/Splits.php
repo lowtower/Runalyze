@@ -43,7 +43,7 @@ final class Splits extends AbstractDatasetColumn
                 $icon = CellTemplate::icon('fa-clock', $this->stringForActiveLaps($context->activity()->splits()));
 
                 if (! $context->isShared() && $context->activity()->id() > 0) {
-                    return CellTemplate::windowLink('activity/' . $context->activity()->id() . '/splits-info', $icon, 'large', 'big');
+                    return CellTemplate::pageLink('activity/' . $context->activity()->id() . '/splits-info', $icon, 'large');
                 }
 
                 return $icon;

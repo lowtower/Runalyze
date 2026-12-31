@@ -22,8 +22,8 @@ final class DistanceTest extends TestCase
 
     #[TestWith([10.0, 20, "+20\u{A0}%"])]
     #[TestWith([16.0, -25, "-25\u{A0}%"])]
-    #[TestWith([12.0, 0, '-'])]
-    #[TestWith([0.0, 0, '-'])]
+    #[TestWith([12.0, 0, ''])]
+    #[TestWith([0.0, 0, ''])]
     public function testDistanceIsComparedToThePreviousPeriod(float $previousDistance, int $percentage, string $expected): void
     {
         $translator = new FakeTranslator();
@@ -33,7 +33,7 @@ final class DistanceTest extends TestCase
         ], $translator, $this->createStub(DatasetMetadataProvider::class));
 
         $this->assertStringEndsWith(
-            "\u{A0}km <small style=\"display:inline-block;width:55px;color:" . StressColor::forValue(100 * $percentage / 30) . '">' . $expected . '</small>',
+            "\u{A0}km <span class=\"text-xs @4xl:inline-block @4xl:w-11\" style=\"color:" . StressColor::forValue(100 * $percentage / 30) . '">' . $expected . '</span>',
             $this->renderCell(new Distance($translator)->contentFor($context))
         );
     }

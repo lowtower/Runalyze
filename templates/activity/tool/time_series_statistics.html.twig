@@ -1,52 +1,24 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
 {% import _self as this %}
 
-{% macro statisticsCell(value, unit) %}
-    {{ value }} <small>{{ unit }}</small>
-{% endmacro %}
-
-{% macro statisticsCellUnit(value) %}
-    {# @var value \App\Twig\DisplayableValue #}
-    {{ value.value }} <small>{{ value.unit }}</small>
-{% endmacro %}
-
-{% macro statisticsCellUnitStd(value) %}
-    {# @var value \App\Twig\DisplayableValue #}
-    &plusmn;{{ value.value|trim('-', 'left') }} <small>{{ value.unit }}</small>
-{% endmacro %}
-
-{% macro statisticsRow(label, unit, mean, min, max, median, mode, cov, std, q10, q90) %}
-    {% import _self as this %}
-
-    <tr class="c">
-        <td class="l"><strong>{{ label }}</strong></td>
-        <td>{{ this.statisticsCell(mean, unit) }}</td>
-        <td>{{ this.statisticsCell(min, unit) }}</td>
-        <td>{{ this.statisticsCell(max, unit) }}</td>
-        <td>{{ this.statisticsCell(median, unit) }}</td>
-        <td>{{ this.statisticsCell(mode, unit) }}</td>
-        <td>{{ this.statisticsCell((100 * cov)|round, '%') }}</td>
-        <td>{{ this.statisticsCell('±' ~ std, unit) }}</td>
-        <td>{{ this.statisticsCell(q10, unit) }}</td>
-        <td>{{ this.statisticsCell(q90, unit) }}</td>
-    </tr>
-{% endmacro %}
-
-{% macro statisticsRowUnit(label, mean, min, max, median, mode, cov, std, q10, q90) %}
-    {% import _self as this %}
-
-    <tr class="c">
-        <td class="l"><strong>{{ label }}</strong></td>
-        <td>{{ this.statisticsCellUnit(mean) }}</td>
-        <td>{{ this.statisticsCellUnit(min) }}</td>
-        <td>{{ this.statisticsCellUnit(max) }}</td>
-        <td>{{ this.statisticsCellUnit(median) }}</td>
-        <td>{{ this.statisticsCellUnit(mode) }}</td>
-        <td>{{ this.statisticsCell((100 * cov)|round, '%') }}</td>
-        <td>{{ this.statisticsCellUnitStd(std) }}</td>
-        <td>{{ this.statisticsCellUnit(q10) }}</td>
-        <td>{{ this.statisticsCellUnit(q90) }}</td>
+{# The values belong to the columns of the table, "std" is the standard deviation without a sign. #}
+{% macro statisticsRow(label, mean, min, max, median, mode, cov, std, q10, q90) %}
+    <tr class="[&_td]:whitespace-nowrap">
+        <td class="font-semibold @max-4xl:w-full">{{ label }}</td>
+        {% for name, value in {
+            ('mean'|trans): mean,
+            ('min.'|trans): min,
+            ('max.'|trans): max,
+            ('median'|trans): median,
+            ('mode'|trans): mode,
+            ('cov'|trans): (100 * cov)|round ~ ' %',
+            ('std. dev.'|trans): '±' ~ std|trim('-', 'left'),
+            q10: q10,
+            q90: q90,
+        } %}
+            <td data-label="{{ name }}">{{ value }}</td>
+        {% endfor %}
     </tr>
 {% endmacro %}
 
@@ -54,146 +26,152 @@
     {# @var distribution \App\Component\Math\Distribution #}
     {% import _self as this %}
 
+    {% set format = value => (factor * value)|number_format(decimals) ~ ' ' ~ unit %}
     {{ this.statisticsRow(
         label,
-        unit,
-        (factor * distribution.mean)|number_format(decimals),
-        (factor * distribution.min)|number_format(decimals),
-        (factor * distribution.max)|number_format(decimals),
-        (factor * distribution.median)|number_format(decimals),
-        (factor * distribution.mode)|number_format(decimals),
+        format|invoke(distribution.mean),
+        format|invoke(distribution.min),
+        format|invoke(distribution.max),
+        format|invoke(distribution.median),
+        format|invoke(distribution.mode),
         distribution.coefficientOfVariation,
-        (factor * distribution.stdDev)|number_format(decimals),
-        (factor * distribution.quantile(0.1))|number_format(decimals),
-        (factor * distribution.quantile(0.9))|number_format(decimals)
+        format|invoke(distribution.stdDev),
+        format|invoke(distribution.quantile(0.1)),
+        format|invoke(distribution.quantile(0.9))
     ) }}
 {% endmacro %}
 
-{% block content %}
-    <div class="panel-heading">
-        <h1>{% trans %}Analyze time series{% endtrans %}</h1>
-    </div>
-
-    <div class="panel-content">
-        <table class="fullwidth zebra-style">
-            <thead>
-                <tr>
-                    <th></th>
-                    <th rel="tooltip" title="{% trans %}arithmetic mean{% endtrans %}">{% trans %}mean{% endtrans %}</th>
-                    <th rel="tooltip" title="{% trans %}minimum{% endtrans %}">{% trans %}min.{% endtrans %}</th>
-                    <th rel="tooltip" title="{% trans %}maximum{% endtrans %}">{% trans %}max.{% endtrans %}</th>
-                    <th rel="tooltip" title="{% trans %}i.e. 50% quantile{% endtrans %}">{% trans %}median{% endtrans %}</th>
-                    <th rel="tooltip" title="{% trans %}most common value{% endtrans %}">{% trans %}mode{% endtrans %}</th>
-                    <th rel="tooltip" title="{% trans %}coefficiant of variance = standard deviation / mean{% endtrans %}">{% trans %}cov{% endtrans %}</th>
-                    <th rel="tooltip" title="{% trans %}standard deviation{% endtrans %}">{% trans %}std. dev.{% endtrans %}</th>
-                    <th rel="tooltip" title="10&#37; {% trans %}quantile{% endtrans %}">q10</th>
-                    <th rel="tooltip" title="90&#37; {% trans %}quantile{% endtrans %}">q90</th>
-                </tr>
-            </thead>
-            <tbody class="top-and-bottom-border">
-                {% if statistics.hasStatisticsForPace %}
-                    {% set current = statistics.statisticsForPace %}
-                    {# @var current \App\Component\Math\Distribution #}
-                    {{ this.statisticsRowUnit(
-                        "Pace"|trans,
-                        pace(paceAverage, paceUnit),
-                        pace(current.max, paceUnit),
-                        pace(current.min, paceUnit),
-                        pace(current.median, paceUnit),
-                        pace(current.mode, paceUnit),
-                        current.coefficientOfVariation,
-                        paceComparison(paceAverage, (paceAverage - current.stdDev), paceUnit),
-                        pace(current.quantile(0.1), paceUnit),
-                        pace(current.quantile(0.9), paceUnit)
-                    ) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForHeartRate %}
-                    {% set current = statistics.statisticsForHeartRate %}
-                    {# @var current \App\Component\Math\Distribution #}
-                    {{ this.statisticsRowUnit(
-                        "Heart rate"|trans,
-                        heartRate(current.mean),
-                        heartRate(current.min),
-                        heartRate(current.max),
-                        heartRate(current.median),
-                        heartRate(current.mode),
-                        current.coefficientOfVariation,
-                        heartRateComparison(current.mean, (current.mean + current.stdDev)),
-                        heartRate(current.quantile(0.1)),
-                        heartRate(current.quantile(0.9))
-                    ) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForCadence %}
-                    {{ this.statisticsRowDefault("Cadence"|trans, "rpm", statistics.statisticsForCadence) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForStrideLength %}
-                    {% set current = statistics.statisticsForStrideLength %}
-                    {# @var current \App\Component\Math\Distribution #}
-                    {{ this.statisticsRowUnit(
-                        "Stride length"|trans,
-                        strideLength(current.mean),
-                        strideLength(current.min),
-                        strideLength(current.max),
-                        strideLength(current.median),
-                        strideLength(current.mode),
-                        current.coefficientOfVariation,
-                        strideLength(current.stdDev),
-                        strideLength(current.quantile(0.1)),
-                        strideLength(current.quantile(0.9))
-                    ) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForPower %}
-                    {{ this.statisticsRowDefault("Power"|trans, "W", statistics.statisticsForPower) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForGroundcontact %}
-                    {{ this.statisticsRowDefault("Groundcontact"|trans, "ms", statistics.statisticsForGroundcontact) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForGroundcontactBalance %}
-                    {{ this.statisticsRowDefault("Groundcontact balance"|trans, "&#37;L", statistics.statisticsForGroundcontactBalance, 0.01, 2) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForVerticalOscillation %}
-                    {{ this.statisticsRowDefault("Vertical oscillation"|trans, "cm", statistics.statisticsForVerticalOscillation, 0.1, 1) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForVerticalRatio %}
-                    {{ this.statisticsRowDefault("Vertical ratio"|trans, '%', statistics.statisticsForVerticalRatio, 0.1, 1) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForSaturatedHemoglobin %}
-                    {{ this.statisticsRowDefault("Saturated hemoglobin"|trans, '%', statistics.statisticsForSaturatedHemoglobin, 0.01, 2) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForSaturatedHemoglobin2 %}
-                    {{ this.statisticsRowDefault("Saturated hemoglobin"|trans ~ " (2)", '%', statistics.statisticsForSaturatedHemoglobin2, 0.01, 2) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForTotalHemoglobin %}
-                    {{ this.statisticsRowDefault("Total hemoglobin"|trans, "g/dL", statistics.statisticsForTotalHemoglobin, 0.01, 2) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForTotalHemoglobin2 %}
-                    {{ this.statisticsRowDefault("Total hemoglobin"|trans ~ " (2)", "g/dL", statistics.statisticsForTotalHemoglobin2, 0.01, 2) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForImpactGsLeft %}
-                    {{ this.statisticsRowDefault("Impact Gs"|trans ~ " (left)", "G", statistics.statisticsForImpactGsLeft, 0.1, 1) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForImpactGsRight %}
-                    {{ this.statisticsRowDefault("Impact Gs"|trans ~ " (right)", "G", statistics.statisticsForImpactGsRight, 0.1, 1) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForBrakingGsLeft %}
-                    {{ this.statisticsRowDefault("Braking Gs"|trans ~ " (left)", "G", statistics.statisticsForBrakingGsLeft, 0.1, 1) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForBrakingGsRight %}
-                    {{ this.statisticsRowDefault("Braking Gs"|trans ~ " (right)", "G", statistics.statisticsForBrakingGsRight, 0.1, 1) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForFootstrikeTypeLeft %}
-                    {{ this.statisticsRowDefault("Footstrike type"|trans ~ " (left)", "G", statistics.statisticsForFootstrikeTypeLeft, 1, 1) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForFootstrikeTypeRight %}
-                    {{ this.statisticsRowDefault("Footstrike type"|trans ~ " (right)", "G", statistics.statisticsForFootstrikeTypeRight, 1, 1) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForPronationExcursionLeft %}
-                    {{ this.statisticsRowDefault("Pronation excursion"|trans ~ " (left)", "G", statistics.statisticsForPronationExcursionLeft, 0.1, 1) }}
-                {% endif %}
-                {% if statistics.hasStatisticsForPronationExcursionRight %}
-                    {{ this.statisticsRowDefault("Pronation excursion"|trans ~ " (right)", "G", statistics.statisticsForPronationExcursionRight, 0.1, 1) }}
-                {% endif %}
-            </tbody>
-        </table>
+{% block page_content %}
+    {% set rows %}
+        {% if statistics.hasStatisticsForPace %}
+            {% set current = statistics.statisticsForPace %}
+            {# @var current \App\Component\Math\Distribution #}
+            {{ this.statisticsRow(
+                "Pace"|trans,
+                pace(paceAverage, paceUnit),
+                pace(current.max, paceUnit),
+                pace(current.min, paceUnit),
+                pace(current.median, paceUnit),
+                pace(current.mode, paceUnit),
+                current.coefficientOfVariation,
+                paceComparison(paceAverage, (paceAverage - current.stdDev), paceUnit),
+                pace(current.quantile(0.1), paceUnit),
+                pace(current.quantile(0.9), paceUnit)
+            ) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForHeartRate %}
+            {% set current = statistics.statisticsForHeartRate %}
+            {# @var current \App\Component\Math\Distribution #}
+            {{ this.statisticsRow(
+                "Heart rate"|trans,
+                heartRate(current.mean),
+                heartRate(current.min),
+                heartRate(current.max),
+                heartRate(current.median),
+                heartRate(current.mode),
+                current.coefficientOfVariation,
+                heartRateComparison(current.mean, (current.mean + current.stdDev)),
+                heartRate(current.quantile(0.1)),
+                heartRate(current.quantile(0.9))
+            ) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForCadence %}
+            {{ this.statisticsRowDefault("Cadence"|trans, "rpm", statistics.statisticsForCadence) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForStrideLength %}
+            {% set current = statistics.statisticsForStrideLength %}
+            {# @var current \App\Component\Math\Distribution #}
+            {{ this.statisticsRow(
+                "Stride length"|trans,
+                strideLength(current.mean),
+                strideLength(current.min),
+                strideLength(current.max),
+                strideLength(current.median),
+                strideLength(current.mode),
+                current.coefficientOfVariation,
+                strideLength(current.stdDev),
+                strideLength(current.quantile(0.1)),
+                strideLength(current.quantile(0.9))
+            ) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForPower %}
+            {{ this.statisticsRowDefault("Power"|trans, "W", statistics.statisticsForPower) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForGroundcontact %}
+            {{ this.statisticsRowDefault("Groundcontact"|trans, "ms", statistics.statisticsForGroundcontact) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForGroundcontactBalance %}
+            {{ this.statisticsRowDefault("Groundcontact balance"|trans, '%L', statistics.statisticsForGroundcontactBalance, 0.01, 2) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForVerticalOscillation %}
+            {{ this.statisticsRowDefault("Vertical oscillation"|trans, "cm", statistics.statisticsForVerticalOscillation, 0.1, 1) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForVerticalRatio %}
+            {{ this.statisticsRowDefault("Vertical ratio"|trans, '%', statistics.statisticsForVerticalRatio, 0.1, 1) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForSaturatedHemoglobin %}
+            {{ this.statisticsRowDefault("Saturated hemoglobin"|trans, '%', statistics.statisticsForSaturatedHemoglobin, 0.01, 2) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForSaturatedHemoglobin2 %}
+            {{ this.statisticsRowDefault("Saturated hemoglobin"|trans ~ " (2)", '%', statistics.statisticsForSaturatedHemoglobin2, 0.01, 2) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForTotalHemoglobin %}
+            {{ this.statisticsRowDefault("Total hemoglobin"|trans, "g/dL", statistics.statisticsForTotalHemoglobin, 0.01, 2) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForTotalHemoglobin2 %}
+            {{ this.statisticsRowDefault("Total hemoglobin"|trans ~ " (2)", "g/dL", statistics.statisticsForTotalHemoglobin2, 0.01, 2) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForImpactGsLeft %}
+            {{ this.statisticsRowDefault("Impact Gs"|trans ~ " (left)", "G", statistics.statisticsForImpactGsLeft, 0.1, 1) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForImpactGsRight %}
+            {{ this.statisticsRowDefault("Impact Gs"|trans ~ " (right)", "G", statistics.statisticsForImpactGsRight, 0.1, 1) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForBrakingGsLeft %}
+            {{ this.statisticsRowDefault("Braking Gs"|trans ~ " (left)", "G", statistics.statisticsForBrakingGsLeft, 0.1, 1) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForBrakingGsRight %}
+            {{ this.statisticsRowDefault("Braking Gs"|trans ~ " (right)", "G", statistics.statisticsForBrakingGsRight, 0.1, 1) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForFootstrikeTypeLeft %}
+            {{ this.statisticsRowDefault("Footstrike type"|trans ~ " (left)", "G", statistics.statisticsForFootstrikeTypeLeft, 1, 1) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForFootstrikeTypeRight %}
+            {{ this.statisticsRowDefault("Footstrike type"|trans ~ " (right)", "G", statistics.statisticsForFootstrikeTypeRight, 1, 1) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForPronationExcursionLeft %}
+            {{ this.statisticsRowDefault("Pronation excursion"|trans ~ " (left)", "G", statistics.statisticsForPronationExcursionLeft, 0.1, 1) }}
+        {% endif %}
+        {% if statistics.hasStatisticsForPronationExcursionRight %}
+            {{ this.statisticsRowDefault("Pronation excursion"|trans ~ " (right)", "G", statistics.statisticsForPronationExcursionRight, 0.1, 1) }}
+        {% endif %}
+    {% endset %}
+    <twig:PageHeader title="{{ 'Analyze time series'|trans }}" />
+    <div class="ui bg-transparent pb-2 text-[0.8125rem]">
+        <twig:Section>
+            <twig:Table compact stacked="wide" caption="{{ 'Analyze time series'|trans }}">
+                <thead>
+                    <tr>
+                        <th scope="col"><span class="sr-only">{{ 'Value'|trans }}</span></th>
+                        {% for name, description in {
+                            ('mean'|trans): 'arithmetic mean'|trans,
+                            ('min.'|trans): 'minimum'|trans,
+                            ('max.'|trans): 'maximum'|trans,
+                            ('median'|trans): 'i.e. 50% quantile'|trans,
+                            ('mode'|trans): 'most common value'|trans,
+                            ('cov'|trans): 'coefficiant of variance = standard deviation / mean'|trans,
+                            ('std. dev.'|trans): 'standard deviation'|trans,
+                            q10: '10% ' ~ 'quantile'|trans,
+                            q90: '90% ' ~ 'quantile'|trans,
+                        } %}
+                            <th scope="col" rel="tooltip" title="{{ description }}">{{ name }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {{ rows }}
+                </tbody>
+            </twig:Table>
+        </twig:Section>
     </div>
 {% endblock %}

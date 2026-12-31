@@ -10,10 +10,14 @@ php.ini
 #Runalyze
 config/config_test.yml
 data/config.yml
+data/terms-of-use.json
+data/privacy-policy.json
 data/cache*/
 data/sessions/
 data/srtm/
+data/terrain-tiles/
 data/timezone.sqlite
+data/places.sqlite
 *.mo
 /.htaccess
 
@@ -23,7 +27,6 @@ vendor/
 
 #assets
 node_modules/
-#public/assets/v2.x/img/backgrounds/My-*
 #public/assets/css/*.css
 #public/assets/js/*.js
 #public/assets/js/*.map

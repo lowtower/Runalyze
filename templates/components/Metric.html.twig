@@ -1,0 +1,9 @@
+{# Belongs into a dl element. #}
+{% props label, value, unit = null, note = null, icon = null, hero = false, inverted = false, compact = false %}
+<div {{ attributes.defaults({class: 'flex min-w-0 flex-col'}) }}>
+    <dt class="{{ compact ? 'text-xs' : 'text-sm' }} {{ inverted ? 'text-neutral-content' : 'text-muted' }}">{% if icon %}<i class="{{ icon starts with 'icons8' ? icon : 'fa fa-fw ' ~ icon }}" aria-hidden="true"></i> {% endif %}{{ label }}</dt>
+    <dd class="font-display leading-none tabular-nums {{ hero ? 'text-[clamp(4rem,7.8vw,7rem)]' : (compact ? 'text-base' : 'text-3xl') }}">
+        {{- value }}{% if unit %}<span class="{{ compact ? 'text-xs' : 'text-base' }} font-semibold {{ inverted ? 'text-neutral-content' : 'text-muted' }}"> {{ unit }}</span>{% endif -%}
+    </dd>
+    {% if note %}<dd class="mt-1 text-sm {{ inverted ? 'text-neutral-content' : 'text-muted' }}">{{ note }}</dd>{% endif %}
+</div>

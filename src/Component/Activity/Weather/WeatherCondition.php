@@ -105,31 +105,26 @@ enum WeatherCondition: int implements TranslatableInterface
 
     /**
      * @param string $tooltip can contain HTML
-     * @see http://forecastfont.iconvau.lt/
      */
     public function icon(bool $isNight = false, string $tooltip = ''): string
     {
         $night = $isNight ? ' weather-night' : '';
 
-        [$base, $layer] = match ($this) {
-            self::Unknown => ['', ''],
-            self::Sunny => [$isNight ? 'weather-moon' : 'weather-sun', ''],
-            self::Fair => ['', 'weather-cloudy weather-sunny' . $night],
-            self::Cloudy => ['weather-cloudy', $night],
-            self::Changeable => ['weather-basecloud', 'weather-drizzle ' . ($isNight ? 'weather-night' : 'weather-sunny')],
-            self::Rainy => ['weather-basecloud', 'weather-drizzle' . $night],
-            self::Snowing => ['weather-basecloud', 'weather-snowy' . $night],
-            self::HeavyRain => ['weather-basecloud', 'weather-showers' . $night],
-            self::Foggy => ['', 'weather-mist'],
-            self::Thunderstorm => ['weather-basethundercloud', 'weather-thunder' . $night],
-            self::Windy => ['', 'weather-windy'],
+        $class = match ($this) {
+            self::Unknown => '',
+            self::Sunny => $isNight ? 'weather-moon' : 'weather-sun',
+            self::Fair => $isNight ? 'weather-fair-night' : 'weather-fair',
+            self::Cloudy => 'weather-cloudy' . $night,
+            self::Changeable => $isNight ? 'weather-changeable-night' : 'weather-changeable',
+            self::Rainy => 'weather-drizzle' . $night,
+            self::Snowing => 'weather-snowy' . $night,
+            self::HeavyRain => 'weather-showers' . $night,
+            self::Foggy => 'weather-mist',
+            self::Thunderstorm => $isNight ? 'weather-thunder-night' : 'weather-thunder',
+            self::Windy => 'weather-windy',
         };
 
-        return IconRenderer::renderElement(
-            trim('weather ' . $base),
-            $tooltip,
-            $layer === '' ? '' : IconRenderer::renderElement(trim($layer))
-        );
+        return IconRenderer::renderElement(trim('weather ' . $class), $tooltip);
     }
 
     public function trans(TranslatorInterface $translator, ?string $locale = null): string

@@ -7,13 +7,11 @@ namespace App\Component\Html;
 final class StressColor
 {
     /**
-     * @param float $stress from 0 (grey) to 100 (red)
-     * @return string hexadecimal color with leading "#"
+     * @param float $stress from 0 (muted) to 100 (error)
+     * @return string CSS color mixed of two theme colors
      */
     public static function forValue(float $stress): string
     {
-        $greenAndBlue = 200 - 2 * (int) max(0, min(100, $stress));
-
-        return sprintf('#c8%1$02x%1$02x', $greenAndBlue);
+        return sprintf('color-mix(in oklab, var(--color-error) %d%%, var(--color-muted))', round(max(0, min(100, $stress))));
     }
 }

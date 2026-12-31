@@ -107,8 +107,6 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
                     $cells[] = $this->cell($paceFormatter->format($pace));
                     // make it very easy: the pace seconds define the bar-width
                     $cells[] = [
-                        'class' => '',
-                        'style' => 'text-align: left; padding-left: 2%;',
                         'bar_width' => $pace / 10,
                     ];
                     if ($beginLap && $lap === 1) {
@@ -139,14 +137,11 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
 
                     $primaryStroketypeId = array_keys($stroketypePrimary, max($stroketypePrimary), true)[0];
                     $cells[] = [
-                        'class' => '',
-                        'style' => 'padding-right: 20px;',
                         'content' => StrokeType::from($primaryStroketypeId)->shortName($this->translator),
                     ];
 
                     $rows[] = [
-                        'class' => 'r',
-                        'style' => $beginLap ? 'border-color: #666; border-style: dashed dashed dashed dashed; border-width: 1px 0px 1px 0px;' : '',
+                        'is_separated' => $beginLap,
                         'cells' => $cells,
                     ];
 
@@ -177,8 +172,6 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
         }
 
         return [
-            'class' => 'fullwidth zebra-style',
-            'wrapper_style' => '',
             'header' => $header,
             'bodies' => [
                 [
@@ -227,8 +220,6 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
     private function differenceCell(?SignedDifference $difference, bool $beginLap): array
     {
         return [
-            'class' => '',
-            'style' => '',
             'content' => $difference,
             'faded' => $beginLap,
         ];
@@ -240,8 +231,6 @@ class TableSwimLaneAggregateInterval extends TableLapsAbstract
     private function cell(string $content): array
     {
         return [
-            'class' => '',
-            'style' => '',
             'content' => $content,
         ];
     }

@@ -4,17 +4,24 @@
 
 export function createOptions() {
     let sharedView = false;
-    const nokiaAuth = { app: 'YOUR-APP-ID', token: 'YOUR-APP-TOKEN' };
+    let cartoApiKey = '';
     let thunderforestApiKey = '';
     let mapboxApiKey = '';
+    const texts = {
+        addTag: 'Add a tag',
+        fullscreen: 'Fullscreen',
+        loadError: 'There was an error',
+        noResults: 'No results match',
+        remove: 'Remove',
+        selectOptions: 'Select some options'
+    };
 
     const self = {
-        setNokiaLayerAuth(appId, token) {
-            nokiaAuth.app = appId;
-            nokiaAuth.token = token;
+        setCartoLayerAuth(apiKey) {
+            cartoApiKey = apiKey;
             return self;
         },
-        nokiaAuth: () => nokiaAuth,
+        cartoAuth: () => cartoApiKey,
         setThunderforestLayerAuth(apiKey) {
             thunderforestApiKey = apiKey;
             return self;
@@ -30,6 +37,11 @@ export function createOptions() {
             return self;
         },
         isSharedView: () => sharedView,
+        setTexts(translations) {
+            Object.assign(texts, translations);
+            return self;
+        },
+        text: key => texts[key],
         fadeSpeed: () => 200,
         loadingClass: () => 'loading'
     };
@@ -44,8 +56,11 @@ export function initializeOptions(options, document) {
     }
 
     options.setSharedView(data.sharedView === 'true');
-    if (data.nokiaAppId && data.nokiaToken) {
-        options.setNokiaLayerAuth(data.nokiaAppId, data.nokiaToken);
+    if (data.texts) {
+        options.setTexts(JSON.parse(data.texts));
+    }
+    if (data.cartoApiKey) {
+        options.setCartoLayerAuth(data.cartoApiKey);
     }
     if (data.thunderforestApiKey) {
         options.setThunderforestLayerAuth(data.thunderforestApiKey);

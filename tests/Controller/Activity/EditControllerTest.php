@@ -6,6 +6,7 @@ namespace App\Tests\Controller\Activity;
 
 use App\Component\Activity\Laps\LapIntensity;
 use App\Component\Activity\Round\RoundCollection;
+use App\Component\Activity\Weather\WeatherSource;
 use App\Component\Sport\InternalSport;
 use App\Entity\Account;
 use App\Entity\Equipment;
@@ -21,7 +22,7 @@ use App\Services\ElevationCorrection\Exception\InvalidResponseException;
 use App\Services\ElevationCorrection\Exception\NoResponseException;
 use App\Services\ElevationCorrection\Exception\OverQueryLimitException;
 use App\Services\ElevationCorrection\Strategy\Geonames;
-use App\Services\ElevationCorrection\Strategy\GeoTiff;
+use App\Services\ElevationCorrection\Strategy\TerrainTiles;
 use App\Services\Import\ElevationCorrection;
 use App\Services\RouteNameEvaluation\RouteNameEval;
 use App\Services\RouteNameEvaluation\RouteNameEvalResult;
@@ -187,6 +188,23 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('data-activity-form="true"', $content);
         $this->assertStringContainsString('data-activity-form-save-label="', $content);
         $this->assertStringNotContainsString('Runalyze.initializeActivityForm()', $content);
+    }
+
+    #[TestWith([WeatherSource::OpenWeatherMap, 'https://openweathermap.org/'])]
+    #[TestWith([WeatherSource::MeteostatNet, 'https://meteostat.net/'])]
+    #[TestWith([WeatherSource::OpenMeteo, 'https://open-meteo.com/'])]
+    public function testWeatherAttributionIsRenderedForStoredProvider(WeatherSource $source, string $url): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, time());
+        $activity->setTemperature(12)->setWeatherSource($source->value);
+        $this->getTrainingRepository()->save($activity);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $crawler = $this->Client->request('GET', '/activity/' . $activity->getId() . '/edit');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame((string) $source->value, $crawler->filter('#activity_weatherSource')->attr('value'));
+        $this->assertSame($url, $crawler->filter('.weatherdata-source a')->first()->attr('href'));
+        $this->assertStringContainsString('Source of weather data:', $crawler->filter('.weatherdata-source')->text());
     }
 
     #[\PHPUnit\Framework\Attributes\TestWith([EquipmentType::CHOICE_SINGLE])]
@@ -366,10 +384,26 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('data-activity="' . $first->getId() . '"', $content);
         $this->assertStringContainsString('data-activity="' . $second->getId() . '"', $content);
         $this->assertStringContainsString('data-multi-editor="true"', $content);
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#main #multi-editor-form'));
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#main #multi-editor-navigation'));
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#panels'));
         $this->assertStringContainsString('data-multi-editor-continue-label="', $content);
         $this->assertStringContainsString('data-edit-url="/activity/' . $first->getId() . '/edit"', $content);
         $this->assertStringContainsString('data-edit-url="/activity/' . $second->getId() . '/edit"', $content);
         $this->assertStringNotContainsString('Runalyze.Overlay.load', $content);
+    }
+
+    public function testMultiEditorFragmentKeepsTheMultiModeWhenSaving(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, time());
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->xmlHttpRequest('GET', '/activity/' . $activity->getId() . '/edit?multi=1');
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('form#activity.ajax'));
+        $this->assertSame('/activity/' . $activity->getId() . '/edit?multi=1', $page->filter('form#activity')->attr('action'));
+        $this->assertCount(0, $page->filter('#main'));
     }
 
     public function testMultiEditorActionExcludesActivitiesBelongingToAnotherAccount(): void
@@ -381,8 +415,8 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/activity/multi-editor?ids=' . $own->getId() . ',' . $foreign->getId());
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $page->filter('.multi-edit-table tr[data-activity]'));
-        $this->assertSame((string) $own->getId(), $page->filter('.multi-edit-table tr[data-activity]')->attr('data-activity'));
+        $this->assertCount(1, $page->filter('.multi-edit-list > [data-activity]'));
+        $this->assertSame((string) $own->getId(), $page->filter('.multi-edit-list > [data-activity]')->attr('data-activity'));
     }
 
     /**
@@ -586,7 +620,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @param class-string<GeoTiff|Geonames> $strategyClass
+     * @param class-string<TerrainTiles|Geonames> $strategyClass
      */
     #[DataProvider('elevationSources')]
     public function testElevationIsCorrectedWithTheSelectedSource(string $name, string $strategyClass): void
@@ -609,11 +643,11 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @return iterable<string, array{string, class-string<GeoTiff|Geonames>}>
+     * @return iterable<string, array{string, class-string<TerrainTiles|Geonames>}>
      */
     public static function elevationSources(): iterable
     {
-        yield 'local files' => ['GeoTIFF', GeoTiff::class];
+        yield 'Terrain Tiles' => ['TerrainTiles', TerrainTiles::class];
         yield 'Geonames' => ['Geonames', Geonames::class];
     }
 
@@ -625,7 +659,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $correction = $this->createStub(ElevationCorrection::class);
         $correction->method('getLastAttemptReasons')->willReturn([
-            GeoTiff::class => 'not_possible',
+            TerrainTiles::class => 'no_data',
             Geonames::class => 'no_data',
         ]);
         $correction->method('getLastAttemptExceptions')->willReturn($exceptionClass === null ? [] : [
@@ -641,7 +675,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame([
-            'Local elevation data (SRTM): not configured on this server',
+            'Terrain Tiles: no data available for this location',
             'Geonames: ' . $expectedReason,
         ], $page->filter('.flash-messages li')->each(static fn (Crawler $reason): string => $reason->text()));
         $this->assertFalse($this->findFresh(Training::class, $this->idOf($activity))?->getRoute()?->hasCorrectedElevations());
@@ -672,7 +706,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('Elevation data could not be retrieved.', $page->filter('.flash-messages .error')->text());
+        $this->assertSame('Elevation data could not be retrieved.', $page->filter('.flash-messages [role="alert"]')->text());
     }
 
     /**
@@ -709,9 +743,9 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
      */
     public static function routeNameResults(): iterable
     {
-        yield 'name found' => [new RouteNameEvalResult('Garmisch - Kramerspitz', 'Info: Hut'), [
+        yield 'name found' => [new RouteNameEvalResult('Garmisch - Kramerspitz', 'Verpflegung: Hut'), [
             'routeName' => 'Garmisch - Kramerspitz',
-            'notes' => "My note\n\nStrecken-Info>>\nInfo: Hut\n<<Strecken-Info",
+            'notes' => "My note\n\nStrecken-Info>>\nVerpflegung: Hut\n<<Strecken-Info",
             'message' => 'The route name has been filled in. It is saved together with the form.',
         ]];
         yield 'no name found' => [null, [

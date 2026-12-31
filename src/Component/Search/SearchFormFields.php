@@ -11,9 +11,7 @@ use App\Component\Dataset\DatasetKey;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Builds the field definitions for the activity search form as a plain array
- * to be consumed by templates/my/search.html.twig, replacing the legacy
- * SearchFormular.
+ * Builds the field definitions for templates/search/index.html.twig.
  */
 class SearchFormFields
 {
@@ -29,14 +27,140 @@ class SearchFormFields
     ) {}
 
     /**
-     * @return array<int, array<string, mixed>>
+     * @return list<array<string, mixed>>
      */
-    public function fields(): array
+    public function mainFields(): array
     {
-        return [$this->sportField(), $this->timeRangeField(), $this->sortField(), $this->chosenField('typeid', $this->options['type'], $this->translator->trans('Type'), $this->translator->trans('Choose activity type(s)')), $this->weatherField(), $this->chosenField('equipmentid', $this->options['equipment'], $this->translator->trans('Equipment'), $this->translator->trans('Choose equipment')), $this->chosenField('tagid', $this->options['tag'], $this->translator->trans('Tag'), $this->translator->trans('Choose tag')), $this->notesField(), $this->numericConditionField('distance', $this->translator->trans('Distance'), $this->configuration->getGeneral()->getDistanceUnitSystem()->distanceUnit()), $this->numericConditionField('elevation', $this->translator->trans('Elevation'), $this->configuration->getGeneral()->getDistanceUnitSystem()->elevationUnit()), $this->stringConditionField('route', $this->translator->trans('Route')), $this->durationConditionField('s', $this->translator->trans('Duration')), $this->numericConditionField('gradient', $this->translator->trans('Gradient'), '%'), $this->stringConditionField('title', $this->translator->trans('Title')), $this->numericConditionField('pace', $this->translator->trans('Pace'), '/km'), $this->numericConditionField('cadence', $this->translator->trans('Cadence'), 'spm'), $this->stringConditionField('partner', $this->translator->trans('Partner')), $this->numericConditionField('pulse_avg', $this->translator->trans('avg. HR'), 'bpm'), $this->numericConditionField('stride_length', $this->translator->trans('Stride length'), $this->configuration->getGeneral()->getDistanceUnitSystem()->strideLengthUnit()), $this->booleanField('is_public', $this->translator->trans('Is public')), $this->numericConditionField('pulse_max', $this->translator->trans('max. HR'), 'bpm'), $this->numericConditionField('power', $this->translator->trans('Power'), 'W'), $this->booleanField('is_race', $this->translator->trans('Is race')), $this->numericConditionField('pulse_avg_active', $this->translator->trans('avg. HR (active)'), 'bpm'), $this->numericConditionField(
-            $this->configuration->getVO2max()->useCorrectionForElevation() ? 'vo2max_with_elevation' : 'vo2max',
-            'VO2max'
-        ), $this->numericConditionField('vertical_oscillation', $this->translator->trans('Vertical oscillation'), 'cm'), $this->booleanField('use_vo2max', $this->translator->trans('Uses VO2max')), $this->numericConditionField('trimp', $this->translator->trans('TRIMP')), $this->numericConditionField('vertical_ratio', $this->translator->trans('Vertical ratio'), '%'), $this->booleanField('is_track', $this->translator->trans('Track')), $this->numericConditionField('rpe', $this->translator->trans('RPE')), $this->numericConditionField('groundcontact', $this->translator->trans('Ground contact'), 'ms'), $this->numericConditionField('temperature', $this->translator->trans('Temperature'), $this->configuration->getGeneral()->getTemperatureUnit()->unit()), $this->numericConditionField('kcal', $this->translator->trans('Energy'), $this->configuration->getGeneral()->getEnergyUnit()->unit()), $this->numericConditionField('groundcontact_balance', $this->translator->trans('Ground Contact Balance'), 'L%'), $this->numericConditionField('wind_speed', $this->translator->trans('Wind Speed'), $this->configuration->getUnitSystem()->getWindSpeedUnit()->getAppendix()), $this->numericConditionField('fit_performance_condition', $this->translator->trans('Performance condition')), $this->numericConditionField('fit_training_effect', $this->translator->trans('(Aerob) Training Effect')), $this->numericConditionField('humidity', $this->translator->trans('Humidity'), new Humidity(translator: $this->translator)->unit()), $this->numericConditionField('fit_vo2max_estimate', DatasetKey::FitVO2maxEstimate->column($this->translator)->label()), $this->numericConditionField('fit_recovery_time', DatasetKey::FitRecoveryTime->column($this->translator)->label(), 'h'), $this->numericConditionField('pressure', $this->translator->trans('Pressure'), new Pressure(translator: $this->translator)->unit()), $this->numericConditionField('climb_score', $this->translator->trans('Climb Score')), $this->numericConditionField('percentage_hilly', $this->translator->trans('Percentage Hilly'), '%'), $this->numericConditionField('avg_respiration_rate', $this->translator->trans('Respiration rate'), 'brpm'), $this->multiEditorField(), $this->resultsPerPageField(), $this->submitField()];
+        return [
+            $this->sportField(),
+            $this->timeRangeField(),
+            $this->sortField(),
+            $this->multiSelectField('typeid', $this->options['type'], $this->translator->trans('Type'), $this->translator->trans('Choose activity type(s)')),
+            $this->multiSelectField('equipmentid', $this->options['equipment'], $this->translator->trans('Equipment'), $this->translator->trans('Choose equipment')),
+            $this->multiSelectField('tagid', $this->options['tag'], $this->translator->trans('Tag'), $this->translator->trans('Choose tag')),
+            $this->stringConditionField('title', $this->translator->trans('Title')),
+            $this->notesField(),
+        ];
+    }
+
+    /**
+     * Conditions grouped by topic. A section is expanded if one of its fields is used.
+     *
+     * @return list<array{id: string, title: string, expanded: bool, fields: list<array<string, mixed>>}>
+     */
+    public function sections(): array
+    {
+        return [
+            $this->section('activity', $this->translator->trans('Activity'), $this->activityFields()),
+            $this->section('route', $this->translator->trans('Route'), $this->routeFields()),
+            $this->section('load', $this->translator->trans('Load'), $this->loadFields()),
+            $this->section('running-dynamics', $this->translator->trans('Running dynamics'), $this->runningDynamicsFields()),
+            $this->section('weather', $this->translator->trans('Weather'), $this->weatherFields()),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function outputFields(): array
+    {
+        return [$this->resultsPerPageField(), $this->multiEditorField()];
+    }
+
+    /**
+     * @param list<array<string, mixed>> $fields
+     * @return array{id: string, title: string, expanded: bool, fields: list<array<string, mixed>>}
+     */
+    private function section(string $id, string $title, array $fields): array
+    {
+        return [
+            'id' => 'search-' . $id,
+            'title' => $title,
+            'expanded' => array_any($fields, static fn (array $field): bool => ! in_array($field['value'] ?? $field['selected'], ['', []], true)),
+            'fields' => $fields,
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function activityFields(): array
+    {
+        return [
+            $this->numericConditionField('distance', $this->translator->trans('Distance'), $this->configuration->getGeneral()->getDistanceUnitSystem()->distanceUnit()),
+            $this->durationConditionField('s', $this->translator->trans('Duration')),
+            $this->numericConditionField('pace', $this->translator->trans('Pace'), '/km'),
+            $this->stringConditionField('partner', $this->translator->trans('Partner')),
+            $this->booleanField('is_race', $this->translator->trans('Is race')),
+            $this->booleanField('is_public', $this->translator->trans('Is public')),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function routeFields(): array
+    {
+        return [
+            $this->stringConditionField('route', $this->translator->trans('Route')),
+            $this->numericConditionField('elevation', $this->translator->trans('Elevation'), $this->configuration->getGeneral()->getDistanceUnitSystem()->elevationUnit()),
+            $this->numericConditionField('gradient', $this->translator->trans('Gradient'), '%'),
+            $this->numericConditionField('climb_score', $this->translator->trans('Climb Score')),
+            $this->numericConditionField('percentage_hilly', $this->translator->trans('Percentage Hilly'), '%'),
+            $this->booleanField('is_track', $this->translator->trans('Track')),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function loadFields(): array
+    {
+        return [
+            $this->numericConditionField('pulse_avg', $this->translator->trans('avg. HR'), 'bpm'),
+            $this->numericConditionField('pulse_max', $this->translator->trans('max. HR'), 'bpm'),
+            $this->numericConditionField('pulse_avg_active', $this->translator->trans('avg. HR (active)'), 'bpm'),
+            $this->numericConditionField('avg_respiration_rate', $this->translator->trans('Respiration rate'), 'brpm'),
+            $this->numericConditionField('trimp', $this->translator->trans('TRIMP')),
+            $this->numericConditionField('rpe', $this->translator->trans('RPE')),
+            $this->numericConditionField('kcal', $this->translator->trans('Energy'), $this->configuration->getGeneral()->getEnergyUnit()->unit()),
+            $this->numericConditionField($this->configuration->getVO2max()->useCorrectionForElevation() ? 'vo2max_with_elevation' : 'vo2max', 'VO2max'),
+            $this->booleanField('use_vo2max', $this->translator->trans('Uses VO2max')),
+            $this->numericConditionField('fit_vo2max_estimate', DatasetKey::FitVO2maxEstimate->column($this->translator)->label()),
+            $this->numericConditionField('fit_recovery_time', DatasetKey::FitRecoveryTime->column($this->translator)->label(), 'h'),
+            $this->numericConditionField('fit_training_effect', $this->translator->trans('(Aerob) Training Effect')),
+            $this->numericConditionField('fit_performance_condition', $this->translator->trans('Performance condition')),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function runningDynamicsFields(): array
+    {
+        return [
+            $this->numericConditionField('cadence', $this->translator->trans('Cadence'), 'spm'),
+            $this->numericConditionField('stride_length', $this->translator->trans('Stride length'), $this->configuration->getGeneral()->getDistanceUnitSystem()->strideLengthUnit()),
+            $this->numericConditionField('power', $this->translator->trans('Power'), 'W'),
+            $this->numericConditionField('groundcontact', $this->translator->trans('Ground contact'), 'ms'),
+            $this->numericConditionField('groundcontact_balance', $this->translator->trans('Ground Contact Balance'), 'L%'),
+            $this->numericConditionField('vertical_oscillation', $this->translator->trans('Vertical oscillation'), 'cm'),
+            $this->numericConditionField('vertical_ratio', $this->translator->trans('Vertical ratio'), '%'),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function weatherFields(): array
+    {
+        return [
+            $this->weatherField(),
+            $this->numericConditionField('temperature', $this->translator->trans('Temperature'), $this->configuration->getGeneral()->getTemperatureUnit()->unit()),
+            $this->numericConditionField('wind_speed', $this->translator->trans('Wind Speed'), $this->configuration->getUnitSystem()->getWindSpeedUnit()->getAppendix()),
+            $this->numericConditionField('humidity', $this->translator->trans('Humidity'), new Humidity(translator: $this->translator)->unit()),
+            $this->numericConditionField('pressure', $this->translator->trans('Pressure'), new Pressure(translator: $this->translator)->unit()),
+        ];
     }
 
     /**
@@ -51,7 +175,6 @@ class SearchFormFields
             'name' => 'sportid',
             'label' => $this->translator->trans('Sport'),
             'hasSelectAllLinks' => true,
-            'layout' => 'w100 with33erLabel',
             'options' => $options,
             'selected' => isset($this->filters['sportid']) ? $this->filterArray('sportid') : array_map(strval(...), array_keys($options)),
             'placeholder' => $this->translator->trans('Choose sport(s)'),
@@ -73,7 +196,6 @@ class SearchFormFields
             'kind' => 'multiselect',
             'name' => 'weatherid',
             'label' => $this->translator->trans('Weather'),
-            'layout' => 'w50 with33erLabel',
             'options' => $options,
             'selected' => $this->filterArray('weatherid'),
             'placeholder' => $this->translator->trans('Choose weather conditions'),
@@ -84,13 +206,12 @@ class SearchFormFields
      * @param array<int, string> $options
      * @return array<string, mixed>
      */
-    private function chosenField(string $name, array $options, string $label, string $placeholder): array
+    private function multiSelectField(string $name, array $options, string $label, string $placeholder): array
     {
         return [
             'kind' => 'multiselect',
             'name' => $name,
             'label' => $label,
-            'layout' => 'w50 with33erLabel',
             'options' => $options,
             'selected' => $this->filterArray($name),
             'placeholder' => $placeholder,
@@ -105,7 +226,6 @@ class SearchFormFields
         return [
             'kind' => 'time_range',
             'label' => $this->translator->trans('Time range'),
-            'layout' => 'w50 with33erLabel',
             'from' => $this->filterString('date-from') ?? '',
             'to' => $this->filterString('date-to') ?? '',
         ];
@@ -119,7 +239,6 @@ class SearchFormFields
         return [
             'kind' => 'sort',
             'label' => $this->translator->trans('Sorting'),
-            'layout' => 'w50 with33erLabel',
             'byOptions' => $this->sortByOptions(),
             'bySelected' => $this->filterString('search-sort-by'),
             'orderOptions' => [
@@ -214,8 +333,6 @@ class SearchFormFields
             'kind' => 'input',
             'name' => 'notes',
             'label' => $this->translator->trans('Notes'),
-            'layout' => 'w100 with33erLabel',
-            'size' => 'full-size',
             'value' => $this->filterString('notes') ?? '',
             'hiddenOperator' => 'like',
         ];
@@ -232,8 +349,6 @@ class SearchFormFields
             'kind' => 'condition',
             'name' => $name,
             'label' => $label,
-            'layout' => 'w33',
-            'size' => 'small-size',
             'unit' => '',
             'value' => $duration->seconds() == 0 ? '' : $duration->string(),
             'operators' => $this->numericOperators(),
@@ -251,8 +366,6 @@ class SearchFormFields
             'kind' => 'condition',
             'name' => $name,
             'label' => $label,
-            'layout' => 'w33',
-            'size' => 'small-size',
             'unit' => $unit,
             'value' => $this->filterString($name) ?? '',
             'operators' => $this->numericOperators(),
@@ -270,8 +383,6 @@ class SearchFormFields
             'kind' => 'condition',
             'name' => $name,
             'label' => $label,
-            'layout' => 'w33',
-            'size' => 'middle-size',
             'unit' => '',
             'value' => $this->filterString($name) ?? '',
             'operators' => $this->stringOperators(),
@@ -316,7 +427,6 @@ class SearchFormFields
             'kind' => 'select',
             'name' => $name,
             'label' => $label,
-            'layout' => 'w33',
             'options' => [
                 '' => '',
                 '1' => $this->translator->trans('Yes'),
@@ -336,7 +446,6 @@ class SearchFormFields
             'name' => 'send-to-multi-editor',
             'label' => $this->translator->trans('Send to multi editor'),
             'tooltip' => sprintf($this->translator->trans('Our multi editor is limited to a maximum of %d activities.'), SearchResults::MAX_LIMIT_FOR_MULTI_EDITOR),
-            'layout' => 'w33',
             'checked' => ! empty($this->filters['send-to-multi-editor']),
         ];
     }
@@ -350,7 +459,6 @@ class SearchFormFields
             'kind' => 'select',
             'name' => 'resultsPerPage',
             'label' => $this->translator->trans('Results per page'),
-            'layout' => 'w33',
             'options' => [
                 '10' => 10,
                 '20' => 20,
@@ -358,19 +466,7 @@ class SearchFormFields
                 '100' => 100,
                 '200' => 200,
             ],
-            'selected' => '20',
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function submitField(): array
-    {
-        return [
-            'kind' => 'submit',
-            'layout' => 'w33 c',
-            'value' => $this->translator->trans('Search'),
+            'selected' => $this->filterString('resultsPerPage') ?? '20',
         ];
     }
 
