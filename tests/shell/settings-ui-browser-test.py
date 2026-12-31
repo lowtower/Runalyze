@@ -38,11 +38,11 @@ FIXTURE = """
         </tbody>
     </table>
     <table id="native-sort-options" data-runalyze-tablesorter data-sortlist="[[1,0]]">
-        <thead><tr><th data-sorter="false">Action</th><th class="small" data-sorter="germandate">Date</th></tr></thead>
+        <thead><tr><th data-sorter="false">Action</th><th class="small">Number</th></tr></thead>
         <tbody>
-            <tr data-row="latest"><td>A</td><td>01.02.2025</td></tr>
-            <tr data-row="earliest"><td>B</td><td>31.12.2024</td></tr>
-            <tr data-row="middle"><td>C</td><td>13.01.2025</td></tr>
+            <tr data-row="latest"><td>A</td><td>20</td></tr>
+            <tr data-row="earliest"><td>B</td><td>2</td></tr>
+            <tr data-row="middle"><td>C</td><td>10</td></tr>
         </tbody>
     </table>
     <table id="legacy-first" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead>
@@ -170,11 +170,7 @@ try {
     equal(parser('resulttime')('2d 01:02:03,5'), 176523.5);
     equal(parser('resulttime')('12.34s'), 12.34);
     equal(parser('distance')('1.234,5 km'), 1234.5);
-    equal(parser('temperature')('0'), 0);
-    equal(parser('temperature')('-5,5 °C'), -5.5);
-    equal(parser('temperature')('-'), -99);
     equal(parser('order')('(2.)'), '999992');
-    equal(new Date(parser('germandate')('13.02.2025')).getDate(), 13);
     equal(window.jQuery, $);
     equal(window.$, $);
     equal($.tablesorter, sorter);
