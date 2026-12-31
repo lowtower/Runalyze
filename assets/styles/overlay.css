@@ -200,8 +200,3 @@ body.overlay {
         border-left-width: 0;
     }
 }
-
-/* Tablesorter */
-.tablesorter-header:not(.sorter-false) { cursor: pointer; }
-.tablesorter-headerAsc .tablesorter-header-inner::after { content: " ▲" / ""; }
-.tablesorter-headerDesc .tablesorter-header-inner::after { content: " ▼" / ""; }

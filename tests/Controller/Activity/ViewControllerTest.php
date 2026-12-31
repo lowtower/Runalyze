@@ -728,7 +728,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame('1', $initialPage->filter('#rounds-configurator input[name="distance"]')->attr('value'));
             $this->assertCount(1, $initialPage->filter('button[name="submit-calculated-laps"]'));
             $this->assertCount(1, $initialPage->filter('button[name="submit-manual-laps"]'));
-            $this->assertCount(1, $initialPage->filter('#rounds-info-window[data-runalyze-tablesorter]'));
+            $this->assertCount(0, $initialPage->filter('#rounds-info-window[data-runalyze-tablesorter]'));
 
             $page = $this->Client->request('POST', $url . '?id=999', [
                 'distance' => '1,5',
@@ -742,6 +742,25 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame('1.5', $form->filter('input[name="distance"]')->attr('value'));
             $this->assertSame('5:00', $form->filter('input[name="demanded-pace"]')->attr('value'));
             $this->assertStringContainsString('7:30', $page->filter('#rounds-info-window tbody tr')->first()->text());
+
+            $sortForm = $page->filter('#rounds-sort');
+            $this->assertSame($action, $sortForm->attr('action'));
+            $this->assertSame('1.5', $sortForm->filter('input[name=distance]')->attr('value'));
+            $this->assertSame('5:00', $sortForm->filter('input[name=demanded-pace]')->attr('value'));
+            $sorted = $this->Client->request('POST', $url, [
+                'distance' => '1.5',
+                'demanded-pace' => '5:00',
+                'lap-sort' => 'duration',
+                'lap-ascending' => '1',
+            ], server: $server);
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertSame('2.', $sorted->filter('#rounds-info-window tbody tr td:first-child')->first()->text());
+            $this->assertSame('Duration', $sorted->filter('#rounds-info-window th[aria-sort=ascending]')->text());
+            $this->assertSame('1.5', $sorted->filter('#rounds-configurator input[name=distance]')->attr('value'));
+            foreach (['lap-sort=unknown', 'lap-sort[]=duration', 'lap-ascending=bad'] as $invalid) {
+                $this->Client->request('GET', $url . '?' . $invalid, server: $server);
+                $this->assertStatusCode(400, $this->Client);
+            }
         } finally {
             if ($db->isTransactionActive()) {
                 $db->rollBack();

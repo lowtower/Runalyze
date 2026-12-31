@@ -77,8 +77,7 @@ are not a replacement for the complete npm lockfile. Font Awesome Free 7.3.1
 omits the license file in the npm archive. The build includes the
 [license file from the tagged release](https://github.com/FortAwesome/Font-Awesome/blob/14c65a3747d0f3b751f15831fc719236aea8729d/LICENSE.txt)
 through [the repository copy](../../assets/licenses/fontawesome-free-7.3.1.txt).
-Update this file when upgrading the package. Tablesorter uses the
-[MIT option](../../assets/licenses/tablesorter-MIT.txt) of its dual license.
+Update this file when upgrading the package.
 
 The sport and weather icons use a selected set of 24 px
 [Material Symbols Rounded](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web)
