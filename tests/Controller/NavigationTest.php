@@ -115,6 +115,16 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
+    public function testMobileNavigationUsesOneNativeDialogAndOneSidebar(): void
+    {
+        $page = $this->Client->request('GET', '/dashboard');
+
+        $this->assertCount(1, $page->filter('aside#navigation'));
+        $this->assertCount(1, $page->filter('dialog#navigation-dialog:not([open])'));
+        $this->assertCount(1, $page->filter('button[data-runalyze-navigation-open][aria-controls="navigation-dialog"][aria-expanded="false"]'));
+        $this->assertCount(0, $page->filter('[data-bs-toggle="offcanvas"], [data-bs-dismiss="offcanvas"]'));
+    }
+
     public function testTheCurrentPageIsMarked(): void
     {
         foreach (['/dashboard', '/calendar', '/activities', '/analysis', '/search'] as $path) {
