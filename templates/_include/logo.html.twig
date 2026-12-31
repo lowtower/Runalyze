@@ -1,4 +1,4 @@
 {# optional: class, url, title, dark (for a dark background) and compact (smaller) #}
 <a class="logo min-w-0 {{ class|default }}" href="{{ url|default(url('base_url')) }}"{% if title|default %} title="{{ title }}"{% endif %}>
-    <img src="{{ asset(dark|default(false) ? 'assets/images/runalyze-logo-dark.svg' : 'assets/images/runalyze-logo.svg') }}" width="624" height="72" alt="Runalyze Next" class="block h-auto w-full {{ compact|default(false) ? 'max-w-32' : 'max-w-52' }}">
+    <img src="{{ asset(dark|default(false) ? 'assets/images/runalyze-logo-dark.svg' : 'assets/images/runalyze-logo.svg') }}" width="556" height="65" alt="Runalyze Next" class="block h-auto w-full {{ compact|default(false) ? 'max-w-32' : 'max-w-52' }}">
 </a>
