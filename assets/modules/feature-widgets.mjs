@@ -1,19 +1,6 @@
 /* Derived from Runalyze Feature (c) 2014 Hannes Christiansen. */
 import { installTooltips } from './tooltips.mjs';
 
-export function radialProgress(element, scoreInPercent, scoreAsValue) {
-    element.find('.inset').text(scoreAsValue.toFixed(1));
-
-    const transformStyles = ['-webkit-transform', '-ms-transform', 'transform'];
-    const mask = element.find('.fill, .mask.full');
-    const fix = element.find('.fill.fix');
-
-    for (const style of transformStyles) {
-        mask.css(style, 'rotate(' + (scoreInPercent * 180) + 'deg)');
-        fix.css(style, 'rotate(' + (scoreInPercent * 360) + 'deg)');
-    }
-}
-
 export function createFeatureWidgets({ $, browser }) {
     function initTooltips() {
         installTooltips(browser.document).reset();
@@ -32,5 +19,5 @@ export function createFeatureWidgets({ $, browser }) {
             });
     }
 
-    return { initTooltips, radialProgress, initDeclarativeControls };
+    return { initTooltips, initDeclarativeControls };
 }

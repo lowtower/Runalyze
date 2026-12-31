@@ -629,7 +629,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $crawler = $this->Client->request('GET', '/activity/' . $activity->getId() . '/vo2max-info');
 
             $this->assertStatusCode(200, $this->Client);
-            $this->assertStringContainsString('+0/-0', $crawler->filter('.panel-content')->text());
+            $this->assertStringContainsString('+0/-0', $crawler->filter('#main')->text());
         } finally {
             $this->deleteActivityWithoutRelatedData($db, $activity);
         }
@@ -726,10 +726,8 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $initialPage = $this->Client->request('GET', $url, server: $server);
             $this->assertStatusCode(200, $this->Client);
             $this->assertSame('1', $initialPage->filter('#rounds-configurator input[name="distance"]')->attr('value'));
-            $this->assertCount(1, $initialPage->filter('form#rounds-configurator[data-runalyze-laps-form]'));
-            $this->assertCount(1, $initialPage->filter('#rounds-configurator_legend_0 legend button[aria-expanded="true"]'));
-            $this->assertCount(1, $initialPage->filter('input[name="submit-calculated-laps"]'));
-            $this->assertCount(1, $initialPage->filter('input[name="submit-manual-laps"]'));
+            $this->assertCount(1, $initialPage->filter('button[name="submit-calculated-laps"]'));
+            $this->assertCount(1, $initialPage->filter('button[name="submit-manual-laps"]'));
             $this->assertCount(1, $initialPage->filter('#rounds-info-window[data-runalyze-tablesorter]'));
 
             $page = $this->Client->request('POST', $url . '?id=999', [
@@ -743,7 +741,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame((string) $id, $form->filter('input[name="id"]')->attr('value'));
             $this->assertSame('1.5', $form->filter('input[name="distance"]')->attr('value'));
             $this->assertSame('5:00', $form->filter('input[name="demanded-pace"]')->attr('value'));
-            $this->assertStringContainsString('7:30', $page->filter('table.zebra-blue tbody tr')->first()->text());
+            $this->assertStringContainsString('7:30', $page->filter('#rounds-info-window tbody tr')->first()->text());
         } finally {
             if ($db->isTransactionActive()) {
                 $db->rollBack();
@@ -851,20 +849,20 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(5, $spec['series']);
             $this->assertSame(['Elevation', 'Original data', 'Threshold', 'Douglas-Peucker', 'Reumann-Witkam'], array_column($spec['series'], 'name'));
             $crawler = $this->Client->getCrawler();
-            $this->assertCount(4, $crawler->filter('#elevation-algorithm-table tbody tr'));
+            $this->assertCount(4, $crawler->filter('#elevation-algorithm-table > div tbody tr'));
             $this->assertCount(4, $crawler->filter('#table-with-original-data tbody tr'));
-            $this->assertCount(1, $crawler->filter('#elevation-algorithm-table td.highlight'));
-            $this->assertCount(1, $crawler->filter('#table-with-original-data td.highlight'));
-            $this->assertCount(1, $crawler->filter('#elevation-algorithm-table tbody tr:nth-child(3) td:nth-child(6).highlight'));
-            $this->assertStringContainsString('131', $crawler->filter('#elevation-algorithm-table td.highlight')->text());
-            $this->assertStringContainsString('ft', $crawler->filter('#elevation-algorithm-table td.highlight')->text());
+            $this->assertCount(1, $crawler->filter('#elevation-algorithm-table > div td[aria-current="true"]'));
+            $this->assertCount(1, $crawler->filter('#table-with-original-data td[aria-current="true"]'));
+            $this->assertCount(1, $crawler->filter('#elevation-algorithm-table > div tbody tr:nth-child(3) td:nth-child(6)[aria-current="true"]'));
+            $this->assertStringContainsString('131', $crawler->filter('#elevation-algorithm-table > div td[aria-current="true"]')->text());
+            $this->assertStringContainsString('ft', $crawler->filter('#elevation-algorithm-table > div td[aria-current="true"]')->text());
             $this->assertSame(
                 ['strategy=TerrainTiles', 'strategy=Geonames', 'strategy=none'],
                 $crawler->filter('button[data-target="gps-results"][data-csrf-token]')->each(
                     static fn (Crawler $button): ?string => parse_url((string) $button->attr('data-runalyze-post-url'), PHP_URL_QUERY) ?: null
                 )
             );
-            $applyForm = $crawler->selectButton('» apply data')->form();
+            $applyForm = $crawler->selectButton('apply data')->form();
             $this->assertSame('POST', $applyForm->getMethod());
             $this->assertStringEndsWith('activity/' . $id . '/use-calculated-elevation', $applyForm->getUri());
             $this->assertNotSame('', $applyForm->getValues()['_token']);
@@ -875,7 +873,7 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             );
             $this->request('GET', '/activity/' . $id . '/elevation-info');
             $this->assertStatusCode(200, $this->Client);
-            $lowestPoint = $this->Client->getCrawler()->filterXPath('//label[text()="Lowest point"]/following-sibling::span');
+            $lowestPoint = $this->Client->getCrawler()->filterXPath('//dt[text()="Lowest point"]/following-sibling::dd');
             $this->assertStringContainsString('328', $lowestPoint->text());
 
             $db->executeStatement(

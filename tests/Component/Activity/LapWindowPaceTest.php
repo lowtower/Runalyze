@@ -23,12 +23,13 @@ use App\Services\Import\Parser\FitWorkoutStep;
 use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 #[Group('default')]
-final class LapWindowPaceTest extends TestCase
+final class LapWindowPaceTest extends KernelTestCase
 {
-    use RendersTemplatesTrait;
+    use RendersPagesTrait;
 
     #[DataProvider('sportUnits')]
     public function testDisplaysPaceGoalLapAndFitTargetInSportUnit(
@@ -80,22 +81,22 @@ final class LapWindowPaceTest extends TestCase
 
         $window = new LapWindow($context, new LapWindowOptions(distance: '1', demandedPace: '5:00'), '/activity/42/splits-info', $translator);
         $data = $window->templateData();
-        $html = $this->renderTemplate('activity/tool/laps_table.html.twig', $data['table']);
+        $page = $this->renderPage('activity/tool/laps_table.html.twig', $data['table']);
+        $html = $page->html();
+        $cells = $this->cellTexts($page);
 
-        $this->assertStringContainsString('id="rounds-info-window" data-runalyze-tablesorter', $html);
-        $this->assertStringNotContainsString('data-runalyze-tablesorter-selector', $html);
-        $this->assertStringNotContainsString('<script', $html);
-        $this->assertStringContainsString('<td>' . $lap . '</td>', $html);
-        $this->assertStringContainsString('<td><span class="plus text-success">+' . $difference . '</span></td>', $html);
-        $this->assertStringContainsString('<td>' . $target . '</td>', $html);
-        $this->assertStringContainsString('<td class="c">' . $average . '</td>', $html);
+        $this->assertCount(1, $page->filter('table#rounds-info-window[data-runalyze-tablesorter]'));
+        $this->assertCount(0, $page->filter('script, img'));
+        $this->assertContains($lap, $cells);
+        $this->assertContains('+' . $difference, $page->filter('td .text-success')->each(static fn (Crawler $value): string => $value->text()));
+        $this->assertContains($target, $cells);
+        $this->assertStringContainsString($average, $page->filter('p')->text());
         $this->assertSame('1', $data['distance']);
-        $this->assertStringContainsString("<td>230\u{A0}W</td>", $html);
-        $this->assertStringContainsString("<td>130\u{A0}bpm</td>", $html);
-        $this->assertStringContainsString("<td>140\u{A0}bpm</td>", $html);
+        $this->assertContains("230\u{A0}W", $cells);
+        $this->assertContains("130\u{A0}bpm", $cells);
+        $this->assertContains("140\u{A0}bpm", $cells);
         $this->assertStringContainsString('&lt;img src=x&gt;', $html);
         $this->assertStringContainsString('&lt;img src=y&gt;', $html);
-        $this->assertStringNotContainsString('<img', $html);
         $this->assertEquals($data['table'], $window->templateData()['table']);
     }
 
@@ -122,13 +123,13 @@ final class LapWindowPaceTest extends TestCase
         $window = new LapWindow($context, new LapWindowOptions(), '/activity/42/splits-info', $translator);
         $data = $window->templateData();
 
-        $html = $this->renderTemplate('activity/tool/laps_table.html.twig', $data['table']);
+        $cells = $this->cellTexts($this->renderPage('activity/tool/laps_table.html.twig', $data['table']));
 
         $this->assertTrue($data['has_handmade_splits']);
         $this->assertTrue($data['handmade_laps_differ']);
         $this->assertSame('', $data['distance']);
-        $this->assertStringContainsString('<td>5:00/km</td>', $html);
-        $this->assertStringNotContainsString('<td>4:40/km</td>', $html);
+        $this->assertContains('5:00/km', $cells);
+        $this->assertNotContains('4:40/km', $cells);
     }
 
     public function testTargetHeartRateWithoutRecordedHeartRateUsesNoLegacyConfiguration(): void
@@ -160,7 +161,7 @@ final class LapWindowPaceTest extends TestCase
         $table->setAverage(300);
 
         $this->assertFalse($laps->at(0)->hasHR());
-        $this->assertStringContainsString("<td>150\u{A0}bpm</td>", $this->renderTemplate('activity/tool/laps_table.html.twig', $table->templateData()));
+        $this->assertContains("150\u{A0}bpm", $this->cellTexts($this->renderPage('activity/tool/laps_table.html.twig', $table->templateData())));
     }
 
     /**
