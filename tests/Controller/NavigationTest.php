@@ -21,7 +21,6 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         '/my/tools/vo2max-analysis',
         '/my/tools/tables',
         '/my/tools/poster',
-        '/settings?key=config_tab_general',
         '/settings?key=config_tab_plugins',
         '/settings/dataset',
         '/settings/sport',
@@ -63,7 +62,7 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
     {
         $links = $this->linksIn('#navigation');
 
-        $this->assertSame([], array_diff([...self::WINDOWS, '/dashboard', '/calendar', '/activities', '/analysis', '/logout'], $links), implode("\n", $links));
+        $this->assertSame([], array_diff([...self::WINDOWS, '/settings?key=config_tab_general', '/dashboard', '/calendar', '/activities', '/analysis', '/logout'], $links), implode("\n", $links));
         $this->assertNotContains('/admin', $links);
     }
 
@@ -109,6 +108,18 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/my/search');
 
         $this->assertCount(0, $page->filter('[aria-current="page"]'));
+    }
+
+    public function testGeneralSettingsAreMarkedAsTheCurrentPage(): void
+    {
+        foreach (['/settings', '/settings?key=config_tab_general', '/settings?key=config_tab_general&form=true'] as $path) {
+            $page = $this->Client->request('GET', $path);
+
+            $this->assertSame(
+                ['/settings?key=config_tab_general'],
+                $page->filter('#navigation details[open] [aria-current="page"]:not(.window)')->extract(['href'])
+            );
+        }
     }
 
     public function testAdministratorsReachTheAdministration(): void
