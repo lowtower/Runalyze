@@ -76,6 +76,33 @@ if tar -tzf "$saved/files.tar.gz" | grep -E 'cache/ignore|sessions/sess_ignore';
     exit 1
 fi
 
+mkdir -p "$tmp/project/data/terrain-tiles" "$tmp/project/tools/timezone"
+touch "$tmp/project/data/terrain-tiles/N49E007.hgt" "$tmp/project/data/timezone.sqlite"
+saved_files() {
+    tar -tzf "$(backup "$tmp/$1")/files.tar.gz"
+}
+expect_file() {
+    if ! grep -Fxq "$2" <<< "$1"; then
+        echo "Expected $2 in the backup." >&2
+        exit 1
+    fi
+}
+reject_file() {
+    if grep -Fxq "$2" <<< "$1"; then
+        echo "Unexpected $2 in the backup." >&2
+        exit 1
+    fi
+}
+files="$(saved_files timezone-from-git)"
+expect_file "$files" data/timezone.sqlite
+reject_file "$files" data/terrain-tiles/N49E007.hgt
+touch "$tmp/project/tools/timezone/build.py"
+printf 'TERRAIN_TILES_DOWNLOAD=false\n' >> "$tmp/project/.env.local"
+files="$(saved_files own-tiles)"
+reject_file "$files" data/timezone.sqlite
+expect_file "$files" data/terrain-tiles/N49E007.hgt
+expect_file "$files" data/marker
+
 if backup "$tmp/backups"; then
     echo 'Expected a same-timestamp backup to be refused.' >&2
     exit 1
