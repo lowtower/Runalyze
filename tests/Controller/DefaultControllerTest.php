@@ -854,7 +854,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringNotContainsString('RetiredPlugin_', (string) $this->Client->getResponse()->getContent());
         $this->assertCount(1, $page->filter('#panels'));
 
-        $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $statisticId);
+        $this->Client->xmlHttpRequest('GET', '/plugin/' . $statisticId);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('The plugin could not be found.', (string) $this->Client->getResponse()->getContent());
 
@@ -862,7 +862,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('Something went wrong', (string) $this->Client->getResponse()->getContent());
 
-        $this->Client->request('GET', '/settings?key=config_tab_plugins&external=true');
+        $this->Client->request('GET', '/settings/plugins');
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringNotContainsString('RetiredPlugin_', (string) $this->Client->getResponse()->getContent());
 
@@ -902,7 +902,8 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $crawler->filter('#prognosis-calculator fieldset:first-of-type > div.fieldset-messages'));
             $this->assertCount(1, $this->Client->getCrawler()->filter('input[name="distances"]'));
             $this->assertCount(1, $this->Client->getCrawler()->filter('input[name="endurance"][checked]'));
-            $this->assertStringContainsString('ajax no-automatic-reload', (string) $this->Client->getResponse()->getContent());
+            $this->assertCount(1, $crawler->filter('#main form#prognosis-calculator:not(.ajax)'));
+            $this->assertCount(1, $crawler->filter('#panels'));
             $this->assertSame(
                 '/plugin/prognosis/calculator',
                 $this->Client->getCrawler()->filter('form#prognosis-calculator')->attr('action')
@@ -1650,13 +1651,16 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
             $content = (string) $this->Client->getResponse()->getContent();
 
-            $this->assertCount(1, $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)'));
+            $panel = $this->Client->getCrawler()->filter('#panel-' . $plugin->getId() . '.panel:not(.dont-reload-for-training)');
+            $this->assertCount(1, $panel);
+            $this->assertCount(1, $panel->filter('a[href="/settings/equipment"]:not(.window)'));
+            $this->assertCount(1, $panel->filter('a[href="/settings/equipment/category/' . $firstTypeId . '/table"]:not(.window)'));
             $this->assertStringContainsString('Trail shoes', $content);
             $this->assertStringContainsString('Show/Hide unused equipment', $content);
             $this->assertStringContainsString('Old shoes', $content);
             $this->assertStringContainsString('equipmentid=' . $activeEquipment->getId(), $content);
 
-            $this->Client->request('GET', '/my/plugin/' . $plugin->getId() . '?type=' . $secondType->getId());
+            $this->Client->request('GET', '/plugin/' . $plugin->getId() . '?type=' . $secondType->getId());
 
             $this->assertStatusCode(200, $this->Client);
 

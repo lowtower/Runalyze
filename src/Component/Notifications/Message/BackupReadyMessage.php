@@ -46,6 +46,6 @@ class BackupReadyMessage implements MessageInterface
 
     public function getWindowSizeForInternalLink(): string
     {
-        return '';
+        return 'page';
     }
 }

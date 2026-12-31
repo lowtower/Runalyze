@@ -7,7 +7,8 @@
         {% endtrans %}
     </p>
 
-    <table class="zebra-style fullwidth c">
+    <div class="overflow-x-auto">
+        <table class="zebra-style fullwidth c">
         <thead>
             <tr>
                 <th>{% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Effective %VO2max%{% endtrans %}</th>
@@ -44,6 +45,7 @@
             {% endfor %}
         </tbody>
     </table>
+        </div>
 
     <p class="info">
         {% trans with {'%unit%': pace(0, paceUnit).unit} %}All paces are in %unit%.{% endtrans %}

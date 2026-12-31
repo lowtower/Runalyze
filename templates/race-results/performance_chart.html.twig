@@ -1,0 +1,85 @@
+{% extends 'dashboard/page.html.twig' %}
+
+{% block page_content %}
+    {% set race_performance_data = {
+        url: url('internal-data-race-results-all'),
+        errorMessage: ('There was a problem.'|trans) ~ ' (' ~ ('Plotting failed'|trans) ~ ')',
+        noDataMessage: 'There are no race results for running to plot.'|trans,
+        ageStandardLabel: 'Age standard'|trans,
+        labels: {
+            ageGrade: 'Age grade'|trans,
+            bestResult: 'Best result'|trans,
+            date: 'Date'|trans,
+            pace: 'Pace'|trans,
+            result: 'Result'|trans
+        },
+        sportId: runningSportId,
+        mainDistances: mainDistances,
+        mainDistanceTicks: mainDistanceTicks,
+        ageStandardTimes: ageStandardTimes,
+        ageStandardVO2max: ageStandardVO2max
+    } %}
+    <div data-runalyze-race-performance="{{ race_performance_data|json_encode|e('html_attr') }}"
+         data-runalyze-race-error="{{ race_performance_data.errorMessage|e('html_attr') }}">
+    <div class="panel-heading">
+        <h1>{% trans %}Race results{% endtrans %}: {% trans %}Performance chart{% endtrans %}</h1>
+    </div>
+
+    <div class="panel-content">
+        <fieldset class="without-legend" style="line-height: 21px;">
+            <div class="w25 checkbox-first">
+                <label>
+                    <input id="checkbox-only-pb" data-runalyze-race-pb type="checkbox"> {% trans %}Show only personal bests{% endtrans %}
+                </label>
+            </div>
+            <div class="w25 checkbox-first">
+                <label>
+                    <input id="checkbox-age-standards" data-runalyze-race-standard type="checkbox" checked> {% trans %}Compare with age standards{% endtrans %}
+                </label>
+            </div>
+            <div class="w25">
+                <label></label>
+            </div>
+            <div class="w25">
+                <label for="select-year">{% trans %}Year{% endtrans %}:</label>
+                <select id="select-year" name="select-year" data-runalyze-race-year>
+                    <option value="all">{% trans %}Show all years{% endtrans %}</option>
+                    {% set start_time = config().getData().getStartTime() %}
+                    {% set current_year = date('now')|date('Y') %}
+                    {% if start_time != 0 and start_time|date('Y') <= current_year %}
+                        {% for year in current_year..(start_time|date('Y')) %}
+                            <option value="{{ year }}">{{ year }}</option>
+                        {% endfor %}
+                    {% endif %}
+                </select>
+            </div>
+        </fieldset>
+    </div>
+
+    <div class="panel-content race-performance-chart">
+        <div id="races-plot" data-runalyze-race-plot class="scatterplot loading" style="min-height:440px;position:relative;"></div>
+    </div>
+
+    <div class="panel-content margin-top">
+        <p class="info">
+            {% trans %}Age standards and personal bests are only considered for the following official distances{% endtrans %}:<br />
+            {% for km in mainDistances %}
+                {{- km <= 3 ? ((km * 1000) ~ "m") : (km|number_format(1, '.') ~ " km") -}}{% if not loop.last %}, {% endif %}
+            {% endfor %}
+        </p>
+        <p class="info">
+            {% trans %}Effective VO2max values are only available for distances of at least one kilometer.{% endtrans %}
+        </p>
+    </div>
+
+    </div>
+
+    <style>
+#races-plot .no-data-message {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+}
+    </style>
+{% endblock %}

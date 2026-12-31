@@ -89,7 +89,7 @@ abstract class AbstractPluginsAwareController extends AbstractController
             && ! $installation->isInactive()
             && $this->panelRegistry->has($installation->getKey())
         ) {
-            return $this->render('my/panels/window.html.twig', [
+            return $this->render('plugins/panels/window.html.twig', [
                 'panel_template' => $this->panelRegistry->get($installation->getKey())->getTemplate(),
                 ...$this->getPanelView($account, $installation, $request),
             ]);
@@ -112,7 +112,7 @@ abstract class AbstractPluginsAwareController extends AbstractController
             }
         }
 
-        return $this->render('my/plugin_message.html.twig', [
+        return $this->render('plugins/message.html.twig', [
             'type' => 'error',
             'message' => $this->translator->trans('The plugin could not be found.'),
         ]);

@@ -1,6 +1,6 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
+{% block page_content %}
     {# @var conf \App\Component\Configuration\RunalyzeConfigurationList #}
     {% set conf = config() %}
 

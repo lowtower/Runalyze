@@ -6,7 +6,7 @@
                 <li class="with-submenu"><span class="link">{{ menu.title }}</span>
                     <ul class="submenu">
                         {% for link in menu.links %}
-                            <li{% if link.active %} class="active"{% endif %}><a class="window" href="{{ link.url }}">{{ link.label }}</a></li>
+                            <li{% if link.active %} class="active"{% endif %}><a href="{{ link.url }}">{{ link.label }}</a></li>
                         {% endfor %}
                     </ul>
                 </li>

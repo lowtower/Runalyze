@@ -1,0 +1,21 @@
+{% extends 'base_logged_in.twig' %}
+
+{% block content %}
+    {% if app.request.xmlHttpRequest %}
+        {{ block('tool_page_content') }}
+    {% else %}
+        <div class="grid min-w-0 grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_21.5rem]">
+            <div id="main" class="min-w-0" data-runalyze-dashboard-url="{{ path('dashboard') }}">
+                <div id="tools-page" class="tools-page px-2 sm:px-3" data-runalyze-tool-page>
+                    {{ block('tool_page_content') }}
+                </div>
+            </div>
+
+            {# Load the panels separately from the tool request and its form processing. #}
+            {{ include('dashboard/panels-sidebar.html.twig', {}, with_context: false) }}
+        </div>
+        {% do automaticReloadCommand(app.session.flashBag) %}
+    {% endif %}
+{% endblock %}
+
+{% block tool_page_content %}{% endblock %}

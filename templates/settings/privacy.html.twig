@@ -1,4 +1,4 @@
-{% extends "settings/base.html.twig" %}
+{% extends "settings/page.html.twig" %}
 
 {% set page_title = 'Privacy settings'|trans %}
 
@@ -6,7 +6,7 @@
     {% form_theme form 'form/ui.html.twig' %}
     {% set athlete_page = url('shared-athlete', {username: app.user.username}) %}
 
-    {{ form_start(form, {attr: {class: 'ajax no-automatic-reload rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0'}}) }}
+    {{ form_start(form, {attr: {class: settings_form_class ~ 'rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0'}}) }}
         {{ form_errors(form) }}
 
         <twig:FormSection id="privacy-athlete-page" title="{{ 'Public athlete page'|trans }}">
@@ -24,7 +24,7 @@
             <p class="mb-2 text-xs text-muted">{{ 'You can define the default privacy of new activities by sport type in the associated sport configuration.'|trans }}</p>
             <div class="flex flex-wrap items-end gap-3">
                 {{ form_row(form.MapPrivacy, {row_attr: {class: 'w-44'}, help: 'You can hide the map for public activities'|trans, help_tooltip: true}) }}
-                <twig:Button variant="outline" small icon="search" class="window h-auto min-h-8" data-size="big" href="{{ url('my-search') }}?get=true&amp;is_public=1">{{ 'Search for public activities'|trans }}</twig:Button>
+                <twig:Button variant="outline" small icon="search" class="h-auto min-h-8" href="{{ url('search') }}?get=true&amp;is_public=1">{{ 'Search for public activities'|trans }}</twig:Button>
             </div>
         </twig:FormSection>
 

@@ -1,6 +1,6 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
+{% block page_content %}
     <div class="panel-heading">
         <h1>{{ title }}</h1>
     </div>
@@ -19,7 +19,7 @@
                 <label><span rel="tooltip" title="{{ 'This value is calculated with your current configuration. The saved value may be outdated.'|trans }}">{{ 'calculated value'|trans }}</span></label>
                 <span class="as-input">{{ calculated_value }}</span>
                 {% if apply_url is not null %}
-                    <form class="ajax no-automatic-reload inline" action="{{ apply_url }}" method="post">
+                    <form class="{{ app.request.xmlHttpRequest ? 'ajax no-automatic-reload ' : '' }}inline" action="{{ apply_url }}" method="post">
                         <input type="hidden" name="_token" value="{{ csrf_token('activity-elevation') }}">
                         <button type="submit" class="link small as-input">&raquo; {{ 'apply data'|trans }}</button>
                     </form>

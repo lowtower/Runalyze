@@ -200,7 +200,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertCount(1, $data['sport_links']);
         $this->assertStringStartsWith(self::ATHLETE_URL . '?start=', (string) $data['sport_links'][0]['link']['href']);
         $this->assertStringEndsWith('&sport=' . self::SPORT_ID, (string) $data['sport_links'][0]['link']['href']);
-        $this->assertSame([self::ATHLETE_URL . '?type=month', self::ATHLETE_URL . '?type=week'], $page->filter('.panel-menu a.window')->extract(['href']));
+        $this->assertSame([self::ATHLETE_URL . '?type=month', self::ATHLETE_URL . '?type=week'], $page->filter('.panel-menu a:not(.window):not(.ajax)')->extract(['href']));
         $this->assertCount(0, $page->filter('#calendar-link'));
         $this->assertCount(0, $page->filter('a[href="settings/dataset"]'));
     }
@@ -280,10 +280,10 @@ final class DataBrowserSharedTest extends KernelTestCase
         $page = $this->render($data);
         $this->assertCount(3, $page->filter('.icons-left a.ajax[href^="databrowser?start="][data-runalyze-restart-pace]'));
         $this->assertCount(1, $page->filter('#calendar-link'));
-        $this->assertCount(1, $page->filter('a.window[href="/my/activity-sum?type=month"]'));
-        $this->assertCount(1, $page->filter('a.window[href="/my/activity-sum?type=week"]'));
-        $this->assertCount(1, $page->filter('a.window[data-size="small"][href="activity/add"]'));
-        $this->assertCount(1, $page->filter('a.window.tab[href="settings/dataset"]'));
+        $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/activity-sum?type=month"]'));
+        $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/activity-sum?type=week"]'));
+        $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="activity/add"]'));
+        $this->assertCount(1, $page->filter('a.tab:not(.window):not(.ajax)[href="settings/dataset"]'));
         $this->assertSame('tooltip', $page->filter('a.ajax#refreshDataBrowser')->attr('rel'));
 
         $data = $this->createBrowser([
@@ -316,9 +316,9 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertCount(3, $dates);
         $this->assertStringStartsWith($tomorrow->format('d.m.'), $dates->eq(0)->text());
         $this->assertCount(0, $dates->eq(0)->filter('a'));
-        $this->assertSame('activity/new?date=31.12.2026', $dates->eq(1)->filter('a.window[data-size="small"]')->attr('href'));
+        $this->assertSame('activity/new?date=31.12.2026', $dates->eq(1)->filter('a:not(.window):not(.ajax)')->attr('href'));
         $this->assertCount(1, $dates->eq(1)->filter('strong'));
-        $this->assertSame('activity/new?date=30.12.2026', $dates->eq(2)->filter('a')->attr('href'));
+        $this->assertSame('activity/new?date=30.12.2026', $dates->eq(2)->filter('a:not(.window):not(.ajax)')->attr('href'));
     }
 
     public function testAnEmptyRangeShowsAMessageIfOnlyActiveDaysAreListed(): void
@@ -383,7 +383,7 @@ final class DataBrowserSharedTest extends KernelTestCase
      */
     private function render(array $data): Crawler
     {
-        return new Crawler(self::getContainer()->get(\Twig\Environment::class)->render('my/data_browser.html.twig', $data));
+        return new Crawler(self::getContainer()->get(\Twig\Environment::class)->render('dashboard/data_browser/index.html.twig', $data));
     }
 
     /**

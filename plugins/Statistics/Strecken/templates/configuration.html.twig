@@ -1,4 +1,4 @@
-{% extends 'my/plugin_configuration.html.twig' %}
+{% extends 'settings/plugins/configuration.html.twig' %}
 
 {% block configurationFields %}
     <twig:Field name="analyze_cities" id="route-statistics-show-cities" label="{{ 'Show visited cities'|trans }}" type="checkbox" value="1" :checked="config_data.showCities" />

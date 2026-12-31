@@ -1,6 +1,6 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
+{% block page_content %}
     {% set range_labels = {
         'all': 'All years'|trans,
         'lasthalf': 'Last half year'|trans,
@@ -14,7 +14,7 @@
                     <span class="link">{{ model_labels[model] }}</span>
                     <ul class="submenu">
                         {% for key in models %}
-                            <li{% if key == model %} class="active"{% endif %}><a class="window" href="{{ path('rechenspiele-shape-window', {y: range, m: key}) }}">{{ model_labels[key] }}</a></li>
+                            <li{% if key == model %} class="active"{% endif %}><a class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ path('rechenspiele-shape-window', {y: range, m: key}) }}">{{ model_labels[key] }}</a></li>
                         {% endfor %}
                     </ul>
                 </li>
@@ -22,7 +22,7 @@
                     <span class="link">{{ range_labels[range] ?? range }}</span>
                     <ul class="submenu">
                         {% for key in ranges %}
-                            <li{% if key == range %} class="active"{% endif %}><a class="window" href="{{ path('rechenspiele-shape-window', {y: key, m: model}) }}">{{ range_labels[key] ?? key }}</a></li>
+                            <li{% if key == range %} class="active"{% endif %}><a class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ path('rechenspiele-shape-window', {y: key, m: model}) }}">{{ range_labels[key] ?? key }}</a></li>
                         {% endfor %}
                     </ul>
                 </li>

@@ -27,6 +27,7 @@ use App\Services\Dashboard\WeekOverview;
 use App\Services\Dashboard\WeekOverviewFactory;
 use App\Services\PluginInstallationManager;
 use App\Services\PluginSettingsProvider;
+use App\Services\SumPlotFactory;
 use DateInvalidTimeZoneException;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -168,6 +169,32 @@ class DashboardController extends AbstractPluginsAwareController
             'statistics_navigation' => $statistics->navigation,
             'statistics_content' => $this->renderStatistics($statistics, $request, $account),
         ]);
+    }
+
+    /**
+     * @throws Throwable if the data browser throws
+     */
+    #[Route(path: '/databrowser', name: 'databrowser', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function dataBrowserAction(
+        Request $request,
+        #[CurrentUser]
+        Account $account
+    ): Response {
+        return $this->render('dashboard/data_browser/fragment.html.twig', $this->dataBrowserFactory->create($account, $request->query->all())->templateData($this->sharedActivityUrls));
+    }
+
+    #[Route(path: '/activity-sum', name: 'activity-sum', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
+    public function activitySumAction(
+        Request $request,
+        SumPlotFactory $plotFactory,
+        #[CurrentUser]
+        Account $account
+    ): Response {
+        $plot = $plotFactory->create($account, $request->query, $this->generateUrl('activity-sum'));
+
+        return $this->render('dashboard/activity_sum.html.twig', $plot);
     }
 
     /**

@@ -1,4 +1,4 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
 {% import _self as this %}
 
@@ -7,7 +7,7 @@
     {{ value.value }} <small>{{ value.unit }}</small>
 {%- endmacro %}
 
-{% block content %}
+{% block page_content %}
     {% set climb_score_data = {
         distance: context.trackdata.distance,
         time: context.trackdata.time,

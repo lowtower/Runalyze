@@ -1,11 +1,11 @@
-{% extends 'my/panels/base.html.twig' %}
+{% extends 'plugins/panels/base.html.twig' %}
 
 {% block pluginTitle %}{{ 'Prognosis'|trans }}{% endblock %}
 
 {% block panelMenu %}
-    <twig:Menu:Item class="window" href="{{ url('race-results-performance-chart') }}" icon="tachometer-alt">{{ 'Race results'|trans }}: {{ 'Performance chart'|trans }}</twig:Menu:Item>
-    <twig:Menu:Item class="window" href="{{ path('prognosis-trend-window') }}" icon="chart-line">{{ 'Show prognosis trend'|trans }}</twig:Menu:Item>
-    <twig:Menu:Item class="window" href="{{ path('prognosis-calculator-window') }}" icon="calculator">{{ 'Prognosis calculator'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item href="{{ url('race-results-performance-chart') }}" icon="tachometer-alt">{{ 'Race results'|trans }}: {{ 'Performance chart'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item href="{{ path('prognosis-trend-window') }}" icon="chart-line">{{ 'Show prognosis trend'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item href="{{ path('prognosis-calculator-window') }}" icon="calculator">{{ 'Prognosis calculator'|trans }}</twig:Menu:Item>
 {% endblock %}
 
 {% block panelContent %}

@@ -133,16 +133,17 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
         }
 
         yield from [$sharedUrl, $sharedUrl . '?mode=iframe', $athleteUrl, $athleteUrl . '/feed'];
-        yield from ['/my/activity-sum?type=month', '/my/activity-sum?type=month&group=types&sport=' . $sportId];
-        yield from ['/my/search?get=true', '/my/tools/anova', '/my/tools/trend-analysis', '/my/tools/vo2max-analysis', '/my/tools/poster'];
-        yield from ['/my/raceresult/' . $this->activity->getId(), '/my/raceresult/performance-chart'];
+        yield from ['/activity-sum?type=month', '/activity-sum?type=month&group=types&sport=' . $sportId];
+        yield from ['/search?get=true', '/tools/anova', '/tools/trend-analysis', '/tools/vo2max-analysis', '/tools/poster'];
+        yield from ['/race-results/' . $this->activity->getId(), '/race-results/performance-chart'];
 
-        yield '/my/equipment/overview';
-        yield '/my/equipment/' . $this->equipment->getId() . '/edit';
-        yield '/my/equipment/category/' . $this->equipmentType->getId() . '/table';
-        yield '/my/equipment/category/' . $this->equipmentType->getId() . '/edit';
+        yield '/settings/equipment';
+        yield '/settings/equipment';
+        yield '/settings/equipment/' . $this->equipment->getId() . '/edit';
+        yield '/settings/equipment/category/' . $this->equipmentType->getId() . '/table';
+        yield '/settings/equipment/category/' . $this->equipmentType->getId() . '/edit';
 
-        yield from ['/settings', '/settings/account', '/settings/dataset', '/settings/sport', '/settings/tags'];
+        yield from ['/settings/general', '/settings/account', '/settings/dataset', '/settings/sport', '/settings/tags'];
         yield '/settings/sport/' . $sportId . '/edit';
         yield '/settings/sport/type/' . $this->type->getId() . '/edit';
         yield '/settings/tags/' . $this->tag->getId() . '/edit';
@@ -152,8 +153,8 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
         foreach ($this->getEntityManager()->getRepository(Plugin::class)->findBy([
             'account' => $this->account,
         ]) as $plugin) {
-            yield '/my/plugin/' . $plugin->getId();
-            yield '/my/plugin/' . $plugin->getId() . '?sport=' . $sportId . '&jahr=' . date('Y');
+            yield '/plugin/' . $plugin->getId();
+            yield '/plugin/' . $plugin->getId() . '?sport=' . $sportId . '&jahr=' . date('Y');
             yield '/settings/plugins/config?id=' . $plugin->getId();
         }
     }

@@ -70,7 +70,7 @@ final class DataBrowserWeatherAttributionTest extends KernelTestCase
             'end' => $start + 172799,
         ], $translator, $query, $metadata, $configuration->getDataBrowser(), new WeekStart($translator), $start, $configuration, '/athlete/example', isShared: true);
 
-        $page = new Crawler($this->renderTemplate('my/data_browser.html.twig', $browser->templateData()));
+        $page = new Crawler($this->renderTemplate('dashboard/data_browser/index.html.twig', $browser->templateData()));
         $this->assertSame(['[1]', '[2]'], $page->filter('tr.training sup[data-weather-footnote]')->each(static fn (Crawler $note): string => $note->text()));
         $this->assertSame(['[1,3]', '[2]'], $page->filter('tr.no-zebra sup[data-weather-footnote]')->each(static fn (Crawler $note): string => $note->text()));
         $this->assertSame(['[1]', '[2]', '[3]'], $page->filter('[data-weather-attribution] sup')->each(static fn (Crawler $note): string => $note->text()));

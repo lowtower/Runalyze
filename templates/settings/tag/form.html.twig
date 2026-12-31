@@ -1,11 +1,11 @@
-{% extends 'settings/base.html.twig' %}
+{% extends 'settings/page.html.twig' %}
 
 {% set page_title = (form.vars.data.id is null ? 'Add activity tag' : 'Edit activity tag')|trans %}
 {% set back = {url: url('settings-tags'), label: 'back to list'|trans} %}
 
 {% block settings_content %}
     {% form_theme form 'form/ui.html.twig' %}
-    {{ form_start(form, {attr: {class: 'ajax no-automatic-reload rounded-box border border-base-300 bg-base-100 p-3'}}) }}
+    {{ form_start(form, {attr: {class: settings_form_class ~ 'rounded-box border border-base-300 bg-base-100 p-3'}}) }}
         {{ form_errors(form) }}
         {{ form_row(form.tag) }}
         {{ form_rest(form) }}
@@ -13,6 +13,6 @@
     {{ form_end(form) }}
 
     {% if form.vars.data.id is not null %}
-        <twig:DangerZone :action="url('settings-tags-delete', {id: form.vars.data.id})" token="deleteTag" />
+        <twig:DangerZone :ajax="app.request.xmlHttpRequest" :action="url('settings-tags-delete', {id: form.vars.data.id})" token="deleteTag" />
     {% endif %}
 {% endblock %}

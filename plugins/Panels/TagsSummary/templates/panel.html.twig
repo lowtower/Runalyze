@@ -1,4 +1,4 @@
-{% extends 'my/panels/base.html.twig' %}
+{% extends 'plugins/panels/base.html.twig' %}
 
 {% block pluginTitle %}{{ 'Tags summary'|trans }}{% endblock %}
 
@@ -23,7 +23,7 @@
         {% else %}
             <ul>
                 {% for tag in panel_data.tags %}
-                    <twig:Progress:Item class="window" data-size="big" href="my/search?get=true&amp;tagid={{ tag.id }}" :label="tag.name" text="{{ tag.count }}x" :value="tag.usage_percent" />
+                    <twig:Progress:Item href="search?get=true&amp;tagid={{ tag.id }}" :label="tag.name" text="{{ tag.count }}x" :value="tag.usage_percent" />
                 {% endfor %}
             </ul>
         {% endif %}

@@ -715,7 +715,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->switchUser($this->Client, $target->getUsername());
 
-        foreach (['/dashboard', '/settings', '/dashboard/help'] as $url) {
+        foreach (['/dashboard', '/settings/general', '/dashboard/help'] as $url) {
             $page = $this->Client->request('GET', $url);
 
             $this->assertStatusCode(200, $this->Client);
@@ -723,7 +723,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString($target->getUsername(), $page->filter('.impersonation-bar')->text());
         }
 
-        $fragment = $this->Client->xmlHttpRequest('GET', '/settings');
+        $fragment = $this->Client->xmlHttpRequest('GET', '/settings/general');
         $this->assertCount(0, $fragment->filter('.impersonation-bar, .impersonation-frame'));
 
         $this->exitImpersonation($this->Client);

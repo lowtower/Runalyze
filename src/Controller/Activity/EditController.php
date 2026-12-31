@@ -91,6 +91,7 @@ class EditController extends AbstractController
         $form = $this->createForm(ActivityType::class, $activity, [
             'action' => $this->generateUrl('activity-edit', [
                 'id' => $activity->getId(),
+                'multi' => $request->query->getBoolean('multi') ? '1' : null,
             ]),
         ]);
         $form->handleRequest($request);

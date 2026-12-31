@@ -24,7 +24,7 @@ final class BoxedValueTest extends KernelTestCase
 
         $this->assertSame('Total distance', $box->filter('dt > span')->text());
         $this->assertSame('42 km', $box->filter('dd')->text());
-        $this->assertSame('Glossary: Total distance', $box->filter('dt > a.window[href="glossary/distance-glossary"]')->text());
+        $this->assertSame('Glossary: Total distance', $box->filter('dt > a:not(.window)[href="glossary/distance-glossary"]')->text());
     }
 
     public function testValueWithoutGlossaryHasNoLink(): void
@@ -52,17 +52,17 @@ final class BoxedValueTest extends KernelTestCase
         $box = $this->render(new BoxedValue([
             [
                 'text' => 'Shoes & <b>socks</b>',
-                'url' => 'my/search?get=true&equipmentid=1',
+                'url' => 'search?get=true&equipmentid=1',
             ],
             [
                 'text' => 'Watch',
                 'url' => null,
             ],
         ]));
-        $links = $box->filter('dd a.window[data-size="big"]');
+        $links = $box->filter('dd a:not(.window)');
 
         $this->assertSame('Shoes & <b>socks</b>, Watch', $box->filter('dd')->text());
-        $this->assertSame(['my/search?get=true&equipmentid=1'], $links->extract(['href']));
+        $this->assertSame(['search?get=true&equipmentid=1'], $links->extract(['href']));
         $this->assertSame('Shoes & <b>socks</b>', $links->text());
     }
 

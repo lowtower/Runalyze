@@ -1,11 +1,11 @@
-{% extends 'my/panels/base.html.twig' %}
+{% extends 'plugins/panels/base.html.twig' %}
 
 {% block pluginTitle %}{{ 'Equipment'|trans }}{% endblock %}
 
 {% block panelMenu %}
     {% if panel_data.selected_type %}
-        <twig:Menu:Item class="window" href="{{ path('equipment-overview') }}" icon="plus">{{ 'Add/Edit equipment'|trans }}</twig:Menu:Item>
-        <twig:Menu:Item class="window" data-size="big" href="{{ path('equipment-category-table', {typeid: panel_data.selected_type.id}) }}" icon="table">{{ 'Show all equipment'|trans }}</twig:Menu:Item>
+        <twig:Menu:Item href="{{ path('equipment-overview') }}" icon="plus">{{ 'Add/Edit equipment'|trans }}</twig:Menu:Item>
+        <twig:Menu:Item href="{{ path('equipment-category-table', {typeid: panel_data.selected_type.id}) }}" icon="table">{{ 'Show all equipment'|trans }}</twig:Menu:Item>
     {% endif %}
 {% endblock %}
 
@@ -29,7 +29,7 @@
             {% if used is not empty %}
                 <ul>
                     {% for equipment in used %}
-                        <twig:Progress:Item class="window" data-size="big" href="{{ equipment.search_url }}" :label="equipment.name" :text="equipment.display_value" :value="equipment.usage_percent" />
+                        <twig:Progress:Item href="{{ equipment.search_url }}" :label="equipment.name" :text="equipment.display_value" :value="equipment.usage_percent" />
                     {% endfor %}
                 </ul>
             {% endif %}
@@ -38,7 +38,7 @@
                     <summary class="cursor-pointer py-1 font-semibold text-primary">{{ 'Show/Hide unused equipment'|trans }}</summary>
                     <ul>
                         {% for equipment in unused %}
-                            <twig:Progress:Item class="window" data-size="big" href="{{ equipment.search_url }}" :label="equipment.name" :text="equipment.display_value" :value="equipment.usage_percent" />
+                            <twig:Progress:Item href="{{ equipment.search_url }}" :label="equipment.name" :text="equipment.display_value" :value="equipment.usage_percent" />
                         {% endfor %}
                     </ul>
                 </details>

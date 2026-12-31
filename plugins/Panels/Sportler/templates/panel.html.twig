@@ -1,10 +1,10 @@
-{% extends 'my/panels/base.html.twig' %}
+{% extends 'plugins/panels/base.html.twig' %}
 
 {% block pluginTitle %}{{ 'Body values'|trans }}{% endblock %}
 
 {% block panelMenu %}
-    <twig:Menu:Item class="window" href="my/body-values/add" icon="plus">{{ 'Add data'|trans }}</twig:Menu:Item>
-    <twig:Menu:Item class="window" href="my/body-values/table" icon="table">{{ 'Show table'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item href="body-values/add" icon="plus">{{ 'Add data'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item href="body-values/table" icon="table">{{ 'Show table'|trans }}</twig:Menu:Item>
 {% endblock %}
 
 {% block panelContent %}

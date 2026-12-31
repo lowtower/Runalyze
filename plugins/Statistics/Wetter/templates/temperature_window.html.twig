@@ -1,6 +1,6 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
+{% block page_content %}
     <div class="panel-heading">
         <div class="panel-menu">
             <ul>
@@ -9,7 +9,7 @@
                     <ul class="submenu">
                         {% for value, label in years %}
                             <li{% if value == year %} class="active"{% endif %}>
-                                <a class="window" href="{{ path('statistics-temperature-window', {y: value}) }}">{{ label }}</a>
+                                <a class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ path('statistics-temperature-window', {y: value}) }}">{{ label }}</a>
                             </li>
                         {% endfor %}
                     </ul>

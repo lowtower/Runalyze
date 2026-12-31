@@ -1,4 +1,4 @@
-{% extends 'my/plugin_configuration.html.twig' %}
+{% extends 'settings/plugins/configuration.html.twig' %}
 
 {% block configurationFields %}
     <twig:Field name="compare_weeks" id="summary-compare-weeks" label="{{ 'Compare kilometers per week'|trans }}" type="checkbox" value="1" :checked="config_data.compareWeeks" />

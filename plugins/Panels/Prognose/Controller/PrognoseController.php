@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Runalyze\Plugins\Panels\Prognose\Controller;
+
+use App\Component\Unit\PaceUnit;
+use App\Entity\Account;
+use App\Entity\Plugin as PluginInstallation;
+use App\Repository\PluginConfRepository;
+use App\Repository\PluginRepository;
+use App\Repository\RaceresultRepository;
+use App\Repository\SportRepository;
+use App\Repository\TrainingRepository;
+use App\Services\Configuration\ConfigurationManager;
+use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
+use Runalyze\Plugins\Panels\Prognose\PrognosePanelPresenter;
+use Runalyze\Plugins\Panels\Prognose\PrognoseTrendDataProvider;
+use Runalyze\Plugins\Panels\Prognose\PrognoseTrendPlotRenderer;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Throwable;
+
+#[IsGranted('ROLE_USER')]
+final class PrognoseController extends AbstractController
+{
+    public function __construct(
+        private readonly PluginRepository $pluginRepository,
+        private readonly ConfigurationManager $configurationManager,
+        private readonly SportRepository $sportRepository
+    ) {}
+
+    /**
+     * @throws Throwable if prognosis calculator rendering fails
+     */
+    #[Route(path: '/plugin/prognosis/calculator', name: 'prognosis-calculator-window', methods: ['GET', 'POST'], priority: 10)]
+    public function prognoseCalculatorWindowAction(
+        Request $request,
+        PrognosePanelPresenter $prognosePanelPresenter,
+        PrognoseCalculatorWindowRenderer $windowRenderer,
+        TrainingRepository $trainingRepository,
+        #[CurrentUser]
+        Account $account
+    ): Response {
+        $installation = $this->pluginRepository->findForAccountAndKey($account, $prognosePanelPresenter->getKey());
+
+        if (! $installation instanceof PluginInstallation) {
+            throw $this->createNotFoundException('The Prognose panel is not installed.');
+        }
+
+        $distances = $prognosePanelPresenter->getPredictionDistances($account, $installation);
+
+        $configuration = $this->configurationManager->getList($account);
+        $runningSportId = $configuration->getGeneral()->getRunningSport();
+        $topResults = $trainingRepository->findTopResults($account, $runningSportId, 2);
+
+        $submittedInput = $request->isMethod('POST') ? $request->request->all() : [];
+
+        $sport = $this->sportRepository->findOneBy([
+            'id' => $runningSportId,
+            'account' => $account->getId(),
+        ]);
+        $paceUnit = $sport?->getSpeedUnit() ?? PaceUnit::SecondsPerKilometer;
+
+        return new Response(
+            $windowRenderer->render(
+                $account,
+                $runningSportId,
+                $topResults,
+                $distances,
+                $submittedInput,
+                $configuration->getData()->getVO2maxShape(),
+                $prognosePanelPresenter->getMarathonShape($account, $configuration),
+                $configuration->getGeneral()->getDistanceUnitSystem(),
+                $paceUnit
+            )
+        );
+    }
+
+    /**
+     * @throws Throwable if the plot renderer fails
+     */
+    #[Route(path: '/plugin/prognosis/trend', name: 'prognosis-trend-window', methods: ['GET'], priority: 10)]
+    public function prognosisPlotWindowAction(
+        Request $request,
+        PrognosePanelPresenter $prognosePanelPresenter,
+        PluginConfRepository $configurationRepository,
+        RaceresultRepository $raceResultRepository,
+        PrognoseTrendDataProvider $trendDataProvider,
+        PrognoseTrendPlotRenderer $trendPlotRenderer,
+        #[CurrentUser]
+        Account $account
+    ): Response {
+        $installation = $this->pluginRepository->findForAccountAndKey($account, $prognosePanelPresenter->getKey());
+
+        if (! $installation instanceof PluginInstallation) {
+            throw $this->createNotFoundException('The Prognose panel is not installed.');
+        }
+
+        $distances = $prognosePanelPresenter->getPredictionDistances($account, $installation);
+        $defaultDistance = in_array(10, $distances) ? 10.0 : (float) $distances[0];
+        $requestedDistance = $request->query->get('distance');
+        $distance = is_numeric($requestedDistance) && is_finite((float) $requestedDistance) && (float) $requestedDistance > 0
+            ? (float) $requestedDistance
+            : $defaultDistance;
+
+        $configuration = $this->configurationManager->getList($account);
+        $runningSportId = $configuration->getGeneral()->getRunningSport();
+
+        $funRaceIds = array_fill_keys($configurationRepository->getAllActivityIdsOfFunRaces($account), true);
+        $trendData = $trendDataProvider->getSeries($account, $runningSportId, $distance);
+        $races = $raceResultRepository->findTrendResultsForDistance($account, $runningSportId, $distance);
+
+        $plot = $trendPlotRenderer->render(
+            $distance,
+            $trendData['prognosis'],
+            $trendData['prognosis_with_basic_endurance'],
+            $races,
+            $trendData['has_history'],
+            static fn (int $id): bool => isset($funRaceIds[$id])
+        );
+
+        return $this->render('@Prognose/trend_window.html.twig', [
+            'distances' => $distances,
+            'distance_unit' => $configuration->getUnitSystem()->getDistanceUnit(),
+            'selected_distance' => $distance,
+            'plot_id' => $plot['plot_id'],
+            'chart' => $plot['chart'],
+        ]);
+    }
+}

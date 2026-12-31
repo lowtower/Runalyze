@@ -241,7 +241,7 @@ final readonly class EquipmentPanelPresenter implements PanelInterface, PanelReq
             $rows[] = [
                 'id' => (int) $id,
                 'name' => $item->getName(),
-                'search_url' => 'my/search?get=true&equipmentid=' . (int) $id,
+                'search_url' => 'search?get=true&equipmentid=' . (int) $id,
                 'display_value' => $distanceUnit instanceof DistanceUnit
                     ? $this->formatDistance($item->getTotalDistance(), $distanceUnit)
                     : new Duration($item->getTime())->string(),

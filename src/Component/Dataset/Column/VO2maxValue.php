@@ -39,7 +39,7 @@ final class VO2maxValue extends AbstractDatasetColumn
     {
         if ($context->isRunning() && $context->dataview()->usedVO2maxValue() > 0) {
             if (! $context->isShared() && $context->activity()->id() > 0) {
-                return CellTemplate::windowLink(
+                return CellTemplate::pageLink(
                     'activity/' . $context->activity()->id() . '/vo2max-info',
                     $context->dataview()->vo2max(),
                     $context->activity()->usesVO2max() ? '' : 'unimportant'

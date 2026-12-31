@@ -7,7 +7,7 @@ export function createStatistics({ $, runalyze }) {
     const self = {};
     const menuItems = '#statistics-nav li';
     const content = '#statistics-inner';
-    const pluginPrefix = 'my/plugin/';
+    const pluginPrefix = 'plugin/';
     let currentUrl = '';
 
     function normalizeUrl(url) {

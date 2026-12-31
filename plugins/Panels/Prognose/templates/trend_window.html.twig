@@ -1,6 +1,6 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
+{% block page_content %}
     <div class="panel-heading">
         <div class="panel-menu">
             <ul>
@@ -9,7 +9,7 @@
                     <ul class="submenu">
                         {% for km in distances %}
                             <li{% if km == selected_distance %} class="active"{% endif %}>
-                                <a class="window" href="{{ path('prognosis-trend-window', {distance: km}) }}">{{ distance(km, distance_unit) }}</a>
+                                <a class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ path('prognosis-trend-window', {distance: km}) }}">{{ distance(km, distance_unit) }}</a>
                             </li>
                         {% endfor %}
                     </ul>

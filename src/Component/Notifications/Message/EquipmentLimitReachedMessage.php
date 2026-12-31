@@ -53,6 +53,6 @@ final readonly class EquipmentLimitReachedMessage implements MessageInterface
 
     public function getWindowSizeForInternalLink(): string
     {
-        return '';
+        return 'page';
     }
 }
