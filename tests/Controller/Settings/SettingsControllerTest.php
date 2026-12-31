@@ -852,6 +852,14 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertInstanceOf(\App\Entity\Dataset::class, $persisted);
         $this->assertTrue($persisted->getActive());
         $this->assertSame('my-custom-style', $persisted->getStyle());
+
+        $page = $this->Client->followRedirect();
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(count(DatasetKey::cases()), $page->filter('#conf-tab-dataset > li'));
+        $row = $page->filter('#conf-tab-dataset > li')->reduce(static fn (Crawler $row): bool => (int) $row->filter('input[name$="[keyId]"]')->attr('value') === $keyId);
+        $this->assertCount(1, $row);
+        $this->assertCount(1, $row->filter('input[name$="[active]"][checked]'));
+        $this->assertSame('my-custom-style', $row->filter('input[name$="[style]"]')->attr('value'));
     }
 
     public function testSubmittingDatasetFormWithNonNumericPositionDoesNotPersistChanges(): void

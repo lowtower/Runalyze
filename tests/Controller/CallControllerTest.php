@@ -246,7 +246,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame('_blank', $link->attr('target'));
         } else {
             $this->assertSame('/runalyze/settings/privacy', $link->attr('href'));
-            $this->assertSame('window', $link->attr('class'));
+            $this->assertNotContains('window', explode(' ', $link->attr('class') ?? ''));
         }
     }
 
