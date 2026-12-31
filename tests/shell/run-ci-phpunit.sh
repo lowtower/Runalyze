@@ -31,7 +31,6 @@ docker run --rm --network host --shm-size=512m \
         php -v
         composer install --no-interaction --prefer-dist --no-progress --no-scripts
         composer download:timezone-database
-        composer download:disposable-domains-list
         # ParaTest starts one process for each processor.
         TEST_PROCESSES="$(nproc)" composer test:setup
         mkdir -p var/log var/coverage
