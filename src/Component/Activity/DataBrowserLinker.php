@@ -13,7 +13,7 @@ final readonly class DataBrowserLinker
     ) {}
 
     /**
-     * @return array{href: string, target: string, rel: string, restarts_pace: bool} data for templates/dashboard/data_browser/link_attributes.html.twig
+     * @return array{href: string, target: string, rel: string} data for templates/dashboard/data_browser/link_attributes.html.twig
      */
     public function range(int $startTimestampInNoTimezone, int $endTimestampInNoTimezone, ?int $sportId = null, string $rel = ''): array
     {
@@ -27,12 +27,11 @@ final readonly class DataBrowserLinker
             ]),
             'target' => $isPublic ? 'publicList' : 'data-browser-inner',
             'rel' => $isPublic ? '' : $rel,
-            'restarts_pace' => ! $isPublic,
         ];
     }
 
     /**
-     * @return array{href: string, target: string, rel: string, restarts_pace: bool}
+     * @return array{href: string, target: string, rel: string}
      */
     public function week(int $timestampInNoTimezone, ?int $sportId = null): array
     {
@@ -42,7 +41,7 @@ final readonly class DataBrowserLinker
     }
 
     /**
-     * @return array{href: string, target: string, rel: string, restarts_pace: bool}
+     * @return array{href: string, target: string, rel: string}
      */
     public function month(int $timestampInNoTimezone, ?int $sportId = null): array
     {
@@ -52,7 +51,7 @@ final readonly class DataBrowserLinker
     }
 
     /**
-     * @return array{href: string, target: string, rel: string, restarts_pace: bool}
+     * @return array{href: string, target: string, rel: string}
      */
     public function year(int $timestampInNoTimezone, ?int $sportId = null): array
     {

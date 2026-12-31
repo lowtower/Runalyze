@@ -1,5 +1,5 @@
 {# Has no name of its own: use it inside a label or beside a text with the value. #}
-{% props value, max = 100, color = 'primary' %}
+{% props value = null, max = 100, color = 'primary' %}
 {% set colors = {
     primary: 'd-progress-primary',
     secondary: 'd-progress-secondary',
@@ -9,4 +9,4 @@
     warning: 'd-progress-warning',
     error: 'd-progress-error',
 } %}
-<progress {{ attributes.defaults({class: 'd-progress ' ~ colors[color]}) }} value="{{ min(value, max) }}" max="{{ max }}"></progress>
+<progress {{ attributes.defaults({class: 'd-progress ' ~ colors[color]}) }}{% if value is not null %} value="{{ min(value, max) }}"{% endif %} max="{{ max }}"></progress>
