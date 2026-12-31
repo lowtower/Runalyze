@@ -1,27 +1,22 @@
 {% extends 'dashboard/page.html.twig' %}
 
-{% block page_content %}
-<div class="panel-heading">
-    <h1>RUNALYZE {{ RUNALYZE_VERSION }}</h1>
-</div>
-<div class="panel-heading">
-    <h1>{% trans %}Support{% endtrans %}</h1>
-</div>
-<div class="panel-content">
-    <ul class="blocklist blocklist-inline clearfix">
-        <li><a href="https://github.com/lowtower/Runalyze"><i class="fa fab fa-github"></i> <strong>GitHub</strong></a></li>
-        <li><a href="https://github.com/lowtower/Runalyze/wiki/Home"><i class="fa fa-question-circle"></i> <strong>{% trans %}Documentation{% endtrans %}</strong></a></li>
-        <li><a href="https://github.com/lowtower/Runalyze/issues"><i class="fa fa-comments"></i> <strong>{% trans %}Issues{% endtrans %}</strong></a></li>
-        <li><a href="https://github.com/lowtower/Runalyze_translations"><i class="fa fa-globe"></i> <strong>{% trans %}Translation{% endtrans %}</strong></a></li>
-        <li><a href="https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md"><i class="fa fa-newspaper"></i> <strong>{% trans %}Changelog{% endtrans %}</strong></a></li>
-        <li><a href="{{ path('glossary-index') }}"><i class="fa fa-book"></i> <strong>{% trans %}Glossary{% endtrans %}</strong></a></li>
-    </ul>
-</div>
+{% block page_title %}RUNALYZE {{ RUNALYZE_VERSION }}{% endblock %}
 
-<div class="panel-heading panel-sub-heading">
-    <h1>{% trans %}Licensing{% endtrans %}</h1>
-</div>
-<div class="panel-content">
+{% block page_body %}
+<section>
+    <h2 class="text-[0.9375rem] font-semibold">{% trans %}Support{% endtrans %}</h2>
+    <ul class="grid grid-cols-2 gap-x-3 @xl:grid-cols-3">
+        <li><a class="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11" href="https://github.com/lowtower/Runalyze"><i class="fa fab fa-fw fa-github" aria-hidden="true"></i> GitHub</a></li>
+        <li><a class="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11" href="https://github.com/lowtower/Runalyze/wiki/Home"><i class="fa fa-fw fa-question-circle" aria-hidden="true"></i> {% trans %}Documentation{% endtrans %}</a></li>
+        <li><a class="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11" href="https://github.com/lowtower/Runalyze/issues"><i class="fa fa-fw fa-comments" aria-hidden="true"></i> {% trans %}Issues{% endtrans %}</a></li>
+        <li><a class="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11" href="https://github.com/lowtower/Runalyze_translations"><i class="fa fa-fw fa-globe" aria-hidden="true"></i> {% trans %}Translation{% endtrans %}</a></li>
+        <li><a class="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11" href="https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md"><i class="fa fa-fw fa-newspaper" aria-hidden="true"></i> {% trans %}Changelog{% endtrans %}</a></li>
+        <li><a class="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11" href="{{ path('glossary-index') }}"><i class="fa fa-fw fa-book" aria-hidden="true"></i> {% trans %}Glossary{% endtrans %}</a></li>
+    </ul>
+</section>
+
+<section class="text-content">
+    <h2>{% trans %}Licensing{% endtrans %}</h2>
     <p>{% trans %}There is no single license for the combined application. The following inventory lists dependency licenses, not a license grant for RUNALYZE.{% endtrans %}</p>
     <ul>
         <li><a href="https://github.com/lowtower/Runalyze/blob/develop/LICENSING.md">{% trans %}License scope{% endtrans %}</a></li>
@@ -31,21 +26,19 @@
         <li><a href="{{ asset('build/third-party-notices.json') }}">{% trans %}Additional notices{% endtrans %}</a></li>
     </ul>
     <details>
-        <summary>{% trans %}PHP dependencies{% endtrans %} ({{ php_packages|length }})</summary>
+        <summary class="flex min-h-9 cursor-pointer items-center gap-2 pointer-coarse:min-h-11 [[open]>&>i]:rotate-90"><i class="fa fa-fw fa-chevron-right text-xs text-muted transition-transform" aria-hidden="true"></i><span>{% trans %}PHP dependencies{% endtrans %} ({{ php_packages|length }})</span></summary>
         <p>{% trans %}Production packages from composer.lock. See the component inventory for licenses not declared in the lockfile.{% endtrans %}</p>
-        {{ include('static/_dependency_licenses.html.twig', {packages: php_packages}, with_context=false) }}
+        {{ include('static/_dependency_licenses.html.twig', {title: 'PHP dependencies'|trans, packages: php_packages}, with_context=false) }}
     </details>
     <details>
-        <summary>{% trans %}Frontend dependencies{% endtrans %} ({{ frontend_packages|length }})</summary>
+        <summary class="flex min-h-9 cursor-pointer items-center gap-2 pointer-coarse:min-h-11 [[open]>&>i]:rotate-90"><i class="fa fa-fw fa-chevron-right text-xs text-muted transition-transform" aria-hidden="true"></i><span>{% trans %}Frontend dependencies{% endtrans %} ({{ frontend_packages|length }})</span></summary>
         <p>{% trans %}Packages listed in the frontend build license and notice reports.{% endtrans %}</p>
-        {{ include('static/_dependency_licenses.html.twig', {packages: frontend_packages}, with_context=false) }}
+        {{ include('static/_dependency_licenses.html.twig', {title: 'Frontend dependencies'|trans, packages: frontend_packages}, with_context=false) }}
     </details>
-</div>
+</section>
 
-<div class="panel-heading panel-sub-heading">
-    <h1>{% trans %}Credits{% endtrans %}</h1>
-</div>
-<div class="panel-content">
+<section class="text-content">
+    <h2>{% trans %}Credits{% endtrans %}</h2>
     <ul>
         <li>
             <strong>{% trans %}Icons{% endtrans %}</strong>
@@ -65,22 +58,22 @@
             <a href="https://github.com/lowtower/Runalyze/tree/develop/tools/timezone">index build instructions</a>)</li>
         <li lang="en">Places for the titles of imported activities: data from <a href="https://www.geonames.org/">GeoNames</a>, reduced to names and coordinates, districts renamed to their municipality (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</li>
         <li><a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and <a href="https://www.geonames.org/export/credits.html">GeoNames</a></li>
-		<li>
-			<strong>{% trans %}Elevation data{% endtrans %}</strong>: Terrain Tiles by Mapzen - <a class="external" href="https://registry.opendata.aws/terrain-tiles/">https://registry.opendata.aws/terrain-tiles/</a>
-			<ul lang="en">
-				<li>ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736</li>
-				<li>Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017</li>
-				<li>Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich</li>
-				<li>Canada terrain data contains information licensed under the Open Government Licence – Canada</li>
-				<li>Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers</li>
-				<li>Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration</li>
-				<li>Mexico terrain data source: INEGI, Continental relief, 2016</li>
-				<li>New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved)</li>
-				<li>Norway terrain data © Kartverket</li>
-				<li>United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights reserved</li>
-				<li>United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey</li>
-			</ul>
-		</li>
+        <li>
+            <strong>{% trans %}Elevation data{% endtrans %}</strong>: Terrain Tiles by Mapzen - <a href="https://registry.opendata.aws/terrain-tiles/">https://registry.opendata.aws/terrain-tiles/</a>
+            <ul lang="en">
+                <li>ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736</li>
+                <li>Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017</li>
+                <li>Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich</li>
+                <li>Canada terrain data contains information licensed under the Open Government Licence – Canada</li>
+                <li>Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers</li>
+                <li>Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration</li>
+                <li>Mexico terrain data source: INEGI, Continental relief, 2016</li>
+                <li>New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved)</li>
+                <li>Norway terrain data © Kartverket</li>
+                <li>United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights reserved</li>
+                <li>United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey</li>
+            </ul>
+        </li>
     </ul>
-</div>
+</section>
 {% endblock %}

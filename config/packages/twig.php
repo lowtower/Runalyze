@@ -48,7 +48,7 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
             'input_unit' => '',
         ],
         'form_themes' => [
-            'form/fields.html.twig',
+            'form/ui.html.twig',
         ],
     ]);
     if ($containerConfigurator->env() === 'test') {
