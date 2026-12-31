@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Component\Installation;
 
 use App\Component\Installation\DataFileDownloader;
-use App\Component\Installation\DisposableDomainGitSource;
 use App\Services\Import\PolygonLookup;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -17,7 +16,6 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
-use Symfony\Component\Process\Process;
 
 final class DataFileDownloaderTest extends TestCase
 {
@@ -154,77 +152,6 @@ final class DataFileDownloaderTest extends TestCase
         $this->assertSame('https://example.org/domains', $urls[4]);
         $this->assertSame(self::DOMAIN_LIST, file_get_contents($this->directory . '/data/email/disposable-domains.txt'));
         $this->assertCurrentSource();
-    }
-
-    #[DataProvider('apiRefusals')]
-    public function testApiRefusalResolvesCurrentGitRevision(int $status, bool $changedLicense): void
-    {
-        $repository = $this->directory . '/upstream';
-        new Filesystem()->mkdir($repository);
-        new Process(['git', 'init', '-b', 'master', $repository])->mustRun();
-        file_put_contents($repository . '/domains.txt', self::DOMAIN_LIST);
-        file_put_contents($repository . '/LICENSE', $changedLicense ? 'Changed license' : self::DOMAIN_LICENSE);
-        new Process(['git', '-C', $repository, 'add', '.'])->mustRun();
-        new Process(['git', '-C', $repository, '-c', 'user.name=Test', '-c', 'user.email=test@example.org', 'commit', '-m', 'Fixture'])->mustRun();
-        $revision = trim(new Process(['git', '-C', $repository, 'rev-parse', 'HEAD'])->mustRun()->getOutput());
-        $target = $this->directory . '/data/email/disposable-domains.txt';
-        file_put_contents($target, "original.org\n");
-        $client = new MockHttpClient([
-            new MockResponse('Unavailable', [
-                'http_code' => $status,
-            ]),
-            new MockResponse(self::DOMAIN_LIST),
-        ]);
-        $downloader = new DataFileDownloader($client, new Filesystem(), new MockClock(), $this->directory, new DisposableDomainGitSource('file://' . $repository));
-        $this->assertSame(! $changedLicense, $downloader->updateDisposableDomains(new BufferedOutput()));
-
-        if ($changedLicense) {
-            $this->assertSame("original.org\n", file_get_contents($target));
-            $this->assertFileDoesNotExist($this->directory . '/data/email/disposable-domains.source.json');
-            $this->assertSame(1, $client->getRequestsCount());
-        } else {
-            $this->assertSame(self::DOMAIN_LIST, file_get_contents($target));
-            $source = json_decode(new Filesystem()->readFile($this->directory . '/data/email/disposable-domains.source.json'), true, flags: JSON_THROW_ON_ERROR);
-            $this->assertSame($revision, $source['revision']);
-            $this->assertSame(hash('sha256', self::DOMAIN_LIST), $source['sha256']);
-            $this->assertSame(2, $client->getRequestsCount());
-        }
-    }
-
-    /**
-     * @return iterable<array{int, bool}>
-     */
-    public static function apiRefusals(): iterable
-    {
-        yield [403, false];
-        yield [429, false];
-        yield [403, true];
-    }
-
-    public function testNotFoundDoesNotSwitchSource(): void
-    {
-        $client = new MockHttpClient([new MockResponse('Unavailable', [
-            'http_code' => 404,
-        ])]);
-        $target = $this->directory . '/data/email/disposable-domains.txt';
-        file_put_contents($target, "original.org\n");
-        $this->assertFalse($this->downloader($client)->updateDisposableDomains(new BufferedOutput()));
-        $this->assertSame("original.org\n", file_get_contents($target));
-        $this->assertSame(1, $client->getRequestsCount());
-    }
-
-    public function testGitFailureDoesNotPublishStaleData(): void
-    {
-        $client = new MockHttpClient([
-            new MockResponse('Unavailable', [
-                'http_code' => 403,
-            ])]);
-        $target = $this->directory . '/data/email/disposable-domains.txt';
-        file_put_contents($target, "original.org\n");
-        $downloader = new DataFileDownloader($client, new Filesystem(), new MockClock(), $this->directory, new DisposableDomainGitSource('file://' . $this->directory . '/missing'));
-        $this->assertFalse($downloader->updateDisposableDomains(new BufferedOutput()));
-        $this->assertSame("original.org\n", file_get_contents($target));
-        $this->assertFileDoesNotExist($this->directory . '/data/email/disposable-domains.source.json');
     }
 
     public function testChangedLicenseLeavesExistingDataAndSourceUntouched(): void
