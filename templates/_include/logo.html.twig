@@ -1,4 +1,8 @@
-{# optional: class, url, title, dark (for a dark background) and compact (smaller) #}
+{# optional: class, url, title, dark (for a dark background) compact (smaller)
+   and stacked (the narrow menu shows the parts of the logo below each other) #}
 <a class="logo min-w-0 {{ class|default }}" href="{{ url|default(url('base_url')) }}"{% if title|default %} title="{{ title }}"{% endif %}>
     <img src="{{ asset(dark|default(false) ? 'assets/images/runalyze-logo-dark.svg' : 'assets/images/runalyze-logo.svg') }}" width="556" height="65" alt="Runalyze Next" class="block h-auto w-full {{ compact|default(false) ? 'max-w-32' : 'max-w-52' }}">
+    {% if stacked|default(false) %}
+        <img src="{{ asset('assets/images/runalyze-logo-stacked-dark.svg') }}" width="290" height="182" alt="" class="logo-stacked hidden h-auto w-14">
+    {% endif %}
 </a>

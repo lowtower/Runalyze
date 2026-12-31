@@ -416,13 +416,17 @@
     }
 }
 
-/* With a mouse the menu only shows its icons. It opens above the page, so the page does not move. */
+/* With a mouse the menu only shows its icons. It opens above the page, so the page does not move.
+   If the current page is an entry of a group, the menu stays open and the page is next to it. */
 @media (width >= 80rem) and (hover: hover) {
     #navigation {
+        scrollbar-width: none;
+    }
+
+    #navigation:not(:has(details [aria-current])) {
         z-index: 30;
         margin-inline-end: -10.5rem;
         box-shadow: 0 0 1.5rem rgb(0 0 0 / 0.3);
-        scrollbar-width: none;
         transition: width 150ms 100ms, margin 150ms 100ms;
 
         .navigation-label {
@@ -430,12 +434,15 @@
         }
 
         .logo img {
-            width: 13rem;
             max-width: none;
+        }
+
+        .logo img:not(.logo-stacked) {
+            width: 13rem;
         }
     }
 
-    #navigation:not(:hover, :has(:focus-visible)) {
+    #navigation:not(:hover, :has(:focus-visible), :has(details [aria-current])) {
         width: 4.5rem;
         margin-inline-end: 0;
         box-shadow: none;
@@ -444,9 +451,13 @@
             opacity: 0;
         }
 
-        /* Only the curves of the logo. */
-        .logo img {
-            clip-path: inset(0 73.5% 0 0);
+        .logo img:not(.logo-stacked) {
+            display: none;
+        }
+
+        .logo-stacked {
+            display: block;
+            margin-inline-start: -0.25rem;
         }
     }
 }
