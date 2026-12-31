@@ -35,22 +35,23 @@ class SearchResults
     private const int SECONDS_PER_DAY = 86400;
 
     /**
+     * In the order of their display.
+     *
      * @var list<DatasetKey>
      */
     private const array PRIMARY_KEYS = [
         DatasetKey::Setting,
-        DatasetKey::Type,
         DatasetKey::Sport,
+        DatasetKey::Title,
         DatasetKey::Distance,
         DatasetKey::Duration,
         DatasetKey::Pace,
-        DatasetKey::HeartrateAverage,
         DatasetKey::Elevation,
         DatasetKey::Energy,
-        DatasetKey::Title,
-        DatasetKey::Trimp,
+        DatasetKey::HeartrateAverage,
         DatasetKey::VO2maxIcon,
         DatasetKey::VO2maxValue,
+        DatasetKey::Trimp,
     ];
 
     /**
@@ -702,16 +703,21 @@ class SearchResults
     }
 
     /**
-     * Primary columns are visible at first glance, all others are additional details.
+     * Columns with a position are visible at first glance, all others are additional details.
      *
-     * @return list<array{label: string, short_label: string|Markup, primary: bool}>
+     * @return list<array{label: string, short_label: string|Markup, position: int|null}>
      */
     private function columnsForTemplate(DatasetTable $table): array
     {
-        return array_map(fn (array $column, DatasetKey $key): array => [
-            ...$column,
-            'primary' => in_array($key, self::PRIMARY_KEYS, true),
-        ], $table->columnLabels(), $this->datasetConfig->activeKeys());
+        return array_map(static function (array $column, DatasetKey $key): array {
+            $position = array_search($key, self::PRIMARY_KEYS, true);
+
+            return [
+                'label' => $column['label'],
+                'short_label' => $key === DatasetKey::Title ? '' : $column['short_label'],
+                'position' => $position === false ? null : $position,
+            ];
+        }, $table->columnLabels(), $this->datasetConfig->activeKeys());
     }
 
     /**

@@ -592,33 +592,33 @@ final class SearchResultsTest extends KernelTestCase
         $this->assertNotSame($credits[0], $credits[1]);
     }
 
-    public function testOnlyPrimaryValuesAreVisibleAtFirstGlance(): void
+    public function testOnlySelectedValuesAreVisibleAtFirstGlance(): void
     {
         $translator = new FakeTranslator();
         $data = new SearchResults($this->DB, new RunalyzeConfigurationList($translator), self::ACCOUNT_ID, $this->databasePrefix, [
             'sportid' => 765432,
         ], $translator, $this->clock->now()->getTimestamp())->templateData();
 
-        $primaryColumns = array_filter($data['columnLabels'], static fn (array $column): bool => $column['primary']);
+        $visibleColumns = array_filter($data['columnLabels'], static fn (array $column): bool => $column['position'] !== null);
+        usort($visibleColumns, static fn (array $first, array $second): int => $first['position'] <=> $second['position']);
 
         $this->assertSame(array_map(
             static fn (DatasetKey $key): string => $key->column($translator)->label(),
             [
                 DatasetKey::Setting,
-                DatasetKey::Type,
                 DatasetKey::Sport,
+                DatasetKey::Title,
                 DatasetKey::Distance,
                 DatasetKey::Duration,
                 DatasetKey::Pace,
-                DatasetKey::HeartrateAverage,
                 DatasetKey::Elevation,
                 DatasetKey::Energy,
-                DatasetKey::Title,
-                DatasetKey::Trimp,
+                DatasetKey::HeartrateAverage,
                 DatasetKey::VO2maxIcon,
                 DatasetKey::VO2maxValue,
+                DatasetKey::Trimp,
             ]
-        ), array_column($primaryColumns, 'label'));
+        ), array_column($visibleColumns, 'label'));
         $this->assertGreaterThan(50, count($data['columnLabels']));
     }
 
