@@ -2558,7 +2558,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_translations.git",
-                "reference": "e4661e0393154afea04a95b252fc0bbe57bb6c85"
+                "reference": "a2daa9842fd2dfb1b21108f7c9b83b0850e647f3"
             },
             "type": "library",
             "license": [
