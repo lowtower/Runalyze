@@ -99,14 +99,15 @@ test('all pages have the panels and a title of the same size at the same place',
         const title = document.querySelector('#main h1');
         const { fontSize, fontWeight, fontStretch } = getComputedStyle(title);
         const panels = document.querySelector('#panels').getBoundingClientRect();
-        return { fontSize, fontWeight, fontStretch, left: title.getBoundingClientRect().left, panelsLeft: panels.left, panelsTop: panels.top };
+        const { left, top } = title.getBoundingClientRect();
+        return { fontSize, fontWeight, fontStretch, left, top: Math.round(top), panelsLeft: panels.left, panelsTop: panels.top };
     });
     const overview = await layout();
+    const activity = await page.locator('#data-browser a.training').first().getAttribute('rel');
 
-    for (const path of ['/calendar', '/activities', '/activity-sum', '/analysis', '/search', '/tools', '/activity/new', '/activity/upload', '/settings/general', '/body-values/table', '/dashboard/help', '/glossary/', '/admin']) {
+    for (const path of ['/calendar', '/activities', '/activity-sum', '/analysis', '/search', '/tools', '/activity/new', '/activity/upload', '/settings/general', '/body-values/table', '/dashboard/help', '/glossary/', '/admin', `/activity/${activity}`]) {
         await page.goto(path);
         expect(await layout(), path).toEqual(overview);
-        expect(await page.locator('#main h1').first().evaluate(title => title.getBoundingClientRect().bottom), path).toBeLessThan(64);
     }
 });
 
