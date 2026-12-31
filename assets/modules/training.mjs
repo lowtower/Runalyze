@@ -51,7 +51,6 @@ export function createTraining({ $, runalyze, browser }) {
             if (control && control !== this) {
                 return;
             }
-            browser.Pace?.restart();
             self.load(this.dataset.runalyzeTrainingId, this.dataset.runalyzeTrainingUrl, event);
         });
 

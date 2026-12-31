@@ -328,3 +328,46 @@ test('help and notifications open as native pages on a phone', async ({ page }) 
         expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(phone.width);
     }
 });
+
+test('request progress follows concurrent requests and ignores background polling', async ({ page }) => {
+    const progress = page.locator('[data-runalyze-request-progress]');
+    await expect(progress).toHaveCount(1);
+    await page.waitForFunction(() => window.jQuery.active === 0);
+    await expect(progress).toBeHidden();
+    expect(await progress.getAttribute('value')).toBeNull();
+
+    const pending = new Map();
+    await page.route('**/progress-fixture/*', route => {
+        pending.set(new URL(route.request().url()).pathname.split('/').pop(), route);
+    });
+    await page.evaluate(() => {
+        window.progressRequests = [
+            window.jQuery.get('progress-fixture/success'),
+            window.jQuery.getJSON('progress-fixture/failure').fail((_xhr, status) => { window.progressFailureStatus = status; }),
+            window.jQuery.get('progress-fixture/cancel')
+        ];
+    });
+    await expect.poll(() => pending.size).toBe(3);
+    const indicator = page.getByRole('progressbar', { name: 'Loading', exact: true });
+    await expect(indicator).toBeVisible();
+
+    await pending.get('success').fulfill({ body: 'OK' });
+    await page.waitForFunction(() => window.progressRequests[0].readyState === 4);
+    await expect(indicator).toBeVisible();
+    await page.evaluate(() => { window.progressRequests[2].abort(); });
+    await expect(indicator).toBeVisible();
+    await pending.get('cancel').abort().catch(() => {});
+    await pending.get('failure').fulfill({ body: 'Not JSON' });
+    await page.waitForFunction(() => window.progressFailureStatus === 'parsererror');
+    await expect(progress).toBeHidden();
+
+    let poll;
+    await page.route('**/_internal/notifications?progress_fixture=1', route => { poll = route; });
+    await page.evaluate(() => { window.jQuery.get('_internal/notifications?progress_fixture=1'); });
+    await expect.poll(() => Boolean(poll)).toBe(true);
+    await page.waitForTimeout(300);
+    await expect(progress).toBeHidden();
+    await poll.fulfill({ json: [] });
+    await page.waitForFunction(() => window.jQuery.active === 0);
+    await expect(progress).toBeHidden();
+});

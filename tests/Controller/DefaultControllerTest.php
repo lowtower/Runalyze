@@ -127,6 +127,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(0, $crawler->filter('[data-runalyze-bootstrap]'));
+        $this->assertCount(0, $crawler->filter('[data-runalyze-request-progress]'));
         $this->assertApplicationAssets($crawler);
         $this->assertStringNotContainsString('Runalyze.init(', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('document.addEventListener("touchstart"', (string) $this->Client->getResponse()->getContent());
@@ -721,6 +722,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
+        $this->assertCount(1, $crawler->filter('progress[data-runalyze-request-progress][hidden][aria-label]:not([value])'));
         $this->assertSame('false', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
         $this->assertSame(
             [
@@ -1368,6 +1370,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('id="statistics"', $content);
         $this->assertStringNotContainsString('<!DOCTYPE html>', $content);
         $this->assertStringNotContainsString('data-runalyze-bootstrap', $content);
+        $this->assertStringNotContainsString('data-runalyze-request-progress', $content);
         $this->assertStringNotContainsString('id="headline"', $content);
         $this->assertStringNotContainsString('/build/application-', $content);
         $this->assertStringNotContainsString('runalyze-style.css', $content);
