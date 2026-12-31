@@ -125,10 +125,11 @@ See the [frontend build documentation](../../docs/frontend-build.md) for rebuild
 
 ## Startup
 
-The app container installs missing Composer dependencies, clears `data/cache/` and `var/cache/`, and downloads the timezone database and the list of disposable email domains. Startup continues with a warning if a download fails. The worker waits until the app container has finished. Run the downloads again with:
+The app container installs missing Composer dependencies, clears `data/cache/` and `var/cache/`, and downloads the timezone database, the place index and the list of disposable email domains. Startup continues with a warning if a download fails. The worker waits until the app container has finished. Run the downloads again with:
 
 ```sh
 docker compose exec app composer download:timezone-database
+docker compose exec app composer download:place-database
 docker compose exec app composer download:disposable-domains-list
 ```
 

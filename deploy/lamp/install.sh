@@ -97,6 +97,7 @@ write_configuration() {
 install_application() {
     composer install --no-dev --no-scripts --optimize-autoloader --no-interaction --no-progress </dev/null
     php bin/download-data.php timezone
+    php bin/download-data.php places || echo 'Continuing without the place index. Imported activities without a title get the name of the sport.' >&2
     php bin/prepare-runtime-directories.php
     chown -R www-data:www-data data var
     write_configuration

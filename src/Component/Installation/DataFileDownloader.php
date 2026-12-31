@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Component\Installation;
 
+use App\Services\Import\PlaceLookup;
 use App\Services\Import\PolygonLookup;
 use Closure;
 use RuntimeException;
@@ -21,6 +22,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final readonly class DataFileDownloader
 {
     private const string DOMAIN_SOURCE = 'disposable/disposable-email-domains';
+
+    private const string PLACES_URL = 'https://download.geonames.org/export/dump/cities500.zip';
 
     private const string DOMAIN_API = 'https://api.github.com/repos/' . self::DOMAIN_SOURCE;
 
@@ -45,6 +48,35 @@ final readonly class DataFileDownloader
         $url = 'https://github.com/evansiroky/timezone-boundary-builder/releases/download/' . PolygonLookup::RELEASE . '/timezones.geojson.zip';
 
         return $this->download('data/timezone.sqlite', $url, $this->buildTimezoneDatabase(...), $output);
+    }
+
+    public function updatePlaceDatabase(OutputInterface $output): bool
+    {
+        if ($this->validPlaceDatabase($this->projectDirectory . '/data/places.sqlite')) {
+            $output->writeln('Using existing validated data/places.sqlite');
+
+            return true;
+        }
+
+        return $this->download('data/places.sqlite', self::PLACES_URL, $this->buildPlaceDatabase(...), $output);
+    }
+
+    private function buildPlaceDatabase(string $archive): bool
+    {
+        $index = $archive . '.index';
+        try {
+            new PlaceIndexBuilder()->build($archive, $index);
+            $this->filesystem->rename($index, $archive, true);
+        } finally {
+            $this->filesystem->remove($index);
+        }
+
+        return $this->validPlaceDatabase($archive);
+    }
+
+    private function validPlaceDatabase(string $path): bool
+    {
+        return is_file($path) && new PlaceLookup($path)->isAvailable();
     }
 
     private function buildTimezoneDatabase(string $archive): bool

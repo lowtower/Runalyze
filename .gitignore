@@ -17,6 +17,7 @@ data/sessions/
 data/srtm/
 data/terrain-tiles/
 data/timezone.sqlite
+data/places.sqlite
 *.mo
 /.htaccess
 

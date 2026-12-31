@@ -96,6 +96,10 @@ setup() {
             log "WARNING: Timezone database could not be provisioned; continuing development startup."
         fi
 
+        if ! php bin/download-data.php places; then
+            log "WARNING: Place index could not be provisioned; continuing development startup."
+        fi
+
         if ! php bin/download-data.php disposable-domains; then
             log "WARNING: Disposable email domains could not be updated; continuing development startup."
         fi

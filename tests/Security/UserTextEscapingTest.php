@@ -204,7 +204,8 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
             ->setPartner(self::MARKUP . 'partner')
             ->setRouteName(self::MARKUP . 'city')
             ->setCreator(self::MARKUP . 'creator')
-            ->setCreatorDetails(self::MARKUP . 'details');
+            ->setCreatorDetails(self::MARKUP . 'details')
+            ->setFileName(self::MARKUP . 'file.fit');
         $this->activity->setRoute($route);
         $this->activity->addEquipment($this->equipment);
         $this->activity->addTag($this->tag);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Services\Import\PlaceLookup;
 use App\Services\Import\TimezoneLookup;
 use App\Services\Import\TimezoneLookupException;
 use Doctrine\DBAL\Connection;
@@ -23,6 +24,7 @@ final readonly class SystemHealthProvider
         private DependencyFactory $migrations,
         private WritableDirectories $writableDirectories,
         private TimezoneLookup $timezoneLookup,
+        private PlaceLookup $placeLookup,
         #[Autowire(param: 'RUNALYZE_VERSION')]
         private string $version,
         #[Autowire(param: 'app.user_can_register')]
@@ -35,7 +37,7 @@ final readonly class SystemHealthProvider
     ) {}
 
     /**
-     * @return array{version: string, registrationEnabled: bool, databaseAvailable: bool, pendingMigrations: ?int, failedJobs: ?int, unwritableDirectories: list<string>, timezoneIndexAvailable: bool, hostNamesRestricted: bool}
+     * @return array{version: string, registrationEnabled: bool, databaseAvailable: bool, pendingMigrations: ?int, failedJobs: ?int, unwritableDirectories: list<string>, timezoneIndexAvailable: bool, placeIndexAvailable: bool, hostNamesRestricted: bool}
      */
     public function getStatus(): array
     {
@@ -49,6 +51,7 @@ final readonly class SystemHealthProvider
             'failedJobs' => $databaseAvailable ? $this->readFailedJobs() : null,
             'unwritableDirectories' => $this->writableDirectories->findUnwritable(),
             'timezoneIndexAvailable' => $this->isTimezoneIndexAvailable(),
+            'placeIndexAvailable' => $this->placeLookup->isAvailable(),
             'hostNamesRestricted' => ! in_array($this->trustedHosts, [null, '', []], true),
         ];
     }

@@ -159,6 +159,7 @@ class ActivityCache
         $activityToMerge->setAvgPronationExcursionRight($activityFromCache->getAvgPronationExcursionRight());
         $activityToMerge->setCreator($activityFromCache->getCreator());
         $activityToMerge->setCreatorDetails($activityFromCache->getCreatorDetails());
+        $activityToMerge->setFileName($activityFromCache->getFileName());
         $activityToMerge->setActivityId($activityFromCache->getActivityId());
         $activityToMerge->setPulseAvgActive($activityFromCache->getPulseAvgActive()); // #TSC: transfer hr
         $activityToMerge->setMaxHrUser($activityFromCache->getMaxHrUser()); // #TSC: transfer hr

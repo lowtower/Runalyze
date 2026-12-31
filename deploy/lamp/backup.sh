@@ -36,7 +36,7 @@ fi
 
 # Leave out data that the application can create again.
 save_files() {
-    set -- --exclude='data/cache/*' --exclude='data/sessions/sess_*'
+    set -- --exclude='data/cache/*' --exclude='data/sessions/sess_*' --exclude='data/places.sqlite'
     # Revisions without the builder have the timezone database in Git, and the restore cannot create it.
     if [ -f tools/timezone/build.py ]; then
         set -- "$@" --exclude='data/timezone.sqlite'

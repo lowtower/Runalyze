@@ -364,6 +364,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_training` (
   `accountid` int(10) unsigned NOT NULL,
   `creator` varchar(100) NOT NULL DEFAULT '',
   `creator_details` tinytext DEFAULT NULL,
+  `file_name` varchar(255) DEFAULT NULL,
   `activity_id` int(10) unsigned DEFAULT NULL,
   `lock` tinyint(1) unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
