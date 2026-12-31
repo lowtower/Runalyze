@@ -221,6 +221,12 @@ The same *System* page shows pending database migrations and directories that th
 
 The second cron job runs every night using `runalyze:cleanup`. It runs each cleanup even if another fails and returns a failure exit code if any job fails. It deletes user backups and posters after five days, and uploads that were not imported and registrations that were not activated after seven days. `BACKUP_STORAGE_PERIOD` and `POSTER_STORAGE_PERIOD` in `.env.local` change the first two periods.
 
+The third cron job downloads the current list of disposable email domains every Monday. It stores the list in `var/email`, where it takes precedence over the list of the release and does not change the Git checkout. If the download fails, the previous list stays in use. To update the list immediately, run:
+
+```sh
+sudo -u www-data php bin/download-data.php server-disposable-domains
+```
+
 Always run the console as `www-data`. Files that belong to another user in `var` can stop the application.
 
 The limits for registrations, password recovery, backups and posters are stored in `var`. They and the sessions in `data/sessions` are local files, so an installation cannot be spread over several web servers.

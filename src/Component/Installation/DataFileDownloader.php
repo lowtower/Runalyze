@@ -54,9 +54,9 @@ final readonly class DataFileDownloader
         return $process->run() === 0 && $this->validTimezoneDatabase($archive);
     }
 
-    public function updateDisposableDomains(OutputInterface $output): bool
+    public function updateDisposableDomains(OutputInterface $output, string $directory = 'data/email'): bool
     {
-        $target = 'data/email/disposable-domains.txt';
+        $target = $directory . '/disposable-domains.txt';
         $path = $this->projectDirectory . '/' . $target;
         try {
             $reference = $this->fetchDomainMetadata(self::DOMAIN_API . '/git/ref/heads/master');
@@ -92,7 +92,7 @@ final readonly class DataFileDownloader
             return false;
         }
         try {
-            $this->filesystem->dumpFile($this->projectDirectory . '/data/email/disposable-domains.source.json', json_encode([
+            $this->filesystem->dumpFile($this->projectDirectory . '/' . $directory . '/disposable-domains.source.json', json_encode([
                 'repository' => self::DOMAIN_SOURCE,
                 'revision' => $revision,
                 'sha256' => $checksum,

@@ -15,9 +15,10 @@ $downloader = new DataFileDownloader(HttpClient::create(), new Filesystem(), new
 $success = match ($argv[1] ?? null) {
     'timezone' => $downloader->updateTimezoneDatabase($output),
     'disposable-domains' => $downloader->updateDisposableDomains($output),
+    'server-disposable-domains' => $downloader->updateDisposableDomains($output, 'var/email'),
     default => false,
 };
-if (! $success && ! in_array($argv[1] ?? null, ['timezone', 'disposable-domains'], true)) {
-    $output->getErrorOutput()->writeln('Select timezone or disposable-domains.');
+if (! $success && ! in_array($argv[1] ?? null, ['timezone', 'disposable-domains', 'server-disposable-domains'], true)) {
+    $output->getErrorOutput()->writeln('Select timezone, disposable-domains or server-disposable-domains.');
 }
 exit($success ? 0 : 1);

@@ -9,6 +9,16 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 class DisposableDomainProvider
 {
     /**
+     * The list downloaded by the weekly job of a server precedes the one of the release.
+     *
+     * @var list<string>
+     */
+    private const array FILES = [
+        'var/email/disposable-domains.txt',
+        'data/email/disposable-domains.txt',
+    ];
+
+    /**
      * @var array<string, bool>|null
      */
     private ?array $domains = null;
@@ -27,33 +37,31 @@ class DisposableDomainProvider
             return $this->domains;
         }
 
-        $filePath = $this->projectDir . '/data/email/disposable-domains.txt';
-
-        if (! file_exists($filePath)) {
-            return $this->domains = $this->getFallback();
-        }
-
-        $domains = [];
-
-        $file = fopen($filePath, 'r');
-        if ($file === false) {
-            return $this->domains = $this->getFallback();
-        }
-
-        while (($line = fgets($file)) !== false) {
-            $domain = trim($line);
-            if ($domain !== '') {
-                $domains[$domain] = true;
+        foreach (self::FILES as $file) {
+            $domains = $this->readDomains($this->projectDir . '/' . $file);
+            if ($domains !== []) {
+                return $this->domains = $domains;
             }
         }
 
-        fclose($file);
+        return $this->domains = $this->getFallback();
+    }
 
-        if ($domains === []) {
-            return $this->domains = $this->getFallback();
+    /**
+     * @return array<string, bool>
+     */
+    private function readDomains(string $path): array
+    {
+        if (! is_file($path)) {
+            return [];
         }
 
-        return $this->domains = $domains;
+        $lines = @file($path, FILE_IGNORE_NEW_LINES);
+        if ($lines === false) {
+            return [];
+        }
+
+        return array_fill_keys(array_filter(array_map(trim(...), $lines), static fn (string $domain): bool => $domain !== ''), true);
     }
 
     /**
