@@ -134,6 +134,8 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
         }).always(function () {
             pendingReadIds.delete(id);
         });
+
+        return request;
     }
 
     function markAllRead() {
@@ -175,10 +177,18 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
             }
         });
 
-        rows.find('a.internal').off('click.notifications').on('click.notifications', function () {
+        rows.find('a.internal').off('click.notifications').on('click.notifications', function (event) {
             const row = $(this).closest('li');
-            if (row.hasClass('is-new')) {
-                markRead(row.data('id'));
+            const request = row.hasClass('is-new') ? markRead(row.data('id')) : undefined;
+
+            if ($(this).data('size') === 'page') {
+                if (request && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+                    const href = this.href;
+                    request.always(() => document.defaultView.location.assign(href));
+                    return false;
+                }
+
+                return;
             }
 
             overlay.load($(this).attr('href'), { size: $(this).data('size') || 'normal' });

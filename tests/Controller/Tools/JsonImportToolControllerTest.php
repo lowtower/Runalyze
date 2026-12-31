@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Controller\My\Tools;
+namespace App\Tests\Controller\Tools;
 
 use App\Component\Tool\Backup\JsonBackupAnalyzer;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
@@ -115,10 +115,10 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
 
     private function uploadFile(KernelBrowser $client, UploadedFile $file): void
     {
-        $token = $client->request('GET', '/my/tools/backup-import')
+        $token = $client->request('GET', '/tools/backup-import')
             ->filter('[data-runalyze-backup-upload]')
             ->attr('data-csrf-token');
-        $client->request('POST', '/my/tools/backup-import/upload', [
+        $client->request('POST', '/tools/backup-import/upload', [
             '_token' => (string) $token,
         ], [
             'file' => $file,
@@ -140,14 +140,14 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
 
         try {
             $client = $this->makeAuthenticatedClient();
-            $client->request('POST', '/my/tools/backup-import/upload', $parameters, [
+            $client->request('POST', '/tools/backup-import/upload', $parameters, [
                 'file' => new UploadedFile($localPath, 'forged.json.gz', null, null, true),
             ]);
 
             $this->assertStatusCode(403, $client);
             $this->assertFileExists($localPath);
 
-            $client->request('GET', '/my/tools/backup-import/import');
+            $client->request('GET', '/tools/backup-import/import');
             $this->assertStatusCode(302, $client);
         } finally {
             $filesystem->remove($localPath);
@@ -162,7 +162,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
 
         try {
             $client = $this->makeAuthenticatedClient();
-            $client->request('POST', '/my/tools/backup-import/upload', [], [
+            $client->request('POST', '/tools/backup-import/upload', [], [
                 'file' => [
                     new UploadedFile($localPath, 'nested.json.gz', null, null, true),
                 ],
@@ -179,7 +179,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     public function testUploadFormActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/tools/backup-import');
+        $client->request('GET', '/tools/backup-import');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -187,18 +187,20 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     public function testUploadFormActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $page = $client->request('GET', '/my/tools/backup-import');
+        $page = $client->request('GET', '/tools/backup-import');
 
         $this->assertStatusCode(200, $client);
         $upload = $page->filter('[data-runalyze-backup-upload]');
         $this->assertCount(1, $upload);
-        $this->assertStringEndsWith('/my/tools/backup-import/upload', (string) $upload->attr('data-upload-endpoint'));
-        $this->assertStringEndsWith('/my/tools/backup-import/import', (string) $upload->attr('data-import-url'));
+        $this->assertCount(1, $page->filter('#main #tools-page [data-runalyze-backup-upload]'));
+        $this->assertCount(1, $page->filter('#panels'));
+        $this->assertStringEndsWith('/tools/backup-import/upload', (string) $upload->attr('data-upload-endpoint'));
+        $this->assertStringEndsWith('/tools/backup-import/import', (string) $upload->attr('data-import-url'));
         $this->assertSame('An unknown error occurred.', $upload->attr('data-upload-error'));
         $this->assertCount(1, $upload->filter('#file-upload input[type="file"][data-extensions=".gz"]'));
         $this->assertStringContainsString('v' . $this->getRunalyzeVersion(), $page->filter('#backup-import')->text());
 
-        $fragment = $client->xmlHttpRequest('GET', '/my/tools/backup-import');
+        $fragment = $client->xmlHttpRequest('GET', '/tools/backup-import');
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $fragment->filter('[data-runalyze-backup-upload]'));
@@ -207,7 +209,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     public function testBackupUploadActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('POST', '/my/tools/backup-import/upload');
+        $client->request('POST', '/tools/backup-import/upload');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -215,7 +217,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     public function testBackupUploadActionReturnsErrorJsonWhenNoFileUploaded(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('POST', '/my/tools/backup-import/upload');
+        $client->request('POST', '/tools/backup-import/upload');
 
         $this->assertStatusCode(200, $client);
         $this->assertJsonStringEqualsJsonString(
@@ -240,10 +242,10 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->assertJsonStringEqualsJsonString('{"error":"Invalid file name."}', (string) $client->getResponse()->getContent());
             $this->assertFileExists($localPath);
 
-            $client->request('GET', '/my/tools/backup-import/import');
+            $client->request('GET', '/tools/backup-import/import');
 
             $this->assertStatusCode(302, $client);
-            $this->assertSame('/my/tools/backup-import', $client->getResponse()->headers->get('Location'));
+            $this->assertSame('/tools/backup-import', $client->getResponse()->headers->get('Location'));
         } finally {
             $filesystem->remove($localPath);
         }
@@ -265,10 +267,10 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->assertSame('Moving file did not work.', $response['error']);
             $this->assertFileExists($localPath);
 
-            $client->request('GET', '/my/tools/backup-import/import');
+            $client->request('GET', '/tools/backup-import/import');
 
             $this->assertStatusCode(302, $client);
-            $this->assertSame('/my/tools/backup-import', $client->getResponse()->headers->get('Location'));
+            $this->assertSame('/tools/backup-import', $client->getResponse()->headers->get('Location'));
         } finally {
             $filesystem->remove($localPath);
         }
@@ -399,7 +401,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $client = $this->makeAuthenticatedClient();
             $this->uploadBackupFile($client, $localPath, '../' . $outsideFilename);
 
-            $client->request('GET', '/my/tools/backup-import/import');
+            $client->request('GET', '/tools/backup-import/import');
 
             $this->assertStatusCode(200, $client);
             $this->assertFileExists($outsidePath);
@@ -412,7 +414,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     public function testBackupImportActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/tools/backup-import/import');
+        $client->request('GET', '/tools/backup-import/import');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -420,11 +422,11 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     public function testBackupImportActionRedirectsToUploadFormWhenNoFileWasUploadedBefore(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/backup-import/import');
+        $client->request('GET', '/tools/backup-import/import');
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/tools/backup-import',
+            '/tools/backup-import',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -451,7 +453,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $client = $this->makeAuthenticatedClient();
             $this->uploadBackupFile($client, $localPath, $originalFilename);
 
-            $client->request('GET', '/my/tools/backup-import/import');
+            $client->request('GET', '/tools/backup-import/import');
 
             $this->assertStatusCode(200, $client);
             $this->assertNull($this->findGeneratedImportFile($importPath, $accountId), 'Expected the uploaded file to be removed.');
@@ -475,7 +477,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $client = $this->makeAuthenticatedClient();
             $this->uploadBackupFile($client, $localPath, 'version-markup.json.gz');
 
-            $crawler = $client->request('GET', '/my/tools/backup-import/import');
+            $crawler = $client->request('GET', '/tools/backup-import/import');
 
             $this->assertStatusCode(200, $client);
             $this->assertCount(0, $crawler->filter('img.injected'));
@@ -513,7 +515,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $client = $this->makeAuthenticatedClient();
             $this->uploadBackupFile($client, $localPath, $originalFilename);
 
-            $client->request('GET', '/my/tools/backup-import/import');
+            $client->request('GET', '/tools/backup-import/import');
 
             $this->assertStatusCode(200, $client);
             $this->assertNull($this->findGeneratedImportFile($importPath, $accountId), 'Expected the uploaded file to be removed.');
@@ -542,7 +544,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $client = $this->makeAuthenticatedClient();
             $this->uploadBackupFile($client, $localPath, $originalFilename);
 
-            $client->request('GET', '/my/tools/backup-import/import');
+            $client->request('GET', '/tools/backup-import/import');
 
             $this->assertStatusCode(200, $client);
             $this->assertNotNull($this->findGeneratedImportFile($importPath, $accountId), 'Expected the uploaded file to be kept.');
@@ -554,7 +556,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
 
     private function previewImport(KernelBrowser $client): string
     {
-        $preview = $client->request('GET', '/my/tools/backup-import/import');
+        $preview = $client->request('GET', '/tools/backup-import/import');
         $this->assertStatusCode(200, $client);
         $token = $preview->filter('input[name="_token"]')->attr('value');
         $this->assertIsString($token);
@@ -574,7 +576,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         try {
             $this->createBackupGzipFile($path, $this->allExpectedBackupTables(), $version);
             $this->uploadBackupFile($client, $path, 'first.json.gz');
-            $client->request('POST', '/my/tools/backup-import/import/do', [
+            $client->request('POST', '/tools/backup-import/import/do', [
                 'delete_trainings' => 'on',
             ]);
             $this->assertStatusCode(403, $client);
@@ -589,17 +591,17 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $file = $this->findGeneratedImportFile($importPath, $accountId);
             $this->assertNotNull($file);
 
-            $client->request('GET', '/my/tools/backup-import/import/do');
+            $client->request('GET', '/tools/backup-import/import/do');
             $this->assertStatusCode(405, $client);
-            $client->request('POST', '/my/tools/backup-import/import/do', [
+            $client->request('POST', '/tools/backup-import/import/do', [
                 '_token' => $previousToken,
             ]);
             $this->assertStatusCode(403, $client);
-            $client->request('POST', '/my/tools/backup-import/import/do?_token=' . urlencode($token));
+            $client->request('POST', '/tools/backup-import/import/do?_token=' . urlencode($token));
             $this->assertStatusCode(403, $client);
 
             foreach (['invalid', ['on']] as $invalid) {
-                $client->request('POST', '/my/tools/backup-import/import/do', [
+                $client->request('POST', '/tools/backup-import/import/do', [
                     '_token' => $token,
                     'delete_user_data' => $invalid,
                 ]);
@@ -639,7 +641,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->assertNotNull($stagedFile);
             $filesystem->dumpFile($stagedFile, $malformed);
 
-            $client->request('POST', '/my/tools/backup-import/import/do', [
+            $client->request('POST', '/tools/backup-import/import/do', [
                 '_token' => $token,
                 'delete_trainings' => '1',
                 'delete_user_data' => '1',
@@ -672,7 +674,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         try {
             $client = $this->makeAuthenticatedClient();
             $this->uploadBackupFile($client, $localPath, 'damaged-row.json.gz');
-            $client->request('POST', '/my/tools/backup-import/import/do', [
+            $client->request('POST', '/tools/backup-import/import/do', [
                 '_token' => $this->previewImport($client),
                 'delete_trainings' => '1',
             ]);
@@ -710,7 +712,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $connection->executeStatement('SET SESSION lock_wait_timeout = 1');
             $lockingConnection->executeStatement('LOCK TABLES runalyze_conf READ');
 
-            $client->request('POST', '/my/tools/backup-import/import/do', [
+            $client->request('POST', '/tools/backup-import/import/do', [
                 '_token' => $token,
             ]);
 
@@ -726,7 +728,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     public function testBackupImportDoActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('POST', '/my/tools/backup-import/import/do');
+        $client->request('POST', '/tools/backup-import/import/do');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -734,11 +736,11 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
     public function testBackupImportDoActionRedirectsToUploadFormWhenNoFileWasUploadedBefore(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('POST', '/my/tools/backup-import/import/do');
+        $client->request('POST', '/tools/backup-import/import/do');
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/tools/backup-import',
+            '/tools/backup-import',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -795,8 +797,8 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->Client->catchExceptions(false);
             $this->loginClient($this->Client, $this->getDefaultAccount(), 'default');
 
-            $uploadForm = $this->Client->request('GET', '/my/tools/backup-import');
-            $this->Client->request('POST', '/my/tools/backup-import/upload', [
+            $uploadForm = $this->Client->request('GET', '/tools/backup-import');
+            $this->Client->request('POST', '/tools/backup-import/upload', [
                 '_token' => $uploadForm->filter('[data-runalyze-backup-upload]')->attr('data-csrf-token'),
             ], [
                 'file' => new UploadedFile($localPath, 'backup.json.gz', null, null, true),
@@ -804,17 +806,19 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->assertStatusCode(200, $this->Client);
             $this->assertJsonStringEqualsJsonString('{"success":true}', (string) $this->Client->getResponse()->getContent());
 
-            $preview = $this->Client->request('GET', '/my/tools/backup-import/import');
+            $preview = $this->Client->request('GET', '/tools/backup-import/import');
             $this->assertStatusCode(200, $this->Client);
 
-            $this->Client->request('POST', '/my/tools/backup-import/import/do', [
+            $this->Client->request('POST', '/tools/backup-import/import/do', [
                 '_token' => $preview->filter('input[name="_token"]')->attr('value'),
                 'overwrite_config' => 'on',
             ]);
             $this->assertStatusCode(200, $this->Client);
             $this->assertStringContainsString('Your data has been imported.', (string) $this->Client->getResponse()->getContent());
             $this->assertStringContainsString('<strong>Sports</strong>: 0 deleted, 0 updated, 1 inserted', (string) $this->Client->getResponse()->getContent());
-            $this->assertStringContainsString('data-runalyze-command="reload-content"', (string) $this->Client->getResponse()->getContent());
+            $this->assertStringNotContainsString('data-runalyze-command="reload-content"', (string) $this->Client->getResponse()->getContent());
+            $this->assertCount(1, $this->Client->getCrawler()->filter('#main #tools-page'));
+            $this->assertCount(1, $this->Client->getCrawler()->filter('#panels'));
 
             $sportId = $connection->fetchOne('SELECT id FROM runalyze_sport WHERE accountid = ? AND name = ?', [$accountId, $sportName]);
             $this->assertNotFalse($sportId);
@@ -854,7 +858,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
             $this->uploadBackupFile($client, $localPath, $originalFilename);
 
             $token = $this->previewImport($client);
-            $client->request('POST', '/my/tools/backup-import/import/do', [
+            $client->xmlHttpRequest('POST', '/my/tools/backup-import/import/do', [
                 '_token' => $token,
                 'delete_trainings' => 'false',
                 'delete_user_data' => 'off',

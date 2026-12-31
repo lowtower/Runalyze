@@ -8,20 +8,24 @@ use App\Component\Account\UserRole;
 use App\Entity\Account;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use PHPUnit\Framework\Attributes\Group;
+use Symfony\Component\Filesystem\Filesystem;
 
 #[Group('requiresKernel')]
 #[Group('requiresClient')]
 final class NavigationTest extends AbstractFixturesAwareWebTestCase
 {
     private const array WINDOWS = [
-        '/my/tools',
-        '/my/tools/trend-analysis',
-        '/my/tools/anova',
-        '/my/tools/vo2max-analysis',
-        '/my/tools/tables',
-        '/my/tools/poster',
         '/glossary/',
         '/dashboard/help',
+    ];
+
+    private const array TOOL_PAGES = [
+        '/tools',
+        '/tools/trend-analysis',
+        '/tools/anova',
+        '/tools/vo2max-analysis',
+        '/tools/tables',
+        '/tools/poster',
     ];
 
     private const array CONFIGURATION_PAGES = [
@@ -65,7 +69,7 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
     {
         $links = $this->linksIn('#navigation');
 
-        $this->assertSame([], array_diff([...self::WINDOWS, ...self::CONFIGURATION_PAGES, '/dashboard', '/calendar', '/activities', '/analysis', '/search', '/logout'], $links), implode("\n", $links));
+        $this->assertSame([], array_diff([...self::WINDOWS, ...self::TOOL_PAGES, ...self::CONFIGURATION_PAGES, '/dashboard', '/calendar', '/activities', '/analysis', '/search', '/logout'], $links), implode("\n", $links));
         $this->assertNotContains('/admin', $links);
     }
 
@@ -133,6 +137,29 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         ] as $path => $expected) {
             $page = $this->Client->request('GET', $path);
             $this->assertSame([$expected], $page->filter('#navigation details[open] [aria-current="page"]')->extract(['href']));
+        }
+    }
+
+    public function testToolsUseNativeNavigationAndDashboardPanels(): void
+    {
+        new Filesystem()->mkdir(self::getContainer()->getParameter('app.data_directory') . '/backup-tool/backup');
+        foreach ([
+            ...array_combine(self::TOOL_PAGES, self::TOOL_PAGES),
+            '/tools/tables/general-pace' => '/tools/tables',
+            '/tools/tables/vo2max-pace' => '/tools/tables',
+            '/tools/tables/vo2max' => '/tools/tables',
+            '/my/tools/tables/general-pace' => '/tools/tables',
+            '/tools/backup' => '/tools',
+            '/tools/backup-import' => '/tools',
+            '/tools/cleanup' => '/tools',
+            '/my/tools/anova' => '/tools/anova',
+        ] as $path => $active) {
+            $page = $this->Client->request('GET', $path);
+
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertSame([$active], $page->filter('#navigation details[open] [aria-current="page"]:not(.window)')->extract(['href']));
+            $this->assertCount(1, $page->filter('main#page #main #tools-page'));
+            $this->assertCount(1, $page->filter('#panels template[data-runalyze-command="reload-plugins"]'));
         }
     }
 

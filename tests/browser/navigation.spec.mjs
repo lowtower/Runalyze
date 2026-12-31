@@ -83,10 +83,12 @@ test('the sidebar works with the keyboard', async ({ page }) => {
     await expect(page.getByRole('link', { name: 'Trend analysis' })).toBeFocused();
     await page.keyboard.press('Enter');
 
-    await expect(page.locator('#ajax')).toBeVisible();
+    await expect(page).toHaveURL(/\/tools\/trend-analysis$/);
+    await expect(page.locator('#main #trend-analysis-form')).toBeVisible();
+    await expect(page.locator('#overlay')).toBeHidden();
 });
 
-test('a window opened directly keeps the navigation', async ({ page }) => {
+test('a legacy tools URL opens the main page and keeps navigation', async ({ page }) => {
     await page.goto('/my/tools');
 
     await expect(page.locator('#page')).toContainText('Trend analysis');
@@ -94,6 +96,56 @@ test('a window opened directly keeps the navigation', async ({ page }) => {
 
     await navigation(page).getByRole('link', { name: 'Search' }).click();
     await expect(page.locator('#page')).toContainText('Search for activities');
+});
+
+const toolPaths = [
+    '/tools',
+    '/tools/anova',
+    '/tools/trend-analysis',
+    '/tools/vo2max-analysis',
+    '/tools/tables',
+    '/tools/tables/vo2max-pace',
+    '/tools/tables/general-pace',
+    '/tools/poster',
+    '/tools/backup',
+    '/tools/backup-import',
+    '/tools/cleanup',
+];
+
+for (const [device, size] of [['phones', phone], ['wide screens', { width: 1280, height: 800 }]]) {
+    test('tools pages fit in main on ' + device, async ({ page }) => {
+        test.setTimeout(120_000);
+        await page.setViewportSize(size);
+        const panelIds = await page.locator('#panels > .panel').evaluateAll(panels => panels.map(panel => panel.id));
+        expect(panelIds.length).toBeGreaterThan(0);
+        for (const path of toolPaths) {
+            await page.goto(path);
+            await waitForApplication(page);
+            await expect(page.locator('#main #tools-page'), path).toBeVisible();
+            await expect(page.locator('#panels > .panel'), path).toHaveCount(panelIds.length);
+            await expect(page.locator('#overlay'), path).toBeHidden();
+            const [mainBox, panelsBox] = await Promise.all([page.locator('#main').boundingBox(), page.locator('#panels').boundingBox()]);
+            if (device === 'phones') {
+                expect(panelsBox.y, path).toBeGreaterThanOrEqual(mainBox.y + mainBox.height - 1);
+            } else {
+                expect(panelsBox.x, path).toBeGreaterThanOrEqual(mainBox.x + mainBox.width - 1);
+            }
+            expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(size.width);
+        }
+    });
+}
+
+test('running table links navigate between full tools pages', async ({ page }) => {
+    await page.goto('/tools');
+    await waitForApplication(page);
+    await page.locator('#main').getByRole('link', { name: /Running tables/ }).click();
+    await expect(page).toHaveURL(/\/tools\/tables$/);
+    await waitForApplication(page);
+    await page.locator('#main').getByRole('link', { name: /General pace table/ }).click();
+    await expect(page).toHaveURL(/\/tools\/tables\/general-pace$/);
+    await expect(page.locator('#main table')).toBeVisible();
+    await waitForApplication(page);
+    await expect(page.locator('#overlay')).toBeHidden();
 });
 
 test('account and privacy settings keep the dashboard sidebar', async ({ page }) => {

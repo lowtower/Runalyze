@@ -10,12 +10,13 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
 
         const input = root.querySelector('input[type="file"]');
         const target = root.closest('#ajax');
+        const nativePage = root.closest('[data-runalyze-tool-page]');
         const { uploadEndpoint, importUrl, csrfToken, uploadError } = root.dataset;
-        if (!input || !target || !uploadEndpoint || !importUrl) {
+        if (!input || (!target && !nativePage) || !uploadEndpoint || !importUrl) {
             return;
         }
 
-        const isCurrent = () => runalyze.Overlay.isCurrentContent(root);
+        const isCurrent = () => target ? runalyze.Overlay.isCurrentContent(root) : root.isConnected && root.closest('[data-runalyze-tool-page]') === nativePage;
         const clearErrors = () => $(root).find('.appended-by-uploader').remove();
         const appendError = (name, reason) => {
             $('<p>').addClass('error appended-by-uploader')
@@ -43,7 +44,11 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
             $(root).removeClass('loading');
 
             if (result?.success && isCurrent()) {
-                $(target).loadDiv(importUrl, null, {latestOnly: true});
+                if (target) {
+                    $(target).loadDiv(importUrl, null, {latestOnly: true});
+                } else {
+                    browser.location.assign(importUrl);
+                }
                 return;
             }
 

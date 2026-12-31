@@ -1,14 +1,14 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'tools/page.html.twig' %}
 
 {% import '_macro/tablesorter.html.twig' as tablesorter %}
 {% from '_macro/utilities.html.twig' import plusMinus %}
 
-{% block content %}
+{% block tool_page_content %}
     {# @var conf \App\Component\Configuration\RunalyzeConfigurationList #}
     {% set conf = config() %}
 
     <div class="panel-heading">
-        <h1><a class="ajax" target="ajax" href="{{ url('tools-vo2max-analysis') }}">{% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Analyze your %VO2max%{% endtrans %}</a></h1>
+        <h1><a {% if app.request.xmlHttpRequest %}class="ajax" target="ajax" {% endif %}href="{{ url('tools-vo2max-analysis') }}">{% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Analyze your %VO2max%{% endtrans %}</a></h1>
     </div>
 
     <div class="panel-content">
@@ -18,6 +18,7 @@
                 This way you can get an impression of how well our prediction works for you.{% endtrans %}
         </p>
 
+        <div class="overflow-x-auto">
         <table id="vo2maxAnalysisTable" class="fullwidth zebra-style">
             <thead>
                 <tr>
@@ -64,6 +65,7 @@
                 {% endif %}
             </tbody>
         </table>
+        </div>
 
         {% if races is not empty %}
             {{ tablesorter.pager('#vo2maxAnalysisTable', true) }}
@@ -94,6 +96,6 @@
         </p>
         {% endif %}
 
-        <template data-runalyze-command="set-overlay-big-size"></template>
+        {% if app.request.xmlHttpRequest %}<template data-runalyze-command="set-overlay-big-size"></template>{% endif %}
     </div>
 {% endblock %}

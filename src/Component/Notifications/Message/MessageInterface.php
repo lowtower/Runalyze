@@ -28,7 +28,7 @@ interface MessageInterface
     public function isLinkInternal(): bool;
 
     /**
-     * @return string e.g. 'big' or 'small' (anything else will be interpreted as default size)
+     * @return string 'page' for native navigation, 'big' or 'small' for overlays, otherwise default overlay size
      */
     public function getWindowSizeForInternalLink(): string;
 }

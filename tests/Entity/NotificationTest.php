@@ -91,6 +91,7 @@ final class NotificationTest extends TestCase
         $this->assertInstanceOf(PosterGeneratedMessage::class, $restored);
         $this->assertSame($message->getData(), $restored->getData());
         $this->assertFalse($restored->hasLink());
+        $this->assertSame('page', $restored->getWindowSizeForInternalLink());
     }
 
     public function testBackupMessageIsRestored(): void
@@ -98,6 +99,7 @@ final class NotificationTest extends TestCase
         $notification = Notification::createFromMessage(new BackupReadyMessage(), new Account(0), 0);
 
         $this->assertInstanceOf(BackupReadyMessage::class, $notification->getMessage());
+        $this->assertSame('page', $notification->getMessage()->getWindowSizeForInternalLink());
     }
 
     public function testUnknownMessageTypeIsRejected(): void

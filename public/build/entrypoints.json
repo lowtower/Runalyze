@@ -21,20 +21,20 @@
     },
     "runtime-full": {
       "js": [
-        "build/runtime-full-BWlcN-Hq.js"
+        "build/runtime-full-CWege4hK.js"
       ],
       "css": [],
       "preload": [],
       "dynamic": [
-        "build/race-performance-chart-view-I3Pvb325.js",
-        "build/climb-score-view-BPFnIe24.js",
-        "build/renderer-BHGPC80_.js"
+        "build/race-performance-chart-view-pjnLkTfQ.js",
+        "build/climb-score-view-CaKlntt2.js",
+        "build/renderer-BO_naPnP.js"
       ]
     },
     "ui": {
       "js": [],
       "css": [
-        "build/ui-YyYbxr6w.css"
+        "build/ui-5zpAvxQl.css"
       ],
       "preload": [],
       "dynamic": []

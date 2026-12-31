@@ -46,13 +46,17 @@ test('shows and edits the activity', async ({ page }) => {
 
 test('creates a backup in the background', async ({ page }) => {
     await signIn(page);
-    await page.goto('/my/tools/backup');
+    await page.waitForURL('**/dashboard');
+    await waitForApplication(page);
+    await page.goto('/tools/backup');
+    await waitForApplication(page);
     await page.getByRole('button', { name: 'Create backup' }).click();
     await expect(page.getByText('Your backup job has been created')).toBeVisible();
 
     const backup = page.getByRole('link', { name: '.json.gz' });
     await expect(async () => {
-        await page.goto('/my/tools/backup');
+        await page.goto('/tools/backup');
+        await waitForApplication(page);
         await expect(backup).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 60_000 });
 

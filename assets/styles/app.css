@@ -372,31 +372,39 @@
     }
 }
 
-.search-page-form {
+:is(.search-page-form, .tools-page) {
     container-type: inline-size;
 }
-.search-page-form fieldset {
+:is(.search-page-form, .tools-page) fieldset {
     min-width: 0;
 }
 @container (max-width: 65rem) {
-    .search-page-form fieldset > :is(.w25, .w33, .w50, .w100) {
+    :is(.search-page-form, .tools-page) fieldset > :is(.w25, .w33, .w50, .w100) {
         clear: both;
         float: none;
         width: 100%;
         min-width: 0;
     }
-    .search-page-form fieldset > :is(.w25, .w33, .w50, .w100) > label {
+    :is(.search-page-form, .tools-page) fieldset > :is(.w25, .w33, .w50, .w100) > label {
         float: none;
         display: block;
         width: 100%;
     }
-    .search-page-form fieldset .full-size,
-    .search-page-form fieldset .ts-wrapper {
+    :is(.search-page-form, .tools-page) fieldset .full-size,
+    :is(.search-page-form, .tools-page) fieldset .ts-wrapper {
         width: 100%;
         max-width: 100%;
     }
-    .search-page-form fieldset input,
-    .search-page-form fieldset select {
+    :is(.search-page-form, .tools-page) fieldset input,
+    :is(.search-page-form, .tools-page) fieldset select {
         max-width: 100%;
     }
+}
+
+.tools-page {
+    overflow-wrap: anywhere;
+}
+.tools-page img {
+    max-width: 100%;
+    height: auto;
 }

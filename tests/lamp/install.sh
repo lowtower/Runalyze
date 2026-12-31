@@ -182,7 +182,7 @@ expect 'the number of activities with the TomTom file' 2 "$(activities)"
 
 service cron start
 expect 'the backup request' 200 "$(page --location --output /dev/null \
-    --data 'backup_export[fileFormat]=json' --data 'backup_export[_token]=csrf-token' "$url/my/tools/backup")"
+    --data 'backup_export[fileFormat]=json' --data 'backup_export[_token]=csrf-token' "$url/tools/backup")"
 for _ in {1..90}; do
     backup="$(find data/backup-tool/backup -name '*.json.gz' -print -quit)"
     [[ -z "$backup" ]] || break

@@ -1,29 +1,29 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'tools/page.html.twig' %}
 
-{% block content %}
+{% block tool_page_content %}
     <div class="panel-heading">
-        <h1><a class="ajax" target="ajax" href="{{ url('tools-tables') }}">{% trans %}Running tables{% endtrans %}</a></h1>
+        <h1><a {% if app.request.xmlHttpRequest %}class="ajax" target="ajax" {% endif %}href="{{ url('tools-tables') }}">{% trans %}Running tables{% endtrans %}</a></h1>
     </div>
 
     <div class="panel-content">
         {% set active_table = activeTable|default(0) %}
         {% block tableList %}
             <p class="{% if active_table == 1 %}okay{% else %}file{% endif %}">
-                <a class="ajax" href="{{ url('tools-tables-vo2max') }}" target="ajax">
+                <a {% if app.request.xmlHttpRequest %}class="ajax" target="ajax" {% endif %}href="{{ url('tools-tables-vo2max') }}">
                     <strong class="block">{% trans %}VO2max values with equivalent race results{% endtrans %}</strong>
                     <small class="block">{% trans %}Predict results on different distances for a given VO2max.{% endtrans %}</small>
                 </a>
             </p>
 
             <p class="{% if active_table == 2 %}okay{% else %}file{% endif %}">
-                <a class="ajax" href="{{ url('tools-tables-vo2max-pace') }}" target="ajax">
+                <a {% if app.request.xmlHttpRequest %}class="ajax" target="ajax" {% endif %}href="{{ url('tools-tables-vo2max-pace') }}">
                     <strong class="block">{% trans %}VO2max values with equivalent paces{% endtrans %}</strong>
                     <small class="block">{% trans %}Find your training paces in min/km for given VO2max values.{% endtrans %}</small>
                 </a>
             </p>
 
             <p class="{% if active_table == 3 %}okay{% else %}file{% endif %}">
-                <a class="ajax" href="{{ url('tools-tables-general-pace') }}" target="ajax">
+                <a {% if app.request.xmlHttpRequest %}class="ajax" target="ajax" {% endif %}href="{{ url('tools-tables-general-pace') }}">
                     <strong class="block">{% trans %}General pace table{% endtrans %}</strong>
                     <small class="block">{% trans %}This table shows times for different distances if you run them with the same pace.{% endtrans %}</small>
                 </a>

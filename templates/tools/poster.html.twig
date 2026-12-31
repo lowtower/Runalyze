@@ -1,14 +1,14 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'tools/page.html.twig' %}
 
-{% block content %}
+{% block tool_page_content %}
     <div class="panel-heading">
-        <h1><a class="ajax" target="ajax" href="{{ url('poster') }}">{% trans %}Poster generator{% endtrans %}</a></h1>
+        <h1><a {% if app.request.xmlHttpRequest %}class="ajax" target="ajax" {% endif %}href="{{ url('poster') }}">{% trans %}Poster generator{% endtrans %}</a></h1>
     </div>
 
     <div class="panel-content">
         {% block toolContent %}
         <div class="panel-content">
-            {{ form_start(form, {'attr': {'class': 'ajax no-automatic-reload'}, 'action': url('poster')}) }}
+            {{ form_start(form, {'attr': {'class': app.request.xmlHttpRequest ? 'ajax no-automatic-reload' : ''}, 'action': url('poster')}) }}
 
                 <div class="c">
                     <img src="{{ asset('assets/images/poster-collage.png') }}" alt="">

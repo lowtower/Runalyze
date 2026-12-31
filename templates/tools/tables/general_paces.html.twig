@@ -3,7 +3,8 @@
 {% set distances = [0.2, 0.4, 1, 3, 5, 10, 21.1, 42.2, 50] %}
 
 {% block table %}
-    <table class="zebra-style c" style="width: 700px;">
+    <div class="overflow-x-auto">
+        <table class="zebra-style c" style="width: 700px;">
         <thead>
             <tr>
                 {% for km in distances %}
@@ -21,4 +22,5 @@
             {% endfor %}
         </tbody>
     </table>
+        </div>
 {% endblock %}
