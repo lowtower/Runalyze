@@ -167,16 +167,45 @@ test('account and privacy settings keep the dashboard sidebar', async ({ page })
 test('the menu opens and closes on a small screen', async ({ page }) => {
     await page.setViewportSize(phone);
     const button = page.getByRole('button', { name: 'Menu', exact: true });
+    const dialog = page.locator('#navigation-dialog');
     await expect(navigation(page)).toBeHidden();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
     await expectNoAccessibilityProblems(page, 'nav.fixed');
 
     await button.press('Enter');
-    await expect(navigation(page)).toBeVisible();
-    await expect(navigation(page)).toHaveAttribute('role', 'dialog');
-    await expect(navigation(page)).toBeFocused();
+    await expect(dialog).toHaveJSProperty('open', true);
+    await expect(dialog).toHaveAccessibleName('Menu');
+    await expect(dialog.locator('#navigation')).toBeVisible();
+    await expect(page.locator('[data-runalyze-navigation-open]')).toHaveAttribute('aria-expanded', 'true');
+    await expect(dialog.getByRole('button', { name: 'Close menu' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect.poll(() => dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
+    await page.locator('[data-runalyze-navigation-open]').evaluate(element => element.focus());
+    await expect.poll(() => dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
+    await expectNoAccessibilityProblems(page, '#navigation-dialog');
     await page.keyboard.press('Escape');
+    await expect(dialog).toHaveJSProperty('open', false);
     await expect(navigation(page)).toBeHidden();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
     await expect(button).toBeFocused();
+
+    await button.click();
+    await page.mouse.click(phone.width - 5, 100);
+    await expect(dialog).toHaveJSProperty('open', false);
+    await expect(button).toBeFocused();
+    await button.click();
+    await dialog.getByRole('button', { name: 'Close menu' }).click();
+    await expect(dialog).toHaveJSProperty('open', false);
+    await expect(button).toBeFocused();
+
+    await button.click();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(dialog).toHaveJSProperty('open', false);
+    await expect(navigation(page)).toBeVisible();
+    await expect(dialog.locator('#navigation')).toHaveCount(0);
+    await expect(navigation(page)).toHaveCount(1);
+    await page.setViewportSize(phone);
+    await expect(navigation(page)).toBeHidden();
 
     await button.click();
     await navigation(page).getByRole('link', { name: 'Search' }).click();
@@ -184,6 +213,25 @@ test('the menu opens and closes on a small screen', async ({ page }) => {
     await expect(page).toHaveURL(/\/search$/);
     await expect(page.locator('#main')).toContainText('Search for activities');
     await expect(page.locator('#overlay')).toBeHidden();
+});
+
+test('mobile navigation links work without JavaScript', async ({ page, browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin, viewport: phone });
+    try {
+        const plain = await context.newPage();
+        await plain.goto('/dashboard');
+        await expect(navigation(plain)).toBeHidden();
+        await plain.getByRole('link', { name: 'Menu', exact: true }).press('Enter');
+        await expect(navigation(plain)).toBeVisible();
+        await navigation(plain).getByRole('link', { name: 'Close menu' }).click();
+        await expect(navigation(plain)).toBeHidden();
+        await plain.getByRole('link', { name: 'Menu', exact: true }).press('Enter');
+        await navigation(plain).getByRole('link', { name: 'Search', exact: true }).click();
+        await expect(plain).toHaveURL(/\/search$/);
+        await expect(plain.locator('#main')).toContainText('Search for activities');
+    } finally {
+        await context.close();
+    }
 });
 
 test('new equipment opens as a page from the mobile add menu', async ({ page }) => {
