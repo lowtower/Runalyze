@@ -187,6 +187,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
 
         $accounts = $this->Client->request('GET', '/admin/accounts');
         $this->assertCount(1, $accounts->filter('.admin-area[data-runalyze-dashboard-url="/dashboard"]'));
+        $this->assertCount(1, $accounts->filter('.ui.admin-area nav li.active a[aria-current="page"]'));
         $system = $this->Client->click($accounts->filter('nav a[href="/admin/system"]')->link());
 
         $this->assertStatusCode(200, $this->Client);

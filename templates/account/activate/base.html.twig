@@ -8,7 +8,9 @@
         {% endblock %}
 
         <p class="text">
-            <a class="button" href="{{ url('login') }}" title="Runalyze">&raquo; {% trans %}Login{% endtrans %}</a>
+            <a class="d-btn d-btn-primary rounded-full" href="{{ url('login') }}" title="Runalyze">&raquo; {% trans %}Login{% endtrans %}</a>
         </p>
     </fieldset>
 {% endblock %}
+
+{% block login_panel %}{% endblock %}
