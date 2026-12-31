@@ -3,7 +3,7 @@
 {% block pluginTitle %}{{ 'Race results'|trans }}{% endblock %}
 
 {% block filters %}
-    {% set parameters = {id: pluginId, sport: sport.id ?? null, view} %}
+    {% set parameters = {id: pluginId, sport: sport.id ?? null, view, sort, ascending: ascending ? 1 : 0} %}
     {{ include('plugins/statistics/filter.html.twig', {label: 'Mode'|trans, key: 'view', options: views, parameters}, with_context: false) }}
     {% if sport is not null %}
         {{ include('plugins/statistics/filter.html.twig', {label: 'Sport'|trans, key: 'sport', options: sports, parameters}, with_context: false) }}
@@ -19,7 +19,7 @@
 {% block statistic_content %}
     {% if view == 'bests' %}
         {{ include('@Wettkampf/race_table.html.twig', {
-            tableId: 'pb-table', caption: views[view], rows: bests, sport, pluginId, view, hasAgeGrade,
+            tableId: 'pb-table', caption: views[view], rows: bests, sport, pluginId, view, hasAgeGrade, sort, ascending,
             emptyMessage: 'There are no race results for the given distances.'|trans,
         }, with_context: false) }}
         <p class="px-1.5 text-xs text-muted">
@@ -33,7 +33,7 @@
         {% endif %}
     {% else %}
         {{ include('@Wettkampf/race_table.html.twig', {
-            tableId: 'all-competitions-table', caption: views[view], rows: races, sport, pluginId, view, hasAgeGrade,
+            tableId: 'all-competitions-table', caption: views[view], rows: races, sport, pluginId, view, hasAgeGrade, sort, ascending,
             emptyMessage: 'There are no races.'|trans,
         }, with_context: false) }}
         {% if races|length < 5 %}

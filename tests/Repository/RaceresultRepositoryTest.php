@@ -97,6 +97,15 @@ final class RaceresultRepositoryTest extends AbstractRepositoryTestCase
         $this->assertSame(['Public race'], $names(true));
     }
 
+    public function testStatisticsOrderEqualDatesByDescendingActivityId(): void
+    {
+        $sport = $this->getDefaultAccountsRunningSport();
+        $this->insertRace('First race', $this->getActivityForDefaultAccount(1700000200, 1200, 5.0, $sport));
+        $this->insertRace('Second race', $this->getActivityForDefaultAccount(1700000200, 1300, 5.0, $sport));
+
+        $this->assertSame(['Second race', 'First race'], array_column($this->RaceresultRepository->findForStatistics($this->Account, $this->idOf($sport)), 'name'));
+    }
+
     public function testFindPersonalBestDetailsForCustomDistances(): void
     {
         $runningSport = $this->getDefaultAccountsRunningSport();

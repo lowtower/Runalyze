@@ -14,6 +14,7 @@ use App\Component\Chart\ChartDefinition;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Component\Date\LocalTime;
+use App\Component\Unit\PaceUnit;
 use App\Entity\Account;
 use App\Entity\Plugin;
 use App\Entity\Sport;
@@ -26,6 +27,7 @@ use App\Repository\SportRepository;
 use App\Services\Activity\AgeGradeLookup;
 use App\Services\Configuration\ConfigurationManager;
 use Runalyze\AgeGrade\Lookup;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Markup;
@@ -103,8 +105,14 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         }
     }
 
+    /**
+     * @throws BadRequestException if the sorting parameters are invalid
+     */
     public function present(Account $account, Plugin $installation, InputBag $query): array
     {
+        $sort = $query->getEnum('sort', RaceStatisticsSorting::class, RaceStatisticsSorting::DefaultOrder);
+        $ascending = $query->getBoolean('ascending', true);
+        $view = ($query->all()['view'] ?? null) === self::VIEW_ALL ? self::VIEW_ALL : self::VIEW_BESTS;
         $configuration = $this->configurationManager->getList($account);
         $general = $configuration->getGeneral();
         $units = $general->getDistanceUnitSystem();
@@ -119,14 +127,18 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         $isRunning = $sportId === $general->getRunningSport();
         $currentYear = (int) $this->filters->todayFor($account)->format('Y');
         $ageGrade = $isRunning ? $this->ageGradeLookup->getLookup($account, $currentYear) : null;
-        $paceFormatter = PaceFormatter::forSport($sport);
+        $paceUnit = $sport?->getSpeedUnit() ?? PaceUnit::KilometerPerHour;
+        $paceFormatter = new PaceFormatter($paceUnit);
+        if ($sort === RaceStatisticsSorting::Grade && ! $ageGrade instanceof Lookup) {
+            $sort = RaceStatisticsSorting::DefaultOrder;
+        }
 
         $funIds = array_fill_keys($settings['funIds'], true);
         $rows = [];
         $groups = [];
         foreach ($races as $race) {
             $id = $race['id'];
-            $rows[$id] = $this->raceRow($race, $configuration, $paceFormatter, $ageGrade, $currentYear, isset($funIds[$id]));
+            $rows[$id] = $this->raceRow($race, $configuration, $paceFormatter, $ageGrade, $currentYear, isset($funIds[$id]), $sort, $paceUnit);
             $groups[(string) ($race['officialDistance'] ?? 0)][] = $race;
         }
 
@@ -174,9 +186,11 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
                 self::VIEW_BESTS => $this->translator->trans('Personal bests'),
                 self::VIEW_ALL => $this->translator->trans('All race results'),
             ],
-            'view' => ($query->all()['view'] ?? null) === self::VIEW_ALL ? self::VIEW_ALL : self::VIEW_BESTS,
-            'races' => $rows,
-            'bests' => $bests,
+            'view' => $view,
+            'sort' => $sort->value,
+            'ascending' => $ascending,
+            'races' => $view === self::VIEW_ALL ? $sort->sort($rows, $ascending) : $rows,
+            'bests' => $view === self::VIEW_BESTS ? $sort->sort($bests, $ascending) : $bests,
             'comparison' => RaceYearComparison::table($this->translator, $races, $settings['distances'], $units),
             'plots' => $plots,
             'activePlot' => $activePlot,
@@ -188,7 +202,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
 
     /**
      * @param RaceStatisticsRow $race
-     * @return array<string, mixed>
+     * @return array{sortValue: int|float|string|null, ...<string, mixed>}
      */
     private function raceRow(
         array $race,
@@ -196,7 +210,9 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         PaceFormatter $paceFormatter,
         ?Lookup $ageGrade,
         int $currentYear,
-        bool $fun
+        bool $fun,
+        RaceStatisticsSorting $sort,
+        PaceUnit $paceUnit
     ): array {
         $general = $configuration->getGeneral();
         $distance = new Distance($this->translator, $race['officialDistance'], $general->getDistanceUnitSystem());
@@ -215,6 +231,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         $time = new LocalTime($race['time']);
 
         return [
+            'sortValue' => $sort->valueOf($race, $grade?->getPerformance(), $pace, $paceUnit),
             'id' => $race['id'],
             'name' => $race['name'],
             'date' => gmdate('d.m.Y', $race['time']),

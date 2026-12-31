@@ -155,7 +155,8 @@ class RaceresultRepository extends ServiceEntityRepository
             ->andWhere('activity.sport = :sport')
             ->setParameter('account', $account)
             ->setParameter('sport', $sportId)
-            ->orderBy('activity.time', \SortDirection::Descending);
+            ->orderBy('activity.time', \SortDirection::Descending)
+            ->addOrderBy('activity.id', \SortDirection::Descending);
 
         if ($onlyPublic) {
             $queryBuilder->andWhere('activity.isPublic = 1');
