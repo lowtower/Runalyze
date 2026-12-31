@@ -275,6 +275,20 @@ async function snapshot(prefix, scenario, width) {
     }
 }
 
+async function loadMapRuntime(browser) {
+    const probe = browser.document.createElement('div');
+    probe.hidden = true;
+    probe.dataset.runalyzeMap = '{}';
+    browser.document.body.append(probe);
+    browser.Runalyze.reinit();
+    for (let attempt = 0; !browser.RunalyzeLeaflet?.Routes && attempt < 100; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    probe.remove();
+    browser.Runalyze.reinit();
+    assert(browser.RunalyzeLeaflet?.Routes, 'Deferred map runtime did not load');
+}
+
 async function checkLeafletMarkers(prefix) {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'display:block;border:0;height:250px;width:300px';
@@ -287,6 +301,7 @@ async function checkLeafletMarkers(prefix) {
     try {
         await loaded;
         const browser = frame.contentWindow;
+        await loadMapRuntime(browser);
         const L = browser.L;
         equal(L.version, '1.9.4', 'Unexpected Leaflet version');
         const map = L.map(frame.contentDocument.getElementById('marker-map')).setView([50, 8], 13);
@@ -368,6 +383,7 @@ async function checkActivityMap(prefix) {
         await loaded;
         const browser = frame.contentWindow;
         const page = frame.contentDocument;
+        await loadMapRuntime(browser);
         const {L, Runalyze, RunalyzeLeaflet: runtime} = browser;
         const host = page.createElement('div');
         host.id = 'container';

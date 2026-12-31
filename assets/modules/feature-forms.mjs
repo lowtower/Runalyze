@@ -1,10 +1,21 @@
 /* Derived from Runalyze Feature (c) 2014 Hannes Christiansen. */
-import { initializeMultiSelects, refreshMultiSelect } from './multi-select.mjs';
+import { refreshMultiSelect } from './multi-select-refresh.mjs';
 import { initializeSportIconPickers } from './sport-icon-picker.mjs';
 
+let initializeMultiSelects;
+let loadingSelects;
+
 export function createFeatureForms({ $, runalyze, browser }) {
+
     function initFormularElements() {
-        initializeMultiSelects(browser.document, runalyze.Options.text);
+        if (initializeMultiSelects) {
+            initializeMultiSelects(browser.document, runalyze.Options.text);
+        } else if (!loadingSelects && browser.document.querySelector('select[data-runalyze-multi-select]')) {
+            loadingSelects = import('./multi-select.mjs').then(module => {
+                initializeMultiSelects = module.initializeMultiSelects;
+                initializeMultiSelects(browser.document, runalyze.Options.text);
+            }).catch(error => browser.console.error(error));
+        }
 
         $('[data-runalyze-select-all], [data-runalyze-select-none]').off('click.runalyzeMultiSelect').on('click.runalyzeMultiSelect', function () {
             const { runalyzeSelectAll, runalyzeSelectNone } = this.dataset;

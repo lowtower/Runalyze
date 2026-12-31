@@ -7,6 +7,7 @@ import { registerSettingsUiLifecycle } from './settings-ui-lifecycle.mjs';
 import { registerFeatureLifecycle } from './feature-lifecycle.mjs';
 import { registerDashboardLifecycle } from './dashboard-lifecycle.mjs';
 import { registerChartLifecycle } from './charts/register.mjs';
+import { registerMapLoader } from './map-loader.mjs';
 
 export function registerApplicationLifecycle() {
     registerActivityFormLifecycle();
@@ -17,4 +18,5 @@ export function registerApplicationLifecycle() {
     registerFeatureLifecycle();
     registerDashboardLifecycle();
     registerChartLifecycle();
+    registerMapLoader();
 }
