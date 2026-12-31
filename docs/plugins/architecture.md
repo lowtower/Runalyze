@@ -259,9 +259,9 @@ Inspect panel registration with `php bin/console debug:container --tag=runalyze.
 
 `StatisticsInterface` exposes the stable key, display name, description and Twig template. Its `present(Account $account, Plugin $installation, InputBag $query)` method returns the template data for a single invocation. `StatisticsRegistry` indexes presenters tagged with `runalyze.stat`. Each plugin registers its services in its own `config/services.php`, imported by the application. Its templates are registered with a plugin-specific Twig namespace.
 
-`DashboardStatisticsProvider` builds the active tabs and Miscellaneous menu from installed `stat` records and presenter metadata. The dashboard and `/my/plugin/{id}` share the rendering path in `AbstractPluginsAwareController`, which resolves the installation for the authenticated account. Filter links refresh `statistics-inner` over AJAX. `StatisticsFilterFactory` supplies account-scoped sport and date filters for presenters that use them.
+`DashboardStatisticsProvider` builds the active tabs and Miscellaneous menu from installed `stat` records and presenter metadata. The dashboard and `/plugin/{id}` share the rendering path in `AbstractPluginsAwareController`, which resolves the installation for the authenticated account. Filter links refresh `statistics-inner` over AJAX. `StatisticsFilterFactory` supplies account-scoped sport and date filters for presenters that use them.
 
-- `StatisticsConfigurationInterface` supplies the optional configuration form, its view data, and its update method. `PluginController` handles it through `/settings/plugins/config`, including configuration of inactive installations.
+- `StatisticsConfigurationInterface` supplies the optional configuration form, its view data, and its update method. `App\Controller\Settings\PluginController` handles it through `/settings/plugins/config`, including configuration of inactive installations.
 - `StatisticsRequestHandlerInterface` handles validated query-driven changes before rendering. Tag and weather equipment selections and fun-race markers verify ownership before writing to the installation's configuration. `StatisticsInstallation::requireId()` validates the installation's identity, account, type, and stable key before reading or writing stored settings.
 - Existing installations retain their `RunalyzePluginStat_*` keys, `stat` type, IDs, activation state, order, and saved `plugin_conf` values. The implementation switch requires no database migration.
 - The route-network and temperature windows use Symfony controllers at `/plugin/routes/network` and `/plugin/weather/temperatures`. Statistiken and Wettkampf also supply the public athlete year summaries through the athlete's sharing settings. Prognose reads the optional Wettkampf `fun_ids` setting as activity IDs through `PluginConfRepository`.
@@ -312,9 +312,9 @@ A plugin must not be considered installed merely because its service exists in t
 
 Plugin business logic must not echo output, manipulate output buffers, read `$_GET` / `$_POST`, or construct Symfony responses.
 
-Controllers or dedicated presenters translate validated HTTP input into an invocation context, execute the plugin, and render the typed result with Twig. Existing routes and AJAX response contracts remain stable during migration. A new plugin type must define its rendering boundary before the first implementation is migrated.
+Controllers or dedicated presenters translate validated HTTP input into an invocation context, execute the plugin, and render the typed result with Twig. The plugin display endpoint returns the same AJAX content used by the dashboard. A new plugin type must define its rendering boundary before the first implementation is migrated.
 
-The existing overlay wrapper and AJAX reload commands use URLs such as `/my/plugin/{id}` and `/settings/plugins/config`.
+Plugin display uses `/plugin/{id}`. Plugin administration uses `/settings/plugins`, `/settings/plugins/install` and `/settings/plugins/config`. Dedicated plugin pages render in the main content area; AJAX requests still receive fragments.
 
 ### Configuration
 
