@@ -1,0 +1,22 @@
+<twig:Section :title="title">
+    <twig:Table compact :caption="title" id="{{ id }}">
+        <thead>
+            <tr>
+                <th scope="col"><span class="sr-only">{{ title }}</span></th>
+                {% for column in columns %}<th scope="col" class="text-end">{{ column.label }}{% if column.unit %} <span class="font-normal">[{{ column.unit }}]</span>{% endif %}</th>{% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for period in periods %}
+                <tr>
+                    <th scope="row" class="whitespace-nowrap">{{ period.label }}</th>
+                    {% for column in columns %}
+                        {% set number = period.numbers[column.key] ?? null %}
+                        <td class="text-end whitespace-nowrap tabular-nums">{{ number.value ?? '–' }} <span class="inline-block w-7 text-xs">{% if number.change is defined and number.change is not null %}{{ include('@Eddington/change.html.twig', {change: number.change}, with_context: false) }}{% endif %}</span></td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </twig:Table>
+    {% if periods|length > 1 %}<p class="px-1.5 py-1 text-xs text-muted">{{ note }}</p>{% endif %}
+</twig:Section>

@@ -353,3 +353,9 @@ application runtime is 357 bytes smaller. The aggregate raw JavaScript
 saving for the former lap sorting path is 46790 bytes. The browser
 license inventory and lockfile remove the retired library. No new
 dependencies or translation catalog changes.
+
+Integration after #878 (develop `2ba9d9fd`) preserves the Eddington
+statistics, sport season settings and updated translations. The initial
+runtime is 228897 bytes versus 229254 on this develop revision, and the
+46433-byte deferred chunk is still absent. The combined source and
+dependency notices are rebuilt from the merged versions.
