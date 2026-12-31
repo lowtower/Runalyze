@@ -2,18 +2,20 @@
 
 {% block content %}
     <div id="container" data-runalyze-content-url="{{ path('activities') }}">
-        <div id="main">
-            <div id="data-browser" class="panel">
+        <div id="main" class="min-w-0">
+            <div id="data-browser" class="px-2 sm:px-3">
                 <div id="data-browser-inner">
                     {{ include('dashboard/activity_list.html.twig', {results: results}, with_context: false) }}
                 </div>
             </div>
 
-            {{ include('dashboard/statistics.html.twig', {
-                navigation: [],
-                content: statistics_content,
-                placeholder: 'Select an activity to see its details.'|trans,
-            }, with_context: false) }}
+            {# The space stays, because opening an activity scrolls to it. #}
+            <div class="has-[#statistics-inner>em]:invisible has-[#statistics-inner>em]:h-0 has-[#statistics-inner>em]:overflow-hidden">
+                {{ include('dashboard/statistics.html.twig', {
+                    content: statistics_content,
+                    placeholder: 'Select an activity to see its details.'|trans,
+                }, with_context: false) }}
+            </div>
         </div>
     </div>
 {% endblock %}

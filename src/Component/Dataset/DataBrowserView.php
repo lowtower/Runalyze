@@ -85,11 +85,6 @@ class DataBrowserView
     protected DatasetConfiguration $DatasetConfig;
 
     /**
-     * Number of additional columns
-     */
-    protected int $AdditionalColumns;
-
-    /**
      * Boolean flag: has current view no activities
      */
     protected bool $AllDaysEmpty = true;
@@ -112,7 +107,6 @@ class DataBrowserView
         protected bool $isShared = false,
         private readonly bool $showPrivateActivities = false
     ) {
-        $this->AdditionalColumns = $this->isShared ? 3 : 2;
         $this->navigationLinker = new DataBrowserLinker($athleteUrl, $this->weekStart);
         $this->initInternalObjects();
         $this->initTimestamps();
@@ -135,12 +129,13 @@ class DataBrowserView
      */
     protected function initTimestamps(): void
     {
-        $start = filter_var($this->query['start'] ?? null, FILTER_VALIDATE_INT, [
+        [$start, $end] = $this->requestedRange();
+        $start = filter_var($start, FILTER_VALIDATE_INT, [
             'options' => [
                 'min_range' => 0,
             ],
         ]);
-        $end = filter_var($this->query['end'] ?? null, FILTER_VALIDATE_INT, [
+        $end = filter_var($end, FILTER_VALIDATE_INT, [
             'options' => [
                 'max_range' => self::MAX_TIMESTAMP,
             ],
@@ -159,6 +154,27 @@ class DataBrowserView
         }
 
         $this->DayCount = $this->dayIndex($this->TimestampEnd) + 1;
+    }
+
+    /**
+     * The form for the time range sends dates in any order, all links send timestamps.
+     *
+     * @return array{mixed, mixed}
+     */
+    private function requestedRange(): array
+    {
+        $range = [$this->query['start'] ?? null, $this->query['end'] ?? null];
+        $dates = array_filter($range, static fn (mixed $value): bool => is_string($value)
+            && (DateTimeImmutable::createFromFormat('!Y-m-d', $value) ?: null)?->format('Y-m-d') === $value);
+
+        if (count($dates) !== 2) {
+            return $range;
+        }
+
+        return [
+            LocalTime::fromString(min($dates) . ' 00:00:00')->getTimestamp(),
+            LocalTime::fromString(max($dates) . ' 23:59:59')->getTimestamp(),
+        ];
     }
 
     private function dayIndex(int $timestamp): int
@@ -257,14 +273,13 @@ class DataBrowserView
             'navigation' => $this->navigation(),
             'title_links' => $this->titleLinks(),
             'sport_links' => $this->sportLinks(),
-            'timestamp_start' => $this->TimestampStart,
-            'timestamp_end' => $this->TimestampEnd,
+            'start' => new LocalTime($this->TimestampStart),
+            'end' => new LocalTime($this->TimestampEnd),
+            'sport_id' => $this->SportId,
             'year_links' => $this->yearLinks(),
             'show_labels' => $this->browserConfiguration->showLabels(),
             'show_create_links' => $this->browserConfiguration->showCreateLink() && ! $this->isShared,
-            'column_labels' => $Table->columnLabels(),
-            'number_of_columns' => $Table->numColumns(),
-            'additional_columns' => $this->AdditionalColumns,
+            'columns' => $Table->columnLabels(),
             'rows' => $this->rows($Table, $Context),
             'all_days_empty' => $this->AllDaysEmpty,
             'show_active_days_only' => $this->browserConfiguration->showActiveDaysOnly(),

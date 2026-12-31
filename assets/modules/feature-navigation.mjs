@@ -11,7 +11,8 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
             }
 
             const href = $(this).attr('href');
-            const target = $(this).attr('target');
+            // A real target would open a new window where scripts are not available.
+            const target = this.dataset.target ?? $(this).attr('target');
 
             if (href !== '#') {
                 $('#'+target).loadDiv(href, $(this).attr("data-size"));
@@ -87,30 +88,5 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
         });
     }
 
-    function initCalendarLink() {
-        $('#calendar-link').off('click').on('click', function () {
-            const $e = $('#data-browser-calendar');
-
-            $e.toggle();
-
-            if ($e.is(':visible')) {
-                initCalendar();
-            }
-        });
-    }
-
-    function initCalendar() {
-        $('#calendar-submit').off('click').on('click', function () {
-            const days = ['#calendar-start', '#calendar-end'].map((selector) => $(selector)[0].valueAsNumber / 1000);
-
-            if (days.some(Number.isNaN)) {
-                return;
-            }
-
-            const start = Math.min(...days), end = Math.max(...days) + 86399;
-            $("#data-browser-inner").loadDiv('databrowser?start='+start+'&end='+end);
-        });
-    }
-
-    return { initAjaxLinks, initPostButtons, initToggle, initToolbars, initChangeDiv, initCalendarLink };
+    return { initAjaxLinks, initPostButtons, initToggle, initToolbars, initChangeDiv };
 }

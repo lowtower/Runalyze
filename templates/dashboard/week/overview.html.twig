@@ -8,10 +8,10 @@
         {{ _self.week_link(week.previous, 'chevron-left', 'Previous week'|trans) }}
         {{ _self.week_link(week.next, 'chevron-right', 'Next week'|trans) }}
         {% if not week.current %}
-            <twig:Button href="{{ path('dashboard-week') }}" target="data-browser-inner" variant="ghost" small class="ajax">{{ 'This week'|trans }}</twig:Button>
+            <twig:Button href="{{ path('dashboard-week') }}" data-target="data-browser-inner" variant="ghost" small class="ajax">{{ 'This week'|trans }}</twig:Button>
         {% endif %}
         {# assets/modules/databrowser.mjs clicks this link after changes and reads the time range from it. #}
-        <a id="refreshDataBrowser" class="ajax" href="{{ path('dashboard-week', range) }}" target="data-browser-inner" hidden>{{ 'Update'|trans }}</a>
+        <a id="refreshDataBrowser" class="ajax" href="{{ path('dashboard-week', range) }}" data-target="data-browser-inner" hidden>{{ 'Update'|trans }}</a>
     </header>
 
     {{ include('dashboard/week/summary.html.twig', {week: week}, with_context: false) }}
@@ -21,5 +21,5 @@
 </div>
 
 {% macro week_link(start, icon, label) %}
-    <twig:Button href="{{ path('dashboard-week', {start: start.timestamp}) }}" target="data-browser-inner" variant="ghost" :icon="icon" small class="ajax d-btn-square"><span class="sr-only">{{ label }}</span></twig:Button>
+    <twig:Button href="{{ path('dashboard-week', {start: start.timestamp}) }}" data-target="data-browser-inner" variant="ghost" :icon="icon" small class="ajax d-btn-square"><span class="sr-only">{{ label }}</span></twig:Button>
 {% endmacro %}
