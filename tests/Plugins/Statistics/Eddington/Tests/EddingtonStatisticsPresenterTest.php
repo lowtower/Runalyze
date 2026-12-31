@@ -106,7 +106,7 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
 
         $this->assertSame(2025, $data['year']);
         $this->assertSame(2, $data['metrics']['distance']['number']->value);
-        $this->assertStringContainsString('"highlightUntil":1', (string) $data['metrics']['distance']['chart']['specification']);
+        $this->assertStringContainsString('"highlightUntil":2', (string) $data['metrics']['distance']['chart']['specification']);
         $this->assertSame(5, $this->number('distance'));
         $this->assertSame([-1, 2025, 2024], array_keys($data['yearOptions']));
     }
@@ -174,12 +174,12 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
 
         $chart = $this->chart();
 
-        $this->assertSame(['1 km', '2 km', '3 km', '4 km'], $chart['xAxis']['categories']);
-        $this->assertSame([[0, 3], [1, 2], [2, 1], [3, 0]], $chart['series'][0]['data']);
-        $this->assertSame([[0, 1], [1, 2], [2, 3], [3, 4]], $chart['series'][1]['data']);
-        $this->assertSame(1, $chart['series'][0]['highlightUntil']);
+        $this->assertSame(['0 km', '1 km', '2 km', '3 km', '4 km'], $chart['xAxis']['categories']);
+        $this->assertSame([[1, 3], [2, 2], [3, 1], [4, 0]], $chart['series'][0]['data']);
+        $this->assertSame([[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]], $chart['series'][1]['data']);
+        $this->assertSame(2, $chart['series'][0]['highlightUntil']);
         $this->assertSame([[
-            'x' => 1,
+            'x' => 2,
             'y' => 2,
             'text' => '2',
         ]], $chart['series'][0]['annotations']);
@@ -195,7 +195,7 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
 
         $chart = $this->chart();
 
-        $this->assertSame([0, 70], $chart['series'][0]['data'][0]);
+        $this->assertSame([1, 70], $chart['series'][0]['data'][0]);
         $this->assertSame(60, $chart['yAxes'][0]['max']);
         $this->assertSame(15, $chart['yAxes'][0]['interval']);
         $this->assertTrue($this->present()['metrics']['distance']['chart']['cut']);
@@ -227,7 +227,7 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
 
         $chart = $this->chart('elevation');
 
-        $this->assertCount(50, $chart['xAxis']['categories']);
+        $this->assertCount(51, $chart['xAxis']['categories']);
         $this->assertSame('50 m', array_last($chart['xAxis']['categories']));
     }
 
