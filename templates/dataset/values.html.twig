@@ -33,7 +33,7 @@
     {% endif %}
 {% endfor %}
 <dl class="contents">{% for item in primary|sort((a, b) => a.position <=> b.position) %}{{ _self.value(item, show_labels ?? true) }}{% endfor %}</dl>
-<div class="ms-auto flex items-center gap-x-3 has-[details[open]]:basis-full has-[details[open]]:items-start">
+<div class="ms-auto flex items-center gap-x-3 has-[>details.group[open]]:basis-full has-[>details.group[open]]:items-start">
     {% if others is not empty %}
         <details class="group open:min-w-0 open:flex-1">
             <summary class="flex w-fit cursor-pointer items-center gap-1 text-xs text-muted pointer-coarse:min-h-8"><i class="fa fa-chevron-right text-[0.625rem] group-open:rotate-90" aria-hidden="true"></i>{{ 'Other values'|trans }}</summary>

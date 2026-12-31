@@ -23,9 +23,11 @@ final class ToolbarTemplateTest extends KernelTestCase
     #[TestWith(['sub_segments', 'sub-segments-info'])]
     public function testOnlyAvailableToolsAreLinked(string $tool, string $path): void
     {
-        $links = $this->render([
+        $menu = $this->render([
             'tools' => [$tool],
-        ])->filterXPath('//div[button/i[contains(@class, "fa-magic")]]//a');
+        ])->filterXPath('//details[@data-runalyze-menu and not(@open)][summary[@aria-label="Tools"]/i[contains(@class, "fa-magic")]]');
+        $this->assertCount(1, $menu);
+        $links = $menu->filter('ul[data-runalyze-menu-content] a');
 
         $this->assertSame(['activity/42/' . $path], $links->extract(['href']));
         $this->assertCount(0, $links->filter('a.window, a[data-size]'));

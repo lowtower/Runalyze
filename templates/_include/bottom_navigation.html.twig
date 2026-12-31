@@ -1,7 +1,7 @@
 <nav aria-label="{{ 'Quick navigation'|trans }}" class="fixed inset-x-0 bottom-0 z-[1000] flex h-18 items-center justify-around bg-neutral px-2 text-neutral-content xl:hidden print:hidden">
     <twig:Navigation:BottomItem href="{{ path('dashboard') }}" icon="house" :active="app.current_route in ['dashboard', 'base_url']">{{ 'Overview'|trans }}</twig:Navigation:BottomItem>
     <twig:Navigation:BottomItem href="{{ path('calendar') }}" icon="calendar" :active="app.current_route == 'calendar'">{{ 'Calendar'|trans }}</twig:Navigation:BottomItem>
-    <twig:Menu label="{{ 'Add'|trans }}" icon="plus" variant="secondary" iconOnly buttonClass="size-14 text-2xl">
+    <twig:Menu label="{{ 'Add'|trans }}" icon="plus" variant="secondary" iconOnly buttonClass="size-14 text-2xl" menuClass="absolute bottom-full left-1/2 -translate-x-1/2">
         {{ include('_include/add_menu_items.html.twig', {with_upload: true}, with_context: false) }}
     </twig:Menu>
     <twig:Navigation:BottomItem href="{{ path('activities') }}" icon="list" :active="app.current_route == 'activities'">{{ 'Activities'|trans }}</twig:Navigation:BottomItem>
