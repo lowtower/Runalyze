@@ -103,6 +103,8 @@ test('an activity with a new lap can be saved', async ({ page }) => {
     expect(violations).toEqual([]);
 
     await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.waitForURL('**/dashboard');
+    await waitForApplication(page);
     await expect(page.getByText('The activity has been successfully created.')).toBeVisible();
 });
 
@@ -113,6 +115,8 @@ test('several uploaded files are listed for the import', async ({ page }) => {
         name => fileURLToPath(new URL(`../testfiles/fit/${name}`, import.meta.url))
     ));
 
+    await page.waitForURL(url => url.pathname.endsWith('/activity/upload') && url.searchParams.has('files'));
+    await waitForApplication(page);
     await expect(page.getByRole('heading', { name: 'Choose activities' })).toBeVisible();
     await expect(page.locator('#multi-import-table tbody').getByRole('checkbox')).toHaveCount(2);
     await waitForApplication(page);
