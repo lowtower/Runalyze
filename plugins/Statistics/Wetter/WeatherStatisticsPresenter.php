@@ -119,7 +119,6 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
 
         $configuration = $this->configurationManager->getList($account);
         $units = $configuration->getGeneral()->getDistanceUnitSystem();
-        $unit = $configuration->getUnitSystem()->getTemperatureUnit();
         $extremes = $this->trainingRepository->findWeatherExtremesFor($account, $sport, $from, $until);
         foreach ($extremes['wind'] as &$row) {
             $row['formatted'] = new WindSpeed($this->translator, $row['value'], $units)->string();
@@ -141,7 +140,6 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
             'selected' => $selected,
             'extremes' => $extremes,
             'months' => $months,
-            'temperatureUnit' => $unit->getAppendix(),
             'temperatures' => $temperatures,
             'conditions' => $conditions,
             'equipment' => $equipment,
@@ -150,7 +148,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
     }
 
     /**
-     * @return array{array<int, float>, list<array{icon: Markup, counts: array<int, int>}>}
+     * @return array{array<int, float>, list<array{label: Markup, counts: array<int, int>}>}
      */
     private function monthlyWeather(Account $account, ?int $sport, ?int $from, ?int $until): array
     {
@@ -175,7 +173,7 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         foreach (WeatherCondition::cases() as $condition) {
             if ($condition !== WeatherCondition::Unknown) {
                 $conditions[] = [
-                    'icon' => new Markup($condition->icon(), 'UTF-8'),
+                    'label' => new Markup($condition->icon() . ' ' . htmlspecialchars($condition->trans($this->translator)), 'UTF-8'),
                     'counts' => $counts[$condition->value] ?? [],
                 ];
             }

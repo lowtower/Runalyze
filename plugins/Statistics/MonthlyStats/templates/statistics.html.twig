@@ -11,42 +11,28 @@
 {% endblock %}
 
 {% block statistic_content %}
-    {% set months = ['Jan'|trans, 'Feb'|trans, 'Mar'|trans, 'Apr'|trans, 'May'|trans, 'Jun'|trans, 'Jul'|trans, 'Aug'|trans, 'Sep'|trans, 'Oct'|trans, 'Nov'|trans, 'Dec'|trans] %}
-    {% set shades = ['', 'bg-primary/5', 'bg-primary/10', 'bg-primary/20', 'bg-primary/30', 'bg-primary/40'] %}
     {% set metric = monthlyData.metricSelection.currentKey %}
-    <div id="monthly-statistics" class="ui @container rounded-box border border-base-300 bg-base-100 p-1 text-[0.8125rem] sm:px-3">
+    <twig:Section id="monthly-statistics">
         {% if monthlyData.empty %}
             <p class="p-2 text-muted">{{ 'No activities found.'|trans }}</p>
         {% else %}
             {% set unit = metric == 's' ? 'h' : monthlyData.value(monthlyData.years|first, 1).unit %}
-            {# On phones every year has two rows with six months. #}
-            <table class="w-full border-separate border-spacing-0.5 tabular-nums @max-2xl:block [&_:is(thead,tbody)]:@max-2xl:block">
-                <caption class="sr-only">{{ 'Monthly Stats'|trans }}: {{ monthlyData.metricSelection.currentLabel }}</caption>
-                <thead class="@max-2xl:sr-only!">
-                    <tr class="text-xs text-muted">
-                        <th scope="col" class="p-1 text-start"><span class="sr-only">{{ 'Year'|trans }}</span> {{ unit }}</th>
-                        {% for month in months %}<th scope="col" class="p-1 text-center">{{ month }}</th>{% endfor %}
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for year in monthlyData.years %}
-                        <tr class="@max-2xl:grid @max-2xl:grid-cols-6 @max-2xl:gap-0.5 @max-2xl:pb-2">
-                            <th scope="row" class="p-1 text-start font-semibold @max-2xl:col-span-full">{{ year }}{% if unit %} <span class="text-xs font-normal text-muted @2xl:hidden">{{ unit }}</span>{% endif %}</th>
-                            {% for month in 1..12 %}
-                                {% set value = monthlyData.value(year, month) %}
-                                <td data-label="{{ months[month - 1] }}" class="rounded-field px-0.5 py-1 text-center @max-2xl:min-h-10 @max-2xl:text-xs @max-2xl:before:block @max-2xl:before:text-[0.6875rem] @max-2xl:before:text-muted @max-2xl:before:content-[attr(data-label)] {{ shades[monthlyData.level(year, month)] }}">
-                                    {%- if value.zero -%}
-                                    {%- elseif metric == 's' -%}
-                                        {{ '%d:%02d'|format(value.rawValue // 3600, value.rawValue % 3600 // 60) }}
-                                    {%- else -%}
-                                        {{ value.value(metric == 'km' ? 1 : 0, ',', '.') }}
-                                    {%- endif -%}
-                                </td>
-                            {% endfor %}
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            {% set text = value => metric == 's' ? '%d:%02d'|format(value.rawValue // 3600, value.rawValue % 3600 // 60) : value.value(metric == 'km' ? 1 : 0, ',', '.') %}
+            {{ include('plugins/statistics/period_table.html.twig', {
+                caption: 'Monthly Stats'|trans ~ ': ' ~ monthlyData.metricSelection.currentLabel,
+                row_name: 'Year'|trans,
+                corner: unit,
+                shaded: true,
+                calendar: true,
+                rows: monthlyData.years|map(year => {
+                    label: year,
+                    unit,
+                    cells: range(0, 12)|filter(month => month > 0 and not monthlyData.value(year, month).zero)|map(month => {
+                        text: text|invoke(monthlyData.value(year, month)),
+                        level: monthlyData.level(year, month),
+                    }),
+                }),
+            }, with_context: false) }}
         {% endif %}
-    </div>
+    </twig:Section>
 {% endblock %}

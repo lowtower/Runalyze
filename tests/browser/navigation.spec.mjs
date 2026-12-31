@@ -264,6 +264,22 @@ test('the statistics fit on phones and their filters open with the keyboard', as
     await expect(page.locator('#statistic header h1')).toHaveText('Statistics: Last 6 months');
 });
 
+test('every statistic is accessible and fits on phones', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(phone);
+    await page.goto('/analysis');
+    const paths = new Set(await page.locator('#statistics-nav a').evaluateAll((links) => links.map((link) => link.pathname)));
+    expect(paths.size).toBeGreaterThan(9);
+
+    for (const path of paths) {
+        await page.goto(path);
+        await waitForApplication(page);
+        await expect(page.locator('#statistic .statistics-container > *').first(), path).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(phone.width);
+        await expectNoAccessibilityProblems(page, '#statistic');
+    }
+});
+
 test('the statistics work without JavaScript', async ({ page, browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
     const plain = await context.newPage();
@@ -275,6 +291,13 @@ test('the statistics work without JavaScript', async ({ page, browser }) => {
 
     await expect(plain).toHaveURL(/view=all/);
     await expect(plain.locator('#all-competitions-table')).toBeVisible();
+
+    await plain.locator('#statistics-nav summary:visible').click();
+    await plain.locator('#statistics-nav').getByRole('link', { name: 'Elevation', exact: true }).click();
+    await plain.locator('[data-filter="dat"] summary').click();
+    await plain.getByRole('link', { name: 'Steepest routes' }).click();
+    await expect(plain).toHaveURL(/dat=grade/);
+    await expect(plain.locator('#elevation-ranking h2')).toHaveText('Steepest routes');
     await context.close();
 });
 
