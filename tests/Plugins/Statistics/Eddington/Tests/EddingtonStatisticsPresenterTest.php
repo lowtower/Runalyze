@@ -316,6 +316,24 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         $this->assertSame('2025', $page->filter('[data-filter="jahr"] [aria-current]')->text());
     }
 
+    public function testColorsTheChangesLikeTheArrowsOfTheVo2max(): void
+    {
+        $running = $this->sport(InternalSport::Running);
+        $this->addDays($running, 2022, 2);
+        $this->addDays($running, 2023, 3);
+        $this->addDays($running, 2024, 3);
+        $this->addDays($running, 2025, 1);
+        $this->loginClient($this->Client, $this->account, 'default');
+
+        $page = $this->Client->request('GET', '/plugin/' . $this->installation->getId() . '?jahr=2025');
+
+        $this->assertSame('−2 compared to 2024', $page->filter('[data-runalyze-chart-tab="distance"] .text-error')->text());
+        $distances = $page->filter('#eddington-years tbody td:nth-child(2)');
+        $this->assertSame('−2', $distances->eq(0)->filter('.text-error')->text());
+        $this->assertSame('±0', $distances->eq(1)->filter('.text-muted')->text());
+        $this->assertSame('+1', $distances->eq(2)->filter('.text-success')->text());
+    }
+
     public function testIgnoresOtherAccounts(): void
     {
         $this->getEntityManager()->persist($this->getActivityForDefaultAccount(strtotime('2025-03-01 UTC'), distance: 50.0));
