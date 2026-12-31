@@ -1,70 +1,23 @@
-@hilly-or-not-left-color:   #2980B9;
-@hilly-or-not-right-color:  #7bbd5b;
-@climb-score-color:         #EA463D;
-
-.climb-score-badge {
-  margin-left: 20px;
-}
-.climb-score-values {
-  width: 80%;
-  margin-right: auto;
-  text-align: right;
-  font-size: 12px;
-}
-
-#hill-score-hilly-or-not {
-  width: 120px;
-  line-height: 12px;
-  font-size: 11px;
-  font-weight: bold;
-  text-transform: uppercase;
-
-  .row {
-    display: block;
-    clear: both;
-
-    &:after {
-      content: '';
-      clear: both;
-    }
-  }
-
-  .left {
-    float: left;
-    text-align: left;
-  }
-  .right {
-    float: right;
-    text-align: right;
-  }
-}
-
-.hilly-score-hilly-or-not-bar {
-  margin: 3px 0;
-  height: 12px;
-
-  &.left {
-    background-color: @hilly-or-not-left-color;
-  }
-  &.right {
-    background-color: @hilly-or-not-right-color;
-  }
-}
-.hilly-score-hilly-or-not-label {
-  text-transform: lowercase;
-}
-
 .d3js .climb-badge {
   circle {
-    fill: @climb-score-color;
+    fill: var(--color-chart-2);
   }
   text {
-    fill: #eee;
+    fill: var(--color-base-100);
     dominant-baseline: central;
     text-anchor: middle;
     font-size: 10px;
-    font-family: Arial, sans-serif;
+    font-family: inherit;
   }
+}
+
+.d3js .climb-gradient {
+  fill: var(--color-chart-2);
+}
+.d3js .climb-gradient-line {
+  fill: none;
+  stroke: var(--color-outline);
+  stroke-width: 2px;
 }
 
 .d3js .climb {
@@ -73,7 +26,7 @@
   }
 
   line {
-    stroke: #ccc;
+    stroke: var(--color-outline);
     stroke-dasharray: 5,10;
     shape-rendering: crispEdges;
 
@@ -86,11 +39,11 @@
   &.hover,
   &.clicked {
     .climb-profile {
-      fill: #ccc;
+      fill: var(--color-chart-2);
+      fill-opacity: .35;
     }
 
     line {
-      stroke: #999;
       stroke-dasharray: none;
     }
   }

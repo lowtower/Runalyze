@@ -60,8 +60,6 @@ export function renderRacePerformance(root, raceData, options) {
         plot.xScale = d3.scaleLog().base(10).range([0, plot.width()]);
         plot.yScale = d3.scaleLinear().range([plot.height(), 0]);
         plot.select(plotElement);
-        const { width: { baseVal: { value: svgWidth } }, height: { baseVal: { value: svgHeight } } } = plotElement.querySelector('svg');
-        plotElement.querySelector('svg').setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
         plot.xAxis.tickFormat(distanceToString);
         var drawCircles = function(d, c) {
             plot.drawCircles(d, c)

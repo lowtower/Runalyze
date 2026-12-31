@@ -7,14 +7,14 @@ namespace App\Tests\Component\Activity;
 use App\Component\Activity\LapWindowOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 
 #[Group('default')]
-final class LapWindowFormTest extends TestCase
+final class LapWindowFormTest extends KernelTestCase
 {
-    use RendersTemplatesTrait;
+    use RendersPagesTrait;
 
     #[DataProvider('submittedOptions')]
     public function testManualSplitOverrideRetainsItsSubmittedState(bool $checked, string $unit): void
@@ -26,34 +26,35 @@ final class LapWindowFormTest extends TestCase
         $this->assertSame('checkbox', $checkbox->attr('type'));
         $this->assertSame($checked, $checkbox->attr('checked') !== null);
         $this->assertSame('', $page->filter('input[name="distance"]')->attr('value'));
-        $this->assertSame($unit, $page->filter('label.input-unit[for="distance"]')->text());
-        $this->assertSame($unit, $page->filter('label.input-unit[for="manual-distances"]')->text());
-        $this->assertCount(1, $page->filter('form#rounds-configurator[data-runalyze-laps-form]'));
-        $legend = $page->filter('form fieldset > legend[data-runalyze-fieldset-toggle]');
-        $this->assertCount(1, $legend);
-        $this->assertNull($legend->attr('onclick'));
-        $this->assertSame('', $legend->attr('data-runalyze-fieldset-toggle'));
-        $this->assertCount(1, $legend->filter('button[type="button"][aria-expanded="true"]'));
-        $this->assertSame('rounds-configurator_legend_0', $legend->filter('button')->attr('aria-controls'));
-        $this->assertCount(1, $page->filter('input[type="submit"][name="submit-calculated-laps"]'));
-        $this->assertCount(1, $page->filter('input[type="submit"][name="submit-manual-laps"]'));
+        foreach (['distance', 'manual-distances'] as $name) {
+            $this->assertStringContainsString($unit, $page->filter('input[name="' . $name . '"]')->closest('label, div')?->text() ?? '');
+        }
+        $this->assertCount(1, $page->filter('button[type="submit"][name="submit-calculated-laps"]'));
+        $this->assertCount(1, $page->filter('button[type="submit"][name="submit-manual-laps"]'));
         $this->assertCount(0, $page->filter('script'));
         $this->assertSame('42', $page->filter('input[name="id"]')->attr('value'));
-        $this->assertCount(1, $page->filter('#rounds > legend button[aria-controls="rounds"]'));
+        $this->assertCount(1, $page->filter('#rounds table'));
         $this->assertSame('post', $page->filter('form')->attr('method'));
         $this->assertSame('/activity/42/splits-info', $page->filter('form')->attr('action'));
-        $this->assertCount(1, $page->filter('fieldset .warning'));
-        $this->assertStringNotContainsString('updateButtonVisibility', $page->html());
+        $this->assertStringContainsString('The total distance of your handmade laps differs from the gps distance.', $page->filter('form')->text());
     }
 
     public function testHandmadeLapsDisplayHintWithoutMismatchOverride(): void
     {
         $page = $this->render(new LapWindowOptions(), 'km', false);
 
-        $this->assertStringContainsString('Leave lap distances empty to use your handmade laps.', $page->filter('form fieldset')->text());
-        $this->assertCount(0, $page->filter('fieldset .warning'));
+        $this->assertStringContainsString('Leave lap distances empty to use your handmade laps.', $page->filter('form')->text());
+        $this->assertStringNotContainsString('The total distance of your handmade laps differs', $page->filter('form')->text());
         $this->assertCount(0, $page->filter('input[name="calculate-for-splits"]'));
         $this->assertSame('', $page->filter('input[name="distance"]')->attr('value'));
+    }
+
+    public function testEmptyFieldsAreRecognizedByTheirPlaceholder(): void
+    {
+        $fields = $this->render(new LapWindowOptions(), 'km', false)->filter('form input:not([type="hidden"])');
+
+        $this->assertCount(6, $fields);
+        $this->assertNotContains('', $fields->extract(['placeholder']));
     }
 
     public function testSubmittedFieldsRoundTripThroughTheRequestAndEscapedTemplate(): void
@@ -79,7 +80,7 @@ final class LapWindowFormTest extends TestCase
 
     private function render(LapWindowOptions $options, string $unit, bool $mismatch): Crawler
     {
-        return new Crawler($this->renderTemplate('activity/tool/splits_info.html.twig', [
+        return $this->renderPage('activity/tool/splits_info.html.twig', [
             'title' => 'Laps',
             'action' => '/activity/42/splits-info',
             'activity_id' => 42,
@@ -94,14 +95,11 @@ final class LapWindowFormTest extends TestCase
                 'additional_columns' => [],
                 'rows' => [],
                 'has_active_and_inactive_laps' => false,
-                'show_intensity' => false,
-                'has_demanded_time' => false,
-                'has_demanded_pace' => false,
                 'average_time' => null,
                 'average_pace' => '',
                 'number_of_measurements' => 0,
             ],
-        ]));
+        ]);
     }
 
     /**

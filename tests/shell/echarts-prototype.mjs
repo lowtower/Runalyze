@@ -619,10 +619,14 @@ function checkAnalysisCharts() {
 }
 
 
-function checkClimbProfile() {
+async function checkClimbProfile() {
     const element = document.createElement('div');
-    element.innerHTML = '<div id="hill-score-elevation-plot"></div><div id="hill-score-progress"><span class="inset"></span></div>'
-        + '<div id="hill-score-hilly-or-not"></div><table><tbody id="climb-table"></tbody></table>';
+    element.innerHTML = '<div id="hill-score-elevation-plot"></div><div id="hill-score-progress"></div>'
+        + '<span data-climb-hilly></span><span data-climb-flat></span><progress data-climb-ratio max="100"></progress>'
+        + '<p data-climb-empty></p><ul id="climb-list"></ul><template data-climb-template><li><details><summary>'
+        + ['start', 'elevation', 'length', 'gradient', 'category', 'fiets', 'duration', 'pace', 'vertical_pace']
+            .map(key => '<span data-climb-value="' + key + '"></span>').join('')
+        + '</summary><div data-climb-profile></div></details></li></template>';
     document.body.append(element);
     try {
         element.setAttribute('data-runalyze-climb-score', JSON.stringify({
@@ -640,20 +644,28 @@ function checkClimbProfile() {
         initialize();
         initialize();
         equal(element.querySelectorAll('#hill-score-elevation-plot svg').length, 1);
-        const row = element.querySelector('tr.climb-details');
+        const row = element.querySelector('#climb-list > li');
         assert(row, 'Missing climb details');
-        equal(row.cells[0].textContent, '0.08 mi');
-        equal(row.cells[1].textContent, '246.06 ft');
-        equal(row.cells[2].textContent, '0.23 mi');
-        equal(row.cells[6].textContent, '1:00');
-        equal(row.cells[8].textContent, '14763.78 ft/h');
-        assert(element.querySelector('#hill-score-elevation-plot svg .climb'), 'Missing climb overlay');
-        window.jQuery(row).trigger('mouseover');
-        assert(element.querySelector('#hill-score-elevation-plot svg .climb.hover'), 'Missing climb hover');
-        window.jQuery(row).trigger('mouseout');
-        window.jQuery(row).trigger('click');
-        assert(element.querySelector('tr.climb-profile svg'), 'Missing expanded climb profile');
-        assert(element.querySelector('tr.climb-profile svg path.area'), 'Missing colored gradient segment');
+        const climbValue = name => row.querySelector('[data-climb-value="' + name + '"]').textContent;
+        equal(climbValue('start'), '0.08 mi');
+        equal(climbValue('elevation'), '246.06 ft');
+        equal(climbValue('length'), '0.23 mi');
+        equal(climbValue('duration'), '1:00');
+        equal(climbValue('vertical_pace'), '14763.78 ft/h');
+        equal(element.querySelector('[data-climb-empty]').hidden, true);
+        const climbMark = element.querySelector('#hill-score-elevation-plot svg .climb');
+        assert(climbMark, 'Missing climb overlay');
+        row.dispatchEvent(new MouseEvent('mouseenter'));
+        assert(climbMark.classList.contains('hover'), 'Missing climb hover');
+        row.dispatchEvent(new MouseEvent('mouseleave'));
+        const toggle = async () => {
+            const toggled = new Promise(resolve => row.querySelector('details').addEventListener('toggle', resolve, { once: true }));
+            row.querySelector('summary').click();
+            await toggled;
+        };
+        await toggle();
+        assert(climbMark.classList.contains('clicked'), 'Opened climb is not marked');
+        assert(row.querySelector('[data-climb-profile] svg path.area'), 'Missing colored gradient segment');
         const clips = [...document.querySelectorAll('svg clipPath[id^="clip-runalyze-d3-"]')];
         assert(clips.length >= 3, 'Expected race, climb and detail plot clip paths');
         const ids = clips.map(clip => clip.id);
@@ -662,7 +674,7 @@ function checkClimbProfile() {
             const svg = clip.closest('svg');
             equal(svg.querySelectorAll('[clip-path="url(#' + clip.id + ')"]').length, 2);
         }
-        window.jQuery(row).trigger('click');
+        await toggle();
         assert(!element.querySelector('#hill-score-elevation-plot svg .climb.clicked'), 'Climb selection did not close');
     } finally {
         element.remove();
@@ -700,7 +712,7 @@ function checkNativeAnnotation() {
     }
 }
 
-function checkRacePerformance() {
+async function checkRacePerformance() {
     const element = document.createElement('div');
     element.innerHTML = '<input type="checkbox" data-runalyze-race-pb>'
         + '<input type="checkbox" data-runalyze-race-standard checked>'
@@ -757,7 +769,7 @@ function checkRacePerformance() {
         assert(plot.querySelector('#crossbar-info').style.display !== 'none', 'Pinned race tooltip is hidden');
         plot.querySelector('svg').querySelector('g').dispatchEvent(new MouseEvent('click', { bubbles: true }));
         assert(!point.classList.contains('clicked'), 'Pinned result was not cleared');
-        checkClimbProfile();
+        await checkClimbProfile();
     } finally {
         element.remove();
     }
@@ -771,7 +783,7 @@ try {
     equal(typeof window.Runalyze.ClimbScoreView, 'undefined');
     equal(typeof window.Runalyze.RacePerformanceChartView, 'undefined');
     checkNativeAnnotation();
-    checkRacePerformance();
+    await checkRacePerformance();
     checkAnalysisCharts();
     checkCompositePaceChart();
     checkExplicitPaceTicks();

@@ -108,7 +108,7 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
                 ->getContent()
         );
         $cells = $this->Client->getCrawler()->filter('tbody tr')->first()->filter('td');
-        $this->assertStringEndsWith(' <small>%</small>', trim($cells->eq(6)->html()));
+        $this->assertStringEndsWith(' %', $cells->eq(6)->text());
         $this->assertStringStartsWith('±', $cells->eq(7)->text());
     }
 
@@ -125,7 +125,7 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
             $page = $this->Client->request('GET', '/activity/' . $activity->getId() . '/' . $tool);
 
             $this->assertStatusCode(200, $this->Client);
-            $this->assertSame('This tool is not available for this activity.', $page->filter('p.error')->text());
+            $this->assertSame('This tool is not available for this activity.', $page->filter('#main [role="alert"]')->text());
         }
     }
 
@@ -180,7 +180,7 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/activity/' . $activity->getId() . '/' . $tool);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('This tool is not available for this activity.', $page->filter('p.error')->text());
+        $this->assertSame('This tool is not available for this activity.', $page->filter('#main [role="alert"]')->text());
     }
 
     /**

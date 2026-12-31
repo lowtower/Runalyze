@@ -4,6 +4,9 @@
 @d3js-plot-main-color-hover:    var(--color-chart-2);
 
 .d3js {
+  max-width: 100%;
+  height: auto;
+
   .plot-area {
     fill: var(--color-base-100);
   }
@@ -42,11 +45,12 @@
 
   .elevation {
     fill: none;
-    stroke: rgb(227, 217, 187);
+    stroke: var(--color-chart-1);
     stroke-width: 2px;
   }
   .area.elevation {
-    fill: rgba(227, 217, 187, .5);
+    fill: var(--color-chart-1);
+    fill-opacity: .2;
     stroke-width: 0;
   }
 
