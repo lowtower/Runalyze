@@ -6,29 +6,29 @@
 {% block admin_title %}{% trans %}Administration{% endtrans %} · {% trans %}Accounts{% endtrans %}{% endblock %}
 
 {% block admin_content %}
-    <form class="admin-filter" action="{{ path('admin_accounts') }}" method="get">
+    <form class="admin-filter grid items-center gap-2 sm:grid-cols-[auto_minmax(0,1fr)]" action="{{ path('admin_accounts') }}" method="get">
         <label for="account-search">{% trans %}Username or email{% endtrans %}</label>
-        <input id="account-search" type="search" name="q" value="{{ filters.q }}" maxlength="100">
+        <input class="d-input w-full border-outline" id="account-search" type="search" name="q" value="{{ filters.q }}" maxlength="100">
         <label for="account-role">{% trans %}Role{% endtrans %}</label>
-        <select id="account-role" name="role">
+        <select class="d-select w-full border-outline" id="account-role" name="role">
             <option value="">{% trans %}All roles{% endtrans %}</option>
             <option value="admin"{% if filters.role == 'admin' %} selected{% endif %}>{% trans %}Administrator{% endtrans %}</option>
             <option value="user"{% if filters.role == 'user' %} selected{% endif %}>{% trans %}User{% endtrans %}</option>
         </select>
         <label for="account-status">{% trans %}Status{% endtrans %}</label>
-        <select id="account-status" name="status">
+        <select class="d-select w-full border-outline" id="account-status" name="status">
             <option value="">{% trans %}All statuses{% endtrans %}</option>
             <option value="active"{% if filters.status == 'active' %} selected{% endif %}>{% trans %}Active{% endtrans %}</option>
             <option value="pending"{% if filters.status == 'pending' %} selected{% endif %}>{% trans %}Pending activation{% endtrans %}</option>
             <option value="suspended"{% if filters.status == 'suspended' %} selected{% endif %}>{% trans %}Suspended{% endtrans %}</option>
         </select>
-        <button type="submit" class="button">{% trans %}Search{% endtrans %}</button>
+        <button type="submit" class="d-btn d-btn-primary rounded-full">{% trans %}Search{% endtrans %}</button>
     </form>
 
     {% if accounts is empty %}
         <p>{% trans %}No accounts match your search.{% endtrans %}</p>
     {% else %}
-        <table class="fullwidth zebra-style admin-table">
+        <twig:Table caption="{{ 'Accounts'|trans }}" class="admin-table" compact>
             <thead>
                 <tr>
                     <th scope="col">{% trans %}Username{% endtrans %}</th>
@@ -49,11 +49,11 @@
                     </tr>
                 {% endfor %}
             </tbody>
-        </table>
+        </twig:Table>
     {% endif %}
 
     {% if page > 1 or hasNextPage %}
-        <nav class="admin-pages" aria-label="{{ 'Account pages'|trans }}">
+        <nav class="admin-pages flex flex-wrap justify-between gap-3" aria-label="{{ 'Account pages'|trans }}">
             {% if page > 1 %}
                 <a href="{{ path('admin_accounts', filters|merge({page: page - 1})) }}">{% trans %}Previous page{% endtrans %}</a>
             {% endif %}

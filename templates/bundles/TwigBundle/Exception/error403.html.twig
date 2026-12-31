@@ -1,9 +1,9 @@
 {% extends "@Twig/Exception/error.html.twig" %}
 
 {% block content %}
-    <h3>{% trans %}Access denied{% endtrans %}</h3>
+    <h1>{% trans %}Access denied{% endtrans %}</h1>
 
-    <p class="text">
+    <p>
         {% trans %}You cannot access this item.{% endtrans %}
 
         {% if not app.request.xmlHttpRequest %}

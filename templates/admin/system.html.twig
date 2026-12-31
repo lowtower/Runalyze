@@ -25,7 +25,7 @@
     </dl>
 
     {% if webUpdatesEnabled %}
-        <a class="button" href="{{ path('update') }}">{% trans %}Database update{% endtrans %}</a>
+        <a class="d-btn d-btn-primary self-start rounded-full" href="{{ path('update') }}">{% trans %}Database update{% endtrans %}</a>
     {% else %}
         <p>{% trans %}Database updates via the web interface are disabled.{% endtrans %}</p>
     {% endif %}
@@ -34,7 +34,7 @@
         <h2>{% trans %}Mail delivery{% endtrans %}</h2>
         {{ form_start(testMailForm) }}
         <p>{{ 'Send a test mail to your own address %mail%.'|trans({'%mail%': app.user.mail}) }}</p>
-        <button type="submit" class="button">{% trans %}Send test mail{% endtrans %}</button>
+        <button type="submit" class="d-btn d-btn-primary rounded-full">{% trans %}Send test mail{% endtrans %}</button>
         {{ form_end(testMailForm) }}
     {% endif %}
 {% endblock %}
