@@ -50,10 +50,14 @@ try {
     };
     let poll;
     let registrations = 0;
-    window.ifvisible.onEvery = (interval, callback) => {
-        registrations++;
-        equal(interval, 60);
-        poll = callback;
+    const setInterval = window.setInterval;
+    window.setInterval = (callback, delay, ...args) => {
+        if (delay === 60000) {
+            registrations++;
+            poll = callback;
+            return 123;
+        }
+        return setInterval(callback, delay, ...args);
     };
     Runalyze.Overlay.load = (url, options) => overlays.push({url, size: options.size});
     let clock = 2000000000000;
@@ -357,7 +361,7 @@ window.notificationsUnderTest = createNotifications({
     $: window.jQuery,
     overlay: window.Runalyze.Overlay,
     document: window.document,
-    onEvery: (interval, callback) => window.ifvisible.onEvery(interval, callback),
+    onEvery: (interval, callback) => window.setInterval(callback, interval * 1000),
     now: () => Date.now(),
     getNotification: () => window.Notification,
     schedule: (callback, delay) => window.setTimeout(callback, delay)
@@ -401,9 +405,13 @@ document.addEventListener('DOMContentLoaded', () => {
         let polls = 0;
         const writes = [];
         const overlays = [];
-        window.ifvisible.onEvery = (interval, callback) => {
-            equal(interval, 60);
-            registrations++;
+        const setInterval = window.setInterval;
+        window.setInterval = (callback, delay, ...args) => {
+            if (delay === 60000) {
+                registrations++;
+                return 123;
+            }
+            return setInterval(callback, delay, ...args);
         };
         $.getJSON = url => {
             equal(url, '_internal/notifications?last_request=1');

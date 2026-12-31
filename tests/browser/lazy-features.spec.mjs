@@ -79,3 +79,55 @@ test('failed feature requests keep the native select and upload controls usable'
     await expect(upload).toBeEnabled();
     await expect(page.locator('[data-runalyze-activity-upload]')).not.toHaveClass(/loading/);
 });
+
+const trendChunk = /\/build\/trend-[^/]+\.js$/;
+const trendForm = `
+    <div><form data-runalyze-trend action="/fixture/trend" method="post">
+        <select id="trend_analysis_valueToLookAt"><option>Distance</option></select>
+        <button type="submit">Calculate trend</button></form>
+        <div data-runalyze-trend-result data-plot-error="Plotting failed" data-request-error="Request failed"
+            data-empty="No results" data-median="Median" data-measurements="Activities" data-trend="Trend"></div>
+    </div>`;
+const trendResponse = {
+    values: { 1000: 1, 2000: 4, 3000: 9, 4000: 16, 5000: 25 },
+    range: { from: 1000, to: 5000 },
+    formatter: { kind: 'number' }
+};
+
+test('trend calculation waits for submission and ignores a replaced form', async ({ page }) => {
+    const requests = [];
+    let release;
+    const delayed = new Promise(resolve => { release = resolve; });
+    await page.route(url => trendChunk.test(url.pathname), async route => {
+        requests.push(route.request().url());
+        await delayed;
+        await route.continue();
+    });
+    await page.route('**/fixture/trend', route => route.fulfill({ json: trendResponse }));
+    await openFixture(page, trendForm);
+    expect(requests).toEqual([]);
+
+    await page.getByRole('button', { name: 'Calculate trend' }).click();
+    await expect.poll(() => requests.length).toBe(1);
+    await page.evaluate(markup => {
+        window.oldTrendPlot = document.querySelector('[data-runalyze-trend-result]');
+        document.querySelector('#main').innerHTML = markup;
+    }, trendForm);
+    release();
+    await page.getByRole('button', { name: 'Calculate trend' }).click();
+    const plot = page.locator('[data-runalyze-trend-result]');
+    await expect(plot.locator('[data-runalyze-chart]')).toHaveCount(1);
+    await expect(plot).not.toHaveClass(/loading/);
+    expect(await page.evaluate(() => window.oldTrendPlot.childElementCount)).toBe(0);
+    expect(requests).toHaveLength(1);
+});
+
+test('a failed trend module request clears the loading state and shows the plot error', async ({ page }) => {
+    await page.route(url => trendChunk.test(url.pathname), route => route.abort());
+    await page.route('**/fixture/trend', route => route.fulfill({ json: trendResponse }));
+    await openFixture(page, trendForm);
+    await page.getByRole('button', { name: 'Calculate trend' }).click();
+    const plot = page.locator('[data-runalyze-trend-result]');
+    await expect(plot).toHaveText('Plotting failed');
+    await expect(plot).not.toHaveClass(/loading/);
+});
