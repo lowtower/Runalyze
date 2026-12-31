@@ -49,6 +49,7 @@ export function initializeActivityForm({ $, activityForm }) {
 
 export function registerActivityFormLifecycle() {
     let initializedForm = null;
+    let loading;
 
     const initialize = () => {
         const form = document.querySelector('#activity[data-activity-form]');
@@ -58,7 +59,11 @@ export function registerActivityFormLifecycle() {
 
         const $ = globalThis.jQuery;
         const activityForm = globalThis.Runalyze?.ActivityForm;
-        if (typeof $?.fn?.jquery !== 'string' || typeof activityForm?.init !== 'function') {
+        if (typeof $?.fn?.jquery !== 'string') {
+            return;
+        }
+        if (!activityForm) {
+            loading ??= import('../legacy/activity-form.js').then(initialize).catch(error => console.error(error));
             return;
         }
 

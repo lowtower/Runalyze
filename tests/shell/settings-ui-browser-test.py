@@ -199,8 +199,7 @@ try {
     equal($.fn.tablesorterPager, pager);
     equal(Runalyze.Sport, sport);
     equal(Runalyze.Tablesorter, tablesorter);
-    equal(window.L.version, '1.9.4');
-    equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function');
+    equal(typeof window.L, 'undefined');
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);

@@ -5,7 +5,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from stylesheet_browser_fixture import run_browser_fixture
+from stylesheet_browser_fixture import run_browser_fixture, run_dom_result_fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -39,6 +39,7 @@ FIXTURE = """
 """
 
 CHECKS = """
+(async () => {
 try {
     const $ = window.jQuery;
     $.fx.off = true;
@@ -126,6 +127,13 @@ try {
         }
     }
 
+    equal(typeof window.L, 'undefined');
+    const mapProbe = $('<div hidden data-runalyze-map="{}"></div>').appendTo('#container');
+    Runalyze.reinit();
+    for (let attempt = 0; !window.RunalyzeLeaflet?.Routes && attempt < 100; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    mapProbe.remove();
     equal(window.L.version, '1.9.4');
     const leaflet = window.RunalyzeLeaflet;
     const originalLayers = leaflet.getNewLayers;
@@ -889,6 +897,7 @@ try {
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
 }
+})();
 """
 
 
@@ -1177,7 +1186,11 @@ def run(browser, *, animation=False, response_commands=False):
     )
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
-        page = directory / "dashboard.html"
+        async_map = not animation and not response_commands
+        page = directory / ("index.html" if async_map else "dashboard.html")
+        if async_map:
+            (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
+            tags = "".join(f'<script type="module" src="/{path.lstrip("/")}"></script>' for path in scripts)
         entries = json.loads((ROOT / "public/build/entrypoints.json").read_text())
         stylesheet_path = entries["entryPoints"]["application"]["css"][0].lstrip("/")
         stylesheet = (ROOT / "public" / stylesheet_path).as_uri()
@@ -1189,6 +1202,9 @@ def run(browser, *, animation=False, response_commands=False):
             + checks + "});</script>",
             encoding="utf-8",
         )
+        if async_map:
+            run_dom_result_fixture(browser, directory, "Vite dashboard")
+            return
         completed = subprocess.run(
             [browser, "--headless", "--disable-gpu", "--no-sandbox",
              "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
@@ -1239,9 +1255,8 @@ if (typeof window.Runalyze !== 'undefined' || typeof window.jQuery !== 'undefine
 function runtimeDependencies() {
     const $ = window.jQuery;
     const runalyze = window.Runalyze;
-    const leaflet = window.RunalyzeLeaflet;
     if (window.$ !== $ || $.fn.jquery !== '4.1.0' || $.tablesorter.version !== '2.32.0'
-        || window.L.version !== '1.9.4') {
+        || window.L !== undefined || window.RunalyzeLeaflet !== undefined || runalyze.ActivityForm !== undefined) {
         throw new Error('Unexpected shared vendor runtime or version');
     }
 
@@ -1260,10 +1275,7 @@ function runtimeDependencies() {
         tablesorterPager: $.fn.tablesorterPager,
         tablesorterAutosort: $.fn.tablesorterAutosort,
         loadDiv: $.fn.loadDiv,
-        onEvery: window.ifvisible.onEvery,
-        map: window.L.map,
-        layers: leaflet.getNewLayers,
-        addRoute: leaflet.Routes.addRoute
+        onEvery: window.ifvisible.onEvery
     };
     for (const [name, value] of Object.entries(functions)) {
         if (typeof value !== 'function') {
@@ -1273,7 +1285,7 @@ function runtimeDependencies() {
 
     const modules = Object.fromEntries([
         'Common', 'Formatter', 'Tablesorter', 'Options', 'Config', 'Overlay',
-        'Panels', 'DataBrowser', 'Statistics', 'Training', 'ActivityForm',
+        'Panels', 'DataBrowser', 'Statistics', 'Training',
         'Feature', 'Notifications', 'Sport'
     ].map(name => {
         if (!runalyze[name]) throw new Error('Missing runtime module: ' + name);
@@ -1281,8 +1293,7 @@ function runtimeDependencies() {
     }));
 
     return {
-        jQuery: $, Runalyze: runalyze, L: window.L, RunalyzeLeaflet: leaflet,
-        Routes: leaflet.Routes, ...functions, ...modules
+        jQuery: $, Runalyze: runalyze, ...functions, ...modules
     };
 }
 
@@ -1464,9 +1475,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal($.fn.loadDiv, loadDiv, 'Transport identity after AJAX');
         equal(typeof window.Geohash, 'undefined', 'Retired Geohash library is absent after AJAX');
         equal(window.ifvisible, ifvisible, 'Visibility identity after AJAX');
+        equal(typeof window.L, 'undefined', 'Map library was not requested without a map');
+        equal(typeof runtime.ActivityForm, 'undefined', 'Editor was not requested without a form');
+        const mapProbe = document.createElement('div');
+        mapProbe.hidden = true;
+        mapProbe.dataset.runalyzeMap = '{}';
+        document.body.append(mapProbe);
+        runtime.reinit();
+        for (let attempt = 0; !window.RunalyzeLeaflet?.Routes && attempt < 100; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 25));
+        }
         equal(window.L.version, '1.9.4', 'Leaflet version');
         equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function', 'Route API');
         equal(typeof window.RunalyzeLeaflet.getNewLayers, 'function', 'Layer API');
+        mapProbe.remove();
+        runtime.reinit();
         await finish({passed: true});
     } catch (error) {
         await finish({error: error.stack || String(error)});
