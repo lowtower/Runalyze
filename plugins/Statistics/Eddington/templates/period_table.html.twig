@@ -12,7 +12,7 @@
                     <th scope="row" class="whitespace-nowrap">{{ period.label }}</th>
                     {% for column in columns %}
                         {% set number = period.numbers[column.key] ?? null %}
-                        <td class="text-end whitespace-nowrap tabular-nums">{{ number.value ?? '–' }} <span class="inline-block w-7 text-xs text-muted">{{ number.change ?? '' }}</span></td>
+                        <td class="text-end whitespace-nowrap tabular-nums">{{ number.value ?? '–' }} <span class="inline-block w-7 text-xs {{ include('@Eddington/change_color.html.twig', {change: number.change ?? ''}, with_context: false) }}">{{ number.change ?? '' }}</span></td>
                     {% endfor %}
                 </tr>
             {% endfor %}

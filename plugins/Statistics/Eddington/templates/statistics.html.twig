@@ -25,7 +25,7 @@
                         <span class="text-xs text-muted">{{ metric.label }}</span>
                         <span class="font-display text-3xl leading-none font-semibold tabular-nums">{{ metric.number.value }}{% if metric.unit %} <span class="text-base leading-none text-muted">{{ metric.unit }}</span>{% endif %}</span>
                         {% if metric.change is not null %}
-                            <span class="mt-1 text-xs text-muted">{{ year == -1 ? '%change% in %year%'|trans({'%change%': metric.change, '%year%': currentYear}) : '%change% compared to %year%'|trans({'%change%': metric.change, '%year%': year - 1}) }}</span>
+                            <span class="mt-1 text-xs {{ include('@Eddington/change_color.html.twig', {change: metric.change}, with_context: false) }}">{{ year == -1 ? '%change% in %year%'|trans({'%change%': metric.change, '%year%': currentYear}) : '%change% compared to %year%'|trans({'%change%': metric.change, '%year%': year - 1}) }}</span>
                         {% endif %}
                         {% if year == -1 or year == currentYear %}<span class="mt-1 text-xs text-muted">{{ '%count% more day for %next%|%count% more days for %next%'|trans({'%count%': metric.number.missingDaysForNext, '%next%': metric.number.value + 1}) }}</span>{% endif %}
                     </button>
