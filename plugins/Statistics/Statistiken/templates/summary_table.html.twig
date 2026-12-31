@@ -35,7 +35,7 @@
                 {% if table.sport is not null %}
                     {% set parameters = parameters|merge({sport: table.sport}) %}
                 {% endif %}
-                <tr class="odd:bg-base-200 @max-4xl:flex @max-4xl:flex-wrap @max-4xl:items-center @max-4xl:gap-x-3 @max-4xl:rounded-field @max-4xl:px-2 @max-4xl:py-1">
+                <tr class="odd:bg-zebra @max-4xl:flex @max-4xl:flex-wrap @max-4xl:items-center @max-4xl:gap-x-3 @max-4xl:rounded-field @max-4xl:px-2 @max-4xl:py-1">
                     <th scope="row" class="{{ cell }} text-start font-normal whitespace-nowrap @max-4xl:p-0!">
                         {% if table.publicUsername is not null %}
                             <a class="ajax font-semibold pointer-coarse:inline-flex pointer-coarse:min-h-8 pointer-coarse:items-center" target="publicList" href="{{ path('shared-athlete', parameters|merge({username: table.publicUsername})) }}">{{ row.label }}</a>

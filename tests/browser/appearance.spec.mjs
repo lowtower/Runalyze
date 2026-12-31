@@ -16,7 +16,7 @@ const contrast = (first, second) => {
 };
 
 const readableColors = [
-    ...['base-100', 'base-200'].flatMap((surface) => [[surface, 'base-content'], [surface, 'muted']]),
+    ...['base-100', 'base-200', 'zebra'].flatMap((surface) => [[surface, 'base-content'], [surface, 'muted']]),
     ...['primary', 'secondary', 'accent', 'neutral', 'info', 'success', 'warning', 'error']
         .map((color) => [color, `${color}-content`]),
 ];
