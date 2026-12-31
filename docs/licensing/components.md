@@ -305,7 +305,8 @@ remains tracked in [#448](https://github.com/lowtower/Runalyze/issues/448).
   The Composer download script resolves the latest upstream revision, compares
   the expected Git blob and license notice with the downloaded and installed
   files, validates the list, and records the resulting SHA-256. A changed
-  upstream license requires review. The source repository aggregates domain
+  upstream license requires review. A workflow proposes an update every week, and
+  LAMP servers download their own copy to `var/email` every week. The source repository aggregates domain
   data; upstream attribution and source-specific terms still matter.
 - The [external data-provider inventory](data-providers.md) records current
   endpoints, provider terms, attribution, optional credentials and retired map

@@ -27,6 +27,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - CI publishes an SPDX software bill of materials, license notices and PHP extension versions from the built development Docker image. See the [component inventory](docs/licensing/components.md#built-docker-image).
 - Python poster installations verify pinned PyPI archive hashes and use pinned build tools. Docker and LAMP use the same lockfiles; the two Git-sourced packages are installed separately.
 - `runalyze:system:status` reports a missing or outdated timezone index and then returns exit code 1.
+- LAMP servers download the current list of disposable email domains every week. Existing servers get the job with the crontab of the [update procedure](docs/lamp-installation.md#update).
 
 #### Changed
 
