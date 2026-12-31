@@ -303,12 +303,12 @@ test('maps filled lines and lets ECharts reserve the space for multiple right ax
     assert.equal(options.series[2].z, 5);
 });
 
-test('draws bars after the highlighted ones in the color of outlines', () => {
+test('draws bars after the highlighted ones in a light color', () => {
     const options = buildChartOptions({
         xAxis: { type: 'category', categories: ['1 km', '2 km'] }, yAxes: [{}],
         series: [{ name: 'Days', type: 'bar', color: 'chart-1', highlightUntil: 0, data: [[0, 3], [1, 1]] }]
     }, color => 'theme ' + color);
-    assert.deepEqual(options.series[0].data, [[0, 3], { value: [1, 1], itemStyle: { color: 'theme outline' } }]);
+    assert.deepEqual(options.series[0].data, [[0, 3], { value: [1, 1], itemStyle: { color: 'theme zone-1' } }]);
     assert.equal(options.series[0].itemStyle.color, 'theme chart-1');
 });
 

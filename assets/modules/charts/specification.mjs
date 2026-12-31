@@ -278,7 +278,7 @@ export function buildChartOptions(specification, colorOf = color => color) {
                 }
                 const value = [point[0], transformChartValue(point[1], transform)];
                 if (type === 'bar' && point[0] > item.highlightUntil) {
-                    return { value, itemStyle: { color: colorOf('outline') } };
+                    return { value, itemStyle: { color: colorOf('zone-1') } };
                 }
                 if (type !== 'scatter' || point[1] === null || !item.pointColorThresholds?.length) {
                     return value;

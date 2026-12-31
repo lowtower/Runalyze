@@ -19,7 +19,7 @@
             active: key == range,
         })" />
     </twig:PageHeader>
-    <div class="ui bg-transparent pb-2 text-[0.8125rem]">
+    <div class="pb-2 text-[0.8125rem]">
         <twig:Section>
             {% if plot.chart is not null %}
                 {{ include('_include/chart.html.twig', {chart: plot.chart, full_width: true}, with_context: false) }}

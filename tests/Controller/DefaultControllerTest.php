@@ -98,11 +98,9 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
     private function assertApplicationAssets(Crawler $page, ?string $entry = null, string $basePath = ''): void
     {
-        $stylesheet = 'link[rel="stylesheet"][href^="' . $basePath . '/build/application-"][href$=".css"]';
+        $stylesheet = 'link[rel="stylesheet"][href^="' . $basePath . '/build/ui-"][href$=".css"]';
 
         $this->assertCount(1, $page->filter($stylesheet));
-        $this->assertCount(0, $page->filter('link[href*="runalyze-style.css"]'));
-        $this->assertCount(0, $page->filter('link[href*="/build/installer-"]'));
         $this->assertCount(0, $page->filter('script[src*="scripts.min.js"]'));
         $this->assertCount(0, $page->filter('script[src*="/build/app-"], script[src*="/build/runtime-foundation-"]'));
         if ($entry === null) {
@@ -487,7 +485,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertGreaterThan(0, $crawler->filter('a[href="/en/privacy"]')->count());
         $this->assertCount(1, $crawler->filter('input[type="hidden"][name="registration[textTimezone]"][data-registration-timezone]'));
         $this->assertCount(1, $crawler->filter('button[type="button"][hidden][data-password-reveal="registration_plainPassword"]'));
-        $this->assertCount(1, $crawler->filter('main.ui #registration_plainPassword[autocomplete="new-password"]'));
+        $this->assertCount(1, $crawler->filter('main #registration_plainPassword[autocomplete="new-password"]'));
         $this->assertStringNotContainsString('moment.tz.guess()', (string) $this->Client->getResponse()->getContent());
     }
 
@@ -1368,8 +1366,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringNotContainsString('data-runalyze-bootstrap', $content);
         $this->assertStringNotContainsString('data-runalyze-request-progress', $content);
         $this->assertStringNotContainsString('id="headline"', $content);
-        $this->assertStringNotContainsString('/build/application-', $content);
-        $this->assertStringNotContainsString('runalyze-style.css', $content);
+        $this->assertStringNotContainsString('/build/ui-', $content);
     }
 
     public function testLoginPhpActionRedirectsToDashboard(): void

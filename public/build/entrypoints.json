@@ -3,14 +3,6 @@
   "devServer": null,
   "publicPath": "/build/",
   "entryPoints": {
-    "application": {
-      "js": [],
-      "css": [
-        "build/application-DYKZTzuc.css"
-      ],
-      "preload": [],
-      "dynamic": []
-    },
     "registration": {
       "js": [
         "build/registration-zpXn2WDF.js"
@@ -21,26 +13,26 @@
     },
     "runtime-full": {
       "js": [
-        "build/runtime-full-BG4MyPz9.js"
+        "build/runtime-full-D9Whgc01.js"
       ],
       "css": [],
       "preload": [],
       "dynamic": [
         "build/multi-select-yZI_7Its.js",
-        "build/upload-f2NXAb3m.js",
-        "build/activity-form-B9i4JDsq.js",
-        "build/table-sorting-B2od20aj.js",
-        "build/trend-DZik7s3V.js",
-        "build/race-performance-chart-view-BAEtELvU.js",
-        "build/climb-score-view-DO_vGUq5.js",
-        "build/renderer-Tycu-2ut.js",
-        "build/maps-BTqNeYPx.js"
+        "build/upload-yqlMpTFb.js",
+        "build/activity-form-DMbAcjDz.js",
+        "build/table-sorting-BtZG3ovW.js",
+        "build/trend-BpdO0QNR.js",
+        "build/race-performance-chart-view-Bo-SSdkh.js",
+        "build/climb-score-view-BXD-d3LN.js",
+        "build/renderer-ClBR4rOj.js",
+        "build/maps-fKUsFwZl.js"
       ]
     },
     "ui": {
       "js": [],
       "css": [
-        "build/ui-hH4IJyTs.css"
+        "build/ui-BL50HezD.css"
       ],
       "preload": [],
       "dynamic": []

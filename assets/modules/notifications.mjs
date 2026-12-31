@@ -25,9 +25,9 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
         elements.menu = $('#new-notifications-menu');
         elements.newIndicator = elements.menu.find('.new-notifications-indicator');
         elements.noNewMessage = elements.menu.find('.no-notifications-messages');
-        elements.internalLink = $('#tpl-notification-message-with-internal-link').remove().removeClass('hide').removeAttr('id');
-        elements.externalLink = $('#tpl-notification-message-with-external-link').remove().removeClass('hide').removeAttr('id');
-        elements.noLink = $('#tpl-notification-message-without-link').remove().removeClass('hide').removeAttr('id');
+        elements.internalLink = $('#tpl-notification-message-with-internal-link').remove().prop('hidden', false).removeAttr('id');
+        elements.externalLink = $('#tpl-notification-message-with-external-link').remove().prop('hidden', false).removeAttr('id');
+        elements.noLink = $('#tpl-notification-message-without-link').remove().prop('hidden', false).removeAttr('id');
 
         bindNotificationLinks();
         bindPermissionControl();
@@ -37,7 +37,7 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
         const Notification = getNotification();
         const button = elements.menu.find('[data-notifications-permission]');
         const canRequest = Notification?.permission === 'default' && typeof Notification.requestPermission === 'function';
-        button.parent().toggleClass('hide', !canRequest);
+        button.parent().prop('hidden', !canRequest);
         button.prop('disabled', permissionPending);
     }
 
@@ -242,7 +242,7 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
                 li.find('span:not(.no-link)').text(val.text);
 
                 li.insertAfter(elements.noNewMessage);
-                elements.noNewMessage.addClass('hide');
+                elements.noNewMessage.prop('hidden', true);
                 seenIds.add(val.id);
 
                 showDesktopNotification(val);
@@ -256,13 +256,13 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
     function checkNewState() {
         const status = elements.menu.find('.notification-message.is-new').length == 0;
 
-        elements.newIndicator.toggleClass('hide', status);
+        elements.newIndicator.prop('hidden', status);
     }
 
     function clearMenu() {
         elements.menu.find('.notification-message').remove();
-        elements.noNewMessage.removeClass('hide');
-        elements.newIndicator.addClass('hide');
+        elements.noNewMessage.prop('hidden', false);
+        elements.newIndicator.prop('hidden', true);
     }
 
     self.init = function() {

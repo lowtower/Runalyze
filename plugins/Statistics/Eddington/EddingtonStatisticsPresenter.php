@@ -10,7 +10,6 @@ use App\Component\Date\Season;
 use App\Entity\Account;
 use App\Entity\Plugin;
 use App\Entity\Sport;
-use App\Plugin\Statistics\StatisticsFilterFactory;
 use App\Plugin\Statistics\StatisticsInstallation;
 use App\Plugin\Statistics\StatisticsInterface;
 use App\Repository\SportRepository;
@@ -26,7 +25,6 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
     public const string KEY = 'RunalyzePluginStat_Eddington';
 
     public function __construct(
-        private StatisticsFilterFactory $filterFactory,
         private SportRepository $sportRepository,
         private TrainingRepository $trainingRepository,
         private ConfigurationManager $configurationManager,
@@ -45,7 +43,7 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
 
     public function getDescription(?Account $account = null): string
     {
-        return $this->translator->trans('Your Eddington number for each sport: in total, per year and per season.');
+        return $this->translator->trans('Your Eddington numbers for distance, duration, elevation and TRIMP.');
     }
 
     public function getTemplate(): string
@@ -56,133 +54,131 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
     public function present(Account $account, Plugin $installation, InputBag $query): array
     {
         $installationId = StatisticsInstallation::requireId($account, $installation, self::KEY);
-        $units = $this->configurationManager->getList($account)->getGeneral()->getDistanceUnitSystem();
-        $today = $this->filterFactory->todayFor($account);
-        $currentYear = (int) $today->format('Y');
+        $general = $this->configurationManager->getList($account)->getGeneral();
+        $units = $general->getDistanceUnitSystem();
 
         $sports = $this->standardDistanceSports($account);
+        $days = [];
+        foreach ($this->trainingRepository->findDailyTotalsFor($account, array_keys($sports)) as $day) {
+            $days[$day['sport']][] = $day;
+        }
+
+        $sports = array_intersect_key($sports, $days);
+        $requestedSport = filter_var($query->all()['sport'] ?? null, FILTER_VALIDATE_INT);
+        $sport = $sports[$requestedSport] ?? $sports[$general->getMainSport()] ?? array_first($sports);
+
         $total = [];
         $years = [];
         $seasons = [];
-        $seasonLabels = [];
-        foreach ($this->trainingRepository->findDailyDistancesFor($account, array_keys($sports)) as $day) {
+        foreach ($days[(int) $sport?->getId()] ?? [] as $day) {
             $date = new DateTimeImmutable('@' . $day['dayStart']);
-            // Distances are stored in steps of 10 m, so 10 miles are stored as 16.09 km, which is 9.998 miles.
-            $distance = round($day['distance'] * $units->distanceToPreferredUnitFactor(), 2);
-
-            $total[$day['sport']][] = $distance;
-            $years[(int) $date->format('Y')][$day['sport']][] = $distance;
-
-            if ($sports[$day['sport']]->hasOwnSeason()) {
-                $season = Season::containing($date, $sports[$day['sport']]->getSeasonStart());
-                $seasons[$season->firstYear][$day['sport']][] = $distance;
-                $seasonLabels[$season->firstYear] = $season->label();
+            foreach (Metric::cases() as $metric) {
+                $value = $metric->inUnit($day[$metric->value], $units);
+                if ($value > 0) {
+                    $total[$metric->value][] = $value;
+                    $years[$date->format('Y')][$metric->value][] = $value;
+                    if ($sport?->hasOwnSeason() === true) {
+                        $seasons[Season::containing($date, $sport->getSeasonStart())->label()][$metric->value][] = $value;
+                    }
+                }
             }
         }
 
         krsort($years);
         krsort($seasons);
-        $sports = array_intersect_key($sports, $total);
-        $sportsWithSeason = array_filter($sports, static fn (Sport $sport): bool => $sport->hasOwnSeason());
-        $currentSeasons = array_map(static fn (Sport $sport): Season => Season::containing($today, $sport->getSeasonStart()), $sportsWithSeason);
-        $seasonNumbers = array_map($this->numbers(...), $seasons);
-        $yearNumbers = array_map($this->numbers(...), $years);
-        $currentSeasonNumbers = [];
-        foreach ($currentSeasons as $id => $season) {
-            $currentSeasonNumbers[$id] = $seasonNumbers[$season->firstYear][$id] ?? null;
+
+        $metrics = [];
+        foreach (Metric::cases() as $metric) {
+            if (isset($total[$metric->value])) {
+                $unit = $metric->unit($units);
+                $metrics[$metric->value] = [
+                    'label' => $metric->label($this->translator),
+                    'unit' => $unit,
+                    'number' => new EddingtonNumber($total[$metric->value]),
+                    'chart' => $this->chart($metric, $total[$metric->value], $unit),
+                ];
+            }
         }
 
         return [
             'pluginId' => $installationId,
-            'unit' => $units->distanceUnit(),
-            'sports' => $sports,
-            'sportsWithSeason' => $sportsWithSeason,
-            'overview' => [
-                $this->translator->trans('Total') => $this->numbers($total),
-                (string) $currentYear => $yearNumbers[$currentYear] ?? [],
-                ...($sportsWithSeason === [] ? [] : [
-                    $this->translator->trans('Season') => array_filter($currentSeasonNumbers),
-                ]),
-            ],
-            'currentSeasonLabels' => array_map(static fn (Season $season): string => $season->label(), $currentSeasons),
-            'charts' => $this->charts($total, $units->distanceUnit()),
-            'years' => $yearNumbers,
-            'seasons' => $seasonNumbers,
-            'seasonLabels' => $seasonLabels,
+            'sports' => array_map(static fn (Sport $sport): string => $sport->getName(), $sports),
+            'sport' => $sport?->getId(),
+            'metrics' => $metrics,
+            'years' => array_map($this->numbers(...), $years),
+            'seasons' => array_map($this->numbers(...), $seasons),
         ];
     }
 
     /**
-     * @param array<int, list<float>> $distancesBySport
-     * @return array<int, EddingtonNumber>
+     * @param array<string, list<float>> $valuesByMetric
+     * @return array<string, int>
      */
-    private function numbers(array $distancesBySport): array
+    private function numbers(array $valuesByMetric): array
     {
-        return array_map(static fn (array $distances): EddingtonNumber => new EddingtonNumber($distances), $distancesBySport);
+        return array_map(static fn (array $values): int => new EddingtonNumber($values)->value, $valuesByMetric);
     }
 
     /**
      * The last bar that reaches the line of the needed days is the Eddington number.
      *
-     * @param array<int, list<float>> $distancesBySport
-     * @return array<int, array{id: string, width: int, height: int, specification: string, cut: bool}>
+     * @param list<float> $values
+     * @return array{id: string, width: int, height: int, specification: string, cut: bool}
      * @throws JsonException
      */
-    private function charts(array $distancesBySport, string $unit): array
+    private function chart(Metric $metric, array $values, string $unit): array
     {
-        $charts = [];
-        foreach ($distancesBySport as $sport => $distances) {
-            $number = new EddingtonNumber($distances)->value;
-            $days = DaysByDistance::count($distances);
-            // Short distances can have so many days that the line of the needed days would not be visible.
-            $interval = max(5, (int) ceil($number * 0.3) * 5);
-            $cut = $days[1] > 4 * $interval;
-            $reached = [];
-            $needed = [];
-            foreach ($days as $distance => $count) {
-                $reached[] = [$distance - 1, $count];
-                $needed[] = [$distance - 1, $distance];
-            }
-
-            $chart = new ChartDefinition('eddington-chart-' . $sport, 960, 280, [
-                'type' => 'category',
-                'categories' => array_map(static fn (int $distance): string => $distance . ' ' . $unit, array_keys($days)),
-            ], [[
-                'min' => 0,
-                'minInterval' => 1,
-                'axisLine' => true,
-                'splitLine' => true,
-                ...($cut ? [
-                    'max' => 4 * $interval,
-                    'interval' => $interval,
-                ] : []),
-            ]], [
-                [
-                    'name' => $this->translator->trans('Days reached'),
-                    'type' => 'bar',
-                    'color' => ChartColor::Blue,
-                    'highlightUntil' => $number - 1,
-                    'data' => $reached,
-                    'annotations' => $number === 0 ? [] : [[
-                        'x' => $number - 1,
-                        'y' => min($days[$number], 3.5 * $interval),
-                        'text' => (string) $number,
-                    ]],
-                ],
-                [
-                    'name' => $this->translator->trans('Days needed'),
-                    'color' => ChartColor::Text,
-                    'data' => $needed,
-                ],
-            ]);
-
-            $charts[$sport] = [
-                ...$chart->templateData(),
-                'cut' => $cut,
-            ];
+        $number = new EddingtonNumber($values)->value;
+        // A single day with a very high value would make the bars around the number too narrow.
+        $days = array_slice(DaysByValue::count($values), 0, max(50, 2 * $number), true);
+        // Low values can have so many days that the line of the needed days would not be visible.
+        $interval = max(5, (int) ceil($number * 0.3) * 5);
+        $cut = $days[1] > 4 * $interval;
+        $categories = [];
+        $reached = [];
+        $needed = [];
+        foreach ($days as $value => $count) {
+            $categories[] = rtrim($value . ' ' . $unit);
+            $reached[] = [$value - 1, $count];
+            $needed[] = [$value - 1, $value];
         }
 
-        return $charts;
+        $chart = new ChartDefinition('eddington-chart-' . $metric->value, 960, 280, [
+            'type' => 'category',
+            'categories' => $categories,
+        ], [[
+            'min' => 0,
+            'minInterval' => 1,
+            'axisLine' => true,
+            'splitLine' => true,
+            ...($cut ? [
+                'max' => 4 * $interval,
+                'interval' => $interval,
+            ] : []),
+        ]], [
+            [
+                'name' => $this->translator->trans('Days reached'),
+                'type' => 'bar',
+                'color' => ChartColor::Blue,
+                'highlightUntil' => $number - 1,
+                'data' => $reached,
+                'annotations' => $number === 0 ? [] : [[
+                    'x' => $number - 1,
+                    'y' => min($days[$number], 3.5 * $interval),
+                    'text' => (string) $number,
+                ]],
+            ],
+            [
+                'name' => $this->translator->trans('Days needed'),
+                'color' => ChartColor::Text,
+                'data' => $needed,
+            ],
+        ]);
+
+        return [
+            ...$chart->templateData(),
+            'cut' => $cut,
+        ];
     }
 
     /**

@@ -2,62 +2,43 @@
 
 {% block pluginTitle %}{{ 'Eddington number'|trans }}{% endblock %}
 
-{% block statistic_content %}
-    <p class="px-1.5 text-muted">{{ 'The Eddington number is the largest number E for which you covered at least E %unit% on at least E days. All activities of a sport on one day are added up.'|trans({'%unit%': unit}) }}</p>
+{% block filters %}
+    {% if sports|length > 1 %}
+        {{ include('plugins/statistics/filter.html.twig', {label: 'Sport'|trans, key: 'sport', options: sports, parameters: {id: pluginId, sport}}, with_context: false) }}
+    {% endif %}
+{% endblock %}
 
-    {% if sports is empty %}
+{% block statistic_content %}
+    <p class="px-1.5 text-muted">{{ 'An Eddington number of 20 means that you reached at least the value 20 on at least 20 days, for example 20 %unit%. All activities of a sport on one day are added up.'|trans({'%unit%': (metrics|first).unit ?? 'km'}) }}</p>
+
+    {% if metrics is empty %}
         <twig:Section><p class="p-1.5 text-muted">{{ 'No activities found.'|trans }}</p></twig:Section>
     {% else %}
-        <twig:Section>
-            <twig:Table compact caption="{{ 'Eddington number'|trans }}" id="eddington-overview">
-                <thead>
-                    <tr>
-                        <th scope="col">{{ 'Sport'|trans }}</th>
-                        {% for label in overview|keys %}<th scope="col" class="text-end">{{ label }}</th>{% endfor %}
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for id, sport in sports %}
-                        <tr>
-                            <th scope="row"><i class="{{ sport.img }}" aria-hidden="true"></i> {{ sport.name }}</th>
-                            {% for numbers in overview %}
-                                <td class="text-end">
-                                    {% if loop.last and currentSeasonLabels[id] is defined %}<span class="text-xs text-muted">{{ currentSeasonLabels[id] }}</span>{% endif %}
-                                    {% if numbers[id] is defined %}
-                                        <strong class="font-display text-lg leading-tight font-semibold">{{ numbers[id].value }}</strong>
-                                        <span class="block text-xs text-muted">{{ '%count% more day for %next%|%count% more days for %next%'|trans({'%count%': numbers[id].missingDaysForNext, '%next%': numbers[id].value + 1}) }}</span>
-                                    {% else %}
-                                        –
-                                    {% endif %}
-                                </td>
-                            {% endfor %}
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </twig:Table>
-        </twig:Section>
-
-        <twig:Section id="eddington-charts" title="{{ 'Distances'|trans }}" data-runalyze-chart-group>
-            {% if sports|length > 1 %}
-                <twig:Switcher class="px-1.5 pb-1" label="{{ 'Sport'|trans }}" :options="sports|map(sport => sport.name)" :selected="sports|keys|first" />
-            {% endif %}
-            {% for id in sports|keys %}
-                <div data-runalyze-chart-panel="{{ id }}"{% if not loop.first %} hidden{% endif %}>
-                    {{ include('_include/chart.html.twig', {chart: charts[id], full_width: true}, with_context: false) }}
-                    {% if charts[id].cut %}<p class="px-1.5 text-xs text-muted">{{ 'High bars are cut off. The tooltip shows all days.'|trans }}</p>{% endif %}
-                </div>
-            {% endfor %}
-            <p class="px-1.5 pb-1 text-xs text-muted">{{ 'Each bar shows on how many days you covered at least this distance. Your Eddington number is the last bar that reaches the line of the needed days.'|trans }}</p>
-        </twig:Section>
-
-        <div class="grid grid-cols-1 items-start gap-2 lg:grid-cols-2">
-            {{ include('@Eddington/period_table.html.twig', {id: 'eddington-years', title: 'Year'|trans, periods: years, labels: {}, sports}, with_context: false) }}
-            {% if seasons is not empty %}
-                {{ include('@Eddington/period_table.html.twig', {id: 'eddington-seasons', title: 'Season'|trans, periods: seasons, labels: seasonLabels, sports: sportsWithSeason}, with_context: false) }}
-            {% endif %}
+        {% set selected = metrics|keys|first %}
+        <div id="eddington-charts" class="grid grid-cols-1 gap-2" data-runalyze-chart-group>
+            <div role="group" aria-label="{{ 'Value'|trans }}" class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                {% for key, metric in metrics %}
+                    <button type="button" data-runalyze-chart-tab="{{ key }}" aria-pressed="{{ key == selected ? 'true' : 'false' }}" class="flex min-w-0 cursor-pointer flex-col items-start rounded-box border border-base-300 bg-base-100 px-3 py-2 text-start hover:bg-base-200 aria-pressed:border-primary aria-pressed:bg-zebra">
+                        <span class="text-xs text-muted">{{ metric.label }}</span>
+                        <span class="font-display text-3xl leading-none font-semibold tabular-nums">{{ metric.number.value }}{% if metric.unit %} <span class="text-base leading-none text-muted">{{ metric.unit }}</span>{% endif %}</span>
+                        <span class="mt-1 text-xs text-muted">{{ '%count% more day for %next%|%count% more days for %next%'|trans({'%count%': metric.number.missingDaysForNext, '%next%': metric.number.value + 1}) }}</span>
+                    </button>
+                {% endfor %}
+            </div>
+            <twig:Section>
+                {% for key, metric in metrics %}
+                    <div data-runalyze-chart-panel="{{ key }}"{% if key != selected %} hidden{% endif %}>
+                        {{ include('_include/chart.html.twig', {chart: metric.chart, full_width: true}, with_context: false) }}
+                        {% if metric.chart.cut %}<p class="px-1.5 text-xs text-muted">{{ 'High bars are cut off. The tooltip shows all days.'|trans }}</p>{% endif %}
+                    </div>
+                {% endfor %}
+                <p class="px-1.5 pb-1 text-xs text-muted">{{ 'Each bar shows on how many days you reached at least this value. Your Eddington number is the last bar that reaches the line of the needed days.'|trans }}</p>
+            </twig:Section>
         </div>
-        {% if seasons is empty %}
-            <p id="eddington-season-hint" class="px-1.5 text-muted">{{ 'You can choose the first month of the season in the settings of each sport.'|trans }}</p>
+
+        {{ include('@Eddington/period_table.html.twig', {id: 'eddington-years', title: 'Year'|trans, periods: years, metrics}, with_context: false) }}
+        {% if seasons is not empty %}
+            {{ include('@Eddington/period_table.html.twig', {id: 'eddington-seasons', title: 'Season'|trans, periods: seasons, metrics}, with_context: false) }}
         {% endif %}
     {% endif %}
 {% endblock %}

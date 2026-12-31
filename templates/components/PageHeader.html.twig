@@ -1,6 +1,6 @@
 {# Title of a page. The content are menus and actions next to it. #}
 {% props title %}
-<header {{ attributes.defaults({class: 'ui relative z-10 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 bg-transparent py-1.5'}) }}>
+<header {{ attributes.defaults({class: 'relative z-10 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 py-1.5'}) }}>
     <h1 class="min-w-0 flex-1 font-display text-[0.9375rem] font-semibold">{{ title }}</h1>
     <div class="flex flex-wrap items-center gap-1 empty:hidden max-sm:w-full">{% block content %}{% endblock %}</div>
 </header>

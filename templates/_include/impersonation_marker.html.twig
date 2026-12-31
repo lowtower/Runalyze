@@ -1,5 +1,5 @@
 {% if is_granted('IS_IMPERSONATOR') %}
-    <div class="impersonation-bar ui sticky top-0 z-[999] flex flex-wrap items-center justify-center gap-x-3 bg-warning px-3 py-1 text-[0.8125rem] font-semibold text-warning-content print:hidden" role="status">
+    <div class="impersonation-bar sticky top-0 z-[999] flex flex-wrap items-center justify-center gap-x-3 bg-warning px-3 py-1 text-[0.8125rem] font-semibold text-warning-content print:hidden" role="status">
         <span class="min-w-0 wrap-anywhere"><i class="fa fa-user" aria-hidden="true"></i> {{ 'You are using RUNALYZE as %username%.'|trans({'%username%': app.user.userIdentifier}) }}</span>
         <span class="[&_button]:min-h-6 [&_button]:cursor-pointer [&_button]:underline pointer-coarse:[&_button]:min-h-11">{{ impersonation_exit_button('Exit impersonation'|trans, path('dashboard')) }}</span>
     </div>
