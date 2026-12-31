@@ -338,6 +338,9 @@ test('equipment categories and objects can be managed on a phone without an over
 test('body values can be added and deleted on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/my/body-values/add');
+    await waitForApplication(page);
+    await expect(page.locator('#main form')).toBeVisible();
+    await expect(page.locator('#overlay')).toBeHidden();
     await page.getByLabel('Date').fill('2020-02-03');
     await page.getByLabel('Weight').fill('71.5');
 
@@ -346,7 +349,8 @@ test('body values can be added and deleted on a phone', async ({ page }) => {
     );
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     expect((await saved).status()).toBe(302);
-    await page.goto('/my/body-values/table');
+    await expect(page).toHaveURL(/\/my\/body-values\/table$/);
+    await waitForApplication(page);
 
     const table = page.locator('#list-of-all-body-values');
     const entry = table.getByRole('link', { name: '03.02.2020' });

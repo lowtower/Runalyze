@@ -208,6 +208,9 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $form = $page->filter('form[action$="/my/raceresult/' . $activityId . '/delete"]');
         $this->assertCount(1, $form);
         $this->assertSame('post', $form->attr('method'));
+        $this->assertCount(1, $page->filter('#main form[action$="/delete"]'));
+        $this->assertCount(1, $page->filter('#panels'));
+        $this->assertCount(0, $form->filter('.ajax'));
 
         return $form;
     }

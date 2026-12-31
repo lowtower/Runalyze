@@ -339,7 +339,9 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $client->request('GET', '/my/body-values/table');
 
         $this->assertStatusCode(200, $client);
-        $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
+        $this->assertCount(1, $page->filter('#main #list-of-all-body-values'));
+        $this->assertCount(1, $page->filter('#panels'));
+        $this->assertCount(0, $page->filter('template[data-runalyze-command="reload-content"]'));
         $this->assertSame(
             ['germandate', 'false'],
             $page->filter('#list-of-all-body-values th[data-sorter]')->extract(['data-sorter'])
