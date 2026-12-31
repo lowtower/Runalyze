@@ -29,18 +29,19 @@
     },
     "runtime-full": {
       "js": [
-        "build/runtime-full-BHQo_xSQ.js"
+        "build/runtime-full-C7zgCW-V.js"
       ],
       "css": [],
       "preload": [],
       "dynamic": [
         "build/multi-select-yZI_7Its.js",
-        "build/upload-BFlsurSW.js",
-        "build/activity-form-B0lGe0St.js",
-        "build/race-performance-chart-view-CzvArnbV.js",
-        "build/climb-score-view-LdhQq0-P.js",
-        "build/renderer-CMnYjg5M.js",
-        "build/maps-DSmtmn2q.js"
+        "build/upload-DUSNut24.js",
+        "build/activity-form-C9Khqtiz.js",
+        "build/trend-CYUfPxVi.js",
+        "build/race-performance-chart-view-DsAf8XMg.js",
+        "build/climb-score-view-6Cp75JzA.js",
+        "build/renderer-CIojLImR.js",
+        "build/maps-DeKOq0jw.js"
       ]
     },
     "ui": {

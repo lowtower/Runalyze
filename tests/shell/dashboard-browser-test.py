@@ -1274,8 +1274,7 @@ function runtimeDependencies() {
         tablesorter: $.fn.tablesorter,
         tablesorterPager: $.fn.tablesorterPager,
         tablesorterAutosort: $.fn.tablesorterAutosort,
-        loadDiv: $.fn.loadDiv,
-        onEvery: window.ifvisible.onEvery
+        loadDiv: $.fn.loadDiv
     };
     for (const [name, value] of Object.entries(functions)) {
         if (typeof value !== 'function') {
@@ -1428,23 +1427,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         time.remove();
 
         equal(typeof window.Geohash, 'undefined', 'Retired Geohash library is absent');
-        const ifvisible = window.ifvisible;
-        const states = [];
-        const listener = event => states.push(event.status);
-        ifvisible.on('statusChanged', listener);
-        ifvisible.idle();
-        equal(ifvisible.now('idle'), true, 'Idle state');
-        ifvisible.wakeup();
-        equal(ifvisible.now('active'), true, 'Active state');
-        equal(states.join(','), 'idle,active', 'Visibility events');
-        ifvisible.off('statusChanged', listener);
-        ifvisible.idle().wakeup();
-        equal(states.join(','), 'idle,active', 'Removed listener');
-        const timer = ifvisible.onEvery(60, () => {});
-        for (const method of ['pause', 'resume', 'stop']) {
-            equal(typeof timer[method], 'function', 'Visibility timer ' + method);
-            timer[method]();
-        }
+        equal(typeof window.ifvisible, 'undefined', 'Retired visibility library is absent');
 
         let initCount = 0;
         let loadCount = 0;
@@ -1474,7 +1457,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(runtime.Options, options, 'Options identity after AJAX');
         equal($.fn.loadDiv, loadDiv, 'Transport identity after AJAX');
         equal(typeof window.Geohash, 'undefined', 'Retired Geohash library is absent after AJAX');
-        equal(window.ifvisible, ifvisible, 'Visibility identity after AJAX');
+        equal(typeof window.ifvisible, 'undefined', 'Visibility library is absent after AJAX');
         equal(typeof window.L, 'undefined', 'Map library was not requested without a map');
         equal(typeof runtime.ActivityForm, 'undefined', 'Editor was not requested without a form');
         const mapProbe = document.createElement('div');

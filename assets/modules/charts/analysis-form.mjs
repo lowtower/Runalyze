@@ -1,5 +1,4 @@
 import { createBoxplotSpecification } from './boxplot.mjs';
-import { createTrendSpecification } from './trend.mjs';
 
 export function registerAnalysisForms() {
     const pending = new WeakMap();
@@ -46,6 +45,10 @@ export function registerAnalysisForms() {
                 return;
             }
             try {
+                const { createTrendSpecification } = anova ? {} : await import('./trend.mjs');
+                if (!current()) {
+                    return;
+                }
                 const specification = anova
                     ? createBoxplotSpecification(json.groups, json.formatter, {
                         median: plot.dataset.median,
@@ -72,8 +75,10 @@ export function registerAnalysisForms() {
                 chart.setAttribute('data-runalyze-chart', JSON.stringify(specification));
                 plot.replaceChildren(heading, chart);
             } catch (error) {
-                console.error(error);
-                showMessage(plot.dataset.plotError);
+                if (current()) {
+                    console.error(error);
+                    showMessage(plot.dataset.plotError);
+                }
             }
         } catch (error) {
             if (current()) {

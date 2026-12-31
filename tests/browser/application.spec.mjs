@@ -1,8 +1,7 @@
-import { DateTime } from 'luxon';
 import { editedRunTitle, expect, signIn, test, waitForApplication } from './support.mjs';
 
 const activityFile = 'tests/testfiles/fit/Fenix-2.fit';
-const today = DateTime.now().setZone('UTC').toISODate();
+const today = new Date().toISOString().slice(0, 10);
 
 test.describe.configure({ mode: 'serial' });
 
