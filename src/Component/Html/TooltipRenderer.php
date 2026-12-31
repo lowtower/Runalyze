@@ -17,7 +17,7 @@ final class TooltipRenderer
         }
 
         $flags = ENT_QUOTES | ENT_SUBSTITUTE | ($doubleEncode ? ENT_HTML401 : ENT_HTML5);
-        $attributes = 'rel="tooltip" title="' . htmlspecialchars($content, $flags, 'UTF-8', $doubleEncode) . '"';
+        $attributes = 'data-runalyze-tooltip title="' . htmlspecialchars($content, $flags, 'UTF-8', $doubleEncode) . '"';
 
         if ($position !== '') {
             $attributes .= ' class="' . htmlspecialchars($position, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';

@@ -37,7 +37,7 @@
 {% macro cell(cell, label, shades, calendar, name_of_column) %}
     <td data-label="{{ label }}" class="px-0.5 py-1 text-center @max-3xl:text-xs {{ name_of_column }} {{ calendar ? '@max-3xl:min-h-10' : '@max-3xl:empty:hidden' }} {{ cell.level ?? 0 ? 'rounded-field ' ~ shades[cell.level] }}">
         {%- if cell is not null -%}
-            <span{% if cell.title is defined %} rel="tooltip" title="{{ cell.title }}"{% endif %}{% if cell.strong ?? false %} class="font-semibold"{% endif %}>
+            <span{% if cell.title is defined %} data-runalyze-tooltip title="{{ cell.title }}"{% endif %}{% if cell.strong ?? false %} class="font-semibold"{% endif %}>
                 {%- if cell.href is defined %}<a href="{{ cell.href }}">{{ cell.text }}</a>{% else %}{{ cell.text }}{% endif -%}
             </span>
             {%- if cell.note is defined %} <span class="text-xs font-normal text-muted">{{ cell.note }}</span>{% endif -%}

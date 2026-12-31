@@ -49,7 +49,7 @@ final class WeatherConditionTest extends TestCase
 
     public function testIconWithTooltip(): void
     {
-        $this->assertSame('<i class="weather weather-sun" rel="tooltip" title="20 °C"></i>', WeatherCondition::Sunny->icon(tooltip: '20 °C'));
+        $this->assertSame('<i class="weather weather-sun" data-runalyze-tooltip title="20 °C"></i>', WeatherCondition::Sunny->icon(tooltip: '20 °C'));
     }
 
     /**

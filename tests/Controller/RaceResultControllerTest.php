@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Component\Account\Gender;
+use App\Component\Account\TimezoneIds;
 use App\Component\Unit\PaceUnit;
 use App\Entity\Account;
 use App\Entity\Raceresult;
@@ -15,13 +16,17 @@ use App\Services\Configuration\ConfigurationUpdater;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
 final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
 {
+    use ClockSensitiveTrait;
+
     protected Account $Account;
 
     protected RaceresultRepository $RaceresultRepository;
@@ -375,10 +380,17 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(['all'], $crawler->filter('[data-runalyze-race-year] option')->extract(['value']));
     }
 
-    public function testPerformanceChartActionOffersYearsFromFirstActivity(): void
+    /**
+     * @param list<string> $expectedYears
+     */
+    #[TestWith(['UTC', ['all', '2025', '2024']])]
+    #[TestWith(['Europe/Berlin', ['all', '2026', '2025', '2024']])]
+    #[TestWith(['America/Los_Angeles', ['all', '2025', '2024']])]
+    public function testPerformanceChartActionOffersYearsFromFirstActivity(string $timezone, array $expectedYears): void
     {
-        $year = (int) date('Y') - 2;
-        $activity = $this->getActivityForDefaultAccount(new DateTimeImmutable($year . '-06-15 12:00')->getTimestamp());
+        self::mockTime('2025-12-31 23:30:00 UTC');
+        $this->Account->setTimezone(TimezoneIds::idOf($timezone));
+        $activity = $this->getActivityForDefaultAccount(new DateTimeImmutable('2024-01-01 00:15 UTC')->getTimestamp());
         $this->getEntityManager()->persist($activity);
         $this->getEntityManager()->flush();
         self::getContainer()->get(ConfigurationUpdater::class)->updateStartTime($this->Account, $activity->getTime());
@@ -387,7 +399,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $client->request('GET', '/race-results/performance-chart');
 
         $this->assertStatusCode(200, $client);
-        $this->assertSame(['all', (string) ($year + 2), (string) ($year + 1), (string) $year], $crawler->filter('[data-runalyze-race-year] option')->extract(['value']));
+        $this->assertSame($expectedYears, $crawler->filter('[data-runalyze-race-year] option')->extract(['value']));
     }
 
     public function testPerformanceChartActionUsesAccountSpecificLookupWhenGenderAndBirthYearAreKnown(): void
