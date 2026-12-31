@@ -1,9 +1,10 @@
 """Exercise Options, Sport and Tablesorter in Chromium."""
 import json
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+from stylesheet_browser_fixture import run_dom_result_fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -50,7 +51,7 @@ FIXTURE = """
         <tbody><tr><td>8</td></tr><tr><td>1</td></tr></tbody></table>
     <template data-runalyze-tablesorter-selector=".legacy-sortable:first, #legacy-second"></template>
     <table id="paged"><thead><tr><th>Number</th></tr></thead><tbody></tbody></table>
-    <div id="pager" data-runalyze-tablesorter-target="#paged:first">
+    <div id="pager" hidden data-runalyze-tablesorter-target="#paged:first">
         <span class="first">first</span><span class="prev">previous</span>
         <input class="pagedisplay"><span class="next">next</span><span class="last">last</span>
         <select class="pagesize"><option value="10">10</option><option value="20" selected>20</option></select>
@@ -72,7 +73,22 @@ try {
     };
     equal(window.$, $);
     equal($.fn.jquery, '4.1.0');
+    equal(typeof $.tablesorter, 'undefined');
+    equal(typeof $.trim, 'undefined');
+    equal(document.querySelector('#pager').hidden, true);
+    const markup = $('#SportForm')[0].outerHTML;
+    const tableMarkup = $('#sortable')[0].outerHTML;
+    initialize();
+    await waitFor(() => $('#sortable')[0].hasInitialized && !document.querySelector('#pager').hidden);
     equal($.tablesorter.version, '2.32.0');
+    equal($.trim(null), '');
+    equal($.trim(undefined), '');
+    equal($.trim('  text  '), 'text');
+    equal($.trim(0), '0');
+    equal($.isArray([]), true);
+    equal($.isArray({}), false);
+    equal($.isFunction(() => {}), true);
+    equal($.isFunction({}), false);
     equal(typeof $.metadata, 'undefined');
     equal(typeof $.fn.metadata, 'undefined');
     const sorter = $.tablesorter;
@@ -91,8 +107,6 @@ try {
     equal(options.fadeSpeed(), 200);
     equal(options.loadingClass(), 'loading');
 
-    const markup = $('#SportForm')[0].outerHTML;
-    const tableMarkup = $('#sortable')[0].outerHTML;
     initialize();
     initialize();
     equal($('.bound-prototype').length, 0);
@@ -212,29 +226,30 @@ def run(browser):
     scripts = manifest["entryPoints"]["runtime-full"]["js"]
     assert scripts
     tags = "".join(
-        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        f'<script type="module" src="/{path.lstrip("/")}"></script>'
         for path in scripts
     )
     setup = """
 const initialize = () => Runalyze.isReady() ? Runalyze.reinit() : Runalyze.init();
+async function waitFor(condition) {
+    for (let i = 0; i < 100; i++) {
+        if (condition()) return;
+        await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    throw new Error('Table sorting did not initialize');
+}
 """
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
-        page = directory / "settings-ui.html"
+        (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
+        page = directory / "index.html"
         page.write_text(
             FIXTURE + tags
-            + "<script>document.addEventListener('DOMContentLoaded', () => {"
+            + "<script>document.addEventListener('DOMContentLoaded', async () => {"
             + setup + CHECKS + "});</script>",
             encoding="utf-8",
         )
-        completed = subprocess.run(
-            [browser, "--headless", "--disable-gpu", "--no-sandbox",
-             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
-             "--dump-dom", page.as_uri()],
-            capture_output=True, text=True, timeout=60, check=True,
-        )
-        if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError("Vite settings UI\n" + completed.stdout + "\n" + completed.stderr)
+        run_dom_result_fixture(browser, directory, "Vite settings UI")
 
 
 if __name__ == "__main__":

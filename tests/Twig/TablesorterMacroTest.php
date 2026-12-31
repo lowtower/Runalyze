@@ -33,6 +33,7 @@ final class TablesorterMacroTest extends TestCase
         $pager = $crawler->filter('#pager[data-runalyze-tablesorter-target]');
 
         $this->assertCount(1, $pager);
+        $this->assertCount(1, $crawler->filter('#pager[hidden]'));
         $this->assertSame($selector, $pager->attr('data-runalyze-tablesorter-target'));
         $this->assertStringContainsString('data-runalyze-tablesorter-target="table[data-name=&quot;A &amp; B&quot;]:first"', $html);
         $this->assertCount(1, $pager->filter('input.pagedisplay'));
