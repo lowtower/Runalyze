@@ -1,6 +1,4 @@
-import { initializePasswordReveal } from './password-reveal.js';
 
-import { initializeRegistrationTimezone } from './registration-timezone.js';
 import { registerActivityFieldsetControls, registerActivityFormLifecycle } from './activity-form-initializer.mjs';
 
 import { registerMultiEditorLifecycle } from './multi-editor.mjs';
@@ -11,8 +9,6 @@ import { registerDashboardLifecycle } from './dashboard-lifecycle.mjs';
 import { registerChartLifecycle } from './charts/register.mjs';
 
 export function registerApplicationLifecycle() {
-    initializePasswordReveal();
-    initializeRegistrationTimezone();
     registerActivityFormLifecycle();
     registerActivityFieldsetControls();
     registerMultiEditorLifecycle();

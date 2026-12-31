@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Component\Account\TimezoneIds;
 use App\Component\Account\UserRole;
 use App\Component\Legal\LegalDocument;
 use App\Component\Sport\InternalSport;
@@ -95,16 +96,22 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
     }
 
-    private function assertApplicationAssets(Crawler $page, string $basePath = ''): void
+    private function assertApplicationAssets(Crawler $page, ?string $entry = null, string $basePath = ''): void
     {
         $stylesheet = 'link[rel="stylesheet"][href^="' . $basePath . '/build/application-"][href$=".css"]';
-        $moduleScript = 'script[type="module"][src^="' . $basePath . '/build/runtime-full-"][src$=".js"]';
 
         $this->assertCount(1, $page->filter($stylesheet));
         $this->assertCount(0, $page->filter('link[href*="runalyze-style.css"]'));
         $this->assertCount(0, $page->filter('link[href*="/build/installer-"]'));
         $this->assertCount(0, $page->filter('script[src*="scripts.min.js"]'));
         $this->assertCount(0, $page->filter('script[src*="/build/app-"], script[src*="/build/runtime-foundation-"]'));
+        if ($entry === null) {
+            $this->assertCount(0, $page->filter('script[type="module"][src], link[rel="modulepreload"]'));
+
+            return;
+        }
+
+        $moduleScript = 'script[type="module"][src^="' . $basePath . '/build/' . $entry . '-"][src$=".js"]';
         $this->assertCount(1, $page->filter($moduleScript));
 
         $assets = $page->filter($stylesheet . ', ' . $moduleScript);
@@ -119,7 +126,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/en/login');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $crawler->filter('[data-runalyze-bootstrap]'));
+        $this->assertCount(0, $crawler->filter('[data-runalyze-bootstrap]'));
         $this->assertApplicationAssets($crawler);
         $this->assertStringNotContainsString('Runalyze.init(', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('document.addEventListener("touchstart"', (string) $this->Client->getResponse()->getContent());
@@ -145,7 +152,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertApplicationAssets($page, '/runalyze');
+        $this->assertApplicationAssets($page, basePath: '/runalyze');
     }
 
     public function testLoginActionRedirectsToDashboardWhenAlreadyAuthenticated(): void
@@ -473,12 +480,12 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/en/register');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertApplicationAssets($crawler);
+        $this->assertApplicationAssets($crawler, 'registration');
         $this->assertCount(1, $crawler->filter('form[name="registration"]'));
         $this->assertCount(0, $crawler->filter('#registration_termsAccepted'));
         $this->assertGreaterThan(0, $crawler->filter('a[href="/en/privacy"]')->count());
         $this->assertCount(1, $crawler->filter('input[type="hidden"][name="registration[textTimezone]"][data-registration-timezone]'));
-        $this->assertCount(1, $crawler->filter('button[type="button"][data-password-reveal="registration_plainPassword"]'));
+        $this->assertCount(1, $crawler->filter('button[type="button"][hidden][data-password-reveal="registration_plainPassword"]'));
         $this->assertCount(1, $crawler->filter('main.ui #registration_plainPassword[autocomplete="new-password"]'));
         $this->assertStringNotContainsString('moment.tz.guess()', (string) $this->Client->getResponse()->getContent());
     }
@@ -489,8 +496,20 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/en/register');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertApplicationAssets($page);
         $this->assertStringContainsString('Registrations are currently disabled.', $page->text());
         $this->assertCount(0, $page->filter('form[name="registration"]'));
+    }
+
+    #[TestWith(['/en/account/recover'])]
+    #[TestWith(['/en/privacy'])]
+    #[TestWith(['/en/terms'])]
+    public function testPublicPagesKeepTheirStylesWithoutApplicationScripts(string $path): void
+    {
+        $page = $this->Client->request('GET', $path);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertApplicationAssets($page);
     }
 
     public function testRegistrationRequiresAcceptanceOfConfiguredTerms(): void
@@ -639,6 +658,22 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEmailCount(1);
     }
 
+    public function testRegistrationWithoutJavaScriptUsesTheServerTimezone(): void
+    {
+        $form = $this->registrationForm();
+        $form->setValues([
+            'registration[textTimezone]' => '',
+        ]);
+        $this->Client->submit($form);
+
+        $this->assertStatusCode(200, $this->Client);
+        $account = $this->getEntityManager()->getRepository(Account::class)->findOneBy([
+            'username' => 'new_runner',
+        ]);
+        $this->assertInstanceOf(Account::class, $account);
+        $this->assertSame(TimezoneIds::idOf(date_default_timezone_get()), $account->getTimezone());
+    }
+
     public function testRegistrationSendsActivationLinkForTheNewAccount(): void
     {
         $account = $this->submitRegistration();
@@ -698,7 +733,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             ],
             json_decode((string) $crawler->filter('[data-runalyze-options]')->attr('data-texts'), true, flags: JSON_THROW_ON_ERROR)
         );
-        $this->assertApplicationAssets($crawler);
+        $this->assertApplicationAssets($crawler, 'runtime-full');
 
         $content = (string) $this->Client->getResponse()->getContent();
 
