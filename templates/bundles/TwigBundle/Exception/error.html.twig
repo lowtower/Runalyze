@@ -1,75 +1,14 @@
-{% extends "base.html.twig" %}
+{% extends 'base_not_logged_in.html.twig' %}
 
-{% block html_head_locales %}
-{% endblock %}
+{% block html_head_locales %}{% endblock %}
+{% block languages %}{% endblock %}
+{% block login_panel %}{% endblock %}
+{% block showcase %}{% endblock %}
 
-{% block body %}
+{% block content %}
+    <h1>{% trans %}Sorry!{% endtrans %} - {% trans %}There was a problem.{% endtrans %}</h1>
+    <p>{% trans %}Looks like something went wrong here.{% endtrans %}</p>
     {% if not app.request.xmlHttpRequest %}
-    <div id="headline">
-        {% block headline %}
-            <a class="tab logo" href="https://github.com/lowtower/Runalyze" target="_blank">Runalyze</a>
-        {% endblock %}
-    </div>
-
-    <div hidden data-runalyze-bootstrap></div>
-
-    <div id="overlay" style="display:block;"></div>
-
-    <div id="ajax-outer">
-        <div id="ajax" class="panel" style="display:block;">
-
-            <div class="panel-heading">
-                <h1>{{ page_title|default('RUNALYZE') }}</h1>
-            </div>
-
-            <div class="panel-content">
-                <p class="c text">
-                    <img src="{{ asset('assets/images/runalyze-logo.svg') }}" width="312" height="36" alt="Runalyze Next">
-                </p>
-            </div>
-    {% else %}
-            <div class="panel-heading margin-bottom">
-                <h1>{% trans %}Problem{% endtrans %}</h1>
-            </div>
-    {% endif %}
-
-            <div class="panel-content">
-                <div class="installer-window-container">
-                    <div class="w50 c" id="login-window">
-                        {% block content %}
-                            <h3>{% trans %}Sorry!{% endtrans %} - {% trans %}There was a problem.{% endtrans %}</h3>
-
-                            <p class="text">
-                                {% trans %}Looks like something went wrong here.{% endtrans %}
-
-                                {% if not app.request.xmlHttpRequest %}
-                                <br />
-                                <a href="{{ path('base_url') }}">{% trans %}Let's go back to RUNALYZE!{% endtrans %}</a>
-                                {% endif %}
-                            </p>
-                        {% endblock %}
-                    </div>
-
-                    {% if not app.request.xmlHttpRequest %}
-                    {% block showcase %}
-                        {% include 'home_feature_showcase.html.twig' %}
-                    {% endblock %}
-
-                    <p class="small clearfix">
-                        <span class="right">
-                            <a href="https://github.com/lowtower/Runalyze/wiki/Home" target="_blank">{% trans %}Help and Support{% endtrans %}</a>
-                            &nbsp;&middot;&nbsp; <a href="https://github.com/lowtower/Runalyze/issues" target="_blank">{% trans %}Issues{% endtrans %}</a>
-                            &nbsp;&middot;&nbsp; <a href="https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md" target="_blank">{% trans %}Changelog{% endtrans %}</a>
-                        </span>
-
-                        &copy; {{ "now"|date("Y") }} RUNALYZE Team
-                    </p>
-                    {% endif %}
-                </div>
-            </div>
-
-    {% if not app.request.xmlHttpRequest %}
-        </div>
-    </div>
+        <a href="{{ path('base_url') }}">{% trans %}Let's go back to RUNALYZE!{% endtrans %}</a>
     {% endif %}
 {% endblock %}

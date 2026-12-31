@@ -116,7 +116,7 @@ final class AdminNotificationControllerTest extends AbstractFixturesAwareWebTest
         $this->submit($data);
 
         $this->assertStatusCode(422, $this->Client);
-        $this->assertCount(1, $this->Client->getCrawler()->filter('.admin-area form p.error'));
+        $this->assertCount(1, $this->Client->getCrawler()->filter('.admin-area form .text-error li'));
         $this->assertSame(0, $this->countNotifications());
     }
 
