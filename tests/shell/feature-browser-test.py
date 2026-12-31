@@ -17,17 +17,11 @@ FIXTURE = """
     <div id="toolbar"><div><span class="toolbar-opener">Toolbar</span></div></div>
     <div id="statistics-inner"></div>
     <div id="data-browser-inner">
-        <span id="calendar-link">Calendar</span>
-        <div id="data-browser-calendar" style="display:none">
-            <input id="calendar-start" type="date">
-            <input id="calendar-end" type="date">
-            <span id="calendar-submit">Show selection</span>
-        </div>
     </div>
     <a id="ajax-link" class="ajax" href="/statistics" target="statistics-inner" data-size="big" data-confirm="Continue?">Load</a>
     <a id="noop" class="ajax" href="#" target="statistics-inner">No request</a>
-    <a id="calendar-navigation" class="ajax" href="/fixture/calendar" target="data-browser-inner" data-confirm="Continue?">Calendar</a>
-    <a id="public-navigation" class="ajax" href="/fixture/public" target="publicList">Public calendar</a>
+    <a id="calendar-navigation" class="ajax" href="/fixture/calendar" data-target="data-browser-inner" data-confirm="Continue?">Calendar</a>
+    <a id="public-navigation" class="ajax" href="/fixture/public" data-target="publicList">Public calendar</a>
     <div id="publicList"></div>
     <ul><li><a class="change" target="feature-tabs" href="#first-tab">First</a></li>
     <li><a class="change" target="feature-tabs" href="#second-tab">Second</a></li></ul>
@@ -80,8 +74,6 @@ try {
         settings?.success?.();
         return this;
     };
-    $('#calendar-start').val('2026-12-01');
-    $('#calendar-end').val('2026-12-03');
     Runalyze.reloadContent = () => { reloads++; };
     Runalyze.init();
     for (let attempt = 0; !document.getElementById('tags').tomselect && attempt < 100; attempt++) {
@@ -432,23 +424,6 @@ try {
     equal(requests.at(-1).url, '/tool');
     equal(reloads, 2);
 
-    $('#calendar-link').trigger('click');
-    equal(visible('#data-browser-calendar'), true);
-    $('#calendar-link').trigger('click');
-    equal(visible('#data-browser-calendar'), false);
-    initialize();
-    $('#calendar-link').trigger('click');
-    const beforeCalendar = requests.length;
-    $('#calendar-submit').trigger('click');
-    equal(requests.length, beforeCalendar + 1);
-    equal(requests.at(-1).target, 'data-browser-inner');
-    equal(requests.at(-1).url, 'databrowser?start=' + Date.UTC(2026, 11, 1) / 1000 + '&end=' + Date.UTC(2026, 11, 3, 23, 59, 59) / 1000);
-    $('#calendar-start').val('2026-12-05');
-    $('#calendar-submit').trigger('click');
-    equal(requests.at(-1).url, 'databrowser?start=' + Date.UTC(2026, 11, 3) / 1000 + '&end=' + Date.UTC(2026, 11, 5, 23, 59, 59) / 1000);
-    $('#calendar-end').val('');
-    $('#calendar-submit').trigger('click');
-    equal(requests.length, beforeCalendar + 2);
     const uploadMarkup = '<div id="upload-container" data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-csrf-token="activity-token" data-import-url="/fixture/import" data-upload-error="Upload failed"><label id="file-upload">Upload<input type="file" data-extensions=".fit,.gpx" multiple></label></div>';
     const NativeXhr = window.XMLHttpRequest;
     const uploads = [];

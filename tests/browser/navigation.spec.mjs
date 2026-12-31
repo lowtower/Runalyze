@@ -264,7 +264,7 @@ for (const [path, name] of [['/calendar', 'Calendar'], ['/activities', 'Activiti
         await page.waitForURL(new RegExp(`${path}$`));
         await expect(page.getByText('Select an activity to see its details.')).toBeAttached();
 
-        await page.locator('#data-browser .training[id]').first().locator('a.training, td').first().click();
+        await page.locator('#data-browser .training[id]').first().locator('a.training').first().click();
 
         await expect(page.locator('#statistics-inner h1')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);
@@ -419,3 +419,37 @@ test('request progress follows concurrent requests and ignores background pollin
     await page.waitForFunction(() => window.jQuery.active === 0);
     await expect(progress).toBeHidden();
 });
+
+test('the calendar works without JavaScript', async ({ page, browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
+    const plain = await context.newPage();
+
+    await plain.goto('/calendar');
+    await plain.locator('#data-browser-calendar summary').click();
+    await plain.getByLabel('Start', { exact: true }).fill('2024-03-01');
+    await plain.getByLabel('End', { exact: true }).fill('2024-03-31');
+    await plain.getByRole('button', { name: 'Show selection' }).click();
+
+    await expect(plain.locator('#data-browser-calendar')).toBeVisible();
+    await expect(plain.locator('#calendar-start')).toHaveValue('2024-03-01');
+    await expect(plain.locator('#calendar-end')).toHaveValue('2024-03-31');
+
+    await plain.getByRole('navigation', { name: 'Time range' }).getByRole('link', { name: 'next' }).click();
+    await expect(plain.locator('#calendar-start')).toHaveValue('2024-04-01');
+    await context.close();
+});
+
+for (const width of [320, 1280]) {
+    test(`the calendar menus are accessible at ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/calendar');
+
+        for (const summary of [page.locator('#data-browser-calendar > summary'), page.locator('#main summary', { hasText: 'More' })]) {
+            await summary.focus();
+            await page.keyboard.press('Enter');
+            await expect(summary.locator('..')).toHaveAttribute('open', '');
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+            await expectNoAccessibilityProblems(page, '#main');
+        }
+    });
+}

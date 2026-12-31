@@ -622,35 +622,13 @@ try {
     equal(loads.at(-1).url, 'activity/42?tab=details');
     let overlayCloses = 0;
     Runalyze.Overlay.close = () => { overlayCloses++; };
-    $('#statistics-inner').append('<div id="shared-row" data-runalyze-training-id="43" data-runalyze-training-url="shared/43"><a id="close-overlay-training" class="training" rel="42" data-runalyze-close-overlay>Run</a></div>');
-    Runalyze.reinit();
-    Runalyze.reinit();
-    $('#shared-row').append('<a id="open-tab" href="/dashboard?id=43" target="_blank" data-runalyze-stop-propagation><i>Open</i></a>' +
-        '<div class="submenu"><a id="public-link" href="/shared/43" target="_blank" data-runalyze-stop-propagation>Public</a></div>');
+    $('#statistics-inner').append('<div id="shared-row"><a id="shared-training" class="training" rel="43" href="shared/43" data-runalyze-training-url="shared/43">Shared run</a><a id="close-overlay-training" class="training" rel="42" data-runalyze-close-overlay>Run</a></div>');
     Runalyze.reinit();
     Runalyze.reinit();
     const beforeNewTab = loads.length;
-    const editPage = $('<a href="#edit-page"><i>Edit</i></a>').appendTo('#shared-row');
-    const editClick = $.Event('click');
-    editPage.find('i').trigger(editClick);
-    equal(editClick.isDefaultPrevented(), false);
-    equal(loads.length, beforeNewTab);
-    editPage.remove();
-    for (const selector of ['#open-tab i', '#public-link']) {
-        const click = $.Event('click');
-        $(selector).trigger(click);
-        equal(click.isPropagationStopped(), true);
-        equal(click.isDefaultPrevented(), false);
-    }
-    equal(loads.length, beforeNewTab);
-    $('#public-link').replaceWith('<a id="public-link" href="/shared/44" target="_blank" data-runalyze-stop-propagation>Replacement</a>');
-    Runalyze.reinit();
-    const replacementClick = $.Event('click');
-    $('#public-link').trigger(replacementClick);
-    equal(replacementClick.isPropagationStopped(), true);
-    equal(replacementClick.isDefaultPrevented(), false);
-    equal(loads.length, beforeNewTab);
     $('#shared-row').trigger('click');
+    equal(loads.length, beforeNewTab);
+    $('#shared-training').trigger('click');
     equal(loads.at(-1).url, 'shared/43');
     $('#close-overlay-training').trigger('click');
     equal(loads.at(-1).url, 'activity/42');
@@ -1057,7 +1035,7 @@ try {
         equal(target.text(), 'Current');
 
         calls.length = 0;
-        const rangeLinks = $('<div class="panel-heading"><a class="ajax" rel="week-link" href="/fixture/week" target="data-browser-inner">Week</a><a class="ajax" rel="month-link" href="/fixture/month" target="data-browser-inner">Month</a></div>').prependTo('#data-browser');
+        const rangeLinks = $('<div class="panel-heading"><a class="ajax" rel="week-link" href="/fixture/week" data-target="data-browser-inner">Week</a><a class="ajax" rel="month-link" href="/fixture/month" target="data-browser-inner">Month</a></div>').prependTo('#data-browser');
         const rangeMarker = range => '<template data-runalyze-command="change-data-browser-range" data-runalyze-range="' + range + '"></template>';
         const beforeRange = requests.length;
         target.loadDiv('/fixture/preferences', {mode: 'month'}, {success: complete});
