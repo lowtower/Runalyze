@@ -371,7 +371,8 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-pb]'));
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-standard]'));
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-year]'));
-        $this->assertSame(['all'], $crawler->filter('#select-year option')->extract(['value']));
+        $this->assertSame(['agegrade', 'vo2max', 'pace'], $crawler->filter('[data-runalyze-race-value] option')->extract(['value']));
+        $this->assertSame(['all'], $crawler->filter('[data-runalyze-race-year] option')->extract(['value']));
     }
 
     public function testPerformanceChartActionOffersYearsFromFirstActivity(): void
@@ -386,7 +387,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $client->request('GET', '/race-results/performance-chart');
 
         $this->assertStatusCode(200, $client);
-        $this->assertSame(['all', (string) ($year + 2), (string) ($year + 1), (string) $year], $crawler->filter('#select-year option')->extract(['value']));
+        $this->assertSame(['all', (string) ($year + 2), (string) ($year + 1), (string) $year], $crawler->filter('[data-runalyze-race-year] option')->extract(['value']));
     }
 
     public function testPerformanceChartActionUsesAccountSpecificLookupWhenGenderAndBirthYearAreKnown(): void

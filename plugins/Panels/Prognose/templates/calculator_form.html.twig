@@ -1,91 +1,48 @@
 {% extends 'dashboard/page.html.twig' %}
 
 {% block page_content %}
-    <div class="panel-heading">
-        <h1>{{ 'Prognosis calculator'|trans }}</h1>
-    </div>
-    <div class="panel-content">
-        <form id="prognosis-calculator" data-runalyze-prognosis-form class="{{ app.request.xmlHttpRequest ? 'ajax no-automatic-reload' : '' }}" action="{{ path('prognosis-calculator-window') }}" method="post">
-            <fieldset>
-                <legend>{{ 'Input'|trans }}</legend>
-                <div class="w50 marginr50">
-                    <label for="prognosis-model">{{ 'Model'|trans }}</label>
-                    <select name="model" id="prognosis-model">
-                        <option value="vo2max"{% if input.model == 'vo2max' %} selected{% endif %}>Effective VO2max</option>
-                        <option value="robert-bock"{% if input.model == 'robert-bock' %} selected{% endif %}>Robert Bock (CPP)</option>
-                        <option value="herbert-steffny"{% if input.model == 'herbert-steffny' %} selected{% endif %}>Herbert Steffny</option>
-                        <option value="david-cameron"{% if input.model == 'david-cameron' %} selected{% endif %}>David Cameron</option>
-                    </select>
-                </div>
-                <div class="w50 marginr50">
-                    <label for="prognosis-distances">{{ 'Distances'|trans }}</label>
-                    <span class="input-with-unit">
-                        <input type="text" class="full-size" id="prognosis-distances" name="distances" value="{{ input.distances }}">
-                        <label for="prognosis-distances" class="input-unit">{{ distance_unit }}</label>
-                    </span>
-                </div>
-                <div class="w50 hide-on-model-change only-vo2max">
-                    <label for="prognosis-vo2max">{{ 'Effective VO2max'|trans }}</label>
-                    <input type="text" class="small-size" id="prognosis-vo2max" name="vo2max" value="{{ input.vo2max|default('') }}">
-                </div>
-                <div class="w50 hide-on-model-change only-vo2max">
-                    <label for="prognosis-endurance-value">{{ 'Marathon Shape'|trans }}</label>
-                    <span class="input-with-unit">
-                        <input type="text" class="small-size" id="prognosis-endurance-value" name="endurance-value" value="{{ input['endurance-value']|default('') }}">
-                        <label for="prognosis-endurance-value" class="input-unit">%</label>
-                    </span>
-                </div>
-                <div class="w50 hide-on-model-change only-vo2max">
-                    <label for="prognosis-endurance" class="checkable">{{ 'Use Marathon Shape'|trans }}</label>
-                    <input type="checkbox" id="prognosis-endurance" name="endurance" value="1"{% if input.endurance is defined and input.endurance %} checked{% endif %}>
-                </div>
-                <div class="w50 hide-on-model-change only-robert-bock only-herbert-steffny only-david-cameron">
-                    <label for="prognosis-best-result">{{ 'Best result'|trans }}</label>
-                    <span class="input-with-unit">
-                        <input type="text" class="small-size" id="prognosis-best-result" name="best-result-km" value="{{ input['best-result-km'] }}">
-                        <label for="prognosis-best-result" class="input-unit">{{ distance_unit }}</label>
-                    </span>
-                </div>
-                <div class="w50 hide-on-model-change only-robert-bock only-herbert-steffny only-david-cameron">
-                    <label for="prognosis-best-time">{{ 'in'|trans }}</label>
-                    <input type="text" class="small-size" id="prognosis-best-time" name="best-result-time" value="{{ input['best-result-time'] }}">
-                </div>
-                <div class="w50 hide-on-model-change only-robert-bock">
-                    <label for="prognosis-second-result">{{ 'Second best result'|trans }}</label>
-                    <span class="input-with-unit">
-                        <input type="text" class="small-size" id="prognosis-second-result" name="second-best-result-km" value="{{ input['second-best-result-km'] }}">
-                        <label for="prognosis-second-result" class="input-unit">{{ distance_unit }}</label>
-                    </span>
-                </div>
-                <div class="w50 hide-on-model-change only-robert-bock">
-                    <label for="prognosis-second-time">{{ 'in'|trans }}</label>
-                    <input type="text" class="small-size" id="prognosis-second-time" name="second-best-result-time" value="{{ input['second-best-result-time'] }}">
-                </div>
-                <div class="fieldset-messages">
-                    <p class="info">{{ 'Your current effective VO2max:'|trans }} {{ current_shape }}. {{ 'Your current marathon shape:'|trans }} {{ marathon_shape }} %.</p>
-                    <p class="info">
-                        {{ 'Your two best results:'|trans }}
-                        {% for result in best_results %}
-                            {{ result.distance }} {{ 'in'|trans }} {{ result.duration }} <small>({{ result.date }})</small>
-                            {% if not loop.last %}{{ 'and'|trans }}{% endif %}
-                        {% else %}
-                            {{ 'none'|trans }}
-                        {% endfor %}
-                    </p>
-                </div>
-            </fieldset>
-            <fieldset>
-                <legend>{{ 'Prognosis'|trans }}</legend>
-                <div class="fieldset-messages">
-                    <div>
-                        {{ include('@Prognose/calculator_result_table.html.twig') }}
-                        {% for hint in hints %}
-                            <p class="{{ hint.type }}">{{ hint.text }}</p>
-                        {% endfor %}
-                    </div>
-                </div>
-            </fieldset>
-            <input type="submit" name="submit" value="{{ 'Show prognosis'|trans }}">
-        </form>
-    </div>
+    {% set models = {'vo2max': 'Effective VO2max'|trans, 'robert-bock': 'Robert Bock (CPP)', 'herbert-steffny': 'Herbert Steffny', 'david-cameron': 'David Cameron'} %}
+    {# The selected model decides which fields are visible, without a script. #}
+    {% set only_vo2max = 'hidden group-has-[option[value=vo2max]:checked]/calculator:block' %}
+    {% set only_results = 'group-has-[option[value=vo2max]:checked]/calculator:hidden' %}
+    {% set only_robert_bock = 'hidden group-has-[option[value=robert-bock]:checked]/calculator:block' %}
+
+    <twig:PageHeader title="{{ 'Prognosis calculator'|trans }}" />
+    <form id="prognosis-calculator" class="ui group/calculator grid grid-cols-1 gap-2 pb-2 bg-transparent text-[0.8125rem]{{ app.request.xmlHttpRequest ? ' ajax no-automatic-reload' }}" action="{{ path('prognosis-calculator-window') }}" method="post">
+        <twig:Section>
+            <div class="grid grid-cols-1 gap-x-6 px-1.5 @xl:grid-cols-2">
+                <twig:Field type="select" name="model" id="prognosis-model" label="{{ 'Model'|trans }}" :value="input.model" :choices="models|map((label, value) => {value, label})" />
+                <twig:Field wide name="distances" id="prognosis-distances" label="{{ 'Distances'|trans }}" :value="input.distances" :unit="distance_unit" />
+                <div class="{{ only_vo2max }}"><twig:Field name="vo2max" id="prognosis-vo2max" label="{{ 'Effective VO2max'|trans }}" value="{{ input.vo2max|default('') }}" /></div>
+                <div class="{{ only_vo2max }}"><twig:Field name="endurance-value" id="prognosis-endurance-value" label="{{ 'Marathon Shape'|trans }}" value="{{ input['endurance-value']|default('') }}" unit="%" /></div>
+                <div class="{{ only_vo2max }}"><twig:Field type="checkbox" name="endurance" id="prognosis-endurance" label="{{ 'Use Marathon Shape'|trans }}" value="1" :checked="input.endurance ?? false" /></div>
+                {% for name, result in {
+                    'best-result': {label: 'Best result'|trans, class: only_results, id: 'best'},
+                    'second-best-result': {label: 'Second best result'|trans, class: only_robert_bock, id: 'second'},
+                } %}
+                    <div class="{{ result.class }}"><twig:Field name="{{ name }}-km" id="prognosis-{{ result.id }}-result" :label="result.label" value="{{ input[name ~ '-km'] }}" :unit="distance_unit" /></div>
+                    <div class="{{ result.class }}"><twig:Field name="{{ name }}-time" id="prognosis-{{ result.id }}-time" label="{{ 'Duration'|trans }}" value="{{ input[name ~ '-time'] }}" /></div>
+                {% endfor %}
+            </div>
+            <p class="px-1.5 pt-1 text-xs text-muted {{ only_vo2max }}">{{ 'Your current effective VO2max:'|trans }} {{ current_shape|round(2) }}. {{ 'Your current marathon shape:'|trans }} {{ marathon_shape }} %.</p>
+            <p class="px-1.5 pt-1 text-xs text-muted {{ only_results }}">
+                {{ 'Your two best results:'|trans }}
+                {% for result in best_results %}
+                    {{ result.distance }} {{ 'in'|trans }} {{ result.duration }} ({{ result.date }})
+                    {% if not loop.last %}{{ 'and'|trans }}{% endif %}
+                {% else %}
+                    {{ 'none'|trans }}
+                {% endfor %}
+            </p>
+            <div class="flex justify-end p-1.5">
+                <twig:Button type="submit" small name="submit" value="1">{{ 'Show prognosis'|trans }}</twig:Button>
+            </div>
+        </twig:Section>
+        {% for hint in hints %}
+            <twig:Alert :type="hint.type">{{ hint.text }}</twig:Alert>
+        {% endfor %}
+        <twig:Section>
+            {{ include('@Prognose/calculator_result_table.html.twig') }}
+        </twig:Section>
+    </form>
 {% endblock %}
