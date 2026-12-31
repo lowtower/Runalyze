@@ -38,7 +38,7 @@ You can install RUNALYZE and import local files without provider keys. External 
 | CARTO | `CARTO_API_KEY` | [Basemaps API key](https://carto.com/basemaps/apikey/) for the Positron map |
 | Terrain Tiles | `TERRAIN_TILES_DOWNLOAD` and `TERRAIN_TILES_URL` | Elevation correction without a key, enabled by default. Set `TERRAIN_TILES_DOWNLOAD=false` to disable the download |
 | GeoNames | `GEONAMES_USERNAME` | Username for elevation correction where no terrain tile is available |
-| OpenStreetMap Overpass | `OSM_OVERPASS_URL` | Address for route names, peaks, waters and hiking ways during bulk import and in the edit form. `overpass.private.coffee` by default |
+| OpenStreetMap Overpass | `OSM_OVERPASS_URL` | One or more addresses for route names, peaks, waters and hiking ways during bulk import and in the edit form, separated by commas. `overpass.private.coffee` by default |
 
 These are [application settings](../../config/services.php). A configured variable alone does not establish that a provider still supports the integration. Weather sources are tried in the order OpenWeatherMap, Meteostat, Open-Meteo until one has data. The `GARMIN_API_KEY` entry in [the defaults](../../.env) is currently not used by the application; local FIT import does not need it.
 
@@ -61,6 +61,7 @@ In the development setup, restart the worker after changes with `docker compose 
 - Set `WEATHER_PROXY` and `OSM_OVERPASS_PROXY` if outbound requests require a proxy.
 - Elevation data comes from the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS. The server downloads a missing tile once and keeps it in `data/terrain-tiles`. A tile covers 1° x 1° and takes 26 MB. The provider sees which tile the server requests, but no route and no user. Stored tiles are also used while the download is disabled, and you can delete them at any time.
 - An empty `OSM_OVERPASS_URL` disables the lookup of route names.
+- With several addresses in `OSM_OVERPASS_URL`, the next server is requested if a server does not answer, for example `OSM_OVERPASS_URL=https://overpass.private.coffee/api/interpreter,https://overpass-api.de/api/interpreter`. Every server that is requested sees the simplified track of the activity. Check the [usage policy of each server](https://wiki.openstreetmap.org/wiki/Overpass_API) first: the operators of `overpass-api.de` discourage its use in apps. Servers for a single region find no names outside of it.
 - After a server error or a failed connection, a service is not requested for 60 seconds. Activities that are imported in the meantime get no weather or route name.
 
 ## Programs
