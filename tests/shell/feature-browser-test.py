@@ -479,7 +479,7 @@ try {
     equal(reloads, 1);
     $('#feature-form').addClass('no-automatic-reload').trigger('submit');
     equal(reloads, 1);
-    $('#ajax').html('<form class="ajax" id="search" action="/search"><input type="hidden" name="page" value="1"><input name="distance" value="5"><input type="checkbox" name="send-to-multi-editor" value="1"><input type="submit"></form><div id="searchResult"><table><tbody><tr id="search-row"><td><div class="submenu"><span id="privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div>');
+    $('#ajax').html('<form class="ajax" id="search" action="/search"><input type="hidden" name="page" value="1"><input name="distance" value="5"><input type="checkbox" name="send-to-multi-editor" value="1"><input type="submit"></form><div id="searchResult"><table><tbody><tr id="search-row" data-activity-result><td><div class="submenu"><span id="privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div>');
     let privacyChanges = 0;
     let deletions = 0;
     Runalyze.Training.changePrivacyOfActivity = (id, settings) => {

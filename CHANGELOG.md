@@ -27,6 +27,17 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - CI publishes an SPDX software bill of materials, license notices and PHP extension versions from the built development Docker image. See the [component inventory](docs/licensing/components.md#built-docker-image).
 - Python poster installations verify pinned PyPI archive hashes and use pinned build tools. Docker and LAMP use the same lockfiles; the two Git-sourced packages are installed separately.
 
+#### Changed
+
+- The search has a new design (#706): the conditions are grouped by topic, and a group is open if one of its filters is used. The results are a list without horizontal scrolling. It shows the values of the own dataset, all other values open with a button, and empty values are left out. The list of activities uses the same rows.
+- The menu of an activity in lists opens with a click instead of hovering, so it works with touch and the keyboard.
+- The tools overview has a new design, the heading "Gimmick" is only shown if the poster generator is available.
+- The colors for TRIMP values and distances have enough contrast.
+
+#### Fixed
+
+- The search form keeps the selected number of results per page.
+
 ### 2026-12-30
 
 #### Added

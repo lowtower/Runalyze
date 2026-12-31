@@ -12,9 +12,9 @@
 {% macro entry(activity_id, path, icon, label) %}
     <li>
         {%- if activity_id is null -%}
-            <span class="link"><i class="fa fa-fw {{ icon }}"></i> {{ label }}</span>
+            <button type="button" class="dropdown-item"><i class="fa fa-fw {{ icon }}" aria-hidden="true"></i> {{ label }}</button>
         {%- else -%}
-            <a href="activity/{{ activity_id }}/{{ path }}"><i class="fa fa-fw {{ icon }}"></i> {{ label }}</a>
+            <a class="dropdown-item" href="activity/{{ activity_id }}/{{ path }}"><i class="fa fa-fw {{ icon }}" aria-hidden="true"></i> {{ label }}</a>
         {%- endif -%}
     </li>
 {% endmacro %}

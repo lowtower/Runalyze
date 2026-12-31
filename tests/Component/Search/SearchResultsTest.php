@@ -592,6 +592,30 @@ final class SearchResultsTest extends KernelTestCase
         $this->assertNotSame($credits[0], $credits[1]);
     }
 
+    public function testColumnsOutsideOfTheOwnDatasetAreAdditionalDetails(): void
+    {
+        foreach ([
+            [DatasetKey::Distance, 1],
+            [DatasetKey::Temperature, 0],
+        ] as [$key, $active]) {
+            $this->DB->insert($this->databasePrefix . 'dataset', [
+                'accountid' => self::ACCOUNT_ID,
+                'keyid' => $key->value,
+                'active' => $active,
+            ]);
+        }
+
+        $translator = new FakeTranslator();
+        $data = new SearchResults($this->DB, new RunalyzeConfigurationList($translator), self::ACCOUNT_ID, $this->databasePrefix, [
+            'sportid' => 765432,
+        ], $translator, $this->clock->now()->getTimestamp())->templateData();
+
+        $this->assertEquals([
+            'Distance' => true,
+            'Temperature' => false,
+        ], array_column($data['columnLabels'], 'primary', 'label'));
+    }
+
     /**
      * @param array<string, mixed> $filters
      * @return list<int>

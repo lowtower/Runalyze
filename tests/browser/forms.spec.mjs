@@ -49,12 +49,33 @@ test('search opens as a page and preserves its filters after submitting', async 
     const [mainBox, panelsBox] = await Promise.all([page.locator('#main').boundingBox(), page.locator('#panels').boundingBox()]);
     expect(panelsBox.y).toBeGreaterThanOrEqual(mainBox.y + mainBox.height - 1);
     await form.locator('input[name="title"]').fill('Nonexistent activity for search test');
-    await form.locator('input[type="submit"]').click();
+    await form.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.locator('#main #searchResult')).toContainText('Found 0 activities');
     await expect(form.locator('input[name="title"]')).toHaveValue('Nonexistent activity for search test');
     await waitForApplication(page);
     await expect(page.locator('#overlay')).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('search results fit on phones and their menu opens with the keyboard', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/search');
+    await waitForApplication(page);
+    await page.locator('#search').getByRole('button', { name: 'Search', exact: true }).click();
+    const result = page.locator('#searchResult [data-activity-result]').first();
+    await expect(result).toBeVisible();
+    await waitForApplication(page);
+
+    await result.locator('summary').click();
+    await expect(result.locator('details dl')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+    await result.getByRole('button', { name: 'More', exact: true }).press('Enter');
+    await expect(result.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
+    expect(violations).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(result.getByRole('link', { name: 'Edit', exact: true })).toBeHidden();
 });
 
 test('analysis forms submit in their tools page', async ({ page }) => {

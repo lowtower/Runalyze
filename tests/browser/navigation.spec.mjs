@@ -216,7 +216,7 @@ for (const [path, name] of [['/calendar', 'Calendar'], ['/activities', 'Activiti
         await page.waitForURL(new RegExp(`${path}$`));
         await expect(page.getByText('Select an activity to see its details.')).toBeAttached();
 
-        await page.locator('#data-browser tr.training').first().locator('a.training, td').first().click();
+        await page.locator('#data-browser .training[id]').first().locator('a.training, td').first().click();
 
         await expect(page.locator('#statistics-inner h1')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);

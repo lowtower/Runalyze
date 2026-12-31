@@ -1,0 +1,7 @@
+{# Menu of a table row. The fixed position keeps it visible in containers with their own scrolling. #}
+<div class="ui inline-block">
+    <button type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ label }}" class="relative inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']"><i class="fa fa-fw {{ icon }}" aria-hidden="true"></i></button>
+    <ul class="submenu dropdown-menu d-menu z-10 w-max max-w-[calc(100vw-2rem)] flex-nowrap rounded-box border border-base-300 bg-base-100 text-start text-[0.8125rem] font-normal shadow-lg not-[.show]:hidden [&_:is(a,button)]:min-h-8 [&_:is(a,button)]:text-base-content [&_:is(a,button)]:no-underline pointer-coarse:[&_:is(a,button)]:min-h-11">
+        {% block entries %}{% endblock %}
+    </ul>
+</div>

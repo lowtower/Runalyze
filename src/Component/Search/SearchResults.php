@@ -9,6 +9,7 @@ use App\Component\Dataset\CellTemplate;
 use App\Component\Dataset\DatasetConfiguration;
 use App\Component\Dataset\DatasetConfigurationLoader;
 use App\Component\Dataset\DatasetContext;
+use App\Component\Dataset\DatasetKey;
 use App\Component\Dataset\DatasetProjection;
 use App\Component\Dataset\DatasetTable;
 use App\Component\Dataset\DbalDatasetMetadata;
@@ -160,6 +161,11 @@ class SearchResults
 
     private DatasetConfiguration $datasetConfig;
 
+    /**
+     * @var list<DatasetKey>
+     */
+    private array $primaryKeys;
+
     private DatasetProjection $datasetProjection;
 
     /**
@@ -190,6 +196,7 @@ class SearchResults
         $this->datasetConfig = new DatasetConfigurationLoader($this->db, $this->translator, $this->tablePrefix)->load($this->accountId);
         $this->datasetProjection = new DatasetProjection($this->datasetConfig, $this->translator, $this->tablePrefix);
 
+        $this->primaryKeys = $this->datasetConfig->activeKeys();
         if ($this->withAllColumns) {
             $this->datasetConfig->activateAllKeys();
         }
@@ -678,10 +685,23 @@ class SearchResults
             'showBack' => $this->page !== 1,
             'showNext' => $this->page * $this->resultsPerPage < $this->totalNumberOfTrainings,
             'foundText' => sprintf($this->translator->trans('Found %s activities'), $this->totalNumberOfTrainings),
-            'columnLabels' => $table->columnLabels(),
+            'columnLabels' => $this->columnsForTemplate($table),
             'rows' => $this->rowsForTemplate($table, $sharedActivityUrls),
             'weatherAttribution' => $table->weatherAttribution(),
         ];
+    }
+
+    /**
+     * The columns of the own dataset are primary, all others are additional details.
+     *
+     * @return list<array{label: string, short_label: string|Markup, primary: bool}>
+     */
+    private function columnsForTemplate(DatasetTable $table): array
+    {
+        return array_map(fn (array $column, DatasetKey $key): array => [
+            ...$column,
+            'primary' => in_array($key, $this->primaryKeys, true),
+        ], $table->columnLabels(), $this->datasetConfig->activeKeys());
     }
 
     /**
