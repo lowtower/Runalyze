@@ -78,12 +78,15 @@ final class ConfigurationControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/settings/general');
         $token = (string) $page->filter('form#config_tab_general input[name="_token"]')->attr('value');
         $this->assertNotSame('', $token);
-        $page = $this->Client->request('POST', '/settings/general?key=config_tab_plugins', [
+        $this->Client->request('POST', '/settings/general?key=config_tab_plugins', [
             '_token' => $token,
             'WEEK_START' => '0',
             'DISTANCE_UNIT_SYSTEM' => 'imperial',
             'DB_DISPLAY_MODE' => 'month',
         ]);
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertSame('/settings/general', $this->Client->getResponse()->headers->get('Location'));
+        $page = $this->Client->followRedirect();
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('main#page #submit-info'));
         $this->assertCount(1, $page->filter('main#page #settings-messages .d-alert-warning'));
@@ -952,13 +955,16 @@ final class ConfigurationControllerTest extends AbstractFixturesAwareWebTestCase
         $id = (int) substr((string) $select->attr('name'), strlen('plugin_modus_'));
         $order = (string) $form->filter('input[name="plugin_order_' . $id . '"]')->attr('value');
         $active = $select->filter('option[selected]')->attr('value') === '0' ? '1' : '0';
-        $page = $this->Client->request('POST', '/settings/plugins', [
+        $this->Client->request('POST', '/settings/plugins', [
             '_token' => $token,
             'plugin_modus_' . $id => $active,
             'plugin_order_' . $id => $order,
         ]);
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertSame('/settings/plugins', $this->Client->getResponse()->headers->get('Location'));
+        $page = $this->Client->followRedirect();
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $page->filter('main#page #submit-info'));
+        $this->assertStringContainsString('The settings have been saved.', $page->filter('main#page .flash-messages')->text());
         $this->assertCount(0, $page->filter('#main template[data-runalyze-command]'));
         $this->assertCount(1, $page->filter('#panels > template[data-runalyze-command="reload-plugins"]'));
         $this->assertSame($active, $page->filter('select[name="plugin_modus_' . $id . '"] option[selected]')->attr('value'));

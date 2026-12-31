@@ -36,7 +36,7 @@
     {% endif %}
     <form action="{{ path('settings-general') }}" method="post" id="config_tab_general" class="{{ settings_form_class }}rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0">
         <input type="hidden" name="configTabKey" value="config_tab_general">
-        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('general_settings') }}">
         {% for fieldset in fieldsets %}
             {{ include('settings/general/fieldset.html.twig', {fieldset: fieldset, index: loop.index0}, with_context: false) }}
         {% endfor %}

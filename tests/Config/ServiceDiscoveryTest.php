@@ -32,7 +32,6 @@ use App\Repository\SwimdataRepository;
 use App\Repository\TrackdataRepository;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\Configuration\ConfigurationUpdater;
-use App\Services\Configuration\GeneralSettingsRenderer;
 use App\Services\Configuration\GeneralSettingsUpdater;
 use App\Services\Configuration\SettingsSubmissionValidator;
 use App\Services\Import\ActivityBulkImporter;
@@ -100,7 +99,6 @@ final class ServiceDiscoveryTest extends TestCase
             PosterGenerationMessageHandler::class,
             ConfigurationManager::class,
             ConfigurationUpdater::class,
-            GeneralSettingsRenderer::class,
             GeneralSettingsUpdater::class,
             SettingsSubmissionValidator::class,
             ActivityBulkImporter::class,
