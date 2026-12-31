@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 #[Group('requiresSqlite')]
-final class SearchWeatherAttributionTest extends TestCase
+final class SearchResultsListTest extends TestCase
 {
     use RendersTemplatesTrait;
 
@@ -48,7 +48,7 @@ final class SearchWeatherAttributionTest extends TestCase
                 $results = new SearchResults($db, new RunalyzeConfigurationList($translator), 1, 'custom_', [
                     'resultsPerPage' => 2,
                 ], $translator, 1_767_052_900, $page)->templateData();
-                $crawler = new Crawler($this->renderTemplate('search/results_table.html.twig', [
+                $crawler = new Crawler($this->renderTemplate('search/results_list.html.twig', [
                     'results' => $results,
                 ]));
 
@@ -60,5 +60,42 @@ final class SearchWeatherAttributionTest extends TestCase
         } finally {
             $db->close();
         }
+    }
+
+    public function testValuesAreOrderedByPositionAndEmptyValuesAreLeftOut(): void
+    {
+        $column = static fn (string $label, string $shortLabel, ?int $position): array => [
+            'label' => $label,
+            'short_label' => $shortLabel,
+            'position' => $position,
+        ];
+        $cell = static fn (string $content): array => [
+            'class' => '',
+            'style' => '',
+            'content' => $content,
+        ];
+        $list = new Crawler($this->renderTemplate('search/results_list.html.twig', [
+            'results' => [
+                'columnLabels' => [
+                    $column('Trend of VO2max', 'VO2max', 2),
+                    $column('Effective VO2max', 'VO2max', 3),
+                    $column('Title', 'Title', 1),
+                    $column('Distance', 'Distance', 0),
+                    $column('Cadence', 'Cad.', null),
+                    $column('Power', 'Power', null),
+                ],
+                'rows' => [[
+                    'activityId' => 1,
+                    'date' => '31.12.2026',
+                    'cells' => [$cell('+'), $cell('47.83'), $cell(''), $cell('5 km'), $cell('180 spm'), $cell('')],
+                ]],
+                'weatherAttribution' => null,
+            ],
+        ]));
+
+        $this->assertSame(['Distance', 'VO2max'], $list->filter('li > dl dt')->extract(['_text']));
+        $this->assertSame(['5 km', '+', '47.83'], $list->filter('li > dl dd')->extract(['_text']));
+        $this->assertSame(['Cadence'], $list->filter('details dt')->extract(['_text']));
+        $this->assertSame(['180 spm'], $list->filter('details dd')->extract(['_text']));
     }
 }
