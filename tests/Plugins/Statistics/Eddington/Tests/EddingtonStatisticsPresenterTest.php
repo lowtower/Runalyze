@@ -327,7 +327,7 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
 
         $page = $this->Client->request('GET', '/plugin/' . $this->installation->getId() . '?jahr=2025');
 
-        $this->assertSame('−2 compared to 2024', $page->filter('[data-runalyze-chart-tab="distance"] .text-error')->text());
+        $this->assertSame('−2', $page->filter('[data-runalyze-chart-tab="distance"] .text-error')->text());
         $distances = $page->filter('#eddington-years tbody td:nth-child(2)');
         $this->assertSame('−2', $distances->eq(0)->filter('.text-error')->text());
         $this->assertSame('±0', $distances->eq(1)->filter('.text-muted')->text());
