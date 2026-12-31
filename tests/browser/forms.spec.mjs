@@ -79,12 +79,19 @@ test('search results fit on phones and their menu opens with the keyboard', asyn
 });
 
 test('analysis forms submit in their tools page', async ({ page }) => {
+    const trendRequests = [];
+    page.on('request', request => {
+        if (/\/build\/trend-[^/]+\.js$/.test(new URL(request.url()).pathname)) {
+            trendRequests.push(request.url());
+        }
+    });
     for (const [path, form, result, resultKey] of [
         ['/tools/anova', '#anova-form', '#anova-plot', 'groups'],
         ['/tools/trend-analysis', '#trend-analysis-form', '#trend-analysis-plot', 'values'],
     ]) {
         await page.goto(path);
         await waitForApplication(page);
+        expect(trendRequests).toHaveLength(0);
         const request = page.waitForResponse(response => response.url().endsWith(path) && response.request().method() === 'POST');
         await page.locator(form).getByRole('button', { name: 'Start analysis' }).click();
         const response = await request;
@@ -97,6 +104,7 @@ test('analysis forms submit in their tools page', async ({ page }) => {
         await expect(page.locator(result).locator('[data-runalyze-chart] canvas').first()).toBeVisible();
         await page.evaluate(async () => { await document.fonts.ready; });
         await expect(page.locator('#overlay')).toBeHidden();
+        expect(trendRequests).toHaveLength(resultKey === 'values' ? 1 : 0);
     }
 });
 

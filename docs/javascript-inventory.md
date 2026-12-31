@@ -38,14 +38,14 @@ The build configuration, Playwright and shell tests run separately.
 | --- | --- |
 | `assets/runtime-base.js` | Pace for progress, jQuery, compatibility helpers, Tablesorter and its pager. Navigation uses Bootstrap Dropdown and Offcanvas. Tooltips also use Bootstrap. Dropdown and Tooltip use Popper. |
 | `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. The activity menu, overlays, settings, dashboard and editor still share this runtime. |
-| `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. The formatter uses Luxon durations. |
+| `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
-| `assets/runtime-maps-and-vendors.js` | Sport, relative time element and ifvisible.js. Notification polling uses `ifvisible.onEvery`. |
+| `assets/runtime-maps-and-vendors.js` | Sport and the relative time element. Notification polling uses the Page Visibility API. |
 | `assets/modules/application-lifecycle.mjs` | Registers the dashboard, forms, editor, notifications, settings and charts. Password reveal and registration time zone detection only need browser APIs. |
-| `assets/modules/charts/` | Chart forms and specifications load polynomial regression eagerly. The renderer imports ECharts. The two plot views share D3 array, axis, scale, color, selection and shape modules. |
+| `assets/modules/charts/` | Trend analysis imports polynomial regression only after a successful form response. The renderer imports ECharts. The two plot views share D3 array, axis, scale, color, selection and shape modules. |
 
 Check the consumers of `window.$`, `window.jQuery`, `window.Runalyze`,
-`window.L`, `window.Pace` and `window.ifvisible` when splitting entries.
+`window.L` and `window.Pace` when splitting entries.
 Pace restarts during feature navigation and activity changes. The lazy map module creates the global map object and both extensions before
 mounting the current map. Chart controls resolve the current map during interaction.
 
@@ -87,3 +87,47 @@ checks that the upload module is requested only after file selection, at both
 the web root and a subdirectory. Native select values and the upload error
 message remain available if a feature module fails to load. Maps display the
 existing map error message. Uploads require JavaScript.
+
+
+## Bundle 4: dependency review
+
+The production build on develop `b59e4df` (after #950) uses Node 22.23.5,
+gzip 6 and Brotli 5. All sizes are bytes.
+
+| Chunk | Raw | gzip | Brotli | When requested |
+| --- | ---: | ---: | ---: | --- |
+| runtime-full (before) | 451778 | 140316 | 133250 | Full application |
+| runtime-full (after) | 319950 | 103245 | 98578 | Full application |
+| trend | 58780 | 14325 | 13705 | After a successful trend analysis response |
+| renderer | 632899 | 209321 | 196793 | A declarative chart is present |
+| d3-plot | 75344 | 25202 | 23698 | Race performance or climb score plot |
+
+The initial runtime is 131828 bytes smaller (29.2%) than after #950 and
+394283 bytes smaller (55.2%) than the baseline after #943. Registration
+remains 1101 bytes. These are build sizes, not network timings.
+
+| Dependency | Decision |
+| --- | --- |
+| Luxon | Remove. Race performance used only duration formatting; the test suite used only the current UTC date. Preserve the thresholds, rounding and truncated hundredths with native arithmetic and use an ISO date in the test. |
+| ifvisible.js | Remove. Notification polling was its only application consumer. Pause the minute timer while the document is hidden and check on return, subject to the existing request and 30-second guards. A visible but idle page can now receive notifications. The old 30-second inactivity timer could stop the 60-second poll before it ran. |
+| Pace | Keep for now. It reflects initial document loading and AJAX requests, including explicit activity-navigation restarts. Existing fragment loading states cover individual targets, but removing the global bar changes user feedback. Review that bar with the navigation and component work in #706 (Part 5). |
+| D3 | Keep the six modular imports. Race performance uses logarithmic scales, SVG axes, interactive points and annotations. Climb score uses scales, curves, color and pointer interaction. Native SVG can draw these plots, but a rewrite would duplicate the scales, interpolation and interaction logic. The shared D3 chunk and both views already load on demand. |
+| ECharts | Keep. The declarative chart renderer uses canvas charts, axes, legends, tooltips, zoom and linked activity interactions. There is no equivalent native chart API. Revisit the chart module set only with measured usage and equivalent interaction and accessibility tests. |
+| Polynomial regression | Keep the fourth-degree normalized fit and the existing sample count and quantiles. The controller returns timestamped measurements. Moving the fit to the server would change that response and introduce numerical work in PHP; do not replace the tested numerical library just to reduce dependency count. Split the chart options from the calculation and defer the calculation to a separate chunk imported after the trend request succeeds. ANOVA and other charts do not import the numerical library. |
+
+The tests check the minute timer during visibility changes and after
+cleanup, including a queued callback while hidden. Trend tests check
+actual script requests, replacement of a form during the import, and
+a failed module request. The chart specification tests still check the
+same polynomial fit. The production lockfile and license inventory no
+longer contain Luxon or ifvisible.js. The stylesheet and supplementary
+license notices are unchanged.
+
+### Integration after #949
+
+The merged statistics and theme changes in develop `22641554` modify the
+initial runtime. Rebuilding the combined sources gives 319056 bytes
+(gzip 102973, Brotli 98332), compared with 450884 bytes (gzip 140043,
+Brotli 133024) on that develop revision. The reduction from Bundle 4
+remains 131828 bytes (29.2%). No statistics or theme changes are added
+to this pull request.

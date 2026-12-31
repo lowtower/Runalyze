@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import * as common from '../../assets/modules/common.mjs';
 import { createOptions, initializeOptions } from '../../assets/modules/options.mjs';
+import { pollWhileVisible } from '../../assets/modules/visible-polling.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
 import { createMapLifecycle, prepareRoute } from '../../assets/modules/map-lifecycle.mjs';
 import { createHookRegistry } from '../../assets/modules/hook-registry.mjs';
@@ -127,9 +128,9 @@ function checkFormatter(formatter) {
 
     for (const [seconds, expected] of [
         [0, '0.00s'], [0.5, '0.50s'], [9.876, '9.87s'], [59.999, '59.99s'],
-        [60, '1:00.00'], [65.005, '1:05.00'], [599.99, '9:59.99'],
-        [600, '10:00'], [754.4, '12:34'], [3599.6, '60:00'],
-        [3600, '1:00:00'], [90061, '25:01:01']
+        [59.9994, '59.99s'], [59.9995, '60.00s'], [60, '1:00.00'], [65.005, '1:05.00'], [599.99, '9:59.99'],
+        [599.9995, '10:00.00'], [600, '10:00'], [754.4, '12:34'], [3599.6, '60:00'],
+        [3600, '1:00:00'], [90061, '25:01:01'], [360000, '100:00:00']
     ]) {
         assert.equal(formatter.formatRaceDuration(seconds), expected, String(seconds));
     }
@@ -441,4 +442,47 @@ test('map layers only use supported HTTPS endpoints and require provider keys', 
     const retina = runtime.getNewLayers();
     assert.match(retina.Carto.url, /@2x\.png/);
     assert.match(retina.MapboxOutdoor.url, /@2x\?access_token=/);
+});
+
+test('visible polling pauses while hidden and resumes without accumulating timers', () => {
+    const document = new EventTarget();
+    document.hidden = true;
+    const timers = new Map();
+    let next = 0;
+    let polls = 0;
+    const changeVisibility = hidden => {
+        document.hidden = hidden;
+        document.dispatchEvent(new Event('visibilitychange'));
+    };
+    const stop = pollWhileVisible({
+        document,
+        setInterval: (callback, interval) => {
+            assert.equal(interval, 60000);
+            timers.set(++next, callback);
+            return next;
+        },
+        clearInterval: id => timers.delete(id)
+    }, 60, () => polls++);
+    assert.equal(timers.size, 0);
+    changeVisibility(false);
+    assert.equal(timers.size, 1);
+    assert.equal(polls, 1);
+    changeVisibility(false);
+    assert.equal(timers.size, 1);
+    assert.equal(polls, 1);
+    const tick = [...timers.values()][0];
+    tick();
+    assert.equal(polls, 2);
+    changeVisibility(true);
+    assert.equal(timers.size, 0);
+    tick();
+    assert.equal(polls, 2);
+    changeVisibility(false);
+    assert.equal(timers.size, 1);
+    assert.equal(polls, 3);
+    stop();
+    changeVisibility(true);
+    changeVisibility(false);
+    assert.equal(timers.size, 0);
+    assert.equal(polls, 3);
 });
