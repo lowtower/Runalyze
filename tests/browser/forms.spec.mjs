@@ -94,6 +94,7 @@ test('backup upload opens a native import preview', async ({ page }) => {
 
 test('an activity with a new lap can be saved', async ({ page }) => {
     await page.goto('/activity/new');
+    await waitForApplication(page);
     await page.getByLabel('Duration', { exact: true }).first().fill('30:00');
     await page.getByRole('button', { name: 'add new lap' }).click();
     await page.getByRole('combobox', { name: 'Intensity' }).selectOption('Rest');
@@ -107,12 +108,14 @@ test('an activity with a new lap can be saved', async ({ page }) => {
 
 test('several uploaded files are listed for the import', async ({ page }) => {
     await page.goto('/activity/upload');
+    await waitForApplication(page);
     await page.locator('#file-upload input').setInputFiles(['FR265-with-self-evaluation.fit', 'FR630-with-lth.fit'].map(
         name => fileURLToPath(new URL(`../testfiles/fit/${name}`, import.meta.url))
     ));
 
     await expect(page.getByRole('heading', { name: 'Choose activities' })).toBeVisible();
     await expect(page.locator('#multi-import-table tbody').getByRole('checkbox')).toHaveCount(2);
+    await waitForApplication(page);
 
     const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
     expect(violations).toEqual([]);
@@ -136,6 +139,36 @@ for (const [device, width, isListOpen] of [['phones', 390, false], ['wide screen
         expect(violations).toEqual([]);
     });
 }
+
+test('the native multi editor saves and continues with the next activity', async ({ page }) => {
+    await page.goto('/activity/multi-editor');
+    await waitForApplication(page);
+    const list = page.locator('#multi-editor-navigation');
+    const form = page.locator('#multi-editor-form #activity');
+    await expect(form).toBeVisible();
+    const second = list.locator('[data-activity]').nth(1);
+    const secondId = await second.getAttribute('data-activity');
+    await form.getByRole('button', { name: 'Save and continue', exact: true }).click();
+    await expect(form).toHaveAttribute('data-activity-form-multi-id', secondId);
+    await expect(second.getByRole('button').first()).toHaveAttribute('aria-current', 'true');
+    await expect(page).toHaveURL(/\/activity\/multi-editor$/);
+    await expect(page.locator('#overlay')).toBeHidden();
+});
+
+test('the prognosis calculator submits in the main content area', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/plugin/prognosis/calculator');
+    await waitForApplication(page);
+    const form = page.locator('#main #prognosis-calculator');
+    await form.locator('#prognosis-vo2max').fill('45');
+    await form.locator('#prognosis-distances').fill('5, 10');
+    await form.getByRole('button', { name: 'Show prognosis' }).click();
+    await waitForApplication(page);
+    await expect(form.locator('#prognosis-vo2max')).toHaveValue('45');
+    await expect(form.locator('table')).toBeVisible();
+    await expect(page.locator('#overlay')).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
 
 test('the general settings can be saved', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });

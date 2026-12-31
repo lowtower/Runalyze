@@ -251,6 +251,8 @@ test('panel analysis pages use the dashboard layout', async ({ page }) => {
         await expect(page.locator('#main h1').first(), path).toBeVisible();
         await expect(page.locator('#panels > .panel').first(), path).toBeVisible();
         await expect(page.locator('#overlay'), path).toBeHidden();
+        await expect(page.locator('#main .loading')).toHaveCount(0);
+        await expect(page.locator('#main [data-runalyze-chart]:visible').filter({ hasNot: page.locator('canvas') })).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(phone.width);
     }
 });

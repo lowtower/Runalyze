@@ -650,6 +650,13 @@ try {
     Runalyze.reinit();
     Runalyze.reinit();
     const beforeNewTab = loads.length;
+    const editPage = $('<a href="#edit-page"><i>Edit</i></a>').appendTo('#shared-row');
+    const editClick = $.Event('click');
+    editPage.find('i').trigger(editClick);
+    equal(editClick.isDefaultPrevented(), false);
+    equal(loads.length, beforeNewTab);
+    equal(paceRestarts, 0);
+    editPage.remove();
     for (const selector of ['#open-tab i', '#public-link']) {
         const click = $.Event('click');
         $(selector).trigger(click);

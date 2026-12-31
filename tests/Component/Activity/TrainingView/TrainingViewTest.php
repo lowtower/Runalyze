@@ -333,7 +333,7 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertCount($isShared ? 0 : 1, $page->filter('.fa-exclamation-circle.minus'));
         $this->assertSame(
             $isShared ? [] : ['activity/' . self::TRAINING_ID . '/vo2max-info', 'activity/' . self::TRAINING_ID . '/elevation-info'],
-            $page->filter('ul > li > a.window:not([data-size="big"])')->extract(['href'])
+            $page->filter('ul > li > a:not(.window)[href$="/vo2max-info"], ul > li > a:not(.window)[href$="/elevation-info"]')->extract(['href'])
         );
     }
 

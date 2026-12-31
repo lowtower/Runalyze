@@ -47,6 +47,10 @@ export function createTraining({ $, runalyze, browser }) {
         });
 
         $('[data-runalyze-training-id]').off('click.training').on('click.training', function (event) {
+            const control = event.target.closest('a, button, input, select, textarea');
+            if (control && control !== this) {
+                return;
+            }
             browser.Pace?.restart();
             self.load(this.dataset.runalyzeTrainingId, this.dataset.runalyzeTrainingUrl, event);
         });

@@ -195,8 +195,8 @@ final class ChartTemplateTest extends TestCase
         $html = $twig->render($template, $data);
 
         $this->assertStringContainsString('<span class="link">Running &lt;fast&gt;</span>', $html);
-        $this->assertStringContainsString('<li class="active"><a class="window" href="/plot?type=month&amp;y=2025">Running &lt;fast&gt;</a></li>', $html);
-        $this->assertStringContainsString('<li><a class="window" href="/plot?type=month&amp;y=2024">Cycling</a></li>', $html);
+        $this->assertStringContainsString('<li class="active"><a href="/plot?type=month&amp;y=2025">Running &lt;fast&gt;</a></li>', $html);
+        $this->assertStringContainsString('<li><a href="/plot?type=month&amp;y=2024">Cycling</a></li>', $html);
         $this->assertStringContainsString('<p class="info">Target is based on current marathon shape calculations.</p>', $html);
         $this->assertStringContainsString('id="monthKM2025_42"', $html);
         $this->assertStringContainsString('data-runalyze-chart=', $html);

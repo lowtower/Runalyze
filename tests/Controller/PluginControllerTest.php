@@ -552,7 +552,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('Manual climb', $scoreRow->filter('td')->eq(2)->text());
         $this->assertSame('–', $scoreRow->filter('td')->eq(3)->text());
         $this->assertSame('19.9', $scoreRow->filter('td')->eq(4)->text());
-        $this->assertStringEndsWith('/climb-score', (string) $scoreRow->filter('a.window')->attr('href'));
+        $this->assertStringEndsWith('/climb-score', (string) $scoreRow->filter('a:not(.window)[href$="/climb-score"]')->attr('href'));
 
         $filtered = $this->Client->xmlHttpRequest('GET', $display . '?sport=-1&jahr=2025');
         $this->assertStatusCode(200, $this->Client);

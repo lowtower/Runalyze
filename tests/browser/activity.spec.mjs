@@ -188,12 +188,16 @@ test('activity analyses open beside the dashboard panels on a phone', async ({ p
     await page.setViewportSize({ width: 320, height: 640 });
     await showImportedRun(page);
     const activityUrl = page.url();
+    await waitForApplication(page);
+    await expect(page.locator('article .runalyze-chart-frame canvas').first()).toBeVisible();
     for (const suffix of ['splits-info', 'vo2max-info', 'elevation-info', 'climb-score', 'time-series-info', 'sub-segments-info']) {
         await page.goto(`${activityUrl}/${suffix}`);
         await waitForApplication(page);
         await expect(page.locator('#main h1, #main h3').first(), suffix).toBeVisible();
         await expect(page.locator('#panels > .panel').first(), suffix).toBeVisible();
         await expect(page.locator('#overlay'), suffix).toBeHidden();
+        await expect(page.locator('#main .loading')).toHaveCount(0);
+        await expect(page.locator('#main [data-runalyze-chart]:visible').filter({ hasNot: page.locator('canvas') })).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth), suffix).toBe(320);
     }
 });

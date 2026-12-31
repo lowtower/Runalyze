@@ -902,7 +902,8 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(1, $crawler->filter('#prognosis-calculator fieldset:first-of-type > div.fieldset-messages'));
             $this->assertCount(1, $this->Client->getCrawler()->filter('input[name="distances"]'));
             $this->assertCount(1, $this->Client->getCrawler()->filter('input[name="endurance"][checked]'));
-            $this->assertStringContainsString('ajax no-automatic-reload', (string) $this->Client->getResponse()->getContent());
+            $this->assertCount(1, $crawler->filter('#main form#prognosis-calculator:not(.ajax)'));
+            $this->assertCount(1, $crawler->filter('#panels'));
             $this->assertSame(
                 '/plugin/prognosis/calculator',
                 $this->Client->getCrawler()->filter('form#prognosis-calculator')->attr('action')

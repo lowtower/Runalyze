@@ -24,7 +24,7 @@ final class BoxedValueTest extends KernelTestCase
 
         $this->assertSame('Total distance', $box->filter('dt > span')->text());
         $this->assertSame('42 km', $box->filter('dd')->text());
-        $this->assertSame('Glossary: Total distance', $box->filter('dt > a.window[href="glossary/distance-glossary"]')->text());
+        $this->assertSame('Glossary: Total distance', $box->filter('dt > a:not(.window)[href="glossary/distance-glossary"]')->text());
     }
 
     public function testValueWithoutGlossaryHasNoLink(): void
