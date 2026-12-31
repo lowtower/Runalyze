@@ -1,8 +1,8 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
+{% block page_content %}
     <div class="panel-heading">
-        <h1><a class="ajax" target="ajax" href="{{ url('feedback') }}">{% trans %}Share your thoughts{% endtrans %}</a></h1>
+        <h1><a {% if app.request.xmlHttpRequest %}class="ajax" target="ajax"{% endif %} href="{{ url('feedback') }}">{% trans %}Share your thoughts{% endtrans %}</a></h1>
     </div>
 
     <div class="panel-content">
@@ -12,11 +12,11 @@
                     {% trans %}We are happy to hear your thoughts and ideas about our service. We will review every feedback and discuss topics internally.{% endtrans %}
                     <a href="https://github.com/lowtower/Runalyze/wiki/Troubleshooting">{{ 'Help and Support'|trans }}</a>
                 </p>
-                {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'class': 'ajax no-automatic-reload'}, 'action': url('feedback')}) }}
+                {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'class': app.request.xmlHttpRequest ? 'ajax no-automatic-reload' : ''}, 'action': url('feedback')}) }}
 
                 <fieldset class="c">
 
-                    {{ form_widget(form.message, {'attr': {'style': 'width: 300px;  height: 150px;'}}) }}
+                    {{ form_widget(form.message, {'attr': {'style': 'width: 100%; max-width: 30rem; height: 150px;'}}) }}
 
                     <div class="c">
                         <input type="submit" value="{% trans %}Send feedback{% endtrans %}">

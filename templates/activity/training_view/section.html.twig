@@ -13,7 +13,7 @@
     <header class="mb-1 flex flex-wrap items-center gap-x-4">
         <h2 class="font-display flex min-h-7 items-center gap-1 text-[0.9375rem]">
             {{- header -}}
-            {%- if help_url %} <a {% if help_url starts with 'https://' %}target="_blank" class="{% else %}class="window {% endif %}inline-flex size-6 items-center justify-center text-sm text-muted no-underline" href="{{ help_url }}"><i class="fa fa-question-circle" aria-hidden="true"></i><span class="sr-only">{{ 'Help'|trans }}</span></a>{% endif -%}
+            {%- if help_url %} <a {% if help_url starts with 'https://' %}target="_blank" {% endif %}class="inline-flex size-6 items-center justify-center text-sm text-muted no-underline" href="{{ help_url }}"><i class="fa fa-question-circle" aria-hidden="true"></i><span class="sr-only">{{ 'Help'|trans }}</span></a>{% endif -%}
         </h2>
         {% if change_menu %}
             {# assets/modules/feature-navigation.mjs marks the selected link with "aria-current". #}
