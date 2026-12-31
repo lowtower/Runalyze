@@ -1,0 +1,3 @@
+{% set parameters = {id: pluginId, sport: filter.sport, jahr: filter.year}|merge(parameters|default({})) %}
+{{ include('plugins/statistics/filter.html.twig', {label: 'Sport'|trans, key: 'sport', options: filter.sports, parameters}, with_context: false) }}
+{{ include('plugins/statistics/filter.html.twig', {label: 'Time range'|trans, key: 'jahr', options: filter.years, parameters, current: yearLabel}, with_context: false) }}

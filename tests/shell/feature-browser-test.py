@@ -30,10 +30,6 @@ FIXTURE = """
     <a id="calendar-navigation" class="ajax" href="/fixture/calendar" target="data-browser-inner" data-confirm="Continue?" data-runalyze-restart-pace>Calendar</a>
     <a id="public-navigation" class="ajax" href="/fixture/public" target="publicList">Public calendar</a>
     <div id="publicList"></div>
-    <ul><li><a class="change" target="feature-tabs" href="#first-tab">First</a></li>
-    <li><a class="change" target="feature-tabs" href="#second-tab">Second</a></li></ul>
-    <div id="feature-tabs"><div id="first-tab" class="change">First content</div>
-    <div id="second-tab" class="change" style="display:none">Second content</div></div>
     <input id="toggle-active-splits" type="checkbox" checked
         data-runalyze-visibility-target="#rounds-info-window tr.unimportant">
     <table id="rounds-info-window"><tbody><tr id="active-lap"><td>Active</td></tr>
@@ -380,15 +376,8 @@ try {
     equal(requests[0].target, 'statistics-inner');
     equal(requests[0].url, '/statistics');
     equal(requests[0].data, 'big');
-    equal(Runalyze.Statistics.currentUrl(), '/statistics');
     $('#noop').trigger('click');
     equal(requests.length, 1);
-
-    equal($('a.change').first().hasClass('triggered'), true);
-    $('a.change').last().trigger('click');
-    equal($('a.change').last().hasClass('triggered'), true);
-    equal(visible('#first-tab'), false);
-    equal(visible('#second-tab'), true);
 
     $('[data-runalyze-select-all]').trigger('click');
     equal($('#tags').val().join(','), '1,2');

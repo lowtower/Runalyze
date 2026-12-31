@@ -64,7 +64,7 @@ final class MonthlyStatisticsDataTest extends TestCase
         $this->assertNotEquals(0, $data->getMaximum());
     }
 
-    public function testYearRange(): void
+    public function testOnlyYearsWithActivitiesAreListed(): void
     {
         $data = $this->dataWithEmptySelections([
             [
@@ -80,11 +80,12 @@ final class MonthlyStatisticsDataTest extends TestCase
         ]);
 
         $this->assertFalse($data->isEmpty());
-        $this->assertEquals([2009, 2008, 2007, 2006], $data->getYears());
+        $this->assertSame([2009, 2006], $data->getYears());
         $this->assertEqualsWithDelta(42.0, $data->getRawValue(2006, 7), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(0.0, $data->getRawValue(2007, 7), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(3.14, $data->getRawValue(2009, 1), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(42.0, $data->getMaximum(), PHP_FLOAT_EPSILON);
+        $this->assertSame([5, 1, 0], [$data->getLevel(2006, 7), $data->getLevel(2009, 1), $data->getLevel(2006, 8)]);
     }
 
     /**
