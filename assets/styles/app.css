@@ -432,9 +432,18 @@
             margin-inline-start: -0.2rem;
         }
 
+        .logo-next {
+            --name-transform: var(--next-transform);
+        }
+
         .logo-runalyze, .logo-next {
+            transform: var(--name-transform, none);
             transform-origin: 0 0;
             transition: transform 150ms 100ms;
+        }
+
+        > .navigation-label {
+            visibility: var(--version, visible);
         }
 
         nav > a, nav > details > summary {
@@ -481,9 +490,40 @@
             white-space: normal;
         }
 
-        nav > :hover,
-        nav:not(:has(> :hover)) > :is(:focus-visible, :has(:focus-visible)),
-        nav:not(:has(> :hover, :focus-visible)) > :has([aria-current]) {
+        /* WebKit does not update elements inside of an element whose ":has(:hover)" changes, but it updates inherited variables. */
+        nav:has(> :hover) {
+            --current: hidden;
+            --current-opacity: 0;
+            --focused: hidden;
+            --focused-opacity: 0;
+        }
+
+        nav:has(:focus-visible) {
+            --current: hidden;
+            --current-opacity: 0;
+        }
+
+        nav > :has([aria-current]) {
+            > summary > .navigation-label {
+                opacity: var(--current-opacity, 1);
+            }
+
+            > div {
+                visibility: var(--current, visible);
+            }
+        }
+
+        nav > :is(:focus-visible, :has(:focus-visible)) {
+            > .navigation-label, > summary > .navigation-label {
+                opacity: var(--focused-opacity, 1);
+            }
+
+            > div {
+                visibility: var(--focused, visible);
+            }
+        }
+
+        nav > :hover {
             > .navigation-label, > summary > .navigation-label {
                 opacity: 1;
                 pointer-events: auto;
@@ -517,17 +557,9 @@
         margin-inline-end: 0;
         box-shadow: none;
 
-        > .navigation-label {
-            visibility: hidden;
-        }
-
-        .logo-runalyze {
-            transform: translate(-12.37%, 72.1%) scale(0.48);
-        }
-
-        .logo-next {
-            transform: translate(-22.48%, 109.5%) scale(0.48);
-        }
+        --version: hidden;
+        --name-transform: translate(-12.37%, 72.1%) scale(0.48);
+        --next-transform: translate(-22.48%, 109.5%) scale(0.48);
     }
 }
 

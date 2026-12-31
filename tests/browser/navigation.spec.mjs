@@ -162,6 +162,16 @@ test('the menu stays open next to the page if one of its sub-entries is selected
         expect(main.x, path).toBe(256);
     }
 
+    await page.goto('/settings/sport');
+    await waitForApplication(page);
+    const entry = name => navigation(page).getByRole('link', { name });
+    await navigation(page).locator('summary', { hasText: 'Help' }).hover();
+    await expect(entry('Glossary')).toBeVisible();
+    await expect(entry('Dataset')).toBeHidden();
+    await page.mouse.move(900, 500);
+    await expect(entry('Dataset')).toBeVisible();
+    await expect(entry('Glossary')).toBeHidden();
+
     await page.goto('/calendar');
     await waitForApplication(page);
     await expect.poll(async () => (await box('#main')).x).toBe(72);
