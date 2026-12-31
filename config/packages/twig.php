@@ -44,8 +44,6 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
             'thunderforest_api_key' => '%app.thunderforest_api_key%',
             'mapbox_api_key' => '%app.mapbox_api_key%',
             'locales' => '%locales%',
-            'osm_overpass_url' => '%app.osm_overpass_url%',
-            'osm_overpass_proxy' => '%app.osm_overpass_proxy%',
             'sharedView' => true,
             'input_unit' => '',
         ],

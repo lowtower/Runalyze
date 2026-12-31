@@ -31,6 +31,10 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Changed
 
+- `OSM_OVERPASS_URL` accepts several servers, separated by commas. If a server does not answer, the lookup of route names requests the next one. See [Configuration](https://github.com/lowtower/Runalyze/wiki/Configuration).
+- The lookup of route names sends a simplified track and a query that needs less work on the Overpass server. Route names of long activities can differ from earlier lookups, because the query follows the track more closely.
+- If there is no named element at the track, the lookup of route names uses settlements within 250 m. This helps for virtual routes that do not follow real ways.
+- If an Overpass server aborts the query, the lookup reports a failure or requests the next server. Before, it looked like a route without names.
 - [Server backups](docs/lamp-installation.md#back-up) no longer contain the timezone index and downloaded terrain tiles. The restore steps create the index again.
 
 #### Fixed

@@ -8,6 +8,7 @@ use App\Entity\Training;
 use App\Repository\AccountRepository;
 use App\Repository\TrainingRepository;
 use App\Services\Import\ActivityContextAdapterFactory;
+use App\Services\OverpassClient;
 use App\Services\ProviderPause;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -16,7 +17,6 @@ use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Command to update activities with details of a route.
@@ -26,11 +26,9 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
 {
     public function __construct(
         private readonly AccountRepository $accountRepository,
-        #[Autowire(param: 'app.osm_overpass_url')]
-        private readonly string $osmOverpassUrl,
         private readonly TrainingRepository $trainingRepository,
         private readonly ActivityContextAdapterFactory $activityContextAdapterFactory,
-        private readonly ProviderPause $providerPause,
+        private readonly OverpassClient $overpassClient,
         private readonly ClockInterface $clock
     ) {
         parent::__construct();
@@ -74,7 +72,7 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
             return Command::FAILURE;
         }
 
-        if (empty($this->osmOverpassUrl)) {
+        if (! $this->overpassClient->isConfigured()) {
             $output->writeln('<fg=red>Set environment variable OSM_OVERPASS_URL</>');
 
             return Command::FAILURE;
@@ -119,7 +117,7 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
 
         if ($activity->hasRoute()) {
             if (empty($activity->getRouteName()) || $override) {
-                if ($this->providerPause->isActive($this->osmOverpassUrl)) {
+                if ($this->overpassClient->isPaused()) {
                     $output->writeln('Overpass is not available, waiting for ' . ProviderPause::SECONDS . ' seconds.');
                     $this->clock->sleep(ProviderPause::SECONDS);
                 }
@@ -139,7 +137,8 @@ class ActivityBulkRouteNameEvaluationCommand extends Command
                     $output->writeln('<fg=yellow>skip id=' . $activityId . ' / ' . $activity->getTitle() . '</>');
                 }
             } else {
-                $output->writeln('<fg=yellow>skip id=' . $activityId . ' / ' . $activity->getTitle() . '</>');
+                $output->writeln('<fg=yellow>skip id=' . $activityId . ' / ' . $activity->getTitle()
+                    . ' (has the route name "' . $activity->getRouteName() . '", use --override to replace it)</>');
             }
         }
 
