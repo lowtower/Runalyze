@@ -34,7 +34,7 @@
                 {% set column = columns[key_id] %}
                 {% set default = default_configuration[key_id] %}
                 {% set is_new = missing_keys[key_id] is defined and not is_default %}
-                <li id="{{ loop.index }}_tr" class="rounded-field px-2 py-0.5 odd:bg-base-200 {{ grid }}">
+                <li id="{{ loop.index }}_tr" class="rounded-field px-2 py-0.5 odd:bg-zebra {{ grid }}">
                     <div class="flex min-w-0 flex-wrap items-center gap-x-1.5">
                         {{ form_widget(dataset.keyId) }}
                         <span class="min-w-0 font-semibold break-words hyphens-auto">{{ column.label() }}</span>

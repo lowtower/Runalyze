@@ -16,7 +16,7 @@
             <ol class="multi-edit-list flex flex-col">
                 {% for preview in previews %}
                     {# @var preview \App\Component\Activity\ActivityPreview #}
-                    <li data-activity="{{ preview.activityId }}" data-edit-url="{{ path('activity-edit', {'id': preview.activityId}) }}" class="flex items-center border-t border-base-300 even:bg-base-200 [&.edited]:text-muted [&.highlight]:bg-primary [&.highlight]:text-primary-content [&.highlight_.text-muted]:text-inherit{{ loop.first ? ' highlight' }}">
+                    <li data-activity="{{ preview.activityId }}" data-edit-url="{{ path('activity-edit', {'id': preview.activityId}) }}" class="flex items-center border-t border-base-300 even:bg-zebra [&.edited]:text-muted [&.highlight]:bg-primary [&.highlight]:text-primary-content [&.highlight_.text-muted]:text-inherit{{ loop.first ? ' highlight' }}">
                         <button type="button" class="multi-edit-open flex min-h-9 min-w-0 grow cursor-pointer items-center gap-2 py-1 ps-3 text-start pointer-coarse:min-h-11"{% if loop.first %} aria-current="true"{% endif %}>
                             {% if preview.sportIcon %}<span rel="tooltip" title="{{ preview.sportName }}"><i class="{{ preview.sportIcon }}" aria-hidden="true"></i><span class="sr-only">{{ preview.sportName }}</span></span>{% else %}{{ preview.sportName }}{% endif %}
                             <span class="min-w-0 grow">

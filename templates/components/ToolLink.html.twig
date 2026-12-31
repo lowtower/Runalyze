@@ -1,6 +1,6 @@
 {# Row of the tools overview: the whole row is the link. #}
 {% props icon %}
-<li class="rounded-field odd:bg-base-200">
+<li class="rounded-field odd:bg-zebra">
     <a {{ attributes.defaults({class: 'flex min-h-11 items-center gap-3 rounded-field px-2 py-1 text-base-content no-underline hover:bg-base-300 aria-[current=page]:bg-primary/10' ~ (app.request.xmlHttpRequest ? ' ajax' : ''), target: app.request.xmlHttpRequest ? 'ajax' : null}) }}>
         <i class="fa fa-fw fa-{{ icon }} shrink-0 text-base text-primary" aria-hidden="true"></i>
         <span class="min-w-0">
