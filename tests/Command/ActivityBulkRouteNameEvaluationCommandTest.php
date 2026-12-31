@@ -13,6 +13,7 @@ use App\Entity\Training;
 use App\Repository\AccountRepository;
 use App\Repository\TrainingRepository;
 use App\Services\Import\ActivityContextAdapterFactory;
+use App\Services\OverpassClient;
 use App\Services\ProviderPause;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -20,6 +21,7 @@ use Psr\Log\NullLogger;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\HttpClient\MockHttpClient;
 
 final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
 {
@@ -53,8 +55,9 @@ final class ActivityBulkRouteNameEvaluationCommandTest extends TestCase
         ?ActivityContextAdapterFactory $activityContextAdapterFactory = null
     ): ActivityBulkRouteNameEvaluationCommand {
         $accountRepository ??= $this->accountRepository;
+        $overpassClient = new OverpassClient(explode(',', $osmOverpassUrl), '', new MockHttpClient(), $this->clock, $this->providerPause, new NullLogger());
 
-        return new ActivityBulkRouteNameEvaluationCommand($accountRepository, $osmOverpassUrl, $trainingRepository ?? $this->trainingRepository, $activityContextAdapterFactory ?? $this->activityContextAdapterFactory, $this->providerPause, $this->clock);
+        return new ActivityBulkRouteNameEvaluationCommand($accountRepository, $trainingRepository ?? $this->trainingRepository, $activityContextAdapterFactory ?? $this->activityContextAdapterFactory, $overpassClient, $this->clock);
     }
 
     public function testCommandConfiguration(): void

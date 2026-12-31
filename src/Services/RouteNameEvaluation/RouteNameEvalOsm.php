@@ -10,7 +10,6 @@ use League\Geotools\Geohash\Geohash;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Implementation for the OSM route evaluation.
@@ -36,9 +35,38 @@ class RouteNameEvalOsm implements RouteNameEval
 
     public const METER_IN_DEGREE = (1 / ((2 * self::PI / 360) * self::EARTH)) / 1000;
 
-    // size of lat/lng elements in the around for node,way,relation
-    // with 600 the request tooks longer and do not run in timeouts
+    /**
+     * Upper limit for the size of the query. The track is simplified more until it fits.
+     */
     public const int AROUND_POS_LIMIT = 600;
+
+    /**
+     * @var float [m]
+     */
+    private const float TRACK_TOLERANCE = 5.0;
+
+    private const array FILTERS = [
+        'node' => [
+            '["place"]',
+            '["natural"~"peak|saddle"]',
+            '["traffic_sign"="city_limit"]',
+            '["tourism"~"information|alpine_hut|wilderness_hut"]',
+            '["amenity"="restaurant"]',
+        ],
+        'way' => [
+            '["landuse"="forest"]',
+            '["natural"="wood"]',
+            '["traffic_sign"="city_limit"]',
+            '["hiking"="yes"]',
+            '["sac_scale"]',
+            '["tourism"~"information|alpine_hut|wilderness_hut"]',
+            '["amenity"="restaurant"]',
+        ],
+        'relation' => [
+            '["landuse"="forest"]',
+            '["natural"~"wood|water"]',
+        ],
+    ];
 
     // extend the bounding-box of the min/max of the geohashes
     public const float BOX_CORR = 30.0;
@@ -49,18 +77,15 @@ class RouteNameEvalOsm implements RouteNameEval
     public const float RADIUS_DEFAULT = 20.0;
 
     public function __construct(
-        #[Autowire(param: 'app.osm_overpass_url')]
-        protected string $Url,
-        #[Autowire(param: 'app.osm_overpass_proxy')]
-        protected string $Proxy,
         private readonly OverpassClient $client,
+        private readonly TrackSimplifier $trackSimplifier,
         #[WithMonologChannel('external_services')]
         private readonly LoggerInterface $logger = new NullLogger()
     ) {}
 
     public function isPossible(): bool
     {
-        return $this->Url !== '';
+        return $this->client->isConfigured();
     }
 
     /**
@@ -99,7 +124,7 @@ class RouteNameEvalOsm implements RouteNameEval
      */
     private function request(string $payload, bool $isUserWaiting = false): string
     {
-        $response = $this->client->query($this->Url, $this->Proxy, $payload, $this->logger, $isUserWaiting);
+        $response = $this->client->query($payload, $isUserWaiting);
 
         return str_replace(['|', "\t"], ['/', '|'], $response);
     }
@@ -113,36 +138,19 @@ class RouteNameEvalOsm implements RouteNameEval
             return null;
         }
 
-        // [0]=lat [1]=lon
-        $coordinates = $route->getLatitudesAndLongitudes();
-
-        $size = count($coordinates[0]);
-        $dist = $distance * 1000; // km to meter
-
-        // based on the count of coordinates, the distance (in meter) and the default-"radius of nodes" calculate "which" coordinates should use
-        $radius = self::RADIUS_DEFAULT;
-        $step = $size / $dist * $radius;
-
-        // but limit it to max coordinates limit
-        if ($size / $step > self::AROUND_POS_LIMIT) {
-            $this->logger->info(sprintf('limit step from %.2f to %.2f', $step, $size / self::AROUND_POS_LIMIT));
-            $step = $size / self::AROUND_POS_LIMIT;
-
-            // if we run in limit, extend the default-value of radius to the radius-limit
-            $radius = $dist / self::AROUND_POS_LIMIT;
-            if ($radius > self::RADIUS_LIMIT) {
-                $radius = self::RADIUS_LIMIT;
-            }
+        $track = $this->validPoints($route);
+        if ($track === []) {
+            return null;
         }
 
-        $this->logger->info(sprintf(
-            "RouteNameEvalOsm: geo count %d; dist m %d; step %.2f around-element-size %d around-radius %.2f \n",
-            $size,
-            $dist,
-            $step,
-            $size / $step,
-            $radius
-        ));
+        $simplifiedTrack = $this->trackSimplifier->simplify($track, self::TRACK_TOLERANCE, self::AROUND_POS_LIMIT);
+        $radius = max(self::RADIUS_DEFAULT, min(self::RADIUS_LIMIT, $distance * 1000 / self::AROUND_POS_LIMIT));
+
+        $this->logger->info('RouteNameEvalOsm: {points} points, {simplified} after the simplification, radius {radius} m.', [
+            'points' => count($track),
+            'simplified' => count($simplifiedTrack),
+            'radius' => $radius,
+        ]);
 
         // out is CSV (it's smaller than XML or JSON)
         // we generate the csv-output with TAB and replace it later
@@ -165,31 +173,36 @@ class RouteNameEvalOsm implements RouteNameEval
             $this->addLongitude((float) $geoMax->getLongitude(), (float) $geoMax->getLatitude(), self::BOX_CORR)
         );
 
-        $stepAsInt = max(1, (int) round($step));
-        $aroundpos = $coordinates[0][0] . ',' . $coordinates[1][0]; // add the first
-        for ($i = 0; $i < $size; $i += $stepAsInt) {
-            if ($coordinates[0][$i] != 0 && $coordinates[1][$i] != 0) {
-                $aroundpos .= ',' . $coordinates[0][$i] . ',' . $coordinates[1][$i];
+        // Overpass finds the few elements with these tags by its index. The expensive distance check must only run on them.
+        foreach (self::FILTERS as $type => $filters) {
+            $osm .= '(';
+            foreach ($filters as $filter) {
+                $osm .= $type . '["name"]' . $filter . ';';
             }
+
+            $osm .= sprintf(')->.%s_candidates;', $type);
         }
 
-        $aroundpos .= ',' . $coordinates[0][$size - 1] . ',' . $coordinates[1][$size - 1]; // add the last one
+        $around = sprintf('around:%.2f,%s', $radius, implode(',', array_merge(...$simplifiedTrack)));
+        $osm .= '(';
+        foreach (array_keys(self::FILTERS) as $type) {
+            $osm .= sprintf('%1$s.%1$s_candidates(%2$s);', $type, $around);
+        }
 
-        // only use node, way, relation with a "name"-tag
-        $osm .= sprintf('node(around:%.2f,%s)["name"]->.named_node;', $radius, $aroundpos);
-        $osm .= sprintf('way(around:%.2f,%s)["name"]->.named_way;', $radius, $aroundpos);
-        $osm .= sprintf('relation(around:%.2f,%s)["name"]->.named_rel;', $radius, $aroundpos);
+        return $osm . ');out qt;';
+    }
 
-        // set filters
-        $node = 'node.named_node["place"];node.named_node["natural"~"peak|saddle"];node.named_node["traffic_sign"="city_limit"];node.named_node["tourism"~"information|alpine_hut|wilderness_hut"];node.named_node["amenity"="restaurant"];';
-        $way = 'way.named_way["landuse"="forest"];way.named_way["natural"="wood"];way.named_way["traffic_sign"="city_limit"];';
-        $way .= 'way.named_way["hiking"="yes"];way.named_way["sac_scale"];way.named_way["tourism"~"information|alpine_hut|wilderness_hut"];way.named_way["amenity"="restaurant"];';
-        $rel = 'relation.named_rel["landuse"="forest"];relation.named_rel["natural"~"wood|water"];';
+    /**
+     * @return list<array{float, float}>
+     */
+    private function validPoints(Route $route): array
+    {
+        [$latitudes, $longitudes] = $route->getLatitudesAndLongitudes();
 
-        // set filters in the final "union"
-        $osm .= sprintf('(%s%s%s);out qt;', $node, $way, $rel);
-
-        return $osm;
+        return array_values(array_filter(
+            array_map(null, $latitudes, $longitudes),
+            static fn (array $point): bool => $point[0] != 0 && $point[1] != 0
+        ));
     }
 
     private function addLatitude(float $lat, float $add): float
