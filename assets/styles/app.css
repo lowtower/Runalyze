@@ -15,7 +15,8 @@
 @source "../modules/sport-icon-picker.mjs";
 @source "../../templates/base_logged_in.twig";
 @source "../../templates/_include/{add_menu_items,bottom_navigation,flash_messages,header,logo,navigation}.html.twig";
-@source "../../templates/dashboard/{analysis,base,page,panels-sidebar,statistics}.html.twig";
+@source "../../templates/dashboard/{activities,activity_list,analysis,base,calendar,page,panels-sidebar,statistics}.html.twig";
+@source "../../templates/dashboard/data_browser";
 @source "../../templates/dashboard/week";
 @source "../../templates/activity/{form,import_upload,multi_editor_navigation,multi_importer,training_view,training_view_window,value}.html.twig";
 @source "../../templates/activity/training_view";
@@ -30,7 +31,7 @@
 @source "../../templates/plugins/message.html.twig";
 @source "../../templates/{notifications,dashboard/data_browser/index}.html.twig";
 @source "../../templates/search";
-@source "../../templates/dataset/column";
+@source "../../templates/dataset";
 @source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
 @source "../../templates/plugins/{panels,statistics}";
 @source "../../plugins/Statistics/*/templates/*.html.twig";

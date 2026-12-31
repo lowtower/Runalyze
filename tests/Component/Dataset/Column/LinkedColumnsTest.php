@@ -119,7 +119,7 @@ final class LinkedColumnsTest extends TestCase
         $this->assertCount(1, $privacy->filter('.' . $icon));
         $this->assertCount(1, $menu->filter('a:not(.window):not([data-size])[href="activity/9/edit"]'));
         $this->assertSame('Do you really want to delete this activity?', $menu->filter('[data-action="delete"][data-activityid="9"]')->attr('data-confirm'));
-        $this->assertCount($publicLinks, $menu->filter('a[href="https://example.test/shared/9"][target="_blank"][data-runalyze-stop-propagation]'));
+        $this->assertCount($publicLinks, $menu->filter('a[href="https://example.test/shared/9"][target="_blank"]'));
     }
 
     #[TestWith([1, 1])]
@@ -139,7 +139,7 @@ final class LinkedColumnsTest extends TestCase
     {
         $this->assertCount(1, $this->cell(DatasetKey::OpenTab, [
             'id' => 9,
-        ])->filter('a[href="dashboard?id=9#statistics-scrolltag"][target="_blank"][data-runalyze-stop-propagation]'));
+        ])->filter('a[href="dashboard?id=9#statistics-scrolltag"][target="_blank"]'));
     }
 
     #[TestWith([DatasetKey::Tools, 5])]

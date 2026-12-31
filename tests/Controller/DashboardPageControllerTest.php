@@ -65,9 +65,7 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStringContainsString('id="data-browser-calendar"', $content);
         $this->assertStringContainsString('id="data-browser-container"', $content);
-        $this->assertStringContainsString('zebra-style', $content);
         $this->assertStringContainsString('id="calendar-start"', $content);
-        $this->assertStringContainsString('id="direct-timerange"', $content);
     }
 
     /**
@@ -180,7 +178,7 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertCount(1, $page->filter('#data-browser-container'));
                 $this->assertSame(gmdate('Y-m-d', $start), $page->filter('#calendar-start')->attr('value'));
                 $this->assertSame(gmdate('Y-m-d', $end), $page->filter('#calendar-end')->attr('value'));
-                $this->assertCount(1, $page->filter('#data-browser-container tr.training'));
+                $this->assertCount(1, $page->filter('#data-browser-container li.training'));
                 $row = $page->filter('#training_' . $activityId);
                 $this->assertCount(1, $row);
                 $this->assertStringContainsString('Own run', $row->text());
@@ -188,8 +186,8 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertStringContainsString('bpm', $row->text());
                 $this->assertCount(0, $page->filter('#training_' . $foreignActivityId));
                 $this->assertStringNotContainsString('Foreign run', $page->filter('#data-browser-container')->text());
-                $this->assertCount(1, $page->filter('#data-browser-container tr.no-zebra'));
-                $this->assertSame('databrowser' . $query, $page->filter('.panel-heading h1 a[rel="week-link"]')->attr('href'));
+                $this->assertCount(1, $page->filter('#data-browser-summary li'));
+                $this->assertSame('databrowser' . $query, $page->filter('a[rel="week-link"]')->attr('href'));
             }
 
             $calendar = $this->Client->request('GET', '/calendar' . $query);
@@ -237,11 +235,10 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $link = $page->filter('.panel-menu a')->reduce(static fn ($link): bool => $link->filter('i.fa-address-card')->count() === 1);
+        $link = $page->selectLink('Your public athlete page');
         $this->assertCount(1, $link);
         if ($isPublic) {
             $this->assertSame('/runalyze/athlete/' . $this->Account->getUsername(), $link->attr('href'));
-            $this->assertSame('_blank', $link->attr('target'));
         } else {
             $this->assertSame('/runalyze/settings/privacy', $link->attr('href'));
             $this->assertNotContains('window', explode(' ', $link->attr('class') ?? ''));
@@ -297,7 +294,7 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
             $publicUrl = $base . '/shared/' . base_convert((string) $publicId, 10, 35);
             $privateUrl = $base . '/shared/' . base_convert((string) $privateId, 10, 35);
             $this->assertCount(2, $page->filter('a[href="' . $publicUrl . '"][target="_blank"]'));
-            $publicMenuLink = $page->filter('ul.dropdown-menu a[href="' . $publicUrl . '"][data-runalyze-stop-propagation][target="_blank"]');
+            $publicMenuLink = $page->filter('ul.dropdown-menu a[href="' . $publicUrl . '"][target="_blank"]');
             $this->assertCount(1, $publicMenuLink);
             $this->assertNull($publicMenuLink->attr('onclick'));
             $this->assertCount(0, $page->filter('a[href="' . $privateUrl . '"]'));

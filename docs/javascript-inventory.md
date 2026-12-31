@@ -263,3 +263,7 @@ The deferred sorting chunk is 20841 bytes smaller (30.8%).
 The body values list no longer requests that chunk. The remaining
 Tablesorter consumers still use it. No package versions or license
 notices change. These measurements are build sizes, not network timings.
+
+Integration with develop `497527fc` (after #959) preserves the calendar and
+activity-list redesign. The initial runtime changes from 229486 to 229450
+bytes and the deferred sorting chunk remains 46726 bytes instead of 67567.
