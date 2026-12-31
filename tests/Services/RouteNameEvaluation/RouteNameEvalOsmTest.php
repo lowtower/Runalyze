@@ -13,6 +13,7 @@ use App\Services\RouteNameEvaluation\OsmCsvData;
 use App\Services\RouteNameEvaluation\OsmCsvDataCollection;
 use App\Services\RouteNameEvaluation\RouteNameEvalOsm;
 use App\Services\RouteNameEvaluation\RouteNameEvalResult;
+use App\Services\RouteNameEvaluation\TrackSimplifier;
 use Exception;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -70,13 +71,22 @@ final class RouteNameEvalOsmTest extends TestCase
     protected function setUp(): void
     {
         $this->clock = new MockClock('2026-01-01 00:00:00 UTC');
-        $this->underTest = new RouteNameEvalOsm('', '', $this->overpass(new MockHttpClient()));
+        $this->underTest = $this->createService(new MockHttpClient());
         $this->coll = $this->createStub(OsmCsvDataCollection::class);
     }
 
-    private function overpass(MockHttpClient $client): OverpassClient
-    {
-        return new OverpassClient($client, $this->clock, new ProviderPause(new ArrayAdapter(clock: $this->clock), new NullLogger()));
+    /**
+     * @param list<string> $urls
+     */
+    private function createService(
+        MockHttpClient $client,
+        string $proxy = '',
+        LoggerInterface $logger = new NullLogger(),
+        array $urls = [self::API_URL]
+    ): RouteNameEvalOsm {
+        $overpass = new OverpassClient($urls, $proxy, $client, $this->clock, new ProviderPause(new ArrayAdapter(clock: $this->clock), new NullLogger()), $logger);
+
+        return new RouteNameEvalOsm($overpass, new TrackSimplifier(), $logger);
     }
 
     private function getSportRunning(): Sport
@@ -141,9 +151,7 @@ final class RouteNameEvalOsmTest extends TestCase
         string $proxy = '',
         LoggerInterface $logger = new NullLogger()
     ): RouteNameEvalOsm {
-        $client = $this->createClientWithResponses($responses);
-
-        return new RouteNameEvalOsm(self::API_URL, $proxy, $this->overpass($client), $logger);
+        return $this->createService($this->createClientWithResponses($responses), $proxy, $logger);
     }
 
     private function invokeRequest(RouteNameEvalOsm $service, string $payload): string
@@ -283,7 +291,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testEvaluateReturnsNullImmediatelyWhenUrlIsEmpty(): void
     {
-        $service = new RouteNameEvalOsm('', '', $this->overpass($this->createClientWithResponses([])));
+        $service = $this->createService($this->createClientWithResponses([]), urls: []);
 
         $result = $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(5), 5.0);
 
@@ -332,7 +340,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
         $errors = array_values(array_filter($logger->records, static fn (array $r): bool => $r['level'] === 'error'));
         $this->assertCount(1, $errors);
-        $this->assertStringContainsString('Overpass-API request failed.', $errors[0]['message']);
+        $this->assertStringContainsString('Request to Overpass server', $errors[0]['message']);
     }
 
     public function testEvaluateThrowsAndLogsErrorWhenHttpClientThrowsTransportException(): void
@@ -353,7 +361,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
         $errors = array_values(array_filter($logger->records, static fn (array $r): bool => $r['level'] === 'error'));
         $this->assertCount(1, $errors);
-        $this->assertStringContainsString('Overpass-API request failed.', $errors[0]['message']);
+        $this->assertStringContainsString('Request to Overpass server', $errors[0]['message']);
         $this->assertInstanceOf(TransportExceptionInterface::class, $errors[0]['context']['exception']);
     }
 
@@ -544,7 +552,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testCreateOsmPayloadContainsTimeoutAndCsvHeader(): void
     {
-        $service = new RouteNameEvalOsm(self::API_URL, '', $this->overpass(new MockHttpClient()));
+        $service = $this->createService(new MockHttpClient());
 
         $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates(20), 5.0);
 
@@ -554,7 +562,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testCreateOsmPayloadContainsWellFormedBoundingBox(): void
     {
-        $service = new RouteNameEvalOsm(self::API_URL, '', $this->overpass(new MockHttpClient()));
+        $service = $this->createService(new MockHttpClient());
 
         $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates(20), 5.0);
 
@@ -563,7 +571,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testCreateOsmPayloadUsesDefaultRadiusWhenWithinLimits(): void
     {
-        $service = new RouteNameEvalOsm(self::API_URL, '', $this->overpass(new MockHttpClient()));
+        $service = $this->createService(new MockHttpClient());
 
         $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates(20), 5.0);
 
@@ -572,7 +580,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testCreateOsmPayloadRecalculatesRadiusFromDistanceForLongRoutes(): void
     {
-        $service = new RouteNameEvalOsm(self::API_URL, '', $this->overpass(new MockHttpClient()));
+        $service = $this->createService(new MockHttpClient());
 
         $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates(20), 15.0);
 
@@ -581,24 +589,49 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testCreateOsmPayloadClampsRadiusToRadiusLimitForVeryLongRoutes(): void
     {
-        $service = new RouteNameEvalOsm(self::API_URL, '', $this->overpass(new MockHttpClient()));
+        $service = $this->createService(new MockHttpClient());
 
         $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates(20), 30.0);
 
         $this->assertStringContainsString('around:40.00,', $payload);
     }
 
-    public function testCreateOsmPayloadVisitsEachCoordinateExactlyOnceForDenseRoutes(): void
+    public function testCreateOsmPayloadFiltersByTagBeforeTheDistanceCheck(): void
     {
-        $service = new RouteNameEvalOsm(self::API_URL, '', $this->overpass(new MockHttpClient()));
-        $pointCount = 20;
+        $service = $this->createService(new MockHttpClient());
 
-        $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates($pointCount), 5.0);
+        $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates(20), 5.0);
 
-        $this->assertSame(1, preg_match('/around:20\.00,([\d.,-]+)\)\["name"\]->\.named_node;/', $payload, $matches), $payload);
-        $numbers = explode(',', $matches[1]);
+        foreach (['node', 'way', 'relation'] as $type) {
+            $candidates = strpos($payload, ')->.' . $type . '_candidates;');
+            $distanceCheck = strpos($payload, $type . '.' . $type . '_candidates(around:');
+            $this->assertIsInt($candidates);
+            $this->assertIsInt($distanceCheck);
+            $this->assertLessThan($distanceCheck, $candidates);
+        }
+        $this->assertSame(3, substr_count($payload, 'around:'));
+        $this->assertStringContainsString('node["name"]["natural"~"peak|saddle"];', $payload);
+        $this->assertStringEndsWith(');out qt;', $payload);
+    }
 
-        $this->assertCount(($pointCount + 2) * 2, $numbers);
-        $this->assertCount($pointCount * 2, array_unique($numbers), 'no index other than the first/last should ever be duplicated');
+    public function testCreateOsmPayloadReducesAStraightTrackToItsEndPoints(): void
+    {
+        $service = $this->createService(new MockHttpClient());
+
+        $payload = $this->invokeCreateOsmPayload($service, $this->createRouteWithCoordinates(20), 5.0);
+
+        $this->assertStringContainsString('(around:20.00,47,11,47.0095,11.0095);', $payload);
+    }
+
+    public function testCreateOsmPayloadIgnoresPointsWithoutPosition(): void
+    {
+        $service = $this->createService(new MockHttpClient());
+        $route = new Route();
+        $route->setLatitudesAndLongitudes([0.0, 47.0, 0.0, 47.01, 0.0], [0.0, 11.0, 0.0, 11.01, 0.0]);
+        $route->synchronizeMinMaxGeohashIfRequired();
+
+        $payload = $this->invokeCreateOsmPayload($service, $route, 5.0);
+
+        $this->assertStringContainsString('(around:20.00,47,11,47.01,11.01);', $payload);
     }
 }
