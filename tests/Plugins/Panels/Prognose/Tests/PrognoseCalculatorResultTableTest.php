@@ -5,14 +5,11 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Panels\Prognose\Tests;
 
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
-use Twig\Loader\FilesystemLoader;
-use Twig\TwigFilter;
-use Twig\TwigFunction;
 
 #[Group('plugin')]
-final class PrognoseCalculatorResultTableTest extends TestCase
+final class PrognoseCalculatorResultTableTest extends KernelTestCase
 {
     public function testRendersPredictionAndPersonalBestActivityLink(): void
     {
@@ -30,10 +27,9 @@ final class PrognoseCalculatorResultTableTest extends TestCase
             'pb-activity-id' => 51,
         ]], true);
 
-        $this->assertStringContainsString('class="fullwidth zebra-style"', $html);
         $this->assertStringContainsString('5.72 km', $html);
         $this->assertStringContainsString('0:34:00', $html);
-        $this->assertStringContainsString('class="small plus"', $html);
+        $this->assertStringContainsString('<td class="text-success">+ 0:01:00</td>', $html);
         $this->assertStringContainsString('<a class="training" href="/activity/51" rel="51" data-runalyze-close-overlay>&lt;14.11.2023&gt;</a>', $html);
         $this->assertStringNotContainsString('Your input is invalid', $html);
     }
@@ -56,7 +52,7 @@ final class PrognoseCalculatorResultTableTest extends TestCase
 
         $this->assertStringNotContainsString('<script>', $html);
         $this->assertStringContainsString('&lt;script&gt;', $html);
-        $this->assertStringContainsString('class="small minus"', $html);
+        $this->assertStringNotContainsString('<a ', $html);
     }
 
     public function testRendersNonbreakingDistanceSpaceWithoutLiteralHtmlEntity(): void
@@ -86,7 +82,6 @@ final class PrognoseCalculatorResultTableTest extends TestCase
 
         $this->assertStringContainsString('colspan="9"', $html);
         $this->assertStringContainsString('Your input is invalid', $html);
-        $this->assertStringNotContainsString('<tr class="r">', $html);
     }
 
     /**
@@ -94,11 +89,7 @@ final class PrognoseCalculatorResultTableTest extends TestCase
      */
     private function render(array $prognoses, bool $isValid): string
     {
-        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 5) . '/plugins/Panels/Prognose/templates'));
-        $twig->addFilter(new TwigFilter('trans', static fn (string $value): string => $value));
-        $twig->addFunction(new TwigFunction('path', static fn (string $name, array $parameters): string => '/activity/' . $parameters['id']));
-
-        return $twig->render('calculator_result_table.html.twig', [
+        return self::getContainer()->get(Environment::class)->render('@Prognose/calculator_result_table.html.twig', [
             'prognoses' => $prognoses,
             'is_valid' => $isValid,
         ]);

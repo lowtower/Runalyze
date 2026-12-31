@@ -1,13 +1,18 @@
 import AxeBuilder from '@axe-core/playwright';
 import { editedRunTitle, expect, signIn, test, waitForApplication } from './support.mjs';
 
+// WebKit reports an error if a page is left while it still loads the modules of its charts and maps.
+const waitForModules = (page) => page.waitForLoadState('networkidle');
+
 const showImportedRun = async (page) => {
     const run = page.locator('#data-browser tr.training').filter({ hasText: editedRunTitle });
     await expect(run).toHaveCount(1);
 
     const link = run.locator('a').first();
     const title = await link.textContent();
+    await waitForModules(page);
     await page.goto(await link.evaluate((element) => element.href));
+    await waitForModules(page);
 
     return title;
 };
@@ -68,9 +73,11 @@ test('the privacy of an activity changes without leaving the page', async ({ pag
     await Promise.all([page.waitForEvent('load'), privacy.click()]);
 
     expect(page.url()).toBe(address);
+    await waitForModules(page);
     await edit.click();
     await expect(privacy).not.toHaveText(before);
     await Promise.all([page.waitForEvent('load'), privacy.click()]);
+    await waitForModules(page);
 });
 
 test.describe('a public activity', () => {
@@ -79,6 +86,7 @@ test.describe('a public activity', () => {
         const privacy = page.getByRole('button', { name });
         if (await privacy.count()) {
             await Promise.all([page.waitForEvent('load'), privacy.click()]);
+            await waitForModules(page);
         }
     };
     let activityUrl;
@@ -92,7 +100,9 @@ test.describe('a public activity', () => {
     });
 
     test.afterEach(async ({ page }) => {
+        await waitForModules(page);
         await page.goto(activityUrl);
+        await waitForModules(page);
         await changePrivacy(page, 'Make private');
     });
 

@@ -751,9 +751,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString($title, $crawler->filter('.panel-heading h1')->text());
-        $this->assertGreaterThan(0, $crawler->filter('.panel-menu li.active a[href="' . $url . $query . '"]')->count());
-        $this->assertCount(0, $crawler->filter('.panel-menu a[href*="y=' . ($year - 1) . '&"]'));
+        $this->assertStringContainsString($title, $crawler->filter('header.ui h1')->text());
+        $this->assertGreaterThan(0, $crawler->filter('details a[aria-current="true"][href="' . $url . $query . '"]')->count());
+        $this->assertCount(0, $crawler->filter('details a[href*="y=' . ($year - 1) . '&"]'));
         $chart = $crawler->filter('[data-runalyze-chart]');
         $this->assertCount(1, $chart);
         $this->assertSame($period . 'KM' . $year . '_' . $sport, $chart->attr('id'));
@@ -765,9 +765,9 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
         $publicUrl = '/athlete/' . $this->Account->getUsername();
         $freshPage = $this->requestAsVisitor($publicUrl . $query);
-        $this->assertStringContainsString($title, $freshPage->filter('.panel-heading h1')->text());
-        $this->assertGreaterThan(0, $freshPage->filter('.panel-menu li.active a[href="' . $publicUrl . $query . '"]')->count());
-        $this->assertCount(0, $freshPage->filter('.panel-menu a[href*="y=' . ($year - 1) . '&"]'));
+        $this->assertStringContainsString($title, $freshPage->filter('header.ui h1')->text());
+        $this->assertGreaterThan(0, $freshPage->filter('details a[aria-current="true"][href="' . $publicUrl . $query . '"]')->count());
+        $this->assertCount(0, $freshPage->filter('details a[href*="y=' . ($year - 1) . '&"]'));
         $freshChart = $freshPage->filter('[data-runalyze-chart]');
         $this->assertCount(1, $freshChart);
         $this->assertSame($spec, json_decode((string) $freshChart->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR));

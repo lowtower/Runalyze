@@ -44,23 +44,6 @@ function initializeLapsForms($) {
     });
 }
 
-function initializePrognosisForms($) {
-    $('form[data-runalyze-prognosis-form]').each(function () {
-        const form = $(this);
-        const modelSelector = 'select[name="model"]';
-        const updateModelVisibility = () => {
-            const model = form.find(modelSelector).val();
-            form.find('.hide-on-model-change').each(function () {
-                $(this).toggle(typeof model === 'string' && model !== '' && !/\s/.test(model) && this.classList.contains('only-' + model));
-            });
-        };
-
-        form.off('change.runalyzePrognosis', modelSelector)
-            .on('change.runalyzePrognosis', modelSelector, updateModelVisibility);
-        updateModelVisibility();
-    });
-}
-
 function initializeSearchPagination($) {
     $('#ajax #searchResult [data-runalyze-search-page]').off('click.runalyzeSearch')
         .on('click.runalyzeSearch', function () {
@@ -80,7 +63,6 @@ export function initializeFeatureFormControls($) {
     initializeMultiImportTables($);
     initializeSearchPagination($);
     initializeLapsForms($);
-    initializePrognosisForms($);
 
     $('[data-runalyze-row-move]').off('click.runalyzeFeature').on('click.runalyzeFeature', function (event) {
         event.preventDefault();
