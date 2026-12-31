@@ -83,8 +83,6 @@ export default defineConfig({
                     // These Uppy dependencies state their license in the readme only.
                     ['mime-match', 'README.md'],
                     ['wildcard', 'README.md'],
-                    // Tablesorter declares dual licensing but does not ship a standalone license file.
-                    ['tablesorter', 'MIT', 'assets/licenses/tablesorter-MIT.txt'],
                 ];
                 const notices = files.map(([name, path, source]) => {
                     const root = 'node_modules/' + name + '/';

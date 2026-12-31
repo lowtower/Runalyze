@@ -17,7 +17,9 @@ use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Component\Sport\InternalSport;
 use App\Component\Unit\PaceUnit;
+use App\Services\Import\Parser\FitWorkoutStep;
 use App\Tests\Fake\FakeTranslator;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -84,15 +86,166 @@ final class LapWindowTableTest extends KernelTestCase
         $this->assertCount(1, $page->filter('td[colspan="14"]'));
     }
 
-    public function testColumnsDeclareHowTheyAreSorted(): void
+    public function testColumnsDeclareNativeSorting(): void
     {
-        $page = $this->render($this->createTable('W1.000|5:00'));
-
+        $table = $this->createTable('W1.000|5:00');
+        $page = $this->renderPage('activity/tool/laps_table.html.twig', $table->templateData('pace'));
+        $this->assertCount(0, $page->filter('[data-runalyze-tablesorter], th[data-sorter]'));
+        $this->assertSame('Pace', $page->filter('th[aria-sort=ascending]')->text());
         $this->assertSame(
-            ['order', 'type', 'distance', 'resulttime', 'distance', 'resulttime', 'false'],
-            $page->filter('th[data-sorter]')
-                ->extract(['data-sorter'])
+            ['number', 'type', 'distance', 'time', 'lapDistance', 'duration', 'pace', 'averageHeartRate', 'maxHeartRate', null],
+            array_column($table->templateData()['columns'], 'field')
         );
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[TestWith(['default', true, ['1.', '(1.)', '2.', '3.']])]
+    #[TestWith(['number', true, ['1.', '2.', '3.', '(1.)']])]
+    #[TestWith(['number', false, ['(1.)', '3.', '2.', '1.']])]
+    #[TestWith(['type', true, ['2.', '3.', '(1.)', '1.']])]
+    #[TestWith(['distance', false, ['3.', '2.', '(1.)', '1.']])]
+    #[TestWith(['time', true, ['1.', '(1.)', '2.', '3.']])]
+    #[TestWith(['lapDistance', true, ['(1.)', '2.', '3.', '1.']])]
+    #[TestWith(['lapDistance', false, ['1.', '3.', '2.', '(1.)']])]
+    #[TestWith(['duration', true, ['(1.)', '2.', '3.', '1.']])]
+    #[TestWith(['timeDifference', false, ['(1.)', '2.', '3.', '1.']])]
+    #[TestWith(['pace', true, ['1.', '(1.)', '2.', '3.']])]
+    #[TestWith(['paceDifference', true, ['3.', '2.', '(1.)', '1.']])]
+    #[TestWith(['averageHeartRate', true, ['2.', '1.', '3.', '(1.)']])]
+    #[TestWith(['maxHeartRate', false, ['1.', '3.', '2.', '(1.)']])]
+    #[TestWith(['measurement-0', true, ['2.', '3.', '1.', '(1.)']])]
+    #[TestWith(['measurement-0', false, ['1.', '2.', '3.', '(1.)']])]
+    #[TestWith(['workout-0', true, ['2.', '1.', '3.', '(1.)']])]
+    #[TestWith(['workout-1', false, ['3.', '1.', '2.', '(1.)']])]
+    #[TestWith(['workout-2', true, ['2.', '1.', '3.', '(1.)']])]
+    public function testSortsRawLapValuesAndKeepsOriginalNumbers(string $sort, bool $ascending, array $expected): void
+    {
+        $table = $this->createSortingTable();
+        $page = $this->renderPage('activity/tool/laps_table.html.twig', $table->templateData($sort, $ascending, false));
+
+        $this->assertSame($expected, $page->filter('tbody td:first-child')->each(static fn (Crawler $cell): string => $cell->text()));
+        $this->assertCount(1, $page->filter('tr[data-inactive] td[colspan="1"]'));
+        $this->assertCount(1, $page->filter('#toggle-active-splits:not([checked])'));
+        $this->assertCount($sort === 'default' ? 0 : 1, $page->filter('th[aria-sort=' . ($ascending ? 'ascending' : 'descending') . ']'));
+    }
+
+    public function testAbsentMeasurementsAndMixedWorkoutValuesSortLastOrAsText(): void
+    {
+        $translator = new FakeTranslator();
+        $settings = new AccountActivityViewSettings(new RunalyzeConfigurationList($translator));
+        $laps = new Laps($translator, $settings);
+        foreach ([40, null, 20, null] as $measurement) {
+            $lap = new Lap(300, 1, $translator, $settings);
+            if ($measurement !== null) {
+                $lap->setAdditionalValues([
+                    SwimSeries::SWOLF => $measurement,
+                ]);
+            }
+            $laps->add($lap);
+        }
+        $table = new LapWindowTable($laps, new Duration(), 0.0, PaceUnit::SecondsPerKilometer, InternalSport::Running, $translator, [
+            'keys' => ['step'],
+            'data' => [[
+                'step' => 'Step 10',
+            ], [
+                'step' => 3,
+            ], [
+                'step' => 'Step 2',
+            ], []],
+        ]);
+        $table->setAverage(300);
+
+        $this->assertSame([3, 1, 2, 4], array_column($table->templateData('measurement-0')['rows'], 'number'));
+        $this->assertSame([1, 3, 2, 4], array_column($table->templateData('measurement-0', false)['rows'], 'number'));
+        $this->assertSame([2, 3, 1, 4], array_column($table->templateData('workout-0')['rows'], 'number'));
+        $this->assertSame([1, 3, 2, 4], array_column($table->templateData('workout-0', false)['rows'], 'number'));
+    }
+
+    public function testSpeedSortingUsesTheSportUnitAndImperialDistancesRemainNumeric(): void
+    {
+        $table = $this->createSortingTable(PaceUnit::KilometerPerHour, DistanceUnitSystem::IMPERIAL);
+        $data = $table->templateData('pace', true);
+        $this->assertSame([3, 2, 1, 1], array_column($data['rows'], 'number'));
+        $this->assertSame([true, true, false, true], array_column($data['rows'], 'is_active'));
+        $data = $table->templateData('lapDistance', true);
+        $this->assertSame([false, true, true, true], array_column($data['rows'], 'is_active'));
+        $this->assertSame([1, 2, 3, 1], array_column($data['rows'], 'number'));
+        $data = $table->templateData('workout-0', true);
+        $this->assertSame([3, 1, 2, 1], array_column($data['rows'], 'number'));
+        $data = $table->templateData('paceDifference', true);
+        $this->assertSame([3, 2, 1, 1], array_column($data['rows'], 'number'));
+        $this->assertSame([true, true, false, true], array_column($data['rows'], 'is_active'));
+    }
+
+    #[TestWith(['unknown'])]
+    #[TestWith(['elevation'])]
+    #[TestWith(['measurement-99'])]
+    #[TestWith(['workout-99'])]
+    public function testRejectsUnavailableSortFields(string $sort): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->createSortingTable()->templateData($sort);
+    }
+
+    private function createSortingTable(PaceUnit $unit = PaceUnit::SecondsPerKilometer, string $unitSystem = DistanceUnitSystem::METRIC): LapWindowTable
+    {
+        $translator = new FakeTranslator();
+        $settings = new AccountActivityViewSettings(new RunalyzeConfigurationList($translator, [
+            'general.DISTANCE_UNIT_SYSTEM' => $unitSystem,
+        ]));
+        $laps = new Laps($translator, $settings);
+        $distance = 0.0;
+        $seconds = 0.0;
+        foreach ([
+            [2.0, 480.0, LapIntensity::Warmup, 160, 190, 300],
+            [0.2, 60.0, LapIntensity::Rest, null, null, null],
+            [0.5, 200.0, LapIntensity::Active, 150, 170, 200],
+            [1.0, 450.0, LapIntensity::Active, 160, 180, 200],
+        ] as [$km, $duration, $mode, $average, $maximum, $power]) {
+            $lap = new Lap($duration, $km, $translator, $settings, $mode);
+            $distance += $km;
+            $seconds += $duration;
+            $lap->setTrackDistance($distance);
+            $lap->setTrackDuration($seconds);
+            if ($average !== null) {
+                $lap->setHR($average, $maximum);
+            }
+            if ($power !== null) {
+                $lap->setAdditionalValues([
+                    ActivityDetails::POWER => $power,
+                ]);
+            }
+            $laps->add($lap);
+        }
+
+        $speedKey = FitWorkoutStep::ADD_TARGET_SPEED . ' low';
+        $hrKey = FitWorkoutStep::ADD_TARGET_HR . ' high';
+        $table = new LapWindowTable($laps, new Duration(300), 300.0, $unit, InternalSport::Running, $translator, [
+            'keys' => [$speedKey, $hrKey, 'step'],
+            'data' => [
+                [
+                    $speedKey => 3,
+                    $hrKey => 140,
+                    'step' => 'Step 10',
+                ],
+                [],
+                [
+                    $speedKey => 4,
+                    $hrKey => 130,
+                    'step' => 'Step 2',
+                ],
+                [
+                    $speedKey => 2,
+                    $hrKey => 150,
+                    'step' => 'Step 20',
+                ],
+            ],
+        ]);
+        $table->setAverage(300);
+
+        return $table;
     }
 
     #[DataProvider('paceUnits')]
