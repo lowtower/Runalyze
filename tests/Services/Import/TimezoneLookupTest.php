@@ -102,6 +102,17 @@ final class TimezoneLookupTest extends TestCase
         $this->assertSame('Europe/Amsterdam', $this->Lookup->getTimezoneForCoordinate(4.692764, 52.835472));
     }
 
+    public function testXinjiangUsesTheOfficialBeijingTime(): void
+    {
+        $this->assertSame('Asia/Shanghai', $this->Lookup->getTimezoneForCoordinate(87.62, 43.82));
+        $this->assertSame('Asia/Shanghai', $this->Lookup->getTimezoneForCoordinate(75.99, 39.47));
+    }
+
+    public function testNoGuessWhereCountriesClaimTheSameArea(): void
+    {
+        $this->assertNull($this->Lookup->getTimezoneForCoordinate(35.05, 32.03));
+    }
+
     public function testNoGuessForOceanOrInvalidCoordinates(): void
     {
         $this->assertNull($this->Lookup->getTimezoneForCoordinate(0, 0));

@@ -14,6 +14,13 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class TimezoneLookup
 {
+    /**
+     * Beijing time is the official time in Xinjiang, where the boundary data also contains the local Asia/Urumqi.
+     */
+    private const array OFFICIAL_ZONES = [
+        'Asia/Shanghai,Asia/Urumqi' => 'Asia/Shanghai',
+    ];
+
     private ?PolygonLookup $index = null;
 
     private ?TimezoneLookupException $failure = null;
@@ -66,8 +73,9 @@ class TimezoneLookup
 
         try {
             $zones = $this->index?->zones($longitude, $latitude) ?? [];
-            if (count($zones) === 1) {
-                return new DateTimeZone($zones[0])->getName();
+            $zone = count($zones) === 1 ? $zones[0] : self::OFFICIAL_ZONES[implode(',', $zones)] ?? null;
+            if ($zone !== null) {
+                return new DateTimeZone($zone)->getName();
             }
         } catch (Exception $exception) {
             $this->fail($exception);
