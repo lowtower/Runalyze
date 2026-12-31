@@ -24,13 +24,16 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Added
 
+- The details of an activity show the name of the imported file. The name of activities that are already imported stays unknown. Migration: `Version20261231120000`.
 - CI publishes an SPDX software bill of materials, license notices and PHP extension versions from the built development Docker image. See the [component inventory](docs/licensing/components.md#built-docker-image).
 - Python poster installations verify pinned PyPI archive hashes and use pinned build tools. Docker and LAMP use the same lockfiles; the two Git-sourced packages are installed separately.
 - `runalyze:system:status` reports a missing or outdated timezone index and then returns exit code 1.
 - LAMP servers download the current list of disposable email domains every week. Existing servers get the job with the crontab of the [update procedure](docs/lamp-installation.md#update).
+- `runalyze:system:status` shows if the place index is available. A missing place index does not change the exit code.
 
 #### Changed
 
+- Imported activities without a title in the file get the place of the start and the sport as title, for example "Houyet Cycling", instead of the file name. Without GPS data, the title is the sport. The place comes from a local index of GeoNames data, so no service receives the start position. Existing LAMP installations must run `php bin/download-data.php places` once. See [Updating](docs/wiki/Updating.md#updating-to-the-state-of-2026-12-31-or-later).
 - [Server backups](docs/lamp-installation.md#back-up) no longer contain the timezone index and downloaded terrain tiles. The restore steps create the index again.
 
 #### Fixed

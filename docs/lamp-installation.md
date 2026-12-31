@@ -81,6 +81,7 @@ The installer stops if it finds an existing database or user named `runalyze`, l
    ```sh
    sudo composer install --no-dev --no-scripts --optimize-autoloader
    sudo php bin/download-data.php timezone
+   sudo php bin/download-data.php places
    sudo env GOBIN=/usr/local/bin CGO_ENABLED=0 go install -C tools/fit-decoder -trimpath .
    ```
 
@@ -196,7 +197,7 @@ sudo -u www-data php bin/console runalyze:system:status
 sudo -u www-data php bin/console runalyze:system:status --format=json
 ```
 
-The check reads the same data as *Administration > System*, which does not show the timezone index. It reports the application and PHP versions, environment, database connection, pending migrations, failed jobs, directory permissions, the [timezone index](../tools/timezone/README.md), registration and host restrictions. It does not run migrations, retry jobs or contact optional providers. [Weather and map keys](https://github.com/lowtower/Runalyze/wiki/Configuration#optional-services-and-api-keys) are optional.
+The check reads the same data as *Administration > System*, which does not show the timezone and place indexes. It reports the application and PHP versions, environment, database connection, pending migrations, failed jobs, directory permissions, the [timezone index](../tools/timezone/README.md), the place index, registration and host restrictions. It does not run migrations, retry jobs or contact optional providers. [Weather and map keys](https://github.com/lowtower/Runalyze/wiki/Configuration#optional-services-and-api-keys) are optional.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -204,7 +205,7 @@ The check reads the same data as *Administration > System*, which does not show 
 | `1` | A check is unavailable, a count is positive, a directory is missing or unwritable, or the timezone index is missing or outdated. |
 | `2` | The requested format is invalid. Use `text` or `json`. |
 
-For monitoring, read the JSON output even when the command exits with `1`. A count of `0` means the check succeeded and found no entries. An unavailable count appears as `null` in JSON and `unavailable` in text. Registration and host restrictions are informational.
+For monitoring, read the JSON output even when the command exits with `1`. A count of `0` means the check succeeded and found no entries. An unavailable count appears as `null` in JSON and `unavailable` in text. The place index, registration and host restrictions are informational. Without the place index, imported activities without a title get the name of the sport.
 
 ## Background jobs
 
@@ -237,7 +238,7 @@ RUNALYZE writes its errors to `var/log/symfony-<date>.log` and to the system log
 
 ## Back up
 
-The default backup saves the database, `data`, `.env.local` and the Git revision. It leaves out the timezone index and downloaded terrain tiles, because the application can create them again. If you set `TERRAIN_TILES_DOWNLOAD=false`, it includes your terrain tiles. It prints the new backup directory. To restore the code you need access to that revision in Git.
+The default backup saves the database, `data`, `.env.local` and the Git revision. It leaves out the timezone index, the place index and downloaded terrain tiles, because the application can create them again. If you set `TERRAIN_TILES_DOWNLOAD=false`, it includes your terrain tiles. It prints the new backup directory. To restore the code you need access to that revision in Git.
 
 ```sh
 sudo /var/www/runalyze/deploy/lamp/backup.sh /var/backups/runalyze
@@ -330,10 +331,13 @@ These steps replace the database and all files in `data`. On a new server, prepa
        if [ -f tools/timezone/build.py ]; then
            sudo php bin/download-data.php timezone
        fi
+       if [ -f src/Services/Import/PlaceLookup.php ]; then
+           sudo php bin/download-data.php places
+       fi
    )
    ```
 
-   The last command downloads the timezone data from GitHub, because the backup does not contain the index. If only that step fails, the restored data is complete. Repeat `sudo php bin/download-data.php timezone` later.
+   The last commands download the timezone data from GitHub and the place data from GeoNames, because the backup does not contain these indexes. If only these steps fail, the restored data is complete. Repeat `sudo php bin/download-data.php timezone` and `sudo php bin/download-data.php places` later.
 
 3. Rebuild the FIT decoder from the restored revision. The backup does not include the executable in `/usr/local/bin`. Skip this command only if the restored older revision has no `tools/fit-decoder` directory or still supports and is configured to use its Perl reader.
 
@@ -390,7 +394,8 @@ sudo git checkout "$release" -- deploy/lamp/backup.sh
    ```sh
    sudo git switch --detach "$release" &&
    sudo composer install --no-dev --no-scripts --optimize-autoloader &&
-   sudo php bin/download-data.php timezone
+   sudo php bin/download-data.php timezone &&
+   sudo php bin/download-data.php places
    ```
 
    Install `golang-go` if needed and rebuild the FIT decoder. Install the executable at your configured path if it differs from the default. If you previously used the Perl reader, remove `PERL_PATH` and the empty `FIT_DECODER_PATH` from `.env.local`. An empty path now uses `/usr/local/bin/fit-decoder`.

@@ -13,9 +13,11 @@ use App\Entity\Type;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\Import\ActivityDataContainerToActivityContextConverter;
 use App\Services\Import\Data\ActivityDataContainer;
+use App\Services\Import\PlaceLookup;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\MockObject\Stub;
 use RuntimeException;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Security\Core\Authentication\Token\PreAuthenticatedToken;
@@ -29,6 +31,8 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
     protected ActivityDataContainer $Container;
 
     private MockClock $clock;
+
+    private PlaceLookup&Stub $placeLookup;
 
     protected function setUp(): void
     {
@@ -44,12 +48,14 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
         $translator = new FakeTranslator();
         $this->Container = new ActivityDataContainer();
         $this->clock = new MockClock('2026-06-15 12:00:00 UTC');
+        $this->placeLookup = $this->createStub(PlaceLookup::class);
         $this->Converter = new ActivityDataContainerToActivityContextConverter(
             $this->getEntityManager()->getRepository(Sport::class),
             $this->getEntityManager()->getRepository(Type::class),
             $this->getEntityManager()->getRepository(Equipment::class),
             new ConfigurationManager($this->getEntityManager()->getRepository(Conf::class), $tokenStorage, $translator),
-            $this->clock
+            $this->clock,
+            $this->placeLookup
         );
     }
 
@@ -220,19 +226,40 @@ final class ActivityDataContainerToActivityContextConverterTest extends Abstract
         $this->assertSame([0, 1], $swimdata->getStroketype());
     }
 
-    #[TestWith(['Morning run', 'watch.fit', 'Morning run'])]
-    #[TestWith([' FTP Test ', 'watch.tcx', 'FTP Test'])]
-    #[TestWith(['0', 'watch.fit', '0'])]
-    #[TestWith(['', 'watch.fit', 'watch.fit'])]
-    #[TestWith([' ', 'watch.fit', 'watch.fit'])]
-    public function testThatFileNameIsOnlyUsedAsTitleWithoutDescription(string $description, string $fileName, string $title): void
+    #[TestWith(['Morning run', 'Morning run'])]
+    #[TestWith([' FTP Test ', 'FTP Test'])]
+    #[TestWith(['0', '0'])]
+    #[TestWith(['', 'Houyet Running'])]
+    #[TestWith([' ', 'Houyet Running'])]
+    public function testThatPlaceAndSportAreOnlyUsedAsTitleWithoutDescription(string $description, string $title): void
     {
+        $this->placeLookup->method('findNearest')->willReturnMap([[50.18, 5.01, 'Houyet']]);
+        $this->Container->Metadata->setSportName('Running');
         $this->Container->Metadata->setDescription($description);
-        $this->Container->Metadata->setUploadedFilename($fileName);
+        $this->Container->ContinuousData->Latitude = [null, 0.0, 50.18, 50.30];
+        $this->Container->ContinuousData->Longitude = [null, 0.0, 5.01, 5.10];
+
+        $this->assertSame($title, $this->Converter->getActivityFor($this->Container, $this->getDefaultAccount())->getTitle());
+    }
+
+    /**
+     * @param list<float|null> $latitudes
+     * @param list<float|null> $longitudes
+     */
+    #[TestWith([[], []])]
+    #[TestWith([[null, 0.0], [null, 0.0]])]
+    #[TestWith([[-48.88], [-123.39]])]
+    public function testThatTitleIsTheSportWithoutKnownPlace(array $latitudes, array $longitudes): void
+    {
+        $this->Container->Metadata->setSportName('Running');
+        $this->Container->Metadata->setUploadedFilename('watch.fit');
+        $this->Container->ContinuousData->Latitude = $latitudes;
+        $this->Container->ContinuousData->Longitude = $longitudes;
 
         $activity = $this->Converter->getActivityFor($this->Container, $this->getDefaultAccount());
 
-        $this->assertSame($title, $activity->getTitle());
+        $this->assertSame('Running', $activity->getTitle());
+        $this->assertSame('watch.fit', $activity->getFileName());
     }
 
     public function testThatAccountWithoutSportCannotImport(): void

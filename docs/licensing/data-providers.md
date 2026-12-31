@@ -70,6 +70,7 @@ therefore differ from the original observations.
 | Dark Sky | Historical stored weather attribution only. No current requests to the retired service. |
 | Mapzen Terrain Tiles | Missing elevation tiles from AWS S3 are cached locally. [AWS registry](https://registry.opendata.aws/terrain-tiles/), [source-specific attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The dataset combines several source licenses. Retain the source-specific credits, including those on the About page. Do not treat all elevation sources as one license or assume unrestricted redistribution. |
 | GeoNames | Optional SRTM3 fallback via `secure.geonames.org/srtm3JSON`. [Data and web-service terms](https://www.geonames.org/export/), [credits](https://www.geonames.org/export/credits.html). Use the operator's username and observe the service quota. |
+| GeoNames place data | Local index for the titles of imported activities. Only the installation downloads `cities500.zip` from `download.geonames.org`, activities send no coordinates. [CC BY 4.0](https://www.geonames.org/export/), [credits](https://www.geonames.org/export/credits.html). |
 | Overpass | Route enrichment through `OSM_OVERPASS_URL`, by default [Private.coffee Overpass](https://overpass.private.coffee/). [OSM data license](https://www.openstreetmap.org/copyright). Requests reveal geographic query areas; review the endpoint's usage and privacy policy. An empty URL disables route-name lookup. |
 
 See [configuration](https://github.com/lowtower/Runalyze/wiki/Configuration)

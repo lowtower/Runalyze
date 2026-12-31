@@ -297,6 +297,12 @@ remains tracked in [#448](https://github.com/lowtower/Runalyze/issues/448).
   The build instructions include the source checksum and conversion procedure.
   The previous RUNALYZE database had no verified source license and is no longer
   distributed with this revision.
+- The place index `data/places.sqlite` is created on the server from
+  [`cities500.zip`](https://download.geonames.org/export/dump/) of
+  [GeoNames](https://www.geonames.org/) under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It contains only the
+  names and coordinates, without abandoned and historical places. It is not
+  part of the repository. The help page credits GeoNames.
 - [`data/email/disposable-domains.txt`](../../data/email/disposable-domains.txt)
   comes from [disposable-email-domains](https://github.com/disposable/disposable-email-domains).
   Its exact upstream commit and SHA-256 are recorded in the accompanying
