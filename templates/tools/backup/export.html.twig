@@ -10,7 +10,7 @@
         </div>
     {% else %}
         <div class="panel-content">
-            {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'class': 'ajax no-automatic-reload'}, 'action': url('tools-backup')}) }}
+            {{ form_start(form, {'attr': {'novalidate': 'novalidate', 'class': app.request.xmlHttpRequest ? 'ajax no-automatic-reload' : ''}, 'action': url('tools-backup')}) }}
 
             <fieldset>
                 <legend>{% trans %}Details{% endtrans %}</legend>

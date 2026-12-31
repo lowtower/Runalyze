@@ -33,6 +33,6 @@ final class EquipmentLimitReachedMessageTest extends TestCase
         $this->assertTrue($message->hasLink());
         $this->assertTrue($message->isLinkInternal());
         $this->assertSame('/settings/equipment', $message->getLink($router));
-        $this->assertSame('', $message->getWindowSizeForInternalLink());
+        $this->assertSame('page', $message->getWindowSizeForInternalLink());
     }
 }

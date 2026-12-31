@@ -13,13 +13,19 @@
         <twig:Navigation:Item href="{{ path('analysis') }}" icon="chart-simple" :active="app.current_route == 'analysis'">{{ 'Analysis'|trans }}</twig:Navigation:Item>
         <twig:Navigation:Item href="{{ path('my-search') }}" icon="search" :active="app.current_route in ['my-search', 'my-search-legacy']">{{ 'Search'|trans }}</twig:Navigation:Item>
 
-        <twig:Navigation:Group label="{{ 'Tools'|trans }}" icon="tachometer-alt">
-            <twig:Navigation:Item href="{{ path('tools-trend-analysis') }}" icon="chart-line" class="window">{{ 'Trend analysis'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('tools-anova') }}" icon="chart-column" class="window">{{ 'ANOVA'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('tools-vo2max-analysis') }}" icon="heart-pulse" class="window">{{ 'Analyze your VO2max'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('tools-tables') }}" icon="table" class="window">{{ 'Running tables'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('poster') }}" icon="image" class="window">{{ 'Poster generator'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('tools') }}" icon="ellipsis" class="window">{{ 'More'|trans }}</twig:Navigation:Item>
+        {% set tool_route = app.current_route|default('')|replace({'-legacy-path': ''}) %}
+        {% if tool_route starts with 'tools-tables' %}
+            {% set tool_route = 'tools-tables' %}
+        {% elseif tool_route starts with 'tools-backup' or tool_route == 'tools-cleanup' %}
+            {% set tool_route = 'tools' %}
+        {% endif %}
+        <twig:Navigation:Group label="{{ 'Tools'|trans }}" icon="tachometer-alt" :open="tool_route in ['tools-trend-analysis', 'tools-anova', 'tools-vo2max-analysis', 'tools-tables', 'poster', 'tools']">
+            <twig:Navigation:Item href="{{ path('tools-trend-analysis') }}" icon="chart-line" :active="tool_route == 'tools-trend-analysis'">{{ 'Trend analysis'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('tools-anova') }}" icon="chart-column" :active="tool_route == 'tools-anova'">{{ 'ANOVA'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('tools-vo2max-analysis') }}" icon="heart-pulse" :active="tool_route == 'tools-vo2max-analysis'">{{ 'Analyze your VO2max'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('tools-tables') }}" icon="table" :active="tool_route == 'tools-tables'">{{ 'Running tables'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('poster') }}" icon="image" :active="tool_route == 'poster'">{{ 'Poster generator'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('tools') }}" icon="ellipsis" :active="tool_route == 'tools'">{{ 'More'|trans }}</twig:Navigation:Item>
         </twig:Navigation:Group>
 
         {% set configuration_route = app.current_route %}

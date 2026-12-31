@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Controller\My\Tools;
+namespace App\Controller\Tools;
 
 use App\Component\Tool\Backup\FilenameHandler;
 use App\Entity\Account;
@@ -28,7 +28,6 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[Route(path: '/my/tools/backup')]
 #[IsGranted('ROLE_USER')]
 class BackupToolController extends AbstractController
 {
@@ -60,7 +59,10 @@ class BackupToolController extends AbstractController
         return $session;
     }
 
-    #[Route(path: '/download/{filename}', name: 'tools-backup-download', requirements: [
+    #[Route(path: '/tools/backup/download/{filename}', name: 'tools-backup-download', requirements: [
+        'filename' => \Symfony\Component\Routing\Requirement\Requirement::CATCH_ALL,
+    ], methods: ['GET'])]
+    #[Route(path: '/my/tools/backup/download/{filename}', name: 'tools-backup-download-legacy-path', requirements: [
         'filename' => \Symfony\Component\Routing\Requirement\Requirement::CATCH_ALL,
     ], methods: ['GET'])]
     public function downloadBackupAction(string $filename, #[CurrentUser] Account $account): BinaryFileResponse
@@ -92,7 +94,8 @@ class BackupToolController extends AbstractController
     /**
      * @throws TooManyRequestsHttpException if the account's backup generation quota is exhausted
      */
-    #[Route(path: '', name: 'tools-backup', methods: ['GET', 'POST'])]
+    #[Route(path: '/tools/backup', name: 'tools-backup', methods: ['GET', 'POST'])]
+    #[Route(path: '/my/tools/backup', name: 'tools-backup-legacy-path', methods: ['GET', 'POST'])]
     public function backupAction(
         Request $request,
         #[Target('backup_generation_account')]

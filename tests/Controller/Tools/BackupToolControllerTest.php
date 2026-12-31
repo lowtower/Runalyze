@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Controller\My\Tools;
+namespace App\Tests\Controller\Tools;
 
 use App\Component\Tool\Backup\FilenameHandler;
 use App\Entity\Account;
@@ -69,7 +69,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
     public function testBackupActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/tools/backup');
+        $client->request('GET', '/tools/backup');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -77,7 +77,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
     public function testBackupActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/backup');
+        $client->request('GET', '/tools/backup');
 
         $this->assertStatusCode(200, $client);
     }
@@ -97,7 +97,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
             $filesystem->dumpFile($otherPath, 'other backup');
 
             $client = $this->makeAuthenticatedClient();
-            $page = $client->request('GET', '/my/tools/backup');
+            $page = $client->request('GET', '/tools/backup');
 
             $this->assertStatusCode(200, $client);
             $list = $page->filter('#backup-list')->text();
@@ -112,13 +112,13 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $client = $this->makeAuthenticatedClient();
 
-        $crawler = $client->request('GET', '/my/tools/backup');
+        $crawler = $client->request('GET', '/tools/backup');
         $form = $this->findAndFillFileFormatForm($crawler, 'json');
         $client->submit($form);
 
         $this->assertStatusCode(302, $client);
         $this->assertSame(
-            '/my/tools/backup',
+            '/tools/backup',
             $client->getResponse()
                 ->headers->get('Location')
         );
@@ -127,7 +127,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
     public function testBackupActionDoesNotDispatchGenerationFromGetParameters(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/backup', [
+        $client->request('GET', '/tools/backup', [
             'backup_export' => [
                 'fileFormat' => 'json',
             ],
@@ -140,7 +140,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
     public function testBackupActionRejectsSubmissionWithoutCsrfToken(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('POST', '/my/tools/backup', [
+        $client->request('POST', '/tools/backup', [
             'backup_export' => [
                 'fileFormat' => 'json',
             ],
@@ -153,7 +153,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
     public function testBackupActionRejectsSubmissionWithInvalidCsrfToken(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('POST', '/my/tools/backup', [
+        $client->request('POST', '/tools/backup', [
             'backup_export' => [
                 'fileFormat' => 'json',
                 '_token' => 'invalid-token',
@@ -167,10 +167,10 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
     public function testMissingFormatWithValidTokenDoesNotQueueABackup(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/tools/backup');
+        $crawler = $client->request('GET', '/tools/backup');
         $token = $crawler->filter('input[name="backup_export[_token]"]')->attr('value');
         $this->assertIsString($token);
-        $client->request('POST', '/my/tools/backup', [
+        $client->request('POST', '/tools/backup', [
             'backup_export' => [
                 '_token' => $token,
             ],
@@ -185,7 +185,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $crawler = $this->Client->request('GET', '/my/tools/backup');
+        $crawler = $this->Client->request('GET', '/tools/backup');
         $this->assertStatusCode(200, $this->Client);
 
         $form = $this->findAndFillFileFormatForm($crawler, $exportType);
@@ -216,7 +216,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
         $otherAccount = $this->getEmptyAccount();
         $client = $this->makeAuthenticatedClient();
 
-        $client->request('POST', '/my/tools/backup', [
+        $client->request('POST', '/tools/backup', [
             'backup_export' => [
                 'fileFormat' => 'invalid',
             ],
@@ -225,7 +225,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertQueuedMessageCount(0, 'backup');
 
         for ($attempt = 0; $attempt < 3; ++$attempt) {
-            $crawler = $client->request('GET', '/my/tools/backup');
+            $crawler = $client->request('GET', '/tools/backup');
             $this->assertStatusCode(200, $client);
             $client->submit($this->findAndFillFileFormatForm($crawler, $attempt === 0 ? 'sql' : 'json'));
             $this->assertStatusCode(302, $client);
@@ -237,7 +237,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
         }
 
         $client->setServerParameter('REMOTE_ADDR', '198.51.100.50');
-        $crawler = $client->request('GET', '/my/tools/backup');
+        $crawler = $client->request('GET', '/tools/backup');
         $this->assertStatusCode(200, $client);
         $client->submit($this->findAndFillFileFormatForm($crawler, 'json'));
         $this->assertStatusCode(429, $client);
@@ -251,7 +251,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
             'REMOTE_ADDR' => '198.51.100.50',
         ]);
         $this->loginClient($otherClient, $otherAccount, 'default');
-        $crawler = $otherClient->request('GET', '/my/tools/backup');
+        $crawler = $otherClient->request('GET', '/tools/backup');
         $this->assertStatusCode(200, $otherClient);
         $otherClient->submit($this->findAndFillFileFormatForm($crawler, 'json'));
         $this->assertStatusCode(302, $otherClient);
@@ -265,7 +265,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $client = $this->makeAuthenticatedClient();
 
-        $crawler = $client->request('GET', '/my/tools/backup');
+        $crawler = $client->request('GET', '/tools/backup');
         $form = $this->findAndFillFileFormatForm($crawler, 'json');
         $client->submit($form);
 
@@ -287,7 +287,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDownloadBackupActionReturns404ForMissingFile(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/backup/download/does-not-exist.sql.gz');
+        $client->request('GET', '/tools/backup/download/does-not-exist.sql.gz');
 
         $this->assertStatusCode(404, $client);
     }
@@ -295,7 +295,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDownloadBackupActionRejectsPathTraversal(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/backup/download/' . rawurlencode('../../other.sql.gz'));
+        $client->request('GET', '/tools/backup/download/' . rawurlencode('../../other.sql.gz'));
 
         $this->assertStatusCode(404, $client);
     }
@@ -303,7 +303,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDownloadBackupActionRejectsNestedFilename(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/backup/download/' . rawurlencode('nested/other.sql.gz'));
+        $client->request('GET', '/tools/backup/download/' . rawurlencode('nested/other.sql.gz'));
 
         $this->assertStatusCode(403, $client);
     }
@@ -320,7 +320,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
 
         try {
             $client = $this->makeAuthenticatedClient();
-            $client->request('GET', '/my/tools/backup/download/' . $residual);
+            $client->request('GET', '/tools/backup/download/' . $residual);
 
             $this->assertStatusCode(403, $client);
         } finally {
@@ -340,7 +340,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
 
         try {
             $client = $this->makeAuthenticatedClient();
-            $client->request('GET', '/my/tools/backup/download/' . $residual);
+            $client->request('GET', '/tools/backup/download/' . $residual);
 
             $this->assertStatusCode(200, $client);
         } finally {

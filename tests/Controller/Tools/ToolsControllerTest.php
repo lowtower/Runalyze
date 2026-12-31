@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Controller\My\Tools;
+namespace App\Tests\Controller\Tools;
 
 use App\Component\Account\TimezoneIds;
 use App\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
@@ -112,7 +112,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testOverviewActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/tools');
+        $client->request('GET', '/tools');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -120,15 +120,22 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testOverviewActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools');
+        $client->request('GET', '/tools');
 
         $this->assertStatusCode(200, $client);
+        $this->assertCount(1, $client->getCrawler()->filter('#main[data-runalyze-dashboard-url] #tools-page'));
+        $this->assertCount(1, $client->getCrawler()->filter('#panels'));
+        $legacy = $client->request('GET', '/my/tools');
+        $this->assertCount(1, $legacy->filter('#main #tools-page a[href$="/tools/anova"]:not(.ajax)'));
+        $fragment = $client->xmlHttpRequest('GET', '/my/tools');
+        $this->assertCount(1, $fragment->filter('a.ajax[href$="/tools/anova"]'));
+        $this->assertCount(0, $fragment->filter('#main, #panels'));
     }
 
     public function testTableGeneralPaceActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/tools/tables/general-pace');
+        $client->request('GET', '/tools/tables/general-pace');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -136,7 +143,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTableGeneralPaceActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/tables/general-pace');
+        $client->request('GET', '/tools/tables/general-pace');
 
         $this->assertStatusCode(200, $client);
     }
@@ -144,7 +151,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTableVo2maxRaceResultActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/tools/tables/vo2max');
+        $client->request('GET', '/tools/tables/vo2max');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -152,7 +159,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTableVo2maxRaceResultActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $page = $client->request('GET', '/my/tools/tables/vo2max');
+        $page = $client->request('GET', '/tools/tables/vo2max');
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(51, $page->filter('tbody:last-of-type tr'));
@@ -162,7 +169,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTableVo2maxRaceResultActionIsAlsoReachableViaShortRoute(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/tables');
+        $client->request('GET', '/tools/tables');
 
         $this->assertStatusCode(200, $client);
     }
@@ -170,7 +177,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTableVo2maxPaceActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/tools/tables/vo2max-pace');
+        $client->request('GET', '/tools/tables/vo2max-pace');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -180,7 +187,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getDefaultAccountsRunningSport()->setSpeed(PaceUnit::MilesPerHour->value);
         $this->getEntityManager()->flush();
         $client = $this->makeAuthenticatedClient();
-        $page = $client->request('GET', '/my/tools/tables/vo2max-pace');
+        $page = $client->request('GET', '/tools/tables/vo2max-pace');
 
         $this->assertStatusCode(200, $client);
         $this->assertStringContainsString('All paces are in mph.', $page->filter('p.info')->text());
@@ -203,7 +210,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
 
         $client = $this->makeAuthenticatedClient();
-        $page = $client->request('GET', '/my/tools/tables/vo2max-pace');
+        $page = $client->request('GET', '/tools/tables/vo2max-pace');
 
         $this->assertStatusCode(200, $client);
         $this->assertStringContainsString('All paces are in km/h.', $page->filter('p.info')->text());
@@ -212,7 +219,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testAnovaActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/tools/anova');
+        $client->request('GET', '/tools/anova');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -220,7 +227,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testAnovaActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/tools/anova');
+        $crawler = $client->request('GET', '/tools/anova');
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(2, $crawler->filter('#anova_dateSelect option[value]'));
@@ -246,8 +253,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
      */
     public static function provideAnalysisForms(): Iterator
     {
-        yield 'ANOVA' => ['/my/tools/anova', 'anova'];
-        yield 'trend analysis' => ['/my/tools/trend-analysis', 'trend_analysis'];
+        yield 'ANOVA' => ['/tools/anova', 'anova'];
+        yield 'trend analysis' => ['/tools/trend-analysis', 'trend_analysis'];
     }
 
     public function testAnovaActionReturnsResultsForValidSubmission(): void
@@ -255,7 +262,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $sport = $this->getDefaultAccountsRunningSport();
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/tools/anova');
+        $crawler = $client->request('GET', '/tools/anova');
 
         $token = $crawler->filter('input[name="anova[_token]"]')
             ->attr('value');
@@ -267,7 +274,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
             ->first()
             ->attr('value');
 
-        $client->request('POST', '/my/tools/anova', [
+        $client->request('POST', '/tools/anova', [
             'anova' => [
                 '_token' => $token,
                 'dateFrom' => '2020-01-01',
@@ -314,8 +321,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
             'Activity type' => 'Jogging',
             'Shoes' => 'Trail shoes',
         ] as $group => $label) {
-            $page = $client->request('GET', '/my/tools/anova');
-            $client->request('POST', '/my/tools/anova', [
+            $page = $client->request('GET', '/tools/anova');
+            $client->request('POST', '/tools/anova', [
                 'anova' => [
                     '_token' => $page->filter('input[name="anova[_token]"]')->attr('value'),
                     'dateFrom' => '2024-01-01',
@@ -336,7 +343,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testAnovaActionReturnsProblemJsonForInvalidSubmission(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('POST', '/my/tools/anova', [
+        $client->request('POST', '/tools/anova', [
             'anova' => [
                 '_token' => 'invalid-token',
             ],
@@ -355,7 +362,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTrendAnalysisActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/tools/trend-analysis');
+        $client->request('GET', '/tools/trend-analysis');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -363,7 +370,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTrendAnalysisActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/tools/trend-analysis');
+        $crawler = $client->request('GET', '/tools/trend-analysis');
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(2, $crawler->filter('#trend_analysis_dateSelect option[value]'));
@@ -388,7 +395,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         self::getContainer()->get(ConfigurationUpdater::class)->updateStartTime($this->Account, $activity->getTime());
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/tools/' . $route);
+        $crawler = $client->request('GET', '/tools/' . $route);
 
         $this->assertStatusCode(200, $client);
         $options = $crawler->filter('#' . $selector . ' option[value]')->extract(['value']);
@@ -406,7 +413,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $sport = $this->getDefaultAccountsRunningSport();
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/tools/trend-analysis');
+        $crawler = $client->request('GET', '/tools/trend-analysis');
 
         $token = $crawler->filter('input[name="trend_analysis[_token]"]')
             ->attr('value');
@@ -415,7 +422,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
             ->first()
             ->attr('value');
 
-        $client->request('POST', '/my/tools/trend-analysis', [
+        $client->request('POST', '/tools/trend-analysis', [
             'trend_analysis' => [
                 '_token' => $token,
                 'dateFrom' => '2020-01-01',
@@ -444,7 +451,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testTrendAnalysisActionReturnsProblemJsonForInvalidSubmission(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('POST', '/my/tools/trend-analysis', [
+        $client->request('POST', '/tools/trend-analysis', [
             'trend_analysis' => [
                 '_token' => 'invalid-token',
             ],
@@ -463,7 +470,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPosterActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/tools/poster');
+        $client->request('GET', '/tools/poster');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -471,7 +478,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPosterActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/poster');
+        $client->request('GET', '/tools/poster');
 
         $this->assertStatusCode(200, $client);
     }
@@ -482,7 +489,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->insertActivityForSportAndYear($this->getDefaultAccountsRunningSport(), $previousYear);
         $this->insertActivityForSportAndYear($this->getDefaultAccountsRunningSport(), $previousYear);
 
-        $crawler = $this->makeAuthenticatedClient()->request('GET', '/my/tools/poster');
+        $crawler = $this->makeAuthenticatedClient()->request('GET', '/tools/poster');
 
         $this->assertSame(['heatmap'], $crawler->filter('#poster_postertype option[selected]')->extract(['value']));
         $this->assertSame((string) $previousYear, $crawler->filter('#poster_year option[selected]')->text());
@@ -497,7 +504,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->insertActivityForSportAndYear($runningSport, $year);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/tools/poster');
+        $crawler = $client->request('GET', '/tools/poster');
 
         $token = $crawler->filter('input[name="poster[_token]"]')
             ->attr('value');
@@ -505,7 +512,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $sportOptionValue = $this->findOptionValueByText($crawler->filter('#poster_sport option'), $runningSport->getName());
         $yearOptionValue = $this->findOptionValueByText($crawler->filter('#poster_year option'), (string) $year);
 
-        $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
+        $client->request('POST', '/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
 
         $this->assertStatusCode(200, $client);
 
@@ -528,13 +535,13 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->insertActivityForSportAndYear($runningSport, $year);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/tools/poster');
+        $crawler = $client->request('GET', '/tools/poster');
         $token = $crawler->filter('input[name="poster[_token]"]')->attr('value');
         $this->assertNotNull($token);
         $sportOptionValue = $this->findOptionValueByText($crawler->filter('#poster_sport option'), $runningSport->getName());
         $yearOptionValue = $this->findOptionValueByText($crawler->filter('#poster_year option'), (string) $year);
 
-        $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, 'invalid'));
+        $client->request('POST', '/tools/poster', $this->posterFormData($token, $yearOptionValue, 'invalid'));
         $this->assertStatusCode(200, $client);
         $this->assertQueuedMessageCount(0, 'poster');
 
@@ -546,21 +553,21 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         ] as $field => $value) {
             $data = $this->posterFormData($token, $yearOptionValue, $sportOptionValue);
             $data['poster'][$field] = $value;
-            $client->request('POST', '/my/tools/poster', $data);
+            $client->request('POST', '/tools/poster', $data);
             $this->assertStatusCode(200, $client);
             $this->assertQueuedMessageCount(0, 'poster');
         }
 
         for ($attempt = 0; $attempt < 10; ++$attempt) {
-            $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
+            $client->request('POST', '/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
             $this->assertStatusCode(200, $client);
             $this->assertQueuedMessageCount($attempt + 1, 'poster');
         }
 
         $client->setServerParameter('REMOTE_ADDR', '198.51.100.51');
-        $client->request('GET', '/my/tools/poster');
+        $client->request('GET', '/tools/poster');
         $this->assertStatusCode(200, $client);
-        $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
+        $client->request('POST', '/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
         $this->assertStatusCode(429, $client);
         $retryAfter = $client->getResponse()->headers->get('Retry-After');
         $this->assertNotNull($retryAfter);
@@ -579,7 +586,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->insertActivityForSportAndYear($cyclingSport, $year);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/tools/poster');
+        $crawler = $client->request('GET', '/tools/poster');
 
         $token = $crawler->filter('input[name="poster[_token]"]')
             ->attr('value');
@@ -587,7 +594,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $sportOptionValue = $this->findOptionValueByText($crawler->filter('#poster_sport option'), $runningSport->getName());
         $yearOptionValue = $this->findOptionValueByText($crawler->filter('#poster_year option'), (string) $year);
 
-        $client->request('POST', '/my/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
+        $client->request('POST', '/tools/poster', $this->posterFormData($token, $yearOptionValue, $sportOptionValue));
 
         $this->assertStatusCode(200, $client);
         $this->assertQueuedMessageCount(0, 'poster');
@@ -596,7 +603,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPosterActionShowsNoPostersMessageWhenListIsEmpty(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/tools/poster');
+        $crawler = $client->request('GET', '/tools/poster');
 
         $this->assertStatusCode(200, $client);
         $this->assertStringContainsString('no posters so far', $crawler->filter('.panel-content')->last()->text());
@@ -614,7 +621,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         try {
             $client = $this->makeAuthenticatedClient();
-            $crawler = $client->request('GET', '/my/tools/poster');
+            $crawler = $client->request('GET', '/tools/poster');
 
             $this->assertStatusCode(200, $client);
             $this->assertStringContainsString($residualFilename, $crawler->filter('.panel-content')->last()->text());
@@ -626,7 +633,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPosterDownloadActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/tools/poster/does-not-exist.png');
+        $client->request('GET', '/tools/poster/does-not-exist.png');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -634,7 +641,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPosterDownloadActionThrowsNotFoundForMissingFile(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/tools/poster/does-not-exist.png');
+        $client->request('GET', '/tools/poster/does-not-exist.png');
 
         $this->assertStatusCode(404, $client);
     }
@@ -651,7 +658,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         try {
             $client = $this->makeAuthenticatedClient();
-            $client->request('GET', '/my/tools/poster/' . $residualFilename);
+            $client->request('GET', '/tools/poster/' . $residualFilename);
 
             $this->assertStatusCode(200, $client);
             $this->assertSame('image/png', $client->getResponse()->headers->get('Content-type'));
@@ -674,7 +681,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         try {
             $client = $this->makeAuthenticatedClient();
-            $client->request('GET', '/my/tools/poster/' . $residualFilename);
+            $client->request('GET', '/tools/poster/' . $residualFilename);
 
             $this->assertStatusCode(404, $client);
         } finally {
@@ -685,7 +692,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testVo2maxAnalysisActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/tools/vo2max-analysis');
+        $client->request('GET', '/tools/vo2max-analysis');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -693,16 +700,18 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testVo2maxAnalysisActionRendersEmptyResultsForAccountWithoutRaceResults(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $page = $client->request('GET', '/my/tools/vo2max-analysis');
+        $page = $client->request('GET', '/tools/vo2max-analysis');
 
         $this->assertStatusCode(200, $client);
-        $this->assertCount(1, $page->filter('template[data-runalyze-command="set-overlay-big-size"]'));
+        $this->assertCount(0, $page->filter('template[data-runalyze-command="set-overlay-big-size"]'));
+        $this->assertCount(1, $page->filter('#main #vo2maxAnalysisTable'));
+        $this->assertCount(1, $page->filter('#panels'));
         $this->assertSame(
             ['germandate', 'distance'],
             $page->filter('#vo2maxAnalysisTable th[data-sorter]')->extract(['data-sorter'])
         );
 
-        $fragment = $client->xmlHttpRequest('GET', '/my/tools/vo2max-analysis');
+        $fragment = $client->xmlHttpRequest('GET', '/tools/vo2max-analysis');
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $fragment->filter('template[data-runalyze-command="set-overlay-big-size"]'));
@@ -725,7 +734,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
 
         $client = $this->makeAuthenticatedClient();
-        $page = $client->request('GET', '/my/tools/vo2max-analysis');
+        $page = $client->request('GET', '/tools/vo2max-analysis');
 
         $this->assertStatusCode(200, $client);
         $rows = $page->filter('#vo2maxAnalysisTable tbody tr');
@@ -738,7 +747,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testCleanupActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/tools/cleanup');
+        $client->request('GET', '/tools/cleanup');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -746,7 +755,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testCleanupActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $page = $client->request('GET', '/my/tools/cleanup');
+        $page = $client->request('GET', '/tools/cleanup');
 
         $this->assertStatusCode(200, $client);
         $form = $page->filter('form[data-runalyze-database-cleanup]');
@@ -758,7 +767,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $form->filter('input[type="submit"]'));
         $this->assertStringNotContainsString('function updateCheckboxes()', (string) $client->getResponse()->getContent());
 
-        $fragment = $client->xmlHttpRequest('GET', '/my/tools/cleanup');
+        $fragment = $client->xmlHttpRequest('GET', '/tools/cleanup');
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $fragment->filter('form[data-runalyze-database-cleanup]'));
@@ -772,12 +781,12 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->catchExceptions(false);
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $page = $this->Client->request('GET', '/my/tools/cleanup');
+        $page = $this->Client->request('GET', '/tools/cleanup');
         $this->assertStatusCode(200, $this->Client);
         $token = (string) $page->filter('input[name="database_cleanup[_token]"]')->attr('value');
         $this->assertNotSame('', $token);
 
-        $page = $this->Client->request('POST', '/my/tools/cleanup', [
+        $page = $this->Client->request('POST', '/tools/cleanup', [
             'database_cleanup' => [
                 '_token' => $token,
                 'mode' => 'general',
@@ -791,7 +800,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(7, $page->filter('#cleanup-job-result p.okay'));
 
-        $page = $this->Client->request('POST', '/my/tools/cleanup', [
+        $page = $this->Client->request('POST', '/tools/cleanup', [
             'database_cleanup' => [
                 '_token' => $token,
                 'mode' => 'loop',
@@ -844,7 +853,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
                 $activities[$ownerId] = (int) $connection->lastInsertId();
             }
 
-            $page = $this->Client->request('POST', '/my/tools/cleanup', [
+            $page = $this->Client->request('POST', '/tools/cleanup', [
                 'database_cleanup' => [
                     '_token' => $token,
                     'mode' => 'loop',
@@ -899,10 +908,10 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $em->flush();
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/tools/cleanup');
+        $crawler = $client->request('GET', '/tools/cleanup');
         $token = $crawler->filter('input[name="database_cleanup[_token]"]')->attr('value');
 
-        $crawler = $client->request('POST', '/my/tools/cleanup', [
+        $crawler = $client->request('POST', '/tools/cleanup', [
             'database_cleanup' => [
                 '_token' => $token,
                 'mode' => 'general',
@@ -953,10 +962,10 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $updater->updateRestingHeartRate($this->Account, 60);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/tools/cleanup');
+        $crawler = $client->request('GET', '/tools/cleanup');
         $token = $crawler->filter('input[name="database_cleanup[_token]"]')->attr('value');
 
-        $crawler = $client->request('POST', '/my/tools/cleanup', [
+        $crawler = $client->request('POST', '/tools/cleanup', [
             'database_cleanup' => [
                 '_token' => $token,
                 'mode' => 'general',
@@ -1099,12 +1108,12 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testCleanupActionRendersResultsForModeWithNoOptionsSelected(string $mode): void
     {
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/tools/cleanup');
+        $crawler = $client->request('GET', '/tools/cleanup');
 
         $token = $crawler->filter('input[name="database_cleanup[_token]"]')
             ->attr('value');
 
-        $result = $client->request('POST', '/my/tools/cleanup', [
+        $result = $client->request('POST', '/tools/cleanup', [
             'database_cleanup' => [
                 '_token' => $token,
                 'mode' => $mode,
@@ -1141,7 +1150,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
      */
     public static function provideToolsWithRequiredSelection(): iterable
     {
-        yield 'anova' => ['/my/tools/anova', 'anova'];
-        yield 'trend analysis' => ['/my/tools/trend-analysis', 'trend_analysis'];
+        yield 'anova' => ['/tools/anova', 'anova'];
+        yield 'trend analysis' => ['/tools/trend-analysis', 'trend_analysis'];
     }
 }

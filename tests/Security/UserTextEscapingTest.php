@@ -134,7 +134,7 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
 
         yield from [$sharedUrl, $sharedUrl . '?mode=iframe', $athleteUrl, $athleteUrl . '/feed'];
         yield from ['/my/activity-sum?type=month', '/my/activity-sum?type=month&group=types&sport=' . $sportId];
-        yield from ['/search?get=true', '/my/tools/anova', '/my/tools/trend-analysis', '/my/tools/vo2max-analysis', '/my/tools/poster'];
+        yield from ['/search?get=true', '/tools/anova', '/tools/trend-analysis', '/tools/vo2max-analysis', '/tools/poster'];
         yield from ['/my/raceresult/' . $this->activity->getId(), '/my/raceresult/performance-chart'];
 
         yield '/settings/equipment';

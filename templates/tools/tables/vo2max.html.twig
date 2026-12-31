@@ -1,7 +1,8 @@
 {% extends 'tools/tables/base.html.twig' %}
 
 {% block table %}
-    <table class="zebra-style c" style="width: 700px;">
+    <div class="overflow-x-auto">
+        <table class="zebra-style c" style="width: 700px;">
         <thead>
             <tr>
                 <th>{{ 'Effective VO2max'|trans }}</th>
@@ -29,6 +30,7 @@
             {% endfor %}
         </tbody>
     </table>
+        </div>
 
     <p class="info">
         {% trans %}This table does <strong>not</strong> use a correction based on your current marathon shape.{% endtrans %}

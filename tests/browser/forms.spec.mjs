@@ -57,6 +57,37 @@ test('search opens as a page and preserves its filters after submitting', async 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test('analysis forms submit in their tools page', async ({ page }) => {
+    for (const [path, form, result, resultKey] of [
+        ['/tools/anova', '#anova-form', '#anova-plot', 'groups'],
+        ['/tools/trend-analysis', '#trend-analysis-form', '#trend-analysis-plot', 'values'],
+    ]) {
+        await page.goto(path);
+        await waitForApplication(page);
+        const request = page.waitForResponse(response => response.url().endsWith(path) && response.request().method() === 'POST');
+        await page.locator(form).getByRole('button', { name: 'Start analysis' }).click();
+        const response = await request;
+        expect(response.ok()).toBe(true);
+        expect(await response.json()).toHaveProperty(resultKey);
+        await expect(page.locator(result)).not.toHaveClass(/loading/);
+        await expect(page.locator(result)).not.toBeEmpty();
+        await expect(page.locator('#overlay')).toBeHidden();
+    }
+});
+
+test('backup upload opens a native import preview', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/tools/backup-import');
+    await waitForApplication(page);
+    const upload = page.locator('#main [data-runalyze-backup-upload] input[type="file"]');
+    await upload.setInputFiles('tests/testfiles/backup/default-empty.json.gz');
+    await expect(page).toHaveURL(/\/tools\/backup-import\/import$/);
+    await expect(page.locator('#main form[action$="/tools/backup-import/import/do"]:not(.ajax)')).toBeVisible();
+    await waitForApplication(page);
+    await expect(page.locator('#overlay')).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('an activity with a new lap can be saved', async ({ page }) => {
     await page.goto('/activity/new');
     await page.getByLabel('Duration', { exact: true }).first().fill('30:00');

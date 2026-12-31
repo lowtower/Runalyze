@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Controller\My\Tools;
+namespace App\Controller\Tools;
 
 use App\Component\Tool\Backup\FilenameHandler;
 use App\Component\Tool\Backup\JsonBackupAnalyzer;
@@ -35,7 +35,6 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-#[Route(path: '/my/tools/backup-import')]
 #[IsGranted('ROLE_USER')]
 class JsonImportToolController extends AbstractController
 {
@@ -78,7 +77,8 @@ class JsonImportToolController extends AbstractController
     /**
      * @throws AccessDeniedException if the CSRF token is invalid
      */
-    #[Route(path: '/upload', name: 'tools-backup-json-upload', methods: ['POST'])]
+    #[Route(path: '/tools/backup-import/upload', name: 'tools-backup-json-upload', methods: ['POST'])]
+    #[Route(path: '/my/tools/backup-import/upload', name: 'tools-backup-json-upload-legacy-path', methods: ['POST'])]
     public function backupUploadAction(Request $request, #[CurrentUser] Account $account): JsonResponse
     {
         $backupFile = $request->files->get('file');
@@ -141,7 +141,8 @@ class JsonImportToolController extends AbstractController
     /**
      * @throws AccessDeniedException
      */
-    #[Route(path: '/import', name: 'tools-backup-json-import', methods: ['GET', 'POST'])]
+    #[Route(path: '/tools/backup-import/import', name: 'tools-backup-json-import', methods: ['GET', 'POST'])]
+    #[Route(path: '/my/tools/backup-import/import', name: 'tools-backup-json-import-legacy-path', methods: ['GET', 'POST'])]
     public function backupImportAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $session = $request->getSession();
@@ -174,7 +175,8 @@ class JsonImportToolController extends AbstractController
      * @throws ConnectionException if the database is not available
      * @throws RetryableException if the import can be tried again with the same file
      */
-    #[Route(path: '/import/do', name: 'tools-backup-json-import-do', methods: ['POST'])]
+    #[Route(path: '/tools/backup-import/import/do', name: 'tools-backup-json-import-do', methods: ['POST'])]
+    #[Route(path: '/my/tools/backup-import/import/do', name: 'tools-backup-json-import-do-legacy-path', methods: ['POST'])]
     public function backupImportDoAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $session = $request->getSession();
@@ -263,7 +265,8 @@ class JsonImportToolController extends AbstractController
         ]);
     }
 
-    #[Route(path: '', name: 'tools-backup-json', methods: ['GET'])]
+    #[Route(path: '/tools/backup-import', name: 'tools-backup-json', methods: ['GET'])]
+    #[Route(path: '/my/tools/backup-import', name: 'tools-backup-json-legacy-path', methods: ['GET'])]
     public function uploadFormAction(): Response
     {
         return $this->render('tools/backup/upload_form.html.twig', [

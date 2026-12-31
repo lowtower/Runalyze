@@ -2,7 +2,7 @@
 
 {% block toolContent %}
     <div class="panel-content">
-        <form action="{{ url('tools-backup-json-import-do') }}" method="post" class="ajax no-automatic-reload">
+        <form action="{{ url('tools-backup-json-import-do') }}" method="post"{% if app.request.xmlHttpRequest %} class="ajax no-automatic-reload"{% endif %}>
             <input type="hidden" name="_token" value="{{ csrf_token('backup-import-' ~ file.filename) }}">
             <fieldset>
                 <legend>
