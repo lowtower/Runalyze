@@ -17,11 +17,13 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
         }
 
         const isCurrent = () => target ? runalyze.Overlay.isCurrentContent(root) : root.isConnected && root.closest('[data-runalyze-tool-page]') === nativePage;
-        const clearErrors = () => $(root).find('.appended-by-uploader').remove();
+        const clearErrors = () => root.querySelectorAll('.appended-by-uploader').forEach(error => error.remove());
         const appendError = (name, reason) => {
-            $('<p>').addClass('error appended-by-uploader')
-                .text(name + ': ' + (reason || uploadError))
-                .appendTo(root);
+            const paragraph = browser.document.createElement('p');
+            paragraph.className = 'error appended-by-uploader';
+            paragraph.setAttribute('role', 'alert');
+            paragraph.textContent = name + ': ' + (reason || uploadError);
+            root.append(paragraph);
         };
 
         root[initialized] = true;
@@ -34,14 +36,14 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
 
             clearErrors();
             input.disabled = true;
-            $(root).addClass('loading');
+            root.classList.add('loading');
             const [result] = await uploadFiles(files, {
                 endpoint: uploadEndpoint,
                 csrfToken,
                 allowedFileTypes: input.dataset.extensions.split(','),
                 onRejected: appendError,
             });
-            $(root).removeClass('loading');
+            root.classList.remove('loading');
 
             if (result?.success && isCurrent()) {
                 if (target) {

@@ -1,101 +1,107 @@
 {% extends 'tools/page.html.twig' %}
 
-{% import '_macro/tablesorter.html.twig' as tablesorter %}
-{% from '_macro/utilities.html.twig' import plusMinus %}
+{% block tool_title %}{% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Analyze your %VO2max%{% endtrans %}{% endblock %}
 
-{% block tool_page_content %}
-    {# @var conf \App\Component\Configuration\RunalyzeConfigurationList #}
-    {% set conf = config() %}
-
-    <div class="panel-heading">
-        <h1><a {% if app.request.xmlHttpRequest %}class="ajax" target="ajax" {% endif %}href="{{ url('tools-vo2max-analysis') }}">{% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Analyze your %VO2max%{% endtrans %}</a></h1>
-    </div>
-
-    <div class="panel-content">
-        <p class="text">
-            {% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Predicting your effective %VO2max% based on your training values is imprecise.
+{% block tool_content %}
+    {% set link = app.request.xmlHttpRequest ? 'class="ajax" target="ajax"' : '' %}
+    <p class="px-1 pb-2 text-xs text-muted">
+        {% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Predicting your effective %VO2max% based on your training values is imprecise.
                 This tool lists your races and compares all results with predicted values.
                 This way you can get an impression of how well our prediction works for you.{% endtrans %}
-        </p>
+    </p>
 
-        <div class="overflow-x-auto">
-        <table id="vo2maxAnalysisTable" class="fullwidth zebra-style">
-            <thead>
-                <tr>
-                    <th data-sorter="germandate">{% trans %}Date{% endtrans %}</th>
-                    <th>{% trans %}Race{% endtrans %}</th>
-                    <th data-sorter="distance">{% trans %}km{% endtrans %}</th>
-                    <th>{% trans %}Time{% endtrans %}</th>
-                    <th>VO<sub>2</sub>max</th>
-                    <th>{% trans %}HR{% endtrans %}</th>
-                    <th>VO<sub>2</sub>max<br /><small>({% trans %}by&nbsp;HR{% endtrans %})</small></th>
-                    <th>{% trans %}Time{% endtrans %}<br /><small>({% trans %}by&nbsp;HR{% endtrans %})</small></th>
-                    <th>VO<sub>2</sub>max<br /><small>({% trans %}corrected{% endtrans %})</small></th>
-                    <th>{% trans %}Time{% endtrans %}<br /><small>({% trans %}corrected{% endtrans %})</small></th>
-                    <th>VO<sub>2</sub>max<br /><small>({% trans %}Shape{% endtrans %})</small></th>
-                    <th>{% trans %}Time{% endtrans %}<br /><small>({% trans %}Shape{% endtrans %})</small></th>
-                    <th>{% trans %}Deviation{% endtrans %}<br /><small>({% trans %}Shape{% endtrans %})</small></th>
-                    <th>{% trans %}Corrector{% endtrans %}</th>
-                </tr>
-            </thead>
-            <tbody class="r">
-                {% for race in races %}
-                <tr>
-                    <td class="small c">{{ race.date }}</td>
-                    <td class="b l">{{ race.name }}</td>
-                    <td>{{ race.distance }}</td>
-                    <td class="b">{{ race.duration }}</td>
-                    <td>{{ race.vo2maxByTime|number_format(2) }}</td>
-                    <td>{{ race.heartRateInBpm }}</td>
-                    <td>{{ race.vo2maxByHeartRate|number_format(2) }}</td>
-                    <td class="b">{{ race.prognosisByHeartRate }}</td>
-                    <td>{{ race.vo2maxByHeartRateAfterCorrection|number_format(2) }}</td>
-                    <td class="b">{{ race.prognosisByHeartRateAfterCorrection }}</td>
-                    <td>{{ race.vo2maxByShape|number_format(2) }}</td>
-                    <td class="b">{{ race.prognosisByShape }}</td>
-                    <td>{{ plusMinus(race.shapeDeviation, race.shapeDeviation ~ ' %', 2) }}</td>
-                    <td>{{ race.correctionFactor|number_format(4) }}</td>
-                </tr>
+    <div class="rounded-box border border-base-300 bg-base-100 p-1 sm:p-2">
+        {% if races is empty %}
+            <p class="p-1">{% trans %}You did not run any races.{% endtrans %}</p>
+        {% else %}
+            <nav aria-label="{{ 'Sort by'|trans }}" class="flex flex-wrap items-center @md:gap-x-1 px-1 pb-1 text-xs">
+                <span class="text-muted"><i class="fa fa-fw fa-arrow-down-wide-short @md:hidden" aria-hidden="true"></i><span class="hidden @md:inline">{{ 'Sort by'|trans }}:</span></span>
+                {% for option in sortings %}
+                    {% set active = option == sorting %}
+                    <a href="{{ url('tools-vo2max-analysis', {sort: option.value, ascending: active and not ascending ? 1 : 0}) }}"{% if active %} aria-current="true"{% endif %}{% if app.request.xmlHttpRequest %} target="ajax"{% endif %} class="{{ app.request.xmlHttpRequest ? 'ajax ' }}inline-flex min-h-6 items-center gap-1 rounded-full px-1.5 @md:px-2 text-primary no-underline hover:bg-base-300 aria-[current=true]:bg-primary/10 aria-[current=true]:font-semibold pointer-coarse:min-h-11">
+                        {{- option|trans -}}
+                        {%- if active %}<i class="fa fa-arrow-{{ ascending ? 'up' : 'down' }}" aria-hidden="true"></i><span class="sr-only"> ({{ (ascending ? 'ascending' : 'descending')|trans }})</span>{% endif -%}
+                    </a>
                 {% endfor %}
+            </nav>
 
-                {% if races is empty %}
-                <tr>
-                    <td class="c" colspan="14"><em>{% trans %}You did not run any races.{% endtrans %}</td>
-                </tr>
-                {% endif %}
-            </tbody>
-        </table>
-        </div>
+            {# On phones, the name of the race has its own line above the values. #}
+            {% set cell = '@max-xl:p-0! @max-xl:before:block @max-xl:before:text-xs @max-xl:before:text-muted @max-xl:before:content-[attr(data-label)]' %}
+            <twig:Table compact id="vo2maxAnalysisTable" caption="{{ 'Race results'|trans }}" class="@max-xl:block @max-xl:[&_tbody]:block @max-xl:[&_:is(tr,td)]:border-0">
+                <thead class="@max-xl:sr-only">
+                    <tr class="[&_th]:align-bottom">
+                        <th scope="col">{% trans %}Race{% endtrans %}</th>
+                        <th scope="col">{% trans %}Result{% endtrans %}</th>
+                        <th scope="col">{% trans %}by&nbsp;HR{% endtrans %}</th>
+                        <th scope="col">{% trans %}corrected{% endtrans %}</th>
+                        <th scope="col">{% trans %}Shape{% endtrans %}</th>
+                        <th scope="col">{% trans %}Deviation{% endtrans %}</th>
+                        <th scope="col">{% trans %}Corrector{% endtrans %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for race in races %}
+                        <tr class="@max-xl:grid @max-xl:grid-cols-4 @max-xl:gap-x-2 @max-xl:px-1.5 @max-xl:py-1.5">
+                            <td class="@max-xl:col-span-4 @max-xl:p-0!">
+                                <strong class="font-semibold wrap-anywhere">{{ race.name }}</strong>
+                                <span class="block text-xs text-muted">{{ race.date }} · {{ race.distance }} · {{ race.heartRateInBpm }} bpm</span>
+                            </td>
+                            {% for label, value in {
+                                ('Result'|trans): {time: race.duration, vo2max: race.vo2maxByTime},
+                                ('by&nbsp;HR'|trans|replace({'&nbsp;': ' '})): {time: race.prognosisByHeartRate, vo2max: race.vo2maxByHeartRate},
+                                ('corrected'|trans): {time: race.prognosisByHeartRateAfterCorrection, vo2max: race.vo2maxByHeartRateAfterCorrection},
+                                ('Shape'|trans): {time: race.prognosisByShape, vo2max: race.vo2maxByShape},
+                            } %}
+                                <td data-label="{{ label }}" class="{{ cell }}">
+                                    <strong class="font-semibold">{{ value.time }}</strong>
+                                    <span class="block text-xs text-muted">{{ value.vo2max > 0 ? value.vo2max|number_format(2) : '-' }}</span>
+                                </td>
+                            {% endfor %}
+                            {% set deviation = race.shapeDeviation %}
+                            <td data-label="{{ 'Deviation'|trans }}" class="{{ cell }} @max-xl:col-span-2 @max-xl:before:inline! {{ deviation is null or deviation|abs <= 2 ? '' : (deviation > 0 ? 'text-success' : 'text-error') }}">
+                                {{ deviation is null ? '-' : (deviation > 0 ? '+') ~ deviation|number_format(2) ~ ' %' }}
+                            </td>
+                            <td data-label="{{ 'Corrector'|trans }}" class="{{ cell }} @max-xl:col-span-2 @max-xl:before:inline!">
+                                {{ race.correctionFactor > 0 ? race.correctionFactor|number_format(4) : '-' }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Table>
 
-        {% if races is not empty %}
-            {{ tablesorter.pager('#vo2maxAnalysisTable', true) }}
+            {% if pages > 1 %}
+                <nav aria-label="{{ 'Race results'|trans }}" class="flex min-h-8 items-center justify-center gap-1 pt-1">
+                    {% for target, control in {(page - 1): {icon: 'left', label: 'Previous page'|trans}, (page + 1): {icon: 'right', label: 'Next page'|trans}} %}
+                        {% if loop.last %}<span class="px-1 tabular-nums">{{ page }} / {{ pages }}</span>{% endif %}
+                        {% if target >= 1 and target <= pages %}
+                            <a href="{{ url('tools-vo2max-analysis', {sort: sorting.value, ascending: ascending ? 1 : 0, page: target}) }}"{% if app.request.xmlHttpRequest %} target="ajax"{% endif %} class="{{ app.request.xmlHttpRequest ? 'ajax ' }}d-btn d-btn-ghost d-btn-sm d-btn-square pointer-coarse:min-h-11 pointer-coarse:min-w-11" aria-label="{{ control.label }}"><i class="fa fa-fw fa-chevron-{{ control.icon }}" aria-hidden="true"></i></a>
+                        {% endif %}
+                    {% endfor %}
+                </nav>
+            {% endif %}
         {% endif %}
+    </div>
 
-        <p class="info">
+    <div class="mt-2 flex flex-col gap-1 px-1 text-xs text-muted">
+        <p>
             {% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}<strong>%VO2max%/Time:</strong> by standard formulas.<br />
                 The time is what you could have reached at your maximal possible heart rate over this distance.{% endtrans %}
         </p>
-
-        <p class="info">
+        <p>
             {% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}<strong>%VO2max%/Time (corrected):</strong> after individual correction (factor: %vo2maxFactor%)<br />
                 The time is what you could have reached at your maximal possible heart rate over this distance.{% endtrans %}
         </p>
-
-        <p class="info">
+        <p>
             {% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}<strong>%VO2max%/Time (Shape):</strong> by your shape at that time<br />
                 The time is the prognosis by Runalyze.{% endtrans %}
         </p>
-
-        <p class="info">
+        <p>
             {% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}<strong>Corrector:</strong> Ratio between %VO2max% and %VO2max% (by HR){% endtrans %}
         </p>
-
-        {% if conf.vo2max.useCorrectionForElevation %}
-        <p class="warning">
-            {% trans %}The distance correction for elevation is not used in this table.{% endtrans %}
-        </p>
+        {% if config().vo2max.useCorrectionForElevation %}
+            <p>{% trans %}The distance correction for elevation is not used in this table.{% endtrans %}</p>
         {% endif %}
-
-        {% if app.request.xmlHttpRequest %}<template data-runalyze-command="set-overlay-big-size"></template>{% endif %}
     </div>
+
+    {% if app.request.xmlHttpRequest %}<template data-runalyze-command="set-overlay-big-size"></template>{% endif %}
 {% endblock %}
