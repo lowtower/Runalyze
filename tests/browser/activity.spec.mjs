@@ -231,3 +231,42 @@ test('the lap form offers the button that fits to its fields', async ({ page }) 
     await page.keyboard.press('Enter');
     await expect(page.locator('#rounds-info-window tbody tr').first()).toContainText(/2[.,]00/);
 });
+
+
+test('calculated laps can be sorted on a phone without JavaScript', async ({ page, browser }) => {
+    await showImportedRun(page);
+    const url = page.url() + '/splits-info';
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(url);
+    await waitForApplication(page);
+    await expect(page.locator('#rounds-info-window')).toBeVisible();
+    expect(await page.evaluate(() => [typeof jQuery.tablesorter, typeof jQuery.trim, typeof Runalyze.Tablesorter])).toEqual(['undefined', 'undefined', 'undefined']);
+    expect(await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /\/build\/table-sorting-[^/]+\.js$/.test(entry.name)).length)).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 700 }, storageState: await page.context().storageState() });
+    try {
+        const plain = await context.newPage();
+        await plain.goto(url);
+        await plain.locator('#rounds-configurator [name=distance]').fill('2');
+        await plain.getByRole('button', { name: 'Show calculated laps' }).press('Enter');
+        await expect(plain.locator('#rounds-info-window tbody tr').first()).toContainText(/2[.,]00/);
+        const numbers = plain.locator('#rounds-info-window tbody tr td:first-child');
+        await expect(numbers).toHaveText(['1.', '2.']);
+        await plain.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('lapDistance');
+        await plain.getByRole('combobox', { name: 'Order', exact: true }).selectOption('1');
+        await plain.locator('#rounds-sort button[type=submit]').press('Enter');
+        await expect(numbers).toHaveText(['2.', '1.']);
+        await expect(plain.locator('#rounds-info-window th[aria-sort]')).toHaveAttribute('aria-sort', 'ascending');
+        await expect(plain.locator('#rounds-configurator [name=distance]')).toHaveValue('2');
+        await plain.getByRole('combobox', { name: 'Order', exact: true }).selectOption('0');
+        await plain.locator('#rounds-sort button[type=submit]').press('Enter');
+        await expect(numbers).toHaveText(['1.', '2.']);
+        await expect(plain.locator('#rounds-info-window th[aria-sort]')).toHaveAttribute('aria-sort', 'descending');
+        await plain.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('default');
+        await plain.locator('#rounds-sort button[type=submit]').press('Enter');
+        await expect(numbers).toHaveText(['1.', '2.']);
+    } finally {
+        await context.close();
+    }
+});

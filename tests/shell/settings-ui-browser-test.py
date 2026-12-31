@@ -1,4 +1,4 @@
-"""Exercise Options, Sport and Tablesorter in Chromium."""
+"""Exercise Options and Sport in Chromium."""
 import json
 import sys
 import tempfile
@@ -27,29 +27,6 @@ FIXTURE = """
                 <span class="zonebound-copy">copy</span><span class="zonebound-remove">remove</span></div>
         </div>
     </div>
-    <table id="sortable" data-runalyze-tablesorter><thead><tr><th>Number</th></tr></thead>
-        <tbody><tr><td>20</td></tr><tr><td>3</td></tr></tbody></table>
-    <table id="unit-sortable" data-runalyze-tablesorter>
-        <thead><tr><th data-sorter="distance">Distance</th><th data-sorter="resulttime">Time</th></tr></thead>
-        <tbody>
-            <tr data-row="short"><td>500 m</td><td>1:10:00</td></tr>
-            <tr data-row="long"><td>2 km</td><td>9:59</td></tr>
-            <tr data-row="medium"><td>1,2 km</td><td>1:00:00</td></tr>
-        </tbody>
-    </table>
-    <table id="native-sort-options" data-runalyze-tablesorter data-sortlist="[[1,0]]">
-        <thead><tr><th data-sorter="false">Action</th><th class="small">Number</th></tr></thead>
-        <tbody>
-            <tr data-row="latest"><td>A</td><td>20</td></tr>
-            <tr data-row="earliest"><td>B</td><td>2</td></tr>
-            <tr data-row="middle"><td>C</td><td>10</td></tr>
-        </tbody>
-    </table>
-    <table id="legacy-first" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead>
-        <tbody><tr><td>12</td></tr><tr><td>2</td></tr></tbody></table>
-    <table id="legacy-second" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead>
-        <tbody><tr><td>8</td></tr><tr><td>1</td></tr></tbody></table>
-    <template data-runalyze-tablesorter-selector=".legacy-sortable:first, #legacy-second"></template>
 </div>
 <pre id="result">pending</pre>
 """
@@ -65,25 +42,12 @@ try {
     equal(typeof $.tablesorter, 'undefined');
     equal(typeof $.trim, 'undefined');
     const markup = $('#SportForm')[0].outerHTML;
-    const tableMarkup = $('#sortable')[0].outerHTML;
     initialize();
-    await waitFor(() => $('#sortable')[0].hasInitialized && $('#legacy-second')[0].hasInitialized);
-    equal($.tablesorter.version, '2.32.0');
-    equal($.trim(null), '');
-    equal($.trim(undefined), '');
-    equal($.trim('  text  '), 'text');
-    equal($.trim(0), '0');
-    equal($.isArray([]), true);
-    equal($.isArray({}), false);
-    equal($.isFunction(() => {}), true);
-    equal($.isFunction({}), false);
-    equal(typeof $.metadata, 'undefined');
-    equal(typeof $.fn.metadata, 'undefined');
-    const sorter = $.tablesorter;
+    for (const value of [$.trim, $.isArray, $.isFunction, $.metadata, $.fn.metadata, $.tablesorter,
+        $.fn.tablesorter, $.fn.tablesorterPager, $.fn.tablesorterWithPager, $.fn.tablesorterAutosort, Runalyze.Tablesorter]) {
+        equal(typeof value, 'undefined');
+    }
     const sport = Runalyze.Sport;
-    const tablesorter = Runalyze.Tablesorter;
-    equal(typeof $.fn.tablesorterPager, 'undefined');
-    equal(typeof $.fn.tablesorterWithPager, 'undefined');
     const options = Runalyze.Options;
     equal(options.isSharedView(), true);
     equal(options.cartoAuth(), 'a&b');
@@ -115,68 +79,12 @@ try {
     $('.zonebound-add').trigger('click');
     equal($('.bounds li').length, 2);
 
-    equal($('#sortable')[0].hasInitialized, true);
-    $('#sortable').trigger('sorton', [[[0, 0]]]);
-    equal($('#sortable tbody tr').first().text(), '3');
-    equal(Runalyze.Tablesorter.has('sortable'), true);
-    $('#sortable').replaceWith(tableMarkup);
-    equal(Runalyze.Tablesorter.has('sortable'), false);
-    initialize();
-    equal($('#sortable')[0].hasInitialized, true);
-    equal(Runalyze.Tablesorter.has('sortable'), true);
-    $('#sortable tbody').html('<tr><td>30</td></tr><tr><td>4</td></tr>');
-    $('#sortable').tablesorterAutosort();
-    $('#sortable').trigger('sorton', [[[0, 0]]]);
-    equal($('#sortable tbody tr').first().text(), '4');
-
-    const unitTable = $('#unit-sortable');
-    const unitOrder = () => unitTable.find('tbody tr').map(function () {
-        return this.dataset.row;
-    }).get().join(',');
-    equal(unitTable[0].hasInitialized, true);
-    unitTable.trigger('sorton', [[[0, 0]]]);
-    equal(unitOrder(), 'short,medium,long');
-    unitTable.trigger('sorton', [[[0, 1]]]);
-    equal(unitOrder(), 'long,medium,short');
-    unitTable.trigger('sorton', [[[1, 0]]]);
-    equal(unitOrder(), 'long,medium,short');
-    unitTable.trigger('sorton', [[[1, 1]]]);
-    equal(unitOrder(), 'short,medium,long');
-
-    equal($('#legacy-first')[0].hasInitialized, true);
-    const nativeTable = $('#native-sort-options');
-    const nativeOrder = () => nativeTable.find('tbody tr').map(function () {
-        return this.dataset.row;
-    }).get().join(',');
-    equal(nativeTable[0].hasInitialized, true);
-    equal(nativeTable.find('th').first()[0].sortDisabled, true);
-    equal(nativeTable.find('th').first().attr('aria-disabled'), 'true');
-    equal(nativeTable.find('th').last().hasClass('small'), true);
-    equal(nativeOrder(), 'earliest,middle,latest');
-    nativeTable.find('th').first().trigger('click');
-    equal(nativeOrder(), 'earliest,middle,latest');
-    nativeTable.trigger('sorton', [[[1, 1]]]);
-    equal(nativeOrder(), 'latest,middle,earliest');
-
-    equal($('#legacy-second')[0].hasInitialized, true);
-    $('#legacy-second').trigger('sorton', [[[0, 0]]]);
-    equal($('#legacy-second tbody tr').first().text(), '1');
-    $('#legacy-first').replaceWith('<table id="legacy-first" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead><tbody><tr><td>5</td></tr></tbody></table>');
-    initialize();
-    equal($('#legacy-first')[0].hasInitialized, true);
-
-    const parser = id => $.tablesorter.getParserById(id).format;
-    equal(parser('resulttime')('1:02:03'), 3723);
-    equal(parser('resulttime')('2d 01:02:03,5'), 176523.5);
-    equal(parser('resulttime')('12.34s'), 12.34);
-    equal(parser('distance')('1.234,5 km'), 1234.5);
-    equal(parser('order')('(2.)'), '999992');
     equal(window.jQuery, $);
     equal(window.$, $);
-    equal($.tablesorter, sorter);
-    equal(typeof $.fn.tablesorterPager, 'undefined');
     equal(Runalyze.Sport, sport);
-    equal(Runalyze.Tablesorter, tablesorter);
+    for (const value of [$.trim, $.isArray, $.isFunction, $.tablesorter, $.fn.tablesorter, Runalyze.Tablesorter]) {
+        equal(typeof value, 'undefined');
+    }
     equal(typeof window.L, 'undefined');
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
@@ -195,13 +103,6 @@ def run(browser):
     )
     setup = """
 const initialize = () => Runalyze.isReady() ? Runalyze.reinit() : Runalyze.init();
-async function waitFor(condition) {
-    for (let i = 0; i < 100; i++) {
-        if (condition()) return;
-        await new Promise(resolve => setTimeout(resolve, 50));
-    }
-    throw new Error('Table sorting did not initialize');
-}
 """
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
@@ -218,4 +119,4 @@ async function waitFor(condition) {
 
 if __name__ == "__main__":
     run(sys.argv[1])
-    print("Options, Sport and Tablesorter passed with Vite.")
+    print("Options and Sport passed with Vite; retired sorting globals are absent.")

@@ -34,7 +34,6 @@
     "jquery": "4.1.0",
     "leaflet": "1.9.4",
     "ml-regression-polynomial": "4.0.0",
-    "tablesorter": "2.32.0",
     "tom-select": "2.7.0"
   },
   "devDependencies": {
