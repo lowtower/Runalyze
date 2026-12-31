@@ -21,8 +21,8 @@
                     <tbody>
                         {% for route in routes %}
                             <tr>
-                                <td class="w-px px-1.5 py-1 text-end align-top font-semibold whitespace-nowrap">{{ route.count }}x</td>
-                                <td class="px-1.5 py-1 whitespace-normal"><a class="wrap-anywhere" href="{{ path('search', {get: 'true', route: route.name}) }}" title="{{ route.name }}">{{ route.name|length >= 100 ? route.name|slice(0, 97) ~ '...' : route.name }}</a></td>
+                                <td class="sm:w-px px-1.5 py-1 text-end align-top font-semibold whitespace-nowrap">{{ route.count }}x</td>
+                                <td class="min-w-0 flex-1 px-1.5 py-1 whitespace-normal"><a class="wrap-anywhere" href="{{ path('search', {get: 'true', route: route.name}) }}" title="{{ route.name }}">{{ route.name|length >= 100 ? route.name|slice(0, 97) ~ '...' : route.name }}</a></td>
                                 <td class="px-1.5 py-1 text-end align-top whitespace-nowrap">{{ distance(route.distance).getWithUnit }}</td>
                             </tr>
                         {% endfor %}

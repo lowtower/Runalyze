@@ -60,9 +60,9 @@
             {% if equipmentTemperatures is empty %}
                 <p class="p-1.5 text-muted">{{ 'No data found.'|trans }}</p>
             {% else %}
-                <ul class="gap-x-4 tabular-nums @2xl:columns-2 @5xl:columns-3">
+                <ul class="zebra gap-x-4 tabular-nums @2xl:columns-2 @5xl:columns-3">
                     {% for item in equipmentTemperatures %}
-                        <li class="flex break-inside-avoid flex-wrap items-baseline gap-x-3 rounded-field px-1.5 py-0.5 odd:bg-zebra">
+                        <li class="flex break-inside-avoid flex-wrap items-baseline gap-x-3 rounded-field px-1.5 py-0.5">
                             <span class="min-w-0 flex-1 wrap-anywhere">{{ item.name }}</span>
                             <span class="whitespace-nowrap">{{ temperature(item.minimum).getWithUnit }} {{ 'to'|trans }} {{ temperature(item.maximum).getWithUnit }}</span>
                             <span class="whitespace-nowrap"><span class="text-muted">Ø</span> {{ temperature(item.average).getWithUnit }}</span>
