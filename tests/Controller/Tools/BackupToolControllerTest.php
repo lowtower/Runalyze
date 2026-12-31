@@ -233,7 +233,7 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
 
             $confirmation = $client->followRedirect();
             $this->assertStatusCode(200, $client);
-            $this->assertStringContainsString('backup job has been created', $confirmation->filter('p.okay')->text());
+            $this->assertStringContainsString('backup job has been created', $confirmation->filter('#main [role="status"]')->text());
         }
 
         $client->setServerParameter('REMOTE_ADDR', '198.51.100.50');
@@ -275,12 +275,8 @@ final class BackupToolControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
 
-        $successNodes = $redirectedCrawler->filter('p.okay');
-        $this->assertGreaterThan(
-            0,
-            $successNodes->count(),
-            'Expected a "p.okay" success confirmation element in the response after following the redirect.'
-        );
+        $successNodes = $redirectedCrawler->filter('#main [role="status"]');
+        $this->assertCount(1, $successNodes);
         $this->assertStringContainsString('backup job has been created', $successNodes->text());
     }
 

@@ -6,7 +6,7 @@
     {% else %}
         <div class="grid min-w-0 grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_21.5rem]">
             <div id="main" class="min-w-0" data-runalyze-dashboard-url="{{ path('dashboard') }}">
-                <div id="tools-page" class="tools-page px-2 sm:px-3" data-runalyze-tool-page>
+                <div id="tools-page" class="px-2 sm:px-3" data-runalyze-tool-page>
                     {{ block('tool_page_content') }}
                 </div>
             </div>
@@ -18,4 +18,10 @@
     {% endif %}
 {% endblock %}
 
-{% block tool_page_content %}{% endblock %}
+{% block tool_page_content %}
+    <div class="ui @container py-2 text-[0.8125rem]">
+        <h1 class="font-display text-[0.9375rem] font-semibold">{% block tool_title %}{% endblock %}</h1>
+        {{ include('_include/flash_messages.html.twig') }}
+        {% block tool_content %}{% endblock %}
+    </div>
+{% endblock %}

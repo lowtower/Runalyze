@@ -571,9 +571,9 @@ test('native horizontal boxplots preserve group order, empty rows and duplicate 
     assert.deepEqual(options.series[1].data, [[-4, 0], [-4, 0], [6, 0], [6, 0]]);
     assert.ok(options.xAxis.min < -4);
     assert.ok(options.xAxis.max > 6);
-    assert.equal(options.series[0].itemStyle.color, '#59B144');
-    assert.equal(options.series[0].itemStyle.borderColor, '#333');
-    assert.equal(options.series[0].emphasis.itemStyle.color, '#328593');
+    assert.equal(options.series[0].itemStyle.color, 'zone-2');
+    assert.equal(options.series[0].itemStyle.borderColor, 'base-content');
+    assert.equal(options.series[0].emphasis.itemStyle.color, 'zone-3');
     assert.equal(options.series[0].emphasis.itemStyle.borderWidth, 1);
     assert.equal(options.series[0].emphasis.itemStyle.shadowBlur, 0);
     assert.equal(options.series[1].symbol, 'emptyCircle');

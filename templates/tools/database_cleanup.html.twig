@@ -1,0 +1,47 @@
+{% extends 'tools/page.html.twig' %}
+
+{% block tool_title %}{% trans %}Database cleanup{% endtrans %}{% endblock %}
+
+{% block tool_content %}
+    {# A redirect keeps the messages in the session. #}
+    {% set messages = messages ?: app.flashes('database_cleanup.messages')|first|default([]) %}
+    {% if messages is not empty %}
+        <twig:Alert type="success" class="mb-2 mt-1">
+            <ul id="cleanup-job-result">
+                {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+            </ul>
+        </twig:Alert>
+    {% endif %}
+
+    {% form_theme form 'form/ui.html.twig' %}
+    {{ form_start(form, {attr: {novalidate: 'novalidate', id: 'database-cleanup', class: (app.request.xmlHttpRequest ? 'ajax no-automatic-reload ') ~ 'mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3'}, action: url('tools-cleanup')}) }}
+        {{ form_errors(form) }}
+        <fieldset class="min-w-0">
+            <legend class="text-[0.9375rem] font-semibold">{% trans %}General cleanup{% endtrans %}</legend>
+            <div class="grid grid-cols-1 gap-x-6 @xl:grid-cols-2">
+                <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">{{ form_widget(form.internals) }}{{ form_label(form.internals, 'Refresh internal constants'|trans) }}</div>
+                <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">{{ form_widget(form.equipment) }}{{ form_label(form.equipment, 'Recalculate your equipment statistics'|trans) }}</div>
+                <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">{{ form_widget(form.vo2maxCorrector) }}{{ form_label(form.vo2maxCorrector, 'Recalculate your effective %VO2max% correction factor'|trans({'%VO2max%': 'VO<sub>2</sub>max'}), {label_html: true, translation_domain: false}) }}</div>
+                <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">{{ form_widget(form.vo2max) }}{{ form_label(form.vo2max, 'Recalculate your effective %VO2max% shape'|trans({'%VO2max%': 'VO<sub>2</sub>max'}), {label_html: true, translation_domain: false}) }}</div>
+                <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">{{ form_widget(form.endurance) }}{{ form_label(form.endurance, 'Recalculate your marathon shape'|trans) }}</div>
+                <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">{{ form_widget(form.trimp) }}{{ form_label(form.trimp, 'Recalculate maximal TRIMP values'|trans) }}</div>
+            </div>
+        </fieldset>
+        <fieldset class="mt-2 min-w-0 border-t border-base-300 pt-2">
+            <legend class="float-start w-full text-[0.9375rem] font-semibold">{% trans %}Loop through activities{% endtrans %}</legend>
+            <p class="clear-both text-xs text-muted">
+                {% trans %}These recalculations are only needed if you changed the corresponding settings.{% endtrans %}
+                {% trans %}This task may take some time, since we have to loop through all your activities.{% endtrans %}
+            </p>
+            <div class="grid grid-cols-1 gap-x-6 @xl:grid-cols-2">
+                <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">{{ form_widget(form.activityElevation) }}{{ form_label(form.activityElevation, 'Recalculate elevation'|trans) }}</div>
+                <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11 ms-7">{{ form_widget(form.activityElevationOverwrite) }}{{ form_label(form.activityElevationOverwrite, 'Overwrite manual values'|trans) }}</div>
+                <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">{{ form_widget(form.activityVO2max) }}{{ form_label(form.activityVO2max, 'Recalculate effective %VO2max% values'|trans({'%VO2max%': 'VO<sub>2</sub>max'}), {label_html: true, translation_domain: false}) }}</div>
+                <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">{{ form_widget(form.activityTrimp) }}{{ form_label(form.activityTrimp, 'Recalculate TRIMP values'|trans) }}</div>
+            </div>
+        </fieldset>
+        <div class="flex justify-end pt-2">
+            <twig:Button type="submit" small>{{ 'Start cleanup'|trans }}</twig:Button>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}
