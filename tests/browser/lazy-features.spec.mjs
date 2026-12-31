@@ -131,3 +131,70 @@ test('a failed trend module request clears the loading state and shows the plot 
     await expect(plot).toHaveText('Plotting failed');
     await expect(plot).not.toHaveClass(/loading/);
 });
+
+const tableSortingChunk = /\/build\/table-sorting-[^/]+\.js$/;
+const sortableTable = `<table id="sort-fixture" data-runalyze-tablesorter><thead><tr><th>Number</th></tr></thead>
+    <tbody><tr><td>20</td></tr><tr><td>3</td></tr></tbody></table>`;
+const pagedTable = `<table id="paged-fixture"><thead><tr><th>Number</th></tr></thead>
+    <tbody>${Array.from({ length: 25 }, (_, index) => `<tr><td>${index + 1}</td></tr>`).join('')}</tbody></table>
+    <div hidden data-runalyze-tablesorter-target="#paged-fixture">
+        <button class="first">First</button><button class="prev">Previous</button><span class="pagedisplay"></span>
+        <button class="next">Next</button><button class="last">Last</button>
+        <select class="pagesize"><option value="10">10</option><option value="20" selected>20</option></select>
+    </div>`;
+
+test('table sorting loads once on demand and initializes the current fragment', async ({ page }) => {
+    const requests = [];
+    let release;
+    const delayed = new Promise(resolve => { release = resolve; });
+    await page.route(url => tableSortingChunk.test(url.pathname), async route => {
+        requests.push(route.request().url());
+        await delayed;
+        await route.continue();
+    });
+    await openFixture(page);
+    expect(requests).toEqual([]);
+    expect(await page.evaluate(() => [typeof jQuery.tablesorter, typeof jQuery.trim])).toEqual(['undefined', 'undefined']);
+    await page.evaluate(markup => {
+        document.querySelector('#main').innerHTML = markup;
+        window.removedSorter = document.querySelector('table');
+        Runalyze.reinit();
+        Runalyze.reinit();
+    }, sortableTable);
+    await expect.poll(() => requests.length).toBe(1);
+    await page.evaluate(markup => {
+        document.querySelector('#main').innerHTML = markup;
+        Runalyze.reinit();
+    }, sortableTable + pagedTable);
+    await expect(page.locator('#paged-fixture tbody tr:visible')).toHaveCount(25);
+    await expect(page.locator('[data-runalyze-tablesorter-target]')).toHaveAttribute('hidden', '');
+    await expect(page.locator('[data-runalyze-tablesorter-target]')).toBeHidden();
+    release();
+    await page.waitForFunction(() => document.querySelector('#sort-fixture').hasInitialized && !document.querySelector('[data-runalyze-tablesorter-target]').hidden);
+    expect(await page.evaluate(() => Boolean(window.removedSorter.hasInitialized))).toBe(false);
+    await page.locator('#sort-fixture th').press('Enter');
+    await expect(page.locator('#sort-fixture tbody tr').first()).toHaveText('3');
+    await expect(page.locator('#paged-fixture tbody tr:visible:not(.pagerSavedHeightSpacer)')).toHaveCount(20);
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.locator('#paged-fixture tbody tr:visible').first()).toHaveText('21');
+    await page.evaluate(() => Runalyze.reinit());
+    await page.getByRole('button', { name: 'Previous', exact: true }).click();
+    await expect(page.locator('#paged-fixture tbody tr:visible').first()).toHaveText('1');
+    expect(requests).toHaveLength(1);
+});
+
+test('a failed table sorting request leaves all rows visible and the pager hidden', async ({ page }) => {
+    let requests = 0;
+    await page.route(url => tableSortingChunk.test(url.pathname), route => {
+        requests++;
+        return route.abort();
+    });
+    await openFixture(page, pagedTable);
+    await expect.poll(() => requests).toBe(1);
+    await expect(page.locator('#paged-fixture tbody tr:visible')).toHaveCount(25);
+    await expect(page.locator('[data-runalyze-tablesorter-target]')).toHaveAttribute('hidden', '');
+    await expect(page.locator('[data-runalyze-tablesorter-target]')).toBeHidden();
+    await page.evaluate(() => Runalyze.reinit());
+    expect(requests).toBe(1);
+    expect(await page.evaluate(() => Boolean(document.querySelector('#paged-fixture').hasInitialized))).toBe(false);
+});

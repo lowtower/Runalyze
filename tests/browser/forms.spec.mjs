@@ -498,7 +498,7 @@ test('equipment categories and objects can be managed on a phone without an over
     await expect(page.locator('#overlay')).toBeHidden();
 });
 
-test('body values can be added and deleted on a phone', async ({ page }) => {
+test('body values can be added and deleted on a phone', async ({ page, browser }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/body-values/add');
     await waitForApplication(page);
@@ -516,9 +516,21 @@ test('body values can be added and deleted on a phone', async ({ page }) => {
     await waitForApplication(page);
 
     const table = page.locator('#list-of-all-body-values');
+    await expect.poll(() => table.evaluate(element => element.hasInitialized === true)).toBe(true);
+    await expect(page.locator('[data-runalyze-tablesorter-target]')).toBeVisible();
+    expect(await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /\/build\/table-sorting-[^/]+\.js$/.test(entry.name)).length)).toBe(1);
     const entry = table.getByRole('link', { name: '03.02.2020' });
     await expect(entry).toBeVisible();
     expect(await table.evaluate(element => element.scrollWidth <= element.parentElement.clientWidth)).toBe(true);
+    const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
+    try {
+        const plain = await context.newPage();
+        await plain.goto('/body-values/table');
+        await expect(plain.locator('#list-of-all-body-values').getByRole('link', { name: '03.02.2020' })).toBeVisible();
+        await expect(plain.locator('[data-runalyze-tablesorter-target]')).toBeHidden();
+    } finally {
+        await context.close();
+    }
     await page.getByRole('combobox', { name: 'per page' }).selectOption('50');
     page.once('dialog', dialog => dialog.accept());
     await table.getByRole('button', { name: 'Delete: 03.02.2020' }).click();
