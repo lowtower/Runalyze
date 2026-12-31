@@ -5,7 +5,6 @@ import './legacy/panels.js';
 import './legacy/databrowser.js';
 import './legacy/statistics.js';
 import './legacy/training.js';
-import './legacy/activity-form.js';
 import './legacy/feature.js';
 import './legacy/notifications.js';
 import './runtime-maps-and-vendors.js';

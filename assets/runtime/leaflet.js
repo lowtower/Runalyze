@@ -16,4 +16,4 @@ leaflet.Icon.Default.mergeOptions({
 
 // Retain the global contract for the existing route/layer and chart consumers.
 window.L = leaflet;
-registerLeafletRuntime({ browser: window, leaflet });
+export const initializeMaps = registerLeafletRuntime({ browser: window, leaflet });

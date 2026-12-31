@@ -131,6 +131,11 @@ export function createMapLifecycle({ browser, leaflet, runtime }) {
     }
 
     function initializeMaps() {
+        const current = runtime.map()?.getContainer();
+        if (current && !current.isConnected) {
+            runtime.destroy();
+        }
+
         for (const container of observed) {
             if (!container.isConnected || (initialized.has(container) && runtime.map()?.getContainer() !== container)) {
                 stopObserving(container);

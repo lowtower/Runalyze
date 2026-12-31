@@ -1,13 +1,12 @@
 """Exercise the Feature compatibility API and Vite load lifecycle in Chromium."""
 import json
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from email import policy
 from email.parser import BytesParser
 
-from stylesheet_browser_fixture import run_browser_fixture
+from stylesheet_browser_fixture import run_browser_fixture, run_dom_result_fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -91,6 +90,9 @@ try {
     $('#calendar-end').val('2026-12-03');
     Runalyze.reloadContent = () => { reloads++; };
     Runalyze.init();
+    for (let attempt = 0; !document.getElementById('tags').tomselect && attempt < 100; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 25));
+    }
     $('#ajax').html('<form class="ajax" id="feature-form" action="/save"><input name="name" value="run"><input type="submit"></form>');
     const initialize = () => Runalyze.reinit();
     initialize();
@@ -575,6 +577,11 @@ try {
         const input = fileInput();
         input.files = transfer.files;
         input.dispatchEvent(new Event('change'));
+        if (names.some(name => /[.](fit|gpx|gz)$/.test(name))) {
+            for (let attempt = 0; uploads.length === 0 && attempt < 100; attempt++) {
+                await new Promise(resolve => setTimeout(resolve, 25));
+            }
+        }
         await pause();
         return input;
     };
@@ -705,6 +712,7 @@ try {
 
 
 WIDGET_CHECKS = """
+(async () => {
 try {
     const $ = window.jQuery;
     const equal = (actual, expected) => {
@@ -714,6 +722,9 @@ try {
     equal($.fn.jquery, '4.1.0');
     const select = document.getElementById('tags');
     Runalyze.Feature.init();
+    for (let attempt = 0; !select.tomselect && attempt < 100; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 25));
+    }
     const instance = select.tomselect;
     equal(Boolean(instance), true);
     Runalyze.Feature.init();
@@ -727,12 +738,12 @@ try {
     equal(select.tomselect, undefined);
 
     equal(window.jQuery, $);
-    equal(window.L.version, '1.9.4');
-    equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function');
+    equal(typeof window.L, 'undefined');
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
 }
+})();
 """
 
 
@@ -842,30 +853,23 @@ TOOLTIP_CHECKS = """
 
 def run_page(browser, label, fixture, checks, *, styled=False):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-    asset_uri = lambda path: (ROOT / "public" / path.lstrip("/")).as_uri()
     scripts = manifest["entryPoints"]["runtime-full"]["js"]
     assert scripts
-    tags = "".join(f'<script type="module" src="{asset_uri(path)}"></script>' for path in scripts)
-    if styled:
-        stylesheet = manifest["entryPoints"]["application"]["css"][0]
-        tags += f'<link rel="stylesheet" href="{asset_uri(stylesheet)}">'
+    stylesheet = manifest["entryPoints"]["application"]["css"][0]
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
-        page = directory / "page.html"
+        page = directory / "index.html"
+        (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
+        tags = "".join(f'<script type="module" src="/{path.lstrip("/")}"></script>' for path in scripts)
+        if styled:
+            tags += f'<link rel="stylesheet" href="/{stylesheet.lstrip("/")}">'
         page.write_text(
             fixture + tags
             + "<script>document.addEventListener('DOMContentLoaded', () => {"
             + checks + "});</script>",
             encoding="utf-8",
         )
-        completed = subprocess.run(
-            [browser, "--headless", "--disable-gpu", "--no-sandbox",
-             "--allow-file-access-from-files", "--virtual-time-budget=5000",
-             "--user-data-dir=" + str(directory / "profile"), "--dump-dom", page.as_uri()],
-            capture_output=True, text=True, timeout=60, check=True,
-        )
-        if '<pre id="result">passed</pre>' not in completed.stdout:
-            raise AssertionError(f"Vite {label}\n" + completed.stdout + "\n" + completed.stderr)
+        run_dom_result_fixture(browser, directory, f"Vite {label}")
 
 
 UPLOAD_HTTP_CHECKS = r"""
@@ -896,6 +900,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 'Duplicate upload input');
             const input = document.querySelector('#file-upload input[type=file]');
             assert(input.multiple && !input.disabled, 'File input not enabled for activity upload');
+            const uploadChunks = () => performance.getEntriesByType('resource').filter(entry => /\/build\/upload-[^/]+\.js$/.test(entry.name));
+            assert(uploadChunks().length === 0, 'Upload code requested before file selection');
             const transfer = new DataTransfer();
             transfer.items.add(new File(['runalyze upload fixture'], 'activity.fit',
                 {type: 'application/octet-stream'}));
@@ -903,6 +909,7 @@ document.addEventListener('DOMContentLoaded', () => {
             input.dispatchEvent(new Event('change', {bubbles: true}));
             await waitFor(() => document.querySelector('#fixture-imported'),
                 'Upload did not complete and navigate to import');
+            assert(uploadChunks().length === 1, 'Expected exactly one deferred upload chunk');
             const importUrl = new URL('fixture/import?file=activity.fit', document.baseURI).href;
             assert(performance.getEntriesByType('resource').filter(entry => entry.name === importUrl).length === 1,
                 'Expected one import request with the uploaded filename');

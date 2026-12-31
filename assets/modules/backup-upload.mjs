@@ -1,5 +1,3 @@
-import { uploadFiles } from './upload.mjs';
-
 const initialized = Symbol.for('runalyze.backupUpload');
 
 export function initializeBackupUploads({ $, runalyze, browser }) {
@@ -37,13 +35,27 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
             clearErrors();
             input.disabled = true;
             root.classList.add('loading');
-            const [result] = await uploadFiles(files, {
-                endpoint: uploadEndpoint,
-                csrfToken,
-                allowedFileTypes: input.dataset.extensions.split(','),
-                onRejected: appendError,
-            });
-            root.classList.remove('loading');
+            let result;
+            try {
+                const { uploadFiles } = await import('./upload.mjs');
+                if (!isCurrent()) {
+                    return;
+                }
+                [result] = await uploadFiles(files, {
+                    endpoint: uploadEndpoint,
+                    csrfToken,
+                    allowedFileTypes: input.dataset.extensions.split(','),
+                    onRejected: appendError,
+                });
+            } catch (error) {
+                if (isCurrent()) {
+                    appendError(files[0].name, uploadError);
+                }
+                input.disabled = false;
+                return;
+            } finally {
+                root.classList.remove('loading');
+            }
 
             if (result?.success && isCurrent()) {
                 if (target) {

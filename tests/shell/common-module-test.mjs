@@ -319,7 +319,8 @@ test('map lifecycle preserves bounds ordering and initializes each replacement o
             activeContainer = nodes[0];
             calls.push(['init', id, options.scrollWheelZoom]);
         },
-        map: () => map
+        map: () => map,
+        destroy: () => { activeContainer = null; calls.push('destroy'); }
     };
     const browser = { document: { querySelectorAll: () => nodes }, ResizeObserver: observer.ResizeObserver };
     const initialize = createMapLifecycle({ browser, runtime, leaflet: {} });
@@ -356,7 +357,7 @@ test('map lifecycle preserves bounds ordering and initializes each replacement o
     nodes = [second];
     initialize();
     assert.deepEqual(calls, [
-        ['layer', 'OpenStreetMap'], ['init', 'map', false],
+        'destroy', ['layer', 'OpenStreetMap'], ['init', 'map', false],
         ['bounds', bounds], ['route', 0], ['route', 2]
     ]);
     assert.deepEqual([...observer.observed], [second]);

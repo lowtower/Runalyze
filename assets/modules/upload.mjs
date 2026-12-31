@@ -13,12 +13,14 @@ export async function uploadFiles(files, { endpoint, csrfToken, allowedFileTypes
         }
     });
 
-    const { successful, failed } = await uppy.upload();
-    uppy.destroy();
-
-    return [...successful, ...failed].map(({ name, response, error }) => ({
-        name,
-        success: !error && response?.body?.success === true,
-        error: response?.body?.error || error || '',
-    }));
+    try {
+        const { successful, failed } = await uppy.upload();
+        return [...successful, ...failed].map(({ name, response, error }) => ({
+            name,
+            success: !error && response?.body?.success === true,
+            error: response?.body?.error || error || '',
+        }));
+    } finally {
+        uppy.destroy();
+    }
 }
