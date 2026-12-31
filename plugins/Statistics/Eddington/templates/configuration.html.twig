@@ -1,0 +1,10 @@
+{% extends 'settings/plugins/configuration.html.twig' %}
+
+{% block configurationFields %}
+    <fieldset>
+        <legend class="mb-1 text-muted">{{ 'Sports whose Eddington numbers are shown'|trans }}</legend>
+        {% for sport in config_data.sports %}
+            <twig:Field name="{{ sport.key }}" id="eddington-{{ sport.key }}" label="{{ sport.name }}" type="checkbox" value="1" :checked="sport.shown" />
+        {% endfor %}
+    </fieldset>
+{% endblock %}
