@@ -17,7 +17,6 @@
             {# The space stays, because opening an activity scrolls to it. #}
             <div class="has-[#statistics-inner>em]:invisible has-[#statistics-inner>em]:h-0 has-[#statistics-inner>em]:overflow-hidden">
                 {{ include('dashboard/statistics.html.twig', {
-                    navigation: [],
                     content: statistics_content,
                     placeholder: 'Select an activity to see its details.'|trans,
                 }, with_context: false) }}

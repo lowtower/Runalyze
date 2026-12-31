@@ -36,29 +36,12 @@
 
 {% block pluginTitle %}{{ title }}{% endblock %}
 
-{% block panelHeadingMenu %}
+{% block filters %}
     {% set parameters = {id: pluginId, sport: filter.sport, jahr: filter.year, dat: metric} %}
-    {% set menus = [
-        {key: 'dat', label: metrics[metric], options: metrics},
-        {key: 'sport', label: filter.sports[filter.sport] ?? '', options: filter.sports},
-        {key: 'jahr', label: yearLabel, options: filter.years},
-    ] %}
-    <ul>
-        {% for menu in menus %}
-            {% if menu.options is not empty %}
-                <li class="with-submenu">
-                    <span class="link">{{ menu.label }}</span>
-                    <ul class="submenu">
-                        {% for id, label in menu.options %}
-                            <li{% if id is same as(parameters[menu.key]) %} class="active"{% endif %}>
-                                <a class="ajax" target="statistics-inner" href="{{ path('plugin-display', parameters|merge({(menu.key): id})) }}">{{ label }}</a>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </li>
-            {% endif %}
-        {% endfor %}
-    </ul>
+    {% if metrics is not empty %}
+        {{ include('plugins/statistics/filter.html.twig', {label: 'Value'|trans, key: 'dat', options: metrics, parameters}, with_context: false) }}
+    {% endif %}
+    {{ include('plugins/statistics/sport_and_period_filters.html.twig', {pluginId, filter, yearLabel, parameters}, with_context: false) }}
 {% endblock %}
 
 {% block panelContent %}

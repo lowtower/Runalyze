@@ -18,7 +18,6 @@ use App\Services\Activity\ActivityPresentationContextFactory;
 use App\Services\Activity\ActivityShareMenu;
 use App\Services\Activity\AgeGradeLookup;
 use App\Services\Activity\SharedActivityUrlGenerator;
-use App\Services\Dashboard\DashboardStatistics;
 use App\Services\Dashboard\DashboardStatisticsProvider;
 use App\Services\Dashboard\DataBrowserFactory;
 use App\Services\Dashboard\MonthOverview;
@@ -31,7 +30,6 @@ use App\Services\SumPlotFactory;
 use DateInvalidTimeZoneException;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -52,7 +50,6 @@ class DashboardController extends AbstractPluginsAwareController
         StatisticsRegistry $statisticsRegistry,
         TranslatorInterface $translator,
         private readonly TrainingRepository $trainingRepository,
-        private readonly RequestStack $requestStack,
         private readonly ActivityShareMenu $shareMenu,
         private readonly SharedActivityUrlGenerator $sharedActivityUrls,
         private readonly AgeGradeLookup $ageGradeLookup,
@@ -163,12 +160,14 @@ class DashboardController extends AbstractPluginsAwareController
     #[IsGranted('ROLE_USER')]
     public function analysisAction(Request $request, #[CurrentUser] Account $account): Response
     {
-        $statistics = $this->statisticsProvider->getStatistics($request);
+        $pluginId = $this->statisticsProvider->selectPlugin($request->query->has('pluginid') ? $request->query->getInt('pluginid') : null);
+        $navigation = $this->statisticsProvider->navigation($pluginId);
 
-        return $this->render('dashboard/analysis.html.twig', [
-            'statistics_navigation' => $statistics->navigation,
-            'statistics_content' => $this->renderStatistics($statistics, $request, $account),
-        ]);
+        return $pluginId === null
+            ? $this->render('dashboard/analysis.html.twig', [
+                'navigation' => $navigation,
+            ])
+            : $this->getResponseFor($pluginId, $request, $account, $navigation);
     }
 
     /**
@@ -227,32 +226,6 @@ class DashboardController extends AbstractPluginsAwareController
     private function renderRequestedActivity(Request $request, Account $account): ?Markup
     {
         return $request->query->has('id') ? $this->renderActivity($request->query->getInt('id'), $request, $account) : null;
-    }
-
-    /**
-     * @throws NotFoundHttpException if the selected activity does not belong to the account
-     * @throws Throwable if a statistics plugin throws
-     */
-    private function renderStatistics(DashboardStatistics $statistics, Request $request, Account $account): ?Markup
-    {
-        if ($statistics->activityId !== null) {
-            return $this->renderActivity($statistics->activityId, $request, $account);
-        }
-
-        if ($statistics->pluginId === null) {
-            return null;
-        }
-
-        $fragmentRequest = $request->duplicate();
-        $fragmentRequest->headers->set('X-Requested-With', 'XMLHttpRequest');
-
-        $this->requestStack->push($fragmentRequest);
-
-        try {
-            return new Markup((string) $this->getResponseFor($statistics->pluginId, $fragmentRequest, $account)->getContent(), 'UTF-8');
-        } finally {
-            $this->requestStack->pop();
-        }
     }
 
     /**

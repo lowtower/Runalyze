@@ -18,7 +18,6 @@ export function createFeature(dependencies) {
             widgets.initTooltips();
             navigation.initToggle();
             navigation.initToolbars();
-            navigation.initChangeDiv();
             navigation.initCalendarLink();
             forms.initFormularElements();
             initializeFeatureFormControls(dependencies.$);

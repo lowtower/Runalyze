@@ -1,13 +1,10 @@
 {% extends 'base_logged_in.twig' %}
 
 {% block content %}
-    <div id="container" data-runalyze-content-url="{{ path('analysis') }}">
-        <div id="main">
-            {{ include('dashboard/statistics.html.twig', {
-                navigation: statistics_navigation,
-                content: statistics_content,
-                placeholder: 'There are no statistics available. Activate a plugin in your configuration.'|trans,
-            }, with_context: false) }}
+    <div id="main" class="box-border min-w-0 px-2 sm:px-3" data-runalyze-dashboard-url="{{ path('dashboard') }}">
+        {{ include('plugins/statistics/navigation.html.twig', {navigation}, with_context: false) }}
+        <div class="ui bg-transparent py-3">
+            <twig:Alert>{{ 'There are no statistics available. Activate a plugin in your configuration.'|trans }}</twig:Alert>
         </div>
     </div>
 {% endblock %}

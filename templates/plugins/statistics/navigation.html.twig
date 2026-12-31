@@ -1,0 +1,40 @@
+{% if navigation is not empty %}
+    {# On phones all statistics are in one menu, because their names need several rows. #}
+    {% set current = navigation|map(item => item.children is empty ? [item] : item.children)|reduce((all, items) => all|merge(items), [])|filter(item => item.active)|first %}
+    {% set item_class = 'flex min-h-8 items-center rounded-full px-3 text-[0.8125rem] font-semibold text-base-content no-underline hover:bg-base-200 aria-[current=page]:bg-primary aria-[current=page]:text-primary-content pointer-coarse:min-h-11' %}
+    <nav id="statistics-nav" class="ui relative z-20 bg-transparent pt-2" aria-label="{{ 'Statistics'|trans }}">
+        <details class="group sm:hidden">
+            <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-box border border-outline bg-base-100 px-3 text-[0.8125rem] font-semibold">
+                {{ current.label ?? 'Statistics'|trans }}
+                <i class="fa fa-chevron-down text-xs group-open:rotate-180" aria-hidden="true"></i>
+            </summary>
+            <ul class="absolute inset-x-0 top-full grid grid-cols-2 gap-1 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
+                {% for item in navigation %}
+                    {% for link in item.children is empty ? [item] : item.children %}
+                        <li><a href="{{ link.href }}"{% if link.active %} aria-current="page"{% endif %} class="{{ item_class }}">{{ link.label }}</a></li>
+                    {% endfor %}
+                {% endfor %}
+            </ul>
+        </details>
+        <ul class="hidden flex-wrap gap-1 sm:flex">
+            {% for item in navigation %}
+                {% if item.children is empty %}
+                    <li><a href="{{ item.href }}"{% if item.active %} aria-current="page"{% endif %} class="{{ item_class }}">{{ item.label }}</a></li>
+                {% else %}
+                    <li>
+                        <details class="group relative">
+                            <summary class="{{ item_class }} cursor-pointer list-none gap-1.5{{ item.active ? ' bg-primary text-primary-content hover:bg-primary' }}">
+                                {{ item.label }}{{ item.active and current ? ': ' ~ current.label }} <i class="fa fa-chevron-down text-xs group-open:rotate-180" aria-hidden="true"></i>
+                            </summary>
+                            <ul class="absolute end-0 top-full mt-1 w-max min-w-full rounded-box border border-base-300 bg-base-100 p-1 shadow-lg">
+                                {% for child in item.children %}
+                                    <li><a href="{{ child.href }}"{% if child.active %} aria-current="page"{% endif %} class="{{ item_class }}">{{ child.label }}</a></li>
+                                {% endfor %}
+                            </ul>
+                        </details>
+                    </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+    </nav>
+{% endif %}

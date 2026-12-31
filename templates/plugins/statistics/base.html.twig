@@ -1,24 +1,33 @@
 {% extends 'base_logged_in.twig' %}
 
 {% block content %}
-    <div class="panel-heading">
-        <div class="panel-menu">
-            {% block panelHeadingMenu %}
-            {% endblock %}
+    {% if app.request.xmlHttpRequest %}
+        {{ block('statistic') }}
+    {% else %}
+        <div id="main" class="box-border min-w-0 px-2 sm:px-3" data-runalyze-dashboard-url="{{ path('dashboard') }}">
+            {{ include('plugins/statistics/navigation.html.twig', {navigation: navigation|default([])}, with_context: false) }}
+            {{ block('statistic') }}
         </div>
+    {% endif %}
+{% endblock %}
 
-        <h1>{% block pluginTitle %}{% endblock %}</h1>
-
-        <div class="hover-icons">
-        {% block panelHeadingIcons %}
-            <a href="{{ url('plugin-config', {'id': pluginId}) }}"><i class="fa fa-fw fa-cog"></i></a>
-            <span class="link" data-runalyze-plugin-reload="{{ pluginId }}"><i class="fa fa-fw fa-redo"></i></span>
-        {% endblock %}
-        </div>
-    </div>
-
-    <div class="panel-content statistics-container">
-        {% block panelContent %}
+{% block statistic %}
+    <div id="statistic" class="min-w-0">
+        <header class="ui relative z-10 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 bg-transparent py-1.5">
+            <h1 class="min-w-0 flex-1 font-display text-[0.9375rem] font-semibold">{% block pluginTitle %}{% endblock %}</h1>
+            <twig:Button variant="ghost" small icon="cog" class="d-btn-square sm:order-last" href="{{ path('plugin-config', {id: pluginId}) }}" aria-label="{{ 'Configuration'|trans }}" />
+            <div class="flex flex-wrap items-center gap-1 max-sm:w-full">
+                {% block filters %}{% endblock %}
+                {% block actions %}{% endblock %}
+            </div>
+        </header>
+        {% block statistic_content %}
+            {# Statistics without the new design still need the old styles. #}
+            <div class="panel">
+                <div class="panel-content statistics-container">
+                    {% block panelContent %}{% endblock %}
+                </div>
+            </div>
         {% endblock %}
     </div>
 {% endblock %}

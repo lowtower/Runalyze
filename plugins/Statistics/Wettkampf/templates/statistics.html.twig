@@ -2,29 +2,18 @@
 
 {% block pluginTitle %}{{ 'Race results'|trans }}{% endblock %}
 
-{% block panelHeadingMenu %}
-    <ul>
-        <li><a class="triggered change" target="statistics-inner" href="#personal-bests">{{ 'Personal bests'|trans }}</a></li>
-        <li><a class="triggered change" target="statistics-inner" href="#all-competitions">{{ 'All race results'|trans }}</a></li>
-        {% if sport is not null %}
-            <li class="with-submenu">
-                <span class="link">{{ sport.name }}</span>
-                <ul class="submenu">
-                    {% for option in sports %}
-                        <li{% if option.id == sport.id %} class="active"{% endif %}>
-                            <a class="ajax" target="statistics-inner" href="{{ path('plugin-display', {id: pluginId, sport: option.id}) }}">{{ option.name }}</a>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </li>
-        {% endif %}
-    </ul>
+{% block filters %}
+    {% set parameters = {id: pluginId, sport: sport.id ?? null, view} %}
+    {{ include('plugins/statistics/filter.html.twig', {label: 'Mode'|trans, key: 'view', options: views, parameters}, with_context: false) }}
+    {% if sport is not null %}
+        {{ include('plugins/statistics/filter.html.twig', {label: 'Sport'|trans, key: 'sport', options: sports, parameters}, with_context: false) }}
+    {% endif %}
 {% endblock %}
 
 {% block panelContent %}
-    <div id="personal-bests" class="change">
+    {% if view == 'bests' %}
         {% include '@Wettkampf/race_table.html.twig' with {
-            tableId: 'pb-table', rows: bests, sport, pluginId, hasAgeGrade,
+            tableId: 'pb-table', rows: bests, sport, pluginId, view, hasAgeGrade,
             showHelp: races|length < 5, emptyMessage: 'There are no race results for the given distances.'|trans,
         } only %}
         <p class="info">
@@ -40,10 +29,9 @@
             {% include '@Wettkampf/results_trend.html.twig' with {plots, activePlot} only %}
         {% endif %}
         {% include '@Wettkampf/year_comparison.html.twig' with {comparison} only %}
-    </div>
-    <div id="all-competitions" class="change" style="display:none;">
+    {% else %}
         {% include '@Wettkampf/race_table.html.twig' with {
-            tableId: 'all-competitions-table', rows: races, sport, pluginId, hasAgeGrade,
+            tableId: 'all-competitions-table', rows: races, sport, pluginId, view, hasAgeGrade,
             showHelp: races|length < 5, emptyMessage: 'There are no races.'|trans,
         } only %}
         {% if weather is not empty %}
@@ -53,5 +41,5 @@
             {% endfor %}
             <br><br>
         {% endif %}
-    </div>
+    {% endif %}
 {% endblock %}

@@ -226,21 +226,57 @@ for (const [path, name] of [['/calendar', 'Calendar'], ['/activities', 'Activiti
 test('the analysis switches between the statistics', async ({ page }) => {
     await navigation(page).getByRole('link', { name: 'Analysis', exact: true }).click();
     await page.waitForURL('**/analysis');
-    await page.locator('#statistics-nav').getByRole('link', { name: 'Race Results' }).click();
+    const statistics = page.locator('#statistics-nav');
+    await statistics.getByRole('link', { name: 'Race results' }).click();
 
-    await expect(page.locator('#statistics-nav .active')).toHaveText(/Race Results/i);
-    await expect(page.locator('#statistics-inner')).toContainText(/Race Results/i);
-    await expect(page.locator('#data-browser')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/plugin\/\d+$/);
+    await expect(statistics.getByRole('link', { name: 'Race results' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#statistic header h1')).toHaveText('Race results');
+    await expect(navigation(page).getByRole('link', { name: 'Analysis', exact: true })).toHaveAttribute('aria-current', 'page');
+
+    await page.goBack();
+    await expect(statistics.getByRole('link', { name: 'Statistics' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('a week of the analysis opens the calendar', async ({ page }) => {
     await page.goto('/analysis');
-    await page.locator('#statistics-inner a[rel="week-link"]').first().click();
+    await page.locator('#statistic a[rel="week-link"]').first().click();
 
     await expect(page).toHaveURL(/\/calendar\?/);
     await expect(page.locator('#data-browser-container')).toBeVisible();
 });
 
+test('the statistics fit on phones and their filters open with the keyboard', async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.goto('/analysis');
+    const period = page.locator('[data-filter="jahr"]');
+    const sport = page.locator('[data-filter="sport"]');
+
+    await period.locator('summary').press('Enter');
+    await expect(period.getByRole('link', { name: 'Year on year' })).toBeVisible();
+    await sport.locator('summary').press('Enter');
+    await expect(sport.getByRole('link', { name: 'All', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);
+    await expectNoAccessibilityProblems(page, '#main');
+
+    await sport.getByRole('link', { name: 'All', exact: true }).press('Enter');
+    await expect(sport.locator('summary')).toContainText('All');
+    await expect(page.locator('#statistic header h1')).toHaveText('Statistics: Last 6 months');
+});
+
+test('the statistics work without JavaScript', async ({ page, browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
+    const plain = await context.newPage();
+
+    await plain.goto('/analysis');
+    await plain.locator('#statistics-nav').getByRole('link', { name: 'Race results' }).click();
+    await plain.locator('[data-filter="view"] summary').click();
+    await plain.getByRole('link', { name: 'All race results' }).click();
+
+    await expect(plain).toHaveURL(/view=all/);
+    await expect(plain.locator('#all-competitions-table')).toBeVisible();
+    await context.close();
+});
 
 test('panel analysis pages use the dashboard layout', async ({ page }) => {
     test.setTimeout(120_000);

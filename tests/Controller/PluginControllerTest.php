@@ -189,13 +189,13 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $html = (string) $this->Client->getResponse()->getContent();
         $this->assertStringContainsString('Miscellaneous', $html);
-        $this->assertStringContainsString('monthly-statistics-table', $html);
+        $this->assertStringContainsString('monthly-statistics', $html);
 
         $this->Client->xmlHttpRequest('GET', '/plugin/' . $id . '?sport=all&dat=n');
         $this->assertStatusCode(200, $this->Client);
         $html = (string) $this->Client->getResponse()->getContent();
-        $this->assertStringContainsString('monthly-statistics-table', $html);
-        $this->assertStringContainsString('target="statistics-inner"', $html);
+        $this->assertStringContainsString('monthly-statistics', $html);
+        $this->assertStringContainsString('data-filter="sport"', $html);
         $this->assertStringNotContainsString('<!DOCTYPE html>', $html);
 
         $this->Client->xmlHttpRequest('GET', '/plugin/' . $id . '?sport[]=all');
@@ -206,7 +206,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $html = (string) $this->Client->getResponse()->getContent();
         $this->assertStringContainsString('The plugin could not be found.', $html);
-        $this->assertStringNotContainsString('monthly-statistics-table', $html);
+        $this->assertStringNotContainsString('monthly-statistics', $html);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
@@ -316,7 +316,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->xmlHttpRequest('GET', '/plugin/' . $id . '?sport=' . $runningId . '&jahr=' . $year);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('Training partner: ' . $running->getName() . ', ' . $year, $page->filter('.panel-heading h1')->text());
+        $this->assertSame('Training partner: ' . $running->getName() . ', ' . $year, $page->filter('#statistic h1')->text());
         $rows = $page->filter('.statistics-container tbody tr');
         $this->assertCount(2, $rows);
         $this->assertSame('2x', $rows->eq(0)->filter('td')->first()->text());
@@ -337,7 +337,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             ],
         ], $query);
         $this->assertSame(['4x', '2x', '50'], $page->filter('.statistics-container p strong')->each(static fn ($node): string => $node->text()));
-        $this->assertSame([$running->getName(), (string) $year], $page->filter('.panel-menu li.active a')->each(static fn ($node): string => $node->text()));
+        $this->assertSame([$running->getName(), (string) $year], $page->filter('[data-filter] a[aria-current]')->each(static fn ($node): string => $node->text()));
 
         $this->Client->xmlHttpRequest('GET', '/plugin/' . $id . '?sport=' . $runningId . '&jahr=-1');
         $this->assertStatusCode(200, $this->Client);
@@ -413,12 +413,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $rows);
         $this->assertSame('3x', $rows->filter('td')->eq(10)->text());
 
-        $tagLink = $filtered->filter('.panel-menu')->selectLink('Intervals');
-        $this->assertSame('statistics-inner', $tagLink->attr('target'));
+        $tagLink = $filtered->filter('[data-filter=dat]')->selectLink('Intervals');
         $changed = $this->Client->xmlHttpRequest('GET', (string) $tagLink->attr('href'));
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('No activities found.', $changed->filter('.statistics-container tbody td')->text());
-        $this->assertSame('Intervals', $changed->filter('.panel-menu li.active a')->first()->text());
+        $this->assertSame('Intervals', $changed->filter('[data-filter=dat] a[aria-current]')->text());
         $this->assertSame((string) $intervals->getId(), $savedTag());
 
         foreach (['dat=' . $foreign->getId(), 'dat[]=1', 'dat=invalid'] as $query) {
@@ -467,14 +466,14 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->xmlHttpRequest('GET', $display);
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Please choose a tag.', $page->filter('.statistics-container .warning')->text());
-        $this->assertCount(1, $page->filter('.panel-menu .with-submenu'));
+        $this->assertSame(['sport'], $page->filter('[data-filter]')->extract(['data-filter']));
 
         $tag = new Tag()->setAccount($this->Account)->setTag('Intervals');
         $entityManager->persist($tag);
         $entityManager->flush();
 
-        $tagMenu = $this->Client->xmlHttpRequest('GET', $display)->filter('.panel-menu .with-submenu')->first();
-        $this->assertSame('Please choose a tag.', $tagMenu->filter('span')->text());
+        $tagMenu = $this->Client->xmlHttpRequest('GET', $display)->filter('[data-filter=dat]');
+        $this->assertStringContainsString('Please choose a tag.', $tagMenu->filter('summary')->text());
 
         $this->Client->xmlHttpRequest('GET', (string) $tagMenu->selectLink('Intervals')->attr('href'));
         $this->assertStatusCode(200, $this->Client);
@@ -577,7 +576,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $lastSixMonths = $this->Client->xmlHttpRequest('GET', $display . '?sport=-1&jahr=6');
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('Elevation: Last 6 months', $lastSixMonths->filter('.panel-heading h1')->text());
+        $this->assertSame('Elevation: Last 6 months', $lastSixMonths->filter('#statistic h1')->text());
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
@@ -646,7 +645,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $id = $this->idOf($plugin);
         $view = $this->Client->request('GET', '/analysis?pluginid=' . $id);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('Records: ' . $year, $view->filter('#statistics-inner .panel-heading h1')->text());
+        $this->assertSame('Records: ' . $year, $view->filter('#statistic h1')->text());
         $tables = $view->filter('.statistics-container table');
         $this->assertSame(
             ['Fastest activities', 'Longest activities', 'Most kilometers'],
@@ -669,8 +668,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $tables->filter('a[rel=year-link]'));
         $this->assertSame("33,000\u{00a0}km", $tables->filter('a[rel=month-link]')->first()->text());
 
-        $allYears = $view->filter('.panel-menu')->selectLink('All years');
-        $this->assertSame('statistics-inner', $allYears->attr('target'));
+        $allYears = $view->filter('[data-filter=jahr]')->selectLink('All years');
         $all = $this->Client->xmlHttpRequest('GET', (string) $allYears->attr('href'));
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame("40,000\u{00a0}km", $all->filter('.statistics-container a[rel=year-link]')->first()->text());
@@ -769,7 +767,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/analysis?pluginid=' . $id . '&jahr=2025');
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('Training times: 2025', $dashboard->filter('#statistics-inner .panel-heading h1')->text());
+        $this->assertSame('Training times: 2025', $dashboard->filter('#statistic h1')->text());
         $this->assertCount(2, $dashboard->filter('#daytime, #weekday'));
         $daytime = $this->chartData($dashboard, 'daytime');
         $weekday = $this->chartData($dashboard, 'weekday');
@@ -869,7 +867,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/analysis?pluginid=' . $id . '&jahr=2025');
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame($running->getName() . ' 2025', $dashboard->filter('#statistics-inner h1')->text());
+        $this->assertSame($running->getName() . ' 2025', $dashboard->filter('#statistic h1')->text());
         $tables = $dashboard->filter('.analysis-table');
         $this->assertSame(['Training types', 'Pace Zones*', 'Heart Rate Zones*'], $tables->filter('th:first-child')->each(static fn ($node): string => $node->text()));
         $this->assertSame('Run & <fast>', $tables->eq(0)->filter('td[title="Run & <fast>"]')->attr('title'));
@@ -1014,7 +1012,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/analysis?pluginid=' . $id . '&jahr=2025&sport=' . $running->getId());
         $this->assertStatusCode(200, $this->Client);
-        $tables = $dashboard->filter('#statistics-inner .statistics-container table');
+        $tables = $dashboard->filter('#statistic .statistics-container table');
         $this->assertCount(3, $tables);
         $this->assertSame('2x', $tables->first()->filter('tbody td')->eq(0)->text());
         $this->assertSame("12.00\u{00a0}km", $tables->first()->filter('tbody td')->eq(2)->text());
@@ -1210,7 +1208,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/analysis?pluginid=' . $id . '&jahr=2025&sport=' . $running->getId());
         $this->assertStatusCode(200, $this->Client);
-        $monthly = $dashboard->filter('#statistics-inner .statistics-weather-monthly');
+        $monthly = $dashboard->filter('#statistic .statistics-weather-monthly');
         $this->assertSame(['°C', "5\u{00a0}°C", "-5\u{00a0}°C"], $monthly->filter('tbody tr')->first()->filter('td')->slice(0, 3)->each(static fn ($cell): string => $cell->text()));
         $sunny = $monthly->filter('tbody tr')->reduce(static fn ($row): bool => $row->filter('i.weather-sun')->count() > 0);
         $this->assertSame(['1x', '1x'], $sunny->filter('td')->slice(1, 2)->each(static fn ($cell): string => $cell->text()));
@@ -1225,8 +1223,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('01.01.2025', $extremes->first()->text());
         $this->assertStringNotContainsString('99', $dashboard->filter('.statistics-weather-extremes')->text());
         $this->assertSame('/plugin/weather/temperatures', $dashboard->filter('a[aria-label="Show temperature plots"]')->attr('href'));
-        $this->assertCount(1, $dashboard->filter('#statistics-inner .panel-menu > ul'));
-        $this->assertCount(4, $dashboard->filter('#statistics-inner .panel-menu > ul > li'));
+        $this->assertSame(['dat', 'sport', 'jahr'], $dashboard->filter('[data-filter]')->extract(['data-filter']));
 
         $display = '/plugin/' . $id . '?jahr=2025';
         $settings = $entityManager->getRepository(PluginConf::class);
@@ -1334,17 +1331,17 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $account, 'default');
         $dashboard = $this->Client->request('GET', '/analysis?pluginid=' . $id . '&jahr=2025');
         $this->assertStatusCode(200, $this->Client);
-        $monthly = $dashboard->filter('#statistics-inner .summary-month');
+        $monthly = $dashboard->filter('#statistic .summary-month');
         $this->assertCount(12, $monthly->filter('tbody tr'));
-        $this->assertCount(0, $dashboard->filter('#statistics-inner .summary-week'));
+        $this->assertCount(0, $dashboard->filter('#statistic .summary-week'));
         $january = $monthly->filter('tbody tr')->last();
         $this->assertSame('January', $january->filter('a')->text());
         $this->assertNull($january->filter('a')->attr('onclick'));
-        $this->assertSame('2x', $january->filter('td')->eq(1)->text());
+        $this->assertSame('2x', $january->filter('td')->eq(0)->text());
         $this->assertStringContainsString('30,0', $january->filter('td[style="font-weight:bold;"]')->text());
-        $this->assertSame("67\u{00a0}%", $january->filter('td')->eq(3)->text());
+        $this->assertStringEndsWith("67\u{00a0}%", $january->filter('td')->eq(2)->text());
         $february = $monthly->filter('tbody tr')->eq(10);
-        $this->assertStringContainsString('+50', $february->filter('td')->eq(2)->text());
+        $this->assertStringContainsString('+50', $february->filter('td')->eq(1)->text());
         parse_str((string) parse_url($january->filter('a')->link()->getUri(), PHP_URL_QUERY), $parameters);
         $this->assertSame((string) strtotime('2025-01-01 UTC'), $parameters['start']);
         $this->assertSame((string) strtotime('2025-01-31 23:59:59 UTC'), $parameters['end']);
@@ -1398,11 +1395,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $weeks = $this->Client->xmlHttpRequest('GET', $url . '?jahr=2025&dat=allWeeks');
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(0, $weeks->filter('.summary-month, .summary-streak'));
-        $this->assertSame('All training weeks 2025', $weeks->filter('.summary-week th')->text());
+        $this->assertSame('All training weeks 2025', $weeks->filter('.summary-week h2')->text());
         $first = $weeks->filter('.summary-week tbody tr')->last();
         $this->assertSame('Week 1', $first->filter('a')->text());
-        $this->assertSame('29.12 - 04.01', $first->filter('td')->first()->filter('span')->text());
-        $this->assertSame('2x', $first->filter('td')->eq(1)->text());
+        $this->assertSame('29.12 - 04.01', $first->filter('th span')->text());
+        $this->assertSame('2x', $first->filter('td')->eq(0)->text());
 
         $config = '/settings/plugins/config?id=' . $id;
         $configuration = $this->Client->xmlHttpRequest('GET', $config);
@@ -1418,7 +1415,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('7', $settings['show_streak_days']);
         $overview = $this->Client->xmlHttpRequest('GET', $url);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(0, $overview->filter('.summary-streak, .summary-table td small'));
+        $this->assertCount(0, $overview->filter('.summary-streak, .summary-month td small'));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
@@ -1460,9 +1457,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $year = $page->filter('#statistics-years .summary-year tbody tr')->reduce(static fn ($row): bool => $row->filter('a')->text() === '2025');
         $this->assertSame('publicList', $year->filter('a')->attr('target'));
         $this->assertStringContainsString($url, (string) $year->filter('a')->attr('href'));
-        $this->assertSame('2x', $year->filter('td')->eq(1)->text());
-        $this->assertCount(4, $year->filter('td'));
-        $this->assertSame("6.21\u{00a0}mi", $year->filter('td')->last()->text());
+        $this->assertSame('2x', $year->filter('td')->eq(0)->text());
+        $this->assertCount(3, $year->filter('td'));
+        $this->assertStringEndsWith("6.21\u{00a0}mi", $year->filter('td')->last()->text());
 
         $sharing = $this->findExisting(Conf::class, $this->idOf($sharing));
         $sharing->setValue('false');
@@ -1533,10 +1530,15 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame([$otherResult], array_keys($foreignData['races']));
         $this->assertSame(strtotime('2025-02-10 UTC'), $foreignData['races'][$otherResult]['weekStart']);
         $this->assertSame(strtotime('2025-02-16 23:59:59 UTC'), $foreignData['races'][$otherResult]['weekEnd']);
-        $this->assertCount(3, $dashboard->filter('#all-competitions-table a.training'));
+        $this->assertCount(0, $dashboard->filter('#all-competitions-table'));
+        $all = $this->Client->request('GET', (string) $dashboard->filter('[data-filter=view]')->selectLink('All race results')->attr('href'));
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(0, $all->filter('#pb-table'));
+        $this->assertCount(3, $all->filter('#all-competitions-table a.training'));
+        $this->assertStringContainsString('4x', $all->filter('.statistics-container')->text());
         $this->assertSame(
             ['false', 'false', 'false', 'false', 'false', 'germandate', 'distance', 'resulttime', 'temperature', 'false'],
-            $dashboard->filter('#all-competitions-table th[data-sorter]')->extract(['data-sorter'])
+            $all->filter('#all-competitions-table th[data-sorter]')->extract(['data-sorter'])
         );
         $this->assertStringContainsString('Age grade', $dashboard->filter('#pb-table thead')->text());
         $grade = new Lookup(new FemaleTable(), 40)->getAgeGrade(10.0, 3200);
@@ -1544,15 +1546,14 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('3.', $dashboard->filter('#pb-table tbody')->text());
         $this->assertSame('53:20', $dashboard->filter('#race-year-comparison td strong')->text());
         $this->assertSame('2x', $dashboard->filter('#race-year-comparison tr.no-zebra td')->last()->text());
-        $this->assertStringContainsString('4x', $dashboard->filter('#all-competitions')->text());
-        $points = $this->chartData($this->Client->getCrawler(), 'bestzeit10000');
+        $points = $this->chartData($dashboard, 'bestzeit10000');
         $this->assertSame([[strtotime('2025-02-09 UTC') * 1000, 3200000.0]], array_first($points));
 
-        $fragment = $this->Client->xmlHttpRequest('GET', $url . '?sport=' . $cycling->getId());
+        $fragment = $this->Client->xmlHttpRequest('GET', $url . '?view=all&sport=' . $cycling->getId());
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Cycling race', $fragment->filter('#all-competitions-table a.training')->text());
         $this->assertStringContainsString("22,5\u{00a0}km/h", $fragment->filter('#all-competitions-table tbody')->text());
-        $this->assertStringNotContainsString('Age grade', $fragment->filter('#pb-table thead')->text());
+        $this->assertStringNotContainsString('Age grade', $fragment->filter('#all-competitions-table thead')->text());
 
         foreach (['fun-' . $otherResult, 'fun-abc', 'fun-' . $funId . '-extra'] as $invalid) {
             $this->postWithToken($url . '?dat=' . $invalid, xhr: true);
@@ -1567,13 +1568,14 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame((string) $winterId, $configuration->findValuesForPlugins([$id])[$id]['fun_ids']);
 
         for ($attempt = 0; $attempt < 2; ++$attempt) {
-            $fragment = $this->postWithToken($url . '?dat=fun-' . $funId, xhr: true);
+            $page = $this->postWithToken($url . '?view=all&dat=fun-' . $funId);
             $this->assertStatusCode(200, $this->Client);
-            $this->assertCount(2, $fragment->filter('#pb-table button[data-runalyze-post-url*="dat=nofun-"], #all-competitions-table button[data-runalyze-post-url*="dat=nofun-' . $funId . '"]'));
+            $this->assertSame($url . '?view=all', $this->Client->getRequest()->getRequestUri());
+            $this->assertCount(1, $page->filter('#all-competitions-table form[action*="dat=nofun-' . $funId . '"]'));
         }
 
         $this->assertSame($winterId . ', ' . $funId, $configuration->findValuesForPlugins([$id])[$id]['fun_ids']);
-        $points = $this->chartData($this->Client->getCrawler(), 'bestzeit10000');
+        $points = $this->chartData($this->Client->xmlHttpRequest('GET', $url), 'bestzeit10000');
         $this->assertSame([], array_first($points));
 
         $this->postWithToken($url . '?dat=nofun-' . $winterId, xhr: true);
@@ -1842,9 +1844,13 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->xmlHttpRequest('GET', '/plugin/' . $plugin->getId() . '?sport=all&dat=km');
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $page->filter('.monthly-statistics-table'));
-        $this->assertStringContainsString('12.34', $page->filter('.monthly-statistics-table tbody')->text());
-        $this->assertStringNotContainsString('98.76', $page->filter('.monthly-statistics-table tbody')->text());
+        $this->assertCount(1, $page->filter('#monthly-statistics'));
+        $this->assertStringContainsString('12,3', $page->filter('#monthly-statistics tbody')->text());
+        $this->assertStringNotContainsString('98,8', $page->filter('#monthly-statistics tbody')->text());
+
+        $page = $this->Client->xmlHttpRequest('GET', '/plugin/' . $plugin->getId() . '?sport=all&dat=s');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame(['1:00'], array_values(array_filter($page->filter('#monthly-statistics td')->each(static fn ($cell): string => $cell->text()))));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
@@ -1898,12 +1904,12 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $january = $page->filter('.summary-month tbody tr')->last();
         $this->assertSame('January', $january->filter('a')->text());
-        $this->assertSame('1x', $january->filter('td')->eq(1)->text());
-        $this->assertStringContainsString('12,34', $january->filter('td')->eq(2)->text());
-        $this->assertSame('50.00', $january->filter('td')->eq(3)->text());
+        $this->assertSame('1x', $january->filter('td')->eq(0)->text());
+        $this->assertStringContainsString('12,34', $january->filter('td')->eq(1)->text());
+        $this->assertStringEndsWith('50.00', $january->filter('td')->eq(2)->text());
 
         $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginStat_Wettkampf');
-        $page = $this->Client->xmlHttpRequest('GET', '/plugin/' . $plugin->getId());
+        $page = $this->Client->xmlHttpRequest('GET', '/plugin/' . $plugin->getId() . '?view=all');
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Own <race>', $page->filter('#all-competitions-table a.training')->text());
         $this->assertStringNotContainsString('Foreign race', $page->filter('#all-competitions-table')->text());
@@ -2115,12 +2121,17 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(1, substr_count((string) $this->Client->getResponse()->getContent(), '<!DOCTYPE html>'));
         $this->assertCount(1, $page->filter('#headline'));
         $this->assertCount(1, $page->filter($contentSelector));
+        $this->assertSame(
+            $plugin->isStatistic() ? ['/plugin/' . $plugin->getId()] : [],
+            array_values(array_unique($page->filter('#statistics-nav a[aria-current=page]')->extract(['href'])))
+        );
 
         $fragment = $this->Client->xmlHttpRequest('GET', '/plugin/' . $plugin->getId());
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringNotContainsString('<!DOCTYPE html>', (string) $this->Client->getResponse()->getContent());
         $this->assertCount(0, $fragment->filter('#headline'));
         $this->assertCount(1, $fragment->filter($contentSelector));
+        $this->assertCount(0, $fragment->filter('#statistics-nav'));
     }
 
     public function testPluginConfigActionShowsErrorMessageWhenIdIsMissing(): void

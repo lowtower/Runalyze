@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Entity\Account;
 use App\Plugin\Panel\PanelRegistry;
 use App\Plugin\Statistics\StatisticsRegistry;
+use App\Services\Dashboard\DashboardStatisticsProvider;
 use App\Services\PluginInstallationManager;
 use App\Services\PluginSettingsProvider;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,7 +26,8 @@ class PluginController extends AbstractPluginsAwareController
         PluginSettingsProvider $pluginSettingsProvider,
         PanelRegistry $panelRegistry,
         StatisticsRegistry $statisticsRegistry,
-        TranslatorInterface $translator
+        TranslatorInterface $translator,
+        private readonly DashboardStatisticsProvider $statisticsProvider
     ) {
         parent::__construct($pluginInstallationManager, $pluginSettingsProvider, $panelRegistry, $statisticsRegistry, $translator);
     }
@@ -38,6 +40,6 @@ class PluginController extends AbstractPluginsAwareController
     ], methods: ['GET', 'POST'])]
     public function pluginDisplayAction(int $id, Request $request, #[CurrentUser] Account $account): Response
     {
-        return $this->getResponseFor($id, $request, $account);
+        return $this->getResponseFor($id, $request, $account, $this->statisticsProvider->navigation($id));
     }
 }

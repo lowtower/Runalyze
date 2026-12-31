@@ -734,12 +734,13 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $content = (string) $this->Client->getResponse()->getContent();
 
             $this->assertStringContainsString('Monthly Stats', $content);
-            $this->assertStringContainsString('monthly-statistics-table', $content);
-            $this->assertStringContainsString('colspan="13"', $content);
+            $this->assertStringContainsString('monthly-statistics', $content);
+            $this->assertStringContainsString('No activities found.', $content);
             $this->assertSame(1, substr_count($content, 'id="headline"'));
-            $reload = $this->Client->getCrawler()->filter('#statistics-inner [data-runalyze-plugin-reload="' . $pluginId . '"]');
-            $this->assertCount(1, $reload);
-            $this->assertNull($reload->attr('onclick'));
+            $this->assertSame(
+                ['/plugin/' . $pluginId],
+                array_values(array_unique($this->Client->getCrawler()->filter('#statistics-nav a[aria-current=page]')->extract(['href'])))
+            );
         } finally {
             $this->getEntityManager()->remove($plugin);
             $this->getEntityManager()->flush();
@@ -788,9 +789,9 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $content = (string) $this->Client->getResponse()->getContent();
 
             $this->assertStringContainsString('Monthly Stats', $content);
-            $this->assertStringContainsString('monthly-statistics-table', $content);
+            $this->assertStringContainsString('monthly-statistics', $content);
             $this->assertStringContainsString('2025', $content);
-            $this->assertStringNotContainsString('colspan="13"', $content);
+            $this->assertStringNotContainsString('No activities found.', $content);
         } finally {
             $this->getEntityManager()->remove($plugin);
             $this->getEntityManager()->flush();
@@ -813,8 +814,8 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/analysis');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(0, $page->filter('#statistics-nav li'));
-        $this->assertSame('There are no statistics available. Activate a plugin in your configuration.', $page->filter('#statistics-inner > em')->text());
+        $this->assertCount(0, $page->filter('#statistics-nav'));
+        $this->assertSame('There are no statistics available. Activate a plugin in your configuration.', $page->filter('#main .d-alert')->text());
     }
 
     public function testLinksOfTheDashboardStayInTheSubdirectoryOfTheInstallation(): void
