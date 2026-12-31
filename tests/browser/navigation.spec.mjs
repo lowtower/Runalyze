@@ -109,6 +109,7 @@ test('all pages have the panels and a title of the same size at the same place',
     for (const path of ['/calendar', '/activities', '/activity-sum', '/analysis', '/search', '/tools', '/activity/new', '/activity/upload', '/settings/general', '/body-values/table', '/dashboard/help', '/glossary/', '/admin', `/activity/${activity}`]) {
         await page.goto(path);
         expect(await layout(), path).toEqual(overview);
+        await waitForApplication(page);
     }
 });
 
@@ -133,7 +134,8 @@ test('the menu shows its names only while the mouse is on it', async ({ page }) 
     await expect.poll(width).toBe(72);
 });
 
-test('the names in the menu are visible with a touchscreen', async ({ page, browser }) => {
+test('the names in the menu are visible with a touchscreen', async ({ page, browser, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium can emulate a device that cannot hover');
     const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 1366, height: 1024 }, storageState: await page.context().storageState() });
     const tablet = await context.newPage();
     try {
@@ -165,6 +167,7 @@ test('the panels stay collapsed on the next page', async ({ page }) => {
     await expect(page.locator('#panels')).toBeVisible();
     await page.goto('/calendar');
     await expect(page.locator('#panels')).toBeVisible();
+    await waitForApplication(page);
 });
 
 test('the sidebar works with the keyboard', async ({ page }) => {
