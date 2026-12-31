@@ -22,16 +22,16 @@ In npm pull requests of Dependabot, the workflow `dependabot-frontend.yml` rebui
 
 CI performs a clean frontend build, checks the generated files against the committed tree, verifies license notices and exercises the browser fixtures. The isolated chart prototype fixture uses Vite without the production configuration and writes only to a temporary directory.
 
-Font Awesome comes from the npm package `@fortawesome/fontawesome-free`. `lib/less/runalyze-style.less` imports its stylesheet and Vite copies the fonts into `public/build`. Icons are drawn in their natural width, add `fa-fw` for a fixed width. The free regular style only contains a few icons.
+Font Awesome comes from the npm package `@fortawesome/fontawesome-free`. `assets/styles/app.css` imports its stylesheet and Vite copies the fonts into `public/build`. Icons are drawn in their natural width, add `fa-fw` for a fixed width. The free regular style only contains a few icons.
 
-## Styles of the new design
+## Styles
 
-The interface moves step by step from the LESS files in `lib/less` to Tailwind CSS and daisyUI ([issue 706](https://github.com/lowtower/Runalyze/issues/706)). Both stylesheets are loaded on every page:
+The interface uses Tailwind CSS with its reset Preflight and daisyUI. There is one stylesheet, the entry `ui`:
 
-- `lib/less/runalyze-style.less` puts the legacy styles into the cascade layer `legacy`. It has the lowest priority, so utilities such as `p-4` win against rules like `* { padding: 0 }`. Declarations with `!important` are the exception: in a lower layer they win.
-- `assets/styles/app.css` contains Tailwind CSS, daisyUI and the themes `runalyze` and `runalyze-dark`. The attribute `data-theme` of the `html` element selects a theme, `runalyze` is the default.
+- `assets/styles/app.css` contains the themes `runalyze` and `runalyze-dark`, the base styles and the few classes for markup without utilities, such as striped tables and text pages. The attribute `data-theme` of the `html` element selects a theme, `runalyze` is the default.
+- `icons.css`, `charts.css`, `maps.css` and `overlay.css` in the same directory style markup that scripts or PHP classes create.
 
-daisyUI classes have the prefix `d-`, for example `d-btn`, because names such as `tab` and `label` already exist. Tailwind only scans templates that are listed with `@source`. Preflight, the reset of Tailwind CSS, stays off until the LESS files are gone.
+Everything except for the utilities is in the layers `base` and `components`, so a utility such as `p-4` always wins. Use the colors of the theme instead of fixed values. daisyUI classes have the prefix `d-`, for example `d-btn`. Tailwind scans the templates, the plugins and `assets/modules` for class names. Class names in PHP code are not scanned, so they need a rule in a stylesheet.
 
 Tailwind CSS 4 needs Chrome 111, Safari 16.4 or Firefox 128, see its [compatibility page](https://tailwindcss.com/docs/compatibility). `tests/browser/appearance.spec.mjs` runs in Chrome, Firefox and WebKit.
 
@@ -45,8 +45,6 @@ The building blocks are anonymous [Twig components](https://symfony.com/bundles/
 </twig:Card>
 ```
 
-They need a parent with the class `ui`, on converted pages the `body` element. In `base_logged_in.twig`, only the navigation, the header, the activity and the panels of the overview have this class, because the other content still uses the legacy styles. Add every converted template to the `@source` list in `assets/styles/app.css`. The legacy styles do not apply inside of it, except for the icons, the charts and the maps.
-
 Forms use the theme `form/ui.html.twig` by default. Rows with the variable `help_tooltip` show their help text behind a button instead of below the field. Pages with text only extend `dashboard/page.html.twig` and fill the blocks `page_title` and `page_body`; the class `text-content` formats text without own classes, such as the glossary.
 
 The page `/_ui` shows all components and the form theme, `/_ui?theme=dark` in the dark theme. It only exists in the environments `dev` and `test`. Add new components there, the browser tests check the page for accessibility problems with axe.
@@ -55,6 +53,6 @@ The page `/_ui` shows all components and the form theme, `/_ui?theme=dark` in th
 
 Browser libraries are npm packages, `npm ci` installs the versions of the lockfile. The only exceptions are the third-party sources committed under `lib`.
 
-The sport and weather icons use file-backed Material Symbols Rounded SVG masks from the pinned source in `lib/material-symbols-rounded`. Cross-country skiing uses the existing Font Awesome Free SVG. The stored sport icon identifiers remain unchanged for compatibility with existing accounts and backups. The mask selectors are defined in `lib/less/runalyze-icon-masks.css`.
+The sport and weather icons use file-backed Material Symbols Rounded SVG masks from the pinned source in `lib/material-symbols-rounded`. Cross-country skiing uses the existing Font Awesome Free SVG. The stored sport icon identifiers remain unchanged for compatibility with existing accounts and backups. The mask selectors are defined in `assets/styles/icons.css`.
 
 The [browser library inventory](security/browser-library-inventory.json) records manually retained third-party JavaScript in `lib/`. It is now empty. A successful npm audit covers the npm lockfile, not every distributed asset or code outside the package graph.

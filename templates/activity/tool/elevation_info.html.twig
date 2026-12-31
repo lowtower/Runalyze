@@ -4,7 +4,7 @@
     {% set algorithm_title = 'Elevation data for different algorithms/thresholds'|trans %}
     {% set summary = 'cursor-pointer px-1.5 py-1 font-semibold pointer-coarse:min-h-11 pointer-coarse:content-center' %}
     <twig:PageHeader :title="title" />
-    <div class="ui grid grid-cols-1 gap-2 bg-transparent pb-2 text-[0.8125rem]">
+    <div class="grid grid-cols-1 gap-2 pb-2 text-[0.8125rem]">
         <twig:Section title="{{ 'General data'|trans }}">
             {{ include('activity/tool/value_list.html.twig', {values: {
                 ('manual value'|trans): manual_value,

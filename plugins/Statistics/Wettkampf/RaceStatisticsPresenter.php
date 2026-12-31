@@ -202,7 +202,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
 
     /**
      * @param RaceStatisticsRow $race
-     * @return array{sortValue: int|float|string|null, ...<string, mixed>}
+     * @return array{comparisonValue: int|float|string|null, ...<string, mixed>}
      */
     private function raceRow(
         array $race,
@@ -231,7 +231,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         $time = new LocalTime($race['time']);
 
         return [
-            'sortValue' => $sort->valueOf($race, $grade?->getPerformance(), $pace, $paceUnit),
+            'comparisonValue' => $sort->valueOf($race, $grade?->getPerformance(), $pace, $paceUnit),
             'id' => $race['id'],
             'name' => $race['name'],
             'date' => gmdate('d.m.Y', $race['time']),

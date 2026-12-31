@@ -28,7 +28,7 @@ export function createFeatureForms({ $, runalyze, browser }) {
         });
 
         initializeSportIconPickers(browser.document);
-        $('form label, form .checkbox-collection > div').each(function () {
+        $('form label').each(function () {
             if (this.offsetWidth < this.scrollWidth) {
                 $(this).attr({rel: 'tooltip', title: $(this).text().trim()});
             }

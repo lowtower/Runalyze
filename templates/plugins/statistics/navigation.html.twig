@@ -2,7 +2,7 @@
     {# On phones all statistics are in one menu, because their names need several rows. #}
     {% set current = navigation|map(item => item.children is empty ? [item] : item.children)|reduce((all, items) => all|merge(items), [])|filter(item => item.active)|first %}
     {% set item_class = 'flex min-h-8 items-center rounded-full px-3 text-[0.8125rem] font-semibold text-base-content no-underline hover:bg-base-200 aria-[current=page]:bg-primary aria-[current=page]:text-primary-content pointer-coarse:min-h-11' %}
-    <nav id="statistics-nav" class="ui relative z-20 bg-transparent pt-2" aria-label="{{ 'Statistics'|trans }}">
+    <nav id="statistics-nav" class="relative z-20 pt-2" aria-label="{{ 'Statistics'|trans }}">
         <details class="group sm:hidden">
             <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-box border border-outline bg-base-100 px-3 text-[0.8125rem] font-semibold">
                 {{ current.label ?? 'Statistics'|trans }}

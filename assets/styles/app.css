@@ -1,53 +1,20 @@
-@layer legacy, theme, base, components, utilities;
-
-/* Preflight stays out as long as lib/less exists, because it would reset the legacy pages. */
-@import "tailwindcss/theme.css" layer(theme);
-/* Legacy templates use class names such as "block" and "table", so list the converted templates with @source. */
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "tailwindcss" source(none);
 @import "@fontsource-variable/archivo/wdth.css";
+@import "@fortawesome/fontawesome-free/css/all.css" layer(components);
+@import "leaflet/dist/leaflet.css" layer(components);
 @import "tom-select/dist/css/tom-select.css" layer(components);
-@source "../../templates/components";
-@source "../../templates/{base_not_logged_in,home_feature_showcase}.html.twig";
-@source "../../templates/{login,account,register,system,admin}";
-@source "../../templates/shared/athlete/{base,base_plot_sum_data,plot_sum_data}.html.twig";
-@source "../../templates/form/ui.html.twig";
-@source "../../templates/ui";
-@source "../modules/sport-icon-picker.mjs";
-@source "../../templates/base_logged_in.twig";
-@source "../../templates/_include/{add_menu_items,bottom_navigation,flash_messages,header,impersonation_marker,legal_links,logo,navigation}.html.twig";
-@source "../../templates/dashboard/{activities,activity_list,analysis,base,calendar,page,panels-sidebar,statistics}.html.twig";
-@source "../../templates/dashboard/data_browser";
-@source "../../templates/dashboard/week";
-@source "../../templates/activity/{activity_has_been_removed,form,import_upload,multi_editor_navigation,multi_importer,training_view,training_view_window,value}.html.twig";
-@source "../../templates/activity/training_view";
-@source "../../templates/activity/form";
-@source "../../templates/util/{close_overlay,flashmessages_only}.html.twig";
-@source "../../templates/settings/{base,page,account,account-delete,account-delete-requested,account-mail,account-password,api-tokens,dataset,privacy}.html.twig";
-@source "../../templates/settings/{general,plugins,sport,tag,two-factor}";
-@source "../../templates/body-values";
-@source "../../templates/settings/equipment";
-@source "../../templates/race-results/{deleted,form,performance_chart}.html.twig";
-@source "../../templates/settings/plugins/configuration.html.twig";
-@source "../../templates/plugins/message.html.twig";
-@source "../../templates/{feedback,notifications,dashboard/data_browser/index}.html.twig";
-@source "../../templates/search";
-@source "../../templates/dataset";
-@source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
-@source "../../templates/plugins/{panels,statistics}";
-@source "../../plugins/Statistics/*/templates/*.html.twig";
-@source "../../plugins/Panels/*/templates/*.html.twig";
-@source "../../templates/activity/tool";
-@source "../../templates/activity/vo2max_info.html.twig";
-@source "../../templates/tools";
-@source "../../templates/static";
-@source "../../templates/bundles";
-@source "../../templates/activity/export/snippet.html.twig";
-@source "../modules/charts/analysis-form.mjs";
+@import "./icons.css" layer(components);
+@import "./charts.css" layer(components);
+@import "./maps.css" layer(components);
+@import "./overlay.css" layer(components);
+@source "../../templates/**/*.twig";
+@source "../../plugins/**/*.twig";
+@source "../modules";
 
 @plugin "daisyui" {
     themes: false;
     prefix: "d-";
-    /* These parts style the document itself and would change the legacy pages. */
+    /* Preflight and the base layer below style the document. */
     exclude: rootcolor, rootscrollgutter, rootscrolllock, scrollbar, reset, svg;
     logs: false;
 }
@@ -164,64 +131,23 @@
     font-weight: 750;
 }
 
-/*
- * Converted pages and components are inside of an element with the class "ui". The legacy styles do not apply there,
- * the reset corresponds to Preflight. Icons and charts are part of the legacy layer and keep their styles.
- */
 @layer base {
-    :where(.ui, .ui *):where(:not(svg, svg *, img, iframe, [class*="fa-"], [class*="icons8"], .weather, [class*="runalyze-chart"], .runalyze-chart-frame *, [data-runalyze-map], .leaflet-container, .leaflet-container *)) {
-        all: revert;
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-        border: 0 solid;
+    /* Font Awesome 7 renders every icon with a fixed width, "fa-fw" does so on demand. */
+    :root {
+        --fa-width: auto;
     }
 
-    /* Chrome treats the attribute as a style of the author, which "all: revert" removes. */
-    :where(.ui) [hidden] {
-        display: none !important;
-    }
-
-    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"], .weather, .leaflet-container *))::before,
-    :where(.ui *):where(:not([class*="fa-"], [class*="icons8"], .weather, .leaflet-container *))::after {
-        all: revert;
-        box-sizing: border-box;
-    }
-
-    :where(.ui) {
+    body {
         background: var(--color-base-200);
         color: var(--color-base-content);
-        font-family: var(--font-sans);
-        font-size: 1rem;
-        line-height: 1.5;
     }
 
-    :where(.ui) :where(h1, h2, h3, h4, h5, h6, button, input, select, textarea) {
-        font: inherit;
-        color: inherit;
-    }
-
-    :where(.ui) :where(button) {
-        background: transparent;
-    }
-
-    :where(.ui) ::file-selector-button {
-        font: inherit;
-    }
-
-    :where(.ui) :where(ul, ol) {
-        list-style: none;
-    }
-
-    :where(.ui) :where(table) {
-        border-collapse: collapse;
-    }
-
-    :where(.ui) :where(a) {
+    a:any-link {
         color: var(--color-primary);
+        text-decoration: underline;
     }
 
-    :where(.ui) :where(:focus-visible) {
+    :focus-visible {
         outline: 3px solid var(--color-secondary);
         outline-offset: 2px;
     }
@@ -333,81 +259,7 @@
         }
     }
 
-    .ui.loading {
-        opacity: 0.5;
-    }
-
-    /* Overlay with a converted page */
-    #ajax:has(> .ui) {
-        border: 0;
-        background: var(--color-base-200);
-    }
-
-    @media (width > 50rem) {
-        #ajax.small-window:has([data-activity-form]) {
-            width: 820px;
-            max-width: 100%;
-            margin-left: -410px;
-        }
-    }
-
-    /* Multi editor: the list is above the form, on wide screens next to it. */
-    #ajax-outer:has(> #ajax-navigation) {
-        > #ajax,
-        > #ajax-navigation {
-            position: static;
-            inset: auto;
-            flex: none;
-            width: 100%;
-            height: auto;
-            margin: 0 !important;
-            overflow: visible;
-        }
-
-        > #ajax-navigation {
-            order: -1;
-            padding: 0.75rem 0.75rem 0;
-        }
-
-        body.overlay &,
-        #page & {
-            display: flex;
-            flex-direction: column;
-        }
-
-        @media (width >= 64rem) {
-            body.overlay &,
-            #page & {
-                flex-direction: row;
-                align-items: flex-start;
-                justify-content: center;
-                gap: 0.75rem;
-            }
-
-            #page & {
-                padding-inline-start: 0.75rem;
-            }
-
-            > #ajax {
-                position: relative;
-                flex: 0 1 820px;
-                width: auto;
-                min-width: 0;
-                margin-block: 25px !important;
-            }
-
-            > #ajax-navigation {
-                position: sticky;
-                top: 25px;
-                width: 15rem;
-                margin-top: 25px !important;
-                padding: 0;
-                background: none;
-            }
-        }
-    }
-
-    /* Tom Select, also on pages with the legacy styles */
+    /* Tom Select */
     .ts-wrapper {
         display: inline-block;
         text-align: start;
@@ -536,46 +388,6 @@
     }
 }
 
-.native-dashboard-page {
-    container-type: inline-size;
-}
-.native-dashboard-page fieldset {
-    min-width: 0;
-}
-@container (max-width: 65rem) {
-    .native-dashboard-page fieldset > :is(.w25, .w33, .w50, .w100) {
-        clear: both;
-        float: none;
-        width: 100%;
-        min-width: 0;
-    }
-    .native-dashboard-page fieldset > :is(.w25, .w33, .w50, .w100) > label {
-        float: none;
-        display: block;
-        width: 100%;
-    }
-    .native-dashboard-page fieldset .full-size,
-    .native-dashboard-page fieldset .ts-wrapper {
-        width: 100%;
-        max-width: 100%;
-    }
-    .native-dashboard-page fieldset input,
-    .native-dashboard-page fieldset select {
-        max-width: 100%;
-    }
-}
-
-.native-dashboard-page {
-    overflow-wrap: anywhere;
-}
-.native-dashboard-page .panel-content {
-    min-width: 0;
-    overflow-x: auto;
-}
-.native-dashboard-page :is(img, iframe) {
-    max-width: 100%;
-}
-
 @layer components {
     .public-page #login-window,
     .public-page :where(form, fieldset) {
@@ -605,14 +417,14 @@
         @apply underline underline-offset-2;
     }
 
-    :is(.public-page, .admin-area) :where(p.error, p.warning, p.info, p.okay) {
+    p:is(.error, .warning, .info, .okay) {
         @apply rounded-field border-s-4 bg-base-200 p-3;
     }
 
-    :is(.public-page, .admin-area) p.error { @apply text-error; }
-    :is(.public-page, .admin-area) p.warning { @apply text-warning; }
-    :is(.public-page, .admin-area) p.info { @apply text-info; }
-    :is(.public-page, .admin-area) p.okay { @apply text-success; }
+    p.error { @apply text-error; }
+    p.warning { @apply text-warning; }
+    p.info { @apply text-info; }
+    p.okay { @apply text-success; }
 
     .admin-area nav a {
         @apply inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold hover:bg-base-100;

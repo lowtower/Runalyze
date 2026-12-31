@@ -15,11 +15,11 @@ FIXTURE = """
 <div id="new-notifications-menu">
     <span class="new-notifications-indicator"></span>
     <ul>
-        <li class="hide"><button type="button" data-notifications-permission>Enable desktop notifications</button></li>
+        <li hidden><button type="button" data-notifications-permission>Enable desktop notifications</button></li>
         <li class="no-notifications-messages">No new notifications</li>
-        <li id="tpl-notification-message-with-internal-link" class="hide notification-message is-new"><a class="internal"><span></span></a></li>
-        <li id="tpl-notification-message-with-external-link" class="hide notification-message is-new"><a><span></span></a></li>
-        <li id="tpl-notification-message-without-link" class="hide notification-message is-new"><span></span></li>
+        <li id="tpl-notification-message-with-internal-link" class="notification-message is-new" hidden><a class="internal"><span></span></a></li>
+        <li id="tpl-notification-message-with-external-link" class="notification-message is-new" hidden><a><span></span></a></li>
+        <li id="tpl-notification-message-without-link" class="notification-message is-new" hidden><span></span></li>
     </ul>
 </div>
 <div id="full-notifications-list">
@@ -240,7 +240,7 @@ try {
     equal(menuItem(14).length, 1);
 
     const permissionButton = $('[data-notifications-permission]');
-    equal(permissionButton.parent().hasClass('hide'), false);
+    equal(permissionButton.parent().prop('hidden'), false);
     equal(permissionRequests, 0);
     equal(shown.length, 0);
 
@@ -262,14 +262,14 @@ try {
     permissionResult.reject(new Error('Permission rejected'));
     await Promise.resolve();
     equal(permissionButton.prop('disabled'), false);
-    equal(permissionButton.parent().hasClass('hide'), false);
+    equal(permissionButton.parent().prop('hidden'), false);
 
     permissionButton.trigger('click');
     equal(permissionRequests, 2);
     FakeNotification.permission = 'denied';
     permissionResult.resolve('denied');
     await Promise.resolve();
-    equal(permissionButton.parent().hasClass('hide'), true);
+    equal(permissionButton.parent().prop('hidden'), true);
     clock += 60000;
     poll();
     pending.shift().resolve([message(31, 'Denied permission')]);
@@ -280,13 +280,13 @@ try {
     clock += 60000;
     poll();
     pending.shift().resolve([]);
-    equal(permissionButton.parent().hasClass('hide'), false);
+    equal(permissionButton.parent().prop('hidden'), false);
     permissionButton.trigger('click');
     equal(permissionRequests, 3);
     FakeNotification.permission = 'granted';
     permissionResult.resolve('granted');
     await Promise.resolve();
-    equal(permissionButton.parent().hasClass('hide'), true);
+    equal(permissionButton.parent().prop('hidden'), true);
 
     clock += 60000;
     poll();
@@ -310,7 +310,7 @@ try {
     clock += 60000;
     poll();
     pending.shift().resolve([message(35, 'No API')]);
-    equal(permissionButton.parent().hasClass('hide'), true);
+    equal(permissionButton.parent().prop('hidden'), true);
     equal(shown.length, 1);
     equal(menuItem(35).length, 1);
 
