@@ -1537,10 +1537,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $all->filter('#pb-table'));
         $this->assertCount(3, $all->filter('#all-competitions-table a.training'));
         $this->assertStringContainsString('4x', $all->filter('.statistics-container')->text());
-        $this->assertSame(
-            ['germandate', 'distance', 'resulttime', 'temperature', 'false'],
-            $all->filter('#all-competitions-table th[data-sorter]')->extract(['data-sorter'])
-        );
+        $this->assertCount(0, $all->filter('#all-competitions-table[data-runalyze-tablesorter], #all-competitions-table th[data-sorter]'));
         $this->assertStringContainsString('Age grade', $dashboard->filter('#pb-table thead')->text());
         $grade = new Lookup(new FemaleTable(), 40)->getAgeGrade(10.0, 3200);
         $this->assertSame(number_format(100 * $grade->getPerformance(), 2) . ' %', $dashboard->filter('#pb-table .race-grade')->text());
@@ -1595,6 +1592,95 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(2, $fragment->filter('#pb-table a.training'));
         $this->assertCount(1, $fragment->filter('[data-runalyze-chart-panel="bestzeit7000"]:not([hidden]) #bestzeit7000'));
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testRaceStatisticsSortBothViewsByRawValuesAndPreserveFilters(): void
+    {
+        $entityManager = $this->getEntityManager();
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $account->setGender(Gender::Female)->setBirthyear(1985);
+        $running = $this->findSportOf($account, InternalSport::Running);
+        $cycling = $this->findSportOf($account, InternalSport::Cycling);
+        $id = $this->idOf($this->findPluginOf($account, 'RunalyzePluginStat_Wettkampf'));
+        foreach ([
+            [$running, '2025-01-03', 10.0, 3600.0, 'Race 10', 150, 190, 0, 10, 4, 8],
+            [$running, '2025-01-04', 10.0, 3200.0, 'Race 2', 150, 180, 20, 2, 1, 2],
+            [$running, '2025-01-02', 5.0, 1600.0, 'Track', 170, 185, -5, 1, 2, 1],
+            [$running, '2025-01-05', 0.0, 0.0, 'Missing', null, null, null, null, null, null],
+            [$cycling, '2025-01-03', 10.0, 1200.0, 'Fast bike', 150, 180, 5, 2, 1, 2],
+            [$cycling, '2025-01-02', 10.0, 1800.0, 'Slow bike', 170, 185, 10, 1, 2, 1],
+        ] as [$sport, $date, $km, $seconds, $name, $average, $maximum, $temperature, $overall, $ageGroup, $gender]) {
+            $activity = new Training()->setAccount($account)->setSport($sport)->setTime(strtotime($date . ' UTC'))
+                ->setDistance($km)->setS($seconds)->setIsTrack($name === 'Track')
+                ->setPulseAvg($average)->setPulseMax($maximum)->setTemperature($temperature);
+            $race = new Raceresult()->fillFromActivity($activity)->setName($name)
+                ->setPlaceTotal($overall)->setPlaceAgeclass($ageGroup)->setPlaceGender($gender);
+            $entityManager->persist($activity);
+            $entityManager->persist($race);
+        }
+
+        $entityManager->flush();
+        $this->loginClient($this->Client, $account, 'default');
+        $url = '/plugin/' . $id . '?view=all&sport=' . $running->getId();
+        $orders = [
+            'default' => ['Missing', 'Race 2', 'Race 10', 'Track'],
+            'date' => ['Track', 'Race 10', 'Race 2', 'Missing'],
+            'name' => ['Missing', 'Race 2', 'Race 10', 'Track'],
+            'distance' => ['Track', 'Race 2', 'Race 10', 'Missing'],
+            'time' => ['Track', 'Race 2', 'Race 10', 'Missing'],
+            'pace' => ['Race 2', 'Track', 'Race 10', 'Missing'],
+            'heartRate' => ['Race 2', 'Race 10', 'Track', 'Missing'],
+            'weather' => ['Track', 'Race 10', 'Race 2', 'Missing'],
+            'overall' => ['Track', 'Race 2', 'Race 10', 'Missing'],
+            'ageGroup' => ['Race 2', 'Track', 'Race 10', 'Missing'],
+            'gender' => ['Track', 'Race 2', 'Race 10', 'Missing'],
+        ];
+
+        foreach ($orders as $sort => $expected) {
+            $page = $this->Client->request('GET', $url . '&sort=' . $sort . '&ascending=1');
+            $this->assertStatusCode(200, $this->Client);
+            $this->assertSame($expected, $page->filter('#all-competitions-table a.training')->each(static fn (Crawler $link): string => $link->text()), $sort);
+        }
+
+        $page = $this->Client->request('GET', $url . '&sort=distance&ascending=0');
+        $this->assertSame(['Race 2', 'Race 10', 'Track', 'Missing'], $page->filter('#all-competitions-table a.training')->each(static fn (Crawler $link): string => $link->text()));
+        $this->assertSame('Distance', $page->filter('#all-competitions-table th[aria-sort=descending]')->text());
+        $sortForm = $page->filter('form[method=get]')->reduce(static fn (Crawler $form): bool => $form->filter('select[name=sort]')->count() > 0);
+        $this->assertSame((string) $running->getId(), $sortForm->filter('input[name=sport]')->attr('value'));
+        $this->assertSame('all', $sortForm->filter('input[name=view]')->attr('value'));
+        $this->assertStringContainsString('sort=distance', (string) $page->filter('[data-filter=view]')->selectLink('Personal bests')->attr('href'));
+        $marker = (string) $page->filter('#all-competitions-table form')->first()->attr('action');
+        $this->assertStringContainsString('ascending=0', $marker);
+        $page = $this->postWithToken($marker);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringNotContainsString('dat=', $this->Client->getRequest()->getRequestUri());
+        $this->assertSame(['Race 2', 'Race 10', 'Track', 'Missing'], $page->filter('#all-competitions-table a.training')->each(static fn (Crawler $link): string => $link->text()));
+
+        $bests = $this->Client->request('GET', (string) $page->filter('[data-filter=view]')->selectLink('Personal bests')->attr('href'));
+        $this->assertSame(['Race 2', 'Track'], $bests->filter('#pb-table a.training')->each(static fn (Crawler $link): string => $link->text()));
+        $this->assertCount(1, $bests->filter('#race-year-comparison'));
+        $this->assertCount(1, $bests->filter('#bestzeit10000[data-runalyze-chart]'));
+
+        $grade = $this->Client->xmlHttpRequest('GET', $url . '&sort=grade&ascending=0');
+        $this->assertStatusCode(200, $this->Client);
+        $grades = $grade->filter('#all-competitions-table .race-grade')->each(static fn (Crawler $cell): float => (float) $cell->text());
+        $sortedGrades = $grades;
+        rsort($sortedGrades, SORT_NUMERIC);
+        $this->assertSame($sortedGrades, $grades);
+        $this->assertSame('Missing', $grade->filter('#all-competitions-table a.training')->last()->text());
+
+        $bike = $this->Client->request('GET', '/plugin/' . $id . '?view=all&sport=' . $cycling->getId() . '&sort=pace&ascending=1');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame(['Slow bike', 'Fast bike'], $bike->filter('#all-competitions-table a.training')->each(static fn (Crawler $link): string => $link->text()));
+        $this->assertCount(0, $bike->filter('select[name=sort] option[value=grade]'));
+        $this->Client->request('GET', '/plugin/' . $id . '?view=all&sport=' . $cycling->getId() . '&sort=grade');
+        $this->assertStatusCode(200, $this->Client);
+
+        foreach (['sort=unknown', 'sort[]=distance', 'ascending=invalid', 'ascending[]=1'] as $invalid) {
+            $this->Client->request('GET', $url . '&' . $invalid);
+            $this->assertStatusCode(400, $this->Client);
+        }
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
