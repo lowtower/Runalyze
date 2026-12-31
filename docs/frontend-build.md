@@ -47,7 +47,7 @@ The building blocks are anonymous [Twig components](https://symfony.com/bundles/
 
 They need a parent with the class `ui`, on converted pages the `body` element. In `base_logged_in.twig`, only the navigation, the header, the activity and the panels of the overview have this class, because the other content still uses the legacy styles. Add every converted template to the `@source` list in `assets/styles/app.css`. The legacy styles do not apply inside of it, except for the icons, the charts and the maps.
 
-Forms of converted pages use `{% form_theme form 'form/ui.html.twig' %}`. Rows with the variable `help_tooltip` show their help text behind a button instead of below the field. The theme `form/fields.html.twig` stays the default for all other forms.
+Forms use the theme `form/ui.html.twig` by default. Rows with the variable `help_tooltip` show their help text behind a button instead of below the field. Pages with text only extend `dashboard/page.html.twig` and fill the blocks `page_title` and `page_body`; the class `text-content` formats text without own classes, such as the glossary.
 
 The page `/_ui` shows all components and the form theme, `/_ui?theme=dark` in the dark theme. It only exists in the environments `dev` and `test`. Add new components there, the browser tests check the page for accessibility problems with axe.
 

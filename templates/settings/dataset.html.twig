@@ -3,7 +3,6 @@
 {% set page_title = 'Dataset'|trans %}
 
 {% block settings_content %}
-    {% form_theme form 'form/ui.html.twig' %}
     {% set is_default = number_of_existing_keys == 0 %}
     {% set grid = 'grid grid-cols-[minmax(0,1fr)_1.75rem_1.75rem_auto] items-center gap-x-1 @2xl:gap-x-3' %}
     {% set option = 'flex min-h-8 items-center justify-center pointer-coarse:min-h-11' %}

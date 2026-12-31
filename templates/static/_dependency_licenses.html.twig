@@ -1,9 +1,9 @@
-<table class="zebra-style">
+<twig:Table compact :aligned="false" caption="{{ title }}" class="[&_td]:wrap-anywhere">
     <thead>
         <tr>
-            <th>{% trans %}Component{% endtrans %}</th>
-            <th>{% trans %}Version{% endtrans %}</th>
-            <th>{% trans %}License{% endtrans %}</th>
+            <th scope="col">{% trans %}Component{% endtrans %}</th>
+            <th scope="col">{% trans %}Version{% endtrans %}</th>
+            <th scope="col">{% trans %}License{% endtrans %}</th>
         </tr>
     </thead>
     <tbody>
@@ -15,4 +15,4 @@
             </tr>
         {% endfor %}
     </tbody>
-</table>
+</twig:Table>

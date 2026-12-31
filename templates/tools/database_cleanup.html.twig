@@ -13,7 +13,6 @@
         </twig:Alert>
     {% endif %}
 
-    {% form_theme form 'form/ui.html.twig' %}
     {{ form_start(form, {attr: {novalidate: 'novalidate', id: 'database-cleanup', class: (app.request.xmlHttpRequest ? 'ajax no-automatic-reload ') ~ 'mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3'}, action: url('tools-cleanup')}) }}
         {{ form_errors(form) }}
         <fieldset class="min-w-0">

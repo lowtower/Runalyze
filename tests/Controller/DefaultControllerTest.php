@@ -172,7 +172,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('/en/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
-        $this->assertCount(1, $page->filter('p.error a[href="/en/login"]'));
+        $this->assertCount(1, $page->filter('[role="alert"] a[href="/en/login"]'));
         $this->assertCount(0, $page->filter('script'));
         $this->assertCount(0, $page->filter('link[rel="stylesheet"]'));
         $this->assertTrue($this->Client->getResponse()->headers->hasCacheControlDirective('no-store'));
@@ -188,7 +188,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('/runalyze/de/login', $this->Client->getResponse()->headers->get('X-Runalyze-Login-Url'));
-        $this->assertCount(1, $page->filter('p.error a[href="/runalyze/de/login"]'));
+        $this->assertCount(1, $page->filter('[role="alert"] a[href="/runalyze/de/login"]'));
     }
 
     public function testUnauthenticatedAjaxDashboardRedirectsToLoginResponse(): void
@@ -1477,13 +1477,34 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->Client->submit($form);
 
-        $this->assertStatusCode(200, $this->Client);
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertSame('/feedback', $this->Client->getResponse()->headers->get('Location'));
         $this->assertEmailCount(1);
         $email = $this->getMailerMessage();
         $this->assertInstanceOf(Email::class, $email);
         $this->assertEmailAddressContains($email, 'To', 'feedback@example.test');
         $this->assertEmailAddressContains($email, 'Reply-To', $this->Account->getMail());
         $this->assertEmailTextBodyContains($email, 'Please add another chart.');
+
+        $page = $this->Client->followRedirect();
+        $this->assertSame('Thanks for sharing your thoughts!', trim($page->filter('.flash-messages')->text()));
+        $this->assertCount(1, $page->filter('form[name="feedback"]'));
+    }
+
+    #[WithEnvironmentVariable('FEEDBACK_MAIL', 'feedback@example.test')]
+    public function testEmptyFeedbackIsNotSentAndShowsTheError(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $this->Client->request('GET', '/feedback');
+
+        $page = $this->Client->submitForm('Send feedback', [
+            'feedback[message]' => '',
+        ]);
+
+        $this->assertStatusCode(422, $this->Client);
+        $this->assertEmailCount(0);
+        $this->assertStringContainsString('An empty feedback makes no sense.', $page->filter('form[name="feedback"]')->text());
+        $this->assertStringNotContainsString('Thanks for sharing your thoughts!', $page->text());
     }
 
     public function testSwitchedUserStaysLoggedInOnTheFollowingRequest(): void
