@@ -12,23 +12,26 @@
 @source "../modules/sport-icon-picker.mjs";
 @source "../../templates/base_logged_in.twig";
 @source "../../templates/_include/{add_menu_items,bottom_navigation,flash_messages,header,logo,navigation}.html.twig";
-@source "../../templates/dashboard/{base,page,statistics}.html.twig";
+@source "../../templates/dashboard/{base,page,panels-sidebar,statistics}.html.twig";
 @source "../../templates/dashboard/week";
 @source "../../templates/activity/{form,import_upload,multi_editor_navigation,multi_importer,training_view,training_view_window,value}.html.twig";
 @source "../../templates/activity/training_view";
 @source "../../templates/activity/form";
 @source "../../templates/util/{close_overlay,flashmessages_only}.html.twig";
-@source "../../templates/settings/{base,account,account-delete,account-delete-requested,account-mail,account-password,api-tokens,dataset,privacy}.html.twig";
+@source "../../templates/settings/{base,page,account,account-delete,account-delete-requested,account-mail,account-password,api-tokens,dataset,privacy}.html.twig";
 @source "../../templates/settings/{general,plugins,sport,tag,two-factor}";
 @source "../../templates/body-values";
 @source "../../templates/settings/equipment";
 @source "../../templates/race-results/{deleted,form}.html.twig";
 @source "../../templates/settings/plugins/configuration.html.twig";
 @source "../../templates/plugins/message.html.twig";
+@source "../../templates/{notifications,tools/page,dashboard/data_browser/index}.html.twig";
 @source "../../templates/search/{index,results}.html.twig";
 @source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
 @source "../../templates/plugins/panels";
-@source "../../plugins/Panels/*/templates/panel.html.twig";
+@source "../../plugins/Panels/*/templates/{panel,calculator_form,explanation-window}.html.twig";
+@source "../../templates/activity/tool/{best_sub_segments,climb_score,time_series_statistics}.html.twig";
+@source "../../templates/tools/database_cleanup/results.html.twig";
 
 @plugin "daisyui" {
     themes: false;
