@@ -2,6 +2,7 @@
 
 {% block content %}
     {% if form is defined %}
+        {% form_theme form 'form/ui.html.twig' %}
         {{ form_start(form, {action: recoverHash is defined ? path('account_recover_hash', {hash: recoverHash}) : path('account_recover')}) }}
     {% endif %}
 

@@ -1,14 +1,14 @@
 {% extends "@Twig/Exception/error.html.twig" %}
 
 {% block content %}
-    <h3>{% trans %}Sorry!{% endtrans %} - {% trans %}No activity found.{% endtrans %}</h3>
+    <h1>{% trans %}Sorry!{% endtrans %} - {% trans %}No activity found.{% endtrans %}</h1>
 
-    <p class="text">
+    <p>
         {% trans %}Looks like something went wrong here.{% endtrans %}<br />
         {% trans %}The requested activity does not exist or is private.{% endtrans %}
     </p>
 
-    <p class="text">
+    <p>
         <a href="{{ path('base_url') }}">{% trans %}Let's go back to RUNALYZE!{% endtrans %}</a>
     </p>
 {% endblock %}
