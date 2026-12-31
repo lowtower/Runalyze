@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, signIn, test } from './support.mjs';
+import { editedRunTitle, expect, signIn, test } from './support.mjs';
 
 const luminance = (hex) => {
     const [red, green, blue] = (hex.length === 4 ? hex.replace(/[^#]/g, '$&$&') : hex).match(/[^#]{2}/g)
@@ -32,7 +32,8 @@ test('shows the dashboard and an activity', async ({ page }) => {
     await expect(page.locator('body')).toHaveCSS('font-size', '11px');
     await expect(page.locator('#headline')).toHaveCSS('font-size', '16px');
 
-    await page.locator('#data-browser tr.training').getByText(/(Imported|Edited) run/).click();
+    await page.waitForFunction(() => window.Runalyze?.isReady());
+    await page.locator('#data-browser tr.training').getByText(editedRunTitle, { exact: true }).click();
     await expect(page.locator('#statistics-inner h1')).toBeVisible();
 });
 
@@ -50,6 +51,10 @@ for (const [theme, surface] of [['runalyze', '#fff'], ['runalyze-dark', '#0f1a42
         await page.evaluate((name) => { document.documentElement.dataset.theme = name; }, theme);
 
         expect(await colorOf(page, 'base-100')).toBe(surface);
+        for (const color of ['outline', 'chart-1', 'chart-2', 'chart-3', 'chart-4']) {
+            expect(contrast(surface, await colorOf(page, color)), `${color} on base-100`).toBeGreaterThanOrEqual(3);
+        }
+
         for (const [background, text] of readableColors) {
             expect(
                 contrast(await colorOf(page, background), await colorOf(page, text)),

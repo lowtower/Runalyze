@@ -3,9 +3,10 @@
 {% endmacro %}
 <div class="panel-heading">
     <h1>{{ 'Activities'|trans }}</h1>
-    <div class="hover-icons">
-        <a id="refreshDataBrowser" class="ajax" href="{{ path('activities-list', {page: results.page}) }}" target="data-browser-inner" rel="tooltip" title="{{ 'Reload current datasheet'|trans }}"><i class="fa fa-fw fa-redo"></i></a>
-    </div>
+    <a id="refreshDataBrowser" class="ajax inline-flex size-11 items-center justify-center" href="{{ path('activities-list', {page: results.page}) }}" target="data-browser-inner" rel="tooltip" title="{{ 'Reload current datasheet'|trans }}">
+        <i class="fa fa-fw fa-redo" aria-hidden="true"></i>
+        <span class="sr-only">{{ 'Reload current datasheet'|trans }}</span>
+    </a>
 </div>
 <div class="panel-content">
     <p class="c">
