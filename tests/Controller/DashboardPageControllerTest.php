@@ -201,7 +201,7 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
                     : $this->Client->xmlHttpRequest('GET', $path . $query);
                 $this->assertStatusCode(200, $this->Client);
                 $this->assertCount(1, $page->filter('#panels #sports_3'));
-                $this->assertCount(0, $page->filter('#statistics-nav'));
+                $this->assertCount(0, $page->filter('#statistics-nav a[aria-current=page]'));
                 $this->assertCount($path === '/dashboard' ? 1 : 0, $page->filter('#headline'));
             }
 

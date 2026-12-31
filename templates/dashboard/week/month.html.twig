@@ -2,7 +2,7 @@
 {% set scale = month.scale %}
 <section class="rounded-box border border-base-300 bg-base-100 px-3 py-2">
     <header class="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 class="font-display text-[0.9375rem]">{{ selected.start|local_date('yMMMM') }}</h2>
+        <h2>{{ selected.start|local_date('yMMMM') }}</h2>
         <p class="text-muted tabular-nums">
             {%- if month.goal.distance is null -%}
                 {{ month.goal.sportName }}, {{ distance(selected.distance, decimals: 1) }}

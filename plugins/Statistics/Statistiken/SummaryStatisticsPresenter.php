@@ -40,6 +40,11 @@ final readonly class SummaryStatisticsPresenter implements StatisticsInterface, 
         return $this->translator->trans('Statistics');
     }
 
+    public function getIcon(): string
+    {
+        return 'table-list';
+    }
+
     public function getDescription(?Account $account = null): string
     {
         return $this->translator->trans('Monthly and weekly summaries for all sports');

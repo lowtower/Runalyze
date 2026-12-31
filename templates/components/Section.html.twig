@@ -2,6 +2,6 @@
    On phones the rows of a table or list with the class "zebra" are framed instead. #}
 {% props title = null %}
 <section {{ attributes.defaults({class: 'framed-rows @container min-w-0 rounded-box border border-base-300 bg-base-100 p-1 max-sm:has-[.zebra]:border-0 max-sm:has-[.zebra]:bg-transparent max-sm:has-[.zebra]:p-0 sm:px-3'}) }}>
-    {% if title %}<h2 class="px-1.5 py-1 font-display text-[0.9375rem] font-semibold">{{ title }}</h2>{% endif %}
+    {% if title %}<h2 class="px-1.5 py-1">{{ title }}</h2>{% endif %}
     {% block content %}{% endblock %}
 </section>

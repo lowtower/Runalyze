@@ -16,25 +16,36 @@ test.beforeEach(async ({ page }) => {
     await waitForApplication(page);
 });
 
-test('the logo has the same size on the login page and in the sidebar', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    const sizeOf = async (logo) => {
-        await expect(logo).toBeVisible();
-        const { width, height } = await logo.boundingBox();
+test('the curves of the logo stay in place when the menu opens and the name moves next to them', async ({ page }) => {
+    const box = part => navigation(page).locator(`.logo use[href$="#${part}"]`).evaluate(element => {
+        const { x, y, width, height } = element.getBoundingClientRect();
 
-        return { width, height };
-    };
-    const sidebarLogo = await sizeOf(navigation(page).getByAltText('Runalyze Next'));
+        return { x, y, width, height };
+    });
+    await page.mouse.move(900, 500);
+    await expect.poll(async () => (await box('runalyze')).x).toBeLessThan(20);
+    const [curves, name] = [await box('curves'), await box('runalyze')];
+    expect(name.y).toBeGreaterThan(curves.y + curves.height / 2);
 
+    await navigation(page).getByRole('link', { name: 'Calendar', exact: true }).hover();
+    await expect.poll(async () => (await navigation(page).boundingBox()).width).toBe(256);
+    await expect(navigation(page).locator('.logo-runalyze')).toHaveCSS('transform', 'none');
+    await expect.poll(async () => (await box('runalyze')).x).toBeGreaterThan(60);
+    expect(await box('curves')).toEqual(curves);
+});
+
+test('the login page shows the logo in one line', async ({ page }) => {
     await page.context().clearCookies();
     await page.goto('/en/login');
 
-    expect(await sizeOf(page.getByAltText('Runalyze Next'))).toEqual(sidebarLogo);
+    expect((await page.getByAltText('Runalyze Next').boundingBox()).width).toBe(208);
 });
 
 test('the sidebar opens search as a page beside the panels', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await navigation(page).getByText('Configuration').click();
+    await navigation(page).locator('summary', { hasText: 'Configuration' }).click();
+    await expect(navigation(page).getByRole('link', { name: 'Dataset' })).toBeVisible();
+    await expect.poll(async () => (await navigation(page).boundingBox()).width).toBe(256);
     await expectNoAccessibilityProblems(page, '#navigation');
     await expectNoAccessibilityProblems(page, '#headline');
     await navigation(page).getByRole('link', { name: 'Search', exact: true }).click();
@@ -69,10 +80,10 @@ for (const [device, size] of [['phones', phone], ['wide screens', { width: 1280,
             if (device === 'phones') {
                 await page.getByRole('button', { name: 'Menu', exact: true }).click();
             }
-            await navigation(page).getByText('Configuration').click();
+            await navigation(page).locator('summary', { hasText: 'Configuration' }).click();
             await navigation(page).getByRole('link', { name, exact: true }).click();
             await expect(page).toHaveURL(new RegExp(`${path}$`));
-            await expect(page.locator('main#page #main [data-runalyze-dashboard-url] > header h1')).toBeVisible();
+            await expect(page.locator('main#page #main[data-runalyze-dashboard-url] header h1')).toBeVisible();
             await waitForApplication(page);
             await expect(page.locator('#panels > .panel')).toHaveCount(panelIds.length);
             await expect(page.locator('#panels')).toBeVisible();
@@ -92,6 +103,117 @@ for (const [device, size] of [['phones', phone], ['wide screens', { width: 1280,
         });
     }
 }
+
+test('all pages have the panels and a title of the same size at the same place', async ({ page }) => {
+    await page.setViewportSize({ width: 1536, height: 900 });
+    const layout = () => page.evaluate(() => {
+        const title = document.querySelector('#main h1');
+        const { fontSize, fontWeight, fontStretch } = getComputedStyle(title);
+        const panels = document.querySelector('#panels').getBoundingClientRect();
+        const { left, top } = title.getBoundingClientRect();
+        return { fontSize, fontWeight, fontStretch, left: left - document.querySelector('#main').getBoundingClientRect().left, top: Math.round(top), panelsLeft: panels.left, panelsTop: panels.top };
+    });
+    const overview = await layout();
+    const activity = await page.locator('#data-browser a.training').first().getAttribute('rel');
+
+    for (const path of ['/calendar', '/activities', '/activity-sum', '/analysis', '/search', '/tools', '/activity/new', '/activity/upload', '/settings/general', '/body-values/table', '/dashboard/help', '/glossary/', '/admin', `/activity/${activity}`]) {
+        await page.goto(path);
+        expect(await layout(), path).toEqual(overview);
+        await waitForApplication(page);
+    }
+});
+
+test('the menu only shows the entries of the item below the mouse', async ({ page }) => {
+    const width = async () => (await navigation(page).boundingBox()).width;
+    const heading = name => navigation(page).locator('nav > * .navigation-label').getByText(name, { exact: true });
+    const contentLeft = async () => (await page.locator('#main').boundingBox()).x;
+    await page.mouse.move(900, 500);
+    await expect.poll(width).toBe(72);
+    await expect(heading('Calendar')).toHaveCSS('opacity', '0');
+    const left = await contentLeft();
+
+    await navigation(page).locator('summary', { hasText: 'Tools' }).hover();
+    await expect.poll(width).toBe(256);
+    await expect(heading('Tools')).toHaveCSS('opacity', '1');
+    await expect(navigation(page).getByRole('link', { name: 'ANOVA' })).toBeVisible();
+    await expect(navigation(page).getByRole('link', { name: 'Glossary' })).toBeHidden();
+    await expectNoAccessibilityProblems(page, '#navigation');
+    expect(await contentLeft()).toBe(left);
+
+    await navigation(page).locator('nav > a[href="/calendar"]').hover();
+    await expect(heading('Calendar')).toHaveCSS('opacity', '1');
+    await expect(heading('Tools')).toHaveCSS('opacity', '0');
+    await expect(navigation(page).getByRole('link', { name: 'ANOVA' })).toBeHidden();
+
+    await page.mouse.move(900, 500);
+    await expect.poll(width).toBe(72);
+});
+
+test('the menu stays open next to the page if one of its sub-entries is selected', async ({ page }) => {
+    const box = selector => page.locator(selector).boundingBox();
+
+    for (const path of ['/tools/anova', '/settings/sport', '/glossary/rpe', '/admin']) {
+        await page.goto(path);
+        await waitForApplication(page);
+        await page.mouse.move(900, 500);
+        await expect(navigation(page).locator('details[open] [aria-current="page"]'), path).toBeVisible();
+        const [menu, main] = await Promise.all([box('#navigation'), box('#main')]);
+        expect(menu.width, path).toBe(256);
+        expect(main.x, path).toBe(256);
+    }
+
+    await page.goto('/settings/sport');
+    await waitForApplication(page);
+    const entry = name => navigation(page).getByRole('link', { name });
+    await navigation(page).locator('summary', { hasText: 'Help' }).hover();
+    await expect(entry('Glossary')).toBeVisible();
+    await expect(entry('Dataset')).toBeHidden();
+    await page.mouse.move(900, 500);
+    await expect(entry('Dataset')).toBeVisible();
+    await expect(entry('Glossary')).toBeHidden();
+
+    await page.goto('/calendar');
+    await waitForApplication(page);
+    await expect.poll(async () => (await box('#main')).x).toBe(72);
+});
+
+test('the names in the menu are visible with a touchscreen', async ({ page, browser, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium can emulate a device that cannot hover');
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 1366, height: 1024 }, storageState: await page.context().storageState() });
+    const tablet = await context.newPage();
+    try {
+        await tablet.goto(page.url());
+        await expect(navigation(tablet).getByText('Calendar', { exact: true })).toHaveCSS('opacity', '1');
+    } finally {
+        await context.close();
+    }
+});
+
+test('the panels stay collapsed on the next page', async ({ page }) => {
+    const toggle = page.getByRole('button', { name: 'Panels', exact: true });
+    const mainWidth = async () => (await page.locator('#main').boundingBox()).width;
+    const width = await mainWidth();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    await expect(toggle.locator('path')).not.toHaveCSS('fill', 'none');
+    await toggle.click();
+    await expect(toggle.locator('path')).toHaveCSS('fill', 'none');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#panels')).toBeHidden();
+    expect(await mainWidth()).toBeGreaterThan(width);
+
+    await page.goto('/tools');
+    await waitForApplication(page);
+    await expect(page.locator('#panels > .panel')).not.toHaveCount(0);
+    await expect(page.locator('#panels')).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await toggle.click();
+    await expect(page.locator('#panels')).toBeVisible();
+    await page.goto('/calendar');
+    await expect(page.locator('#panels')).toBeVisible();
+    await waitForApplication(page);
+});
 
 test('the sidebar works with the keyboard', async ({ page }) => {
     await navigation(page).locator('summary', { hasText: 'Tools' }).press('Enter');
@@ -288,15 +410,15 @@ for (const [path, name] of [['/calendar', 'Calendar'], ['/activities', 'Activiti
 }
 
 test('the analysis switches between the statistics', async ({ page }) => {
-    await navigation(page).getByRole('link', { name: 'Analysis', exact: true }).click();
-    await page.waitForURL('**/analysis');
     const statistics = page.locator('#statistics-nav');
+    await statistics.locator('summary', { hasText: 'Analysis' }).click();
+    await statistics.getByRole('link', { name: 'Statistics' }).click();
+    await waitForApplication(page);
     await statistics.getByRole('link', { name: 'Race results' }).click();
 
     await expect(page).toHaveURL(/\/plugin\/\d+$/);
     await expect(statistics.getByRole('link', { name: 'Race results' })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#statistic header h1')).toHaveText('Race results');
-    await expect(navigation(page).getByRole('link', { name: 'Analysis', exact: true })).toHaveAttribute('aria-current', 'page');
     await waitForApplication(page);
     await expect(page.locator('#statistic [data-runalyze-chart]:visible').filter({ hasNot: page.locator('canvas') })).toHaveCount(0);
 
@@ -359,7 +481,7 @@ test('the statistics work without JavaScript', async ({ page, browser }) => {
     await expect(plain).toHaveURL(/view=all/);
     await expect(plain.locator('#all-competitions-table')).toBeVisible();
 
-    await plain.locator('#statistics-nav summary:visible').click();
+    await plain.locator('#statistics-nav summary', { hasText: 'Miscellaneous' }).click();
     await plain.locator('#statistics-nav').getByRole('link', { name: 'Elevation', exact: true }).click();
     await plain.locator('[data-filter="dat"] summary').click();
     await plain.getByRole('link', { name: 'Steepest routes' }).click();

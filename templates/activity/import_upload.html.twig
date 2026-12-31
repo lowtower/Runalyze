@@ -1,11 +1,10 @@
 {% extends 'dashboard/page.html.twig' %}
 
 {% block page_content %}
-    <div class="p-3 text-[0.8125rem] leading-snug sm:p-4">
-        <header class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 pe-8">
-            <h1 class="min-w-0 grow font-display text-lg leading-tight">{{ 'Upload'|trans }}</h1>
+    <div class="pb-3 text-[0.8125rem] leading-snug{{ app.request.xmlHttpRequest ? ' p-3' }}">
+        <twig:PageHeader title="{{ 'Upload'|trans }}">
             {{ include('activity/form/create_navigation.html.twig', {current: 'activity-upload'}, with_context=false) }}
-        </header>
+        </twig:PageHeader>
 
         {{ include('_include/flash_messages.html.twig') }}
 
