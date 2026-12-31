@@ -1,6 +1,6 @@
 import { secondsToString } from '../common.mjs';
 import { buildBoxplotOptions } from './boxplot.mjs';
-import { buildTrendOptions } from './trend.mjs';
+import { buildTrendOptions } from './trend-options.mjs';
 
 export function formatChartValue(value, formatter = {}) {
     if (value === null || !Number.isFinite(value)) {
