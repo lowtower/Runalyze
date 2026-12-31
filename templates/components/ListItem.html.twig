@@ -1,9 +1,9 @@
 {# Row of a list: the name opens the form, details are below it, buttons are at the end. #}
-{% props name, edit, icon = '', search = '', muted = false %}
+{% props name, edit, icon = '', search = '', muted = false, edit_in_overlay = true %}
 <li {{ attributes.defaults({class: 'flex items-center gap-2 rounded-field px-2 py-1 odd:bg-base-200'}) }}>
     {% if icon %}<i class="{{ icon }} text-xl" aria-hidden="true"></i>{% endif %}
     <div class="min-w-0 flex-1">
-        <a class="window inline-flex items-center font-semibold break-words pointer-coarse:min-h-8 {{ muted ? 'text-muted' }}" href="{{ edit }}">{{ name }}</a>
+        <a class="{{ edit_in_overlay ? 'window ' : '' }}inline-flex items-center font-semibold break-words pointer-coarse:min-h-8 {{ muted ? 'text-muted' }}" href="{{ edit }}">{{ name }}</a>
         {% set details %}{% block details %}{% endblock %}{% endset %}
         {% if details|trim is not empty %}<div class="flex flex-wrap gap-x-3 text-xs text-muted">{{ details }}</div>{% endif %}
     </div>

@@ -19,30 +19,41 @@ test('the sidebar opens a window beside the dashboard', async ({ page }) => {
     await navigation(page).getByText('Configuration').click();
     await expectNoAccessibilityProblems(page, '#navigation');
     await expectNoAccessibilityProblems(page, '#headline');
-    await navigation(page).getByRole('link', { name: 'Sport types' }).click();
-    await expect(page.locator('#ajax')).toContainText('Your sports');
+    await navigation(page).getByRole('link', { name: 'Equipment' }).click();
+    await expect(page.locator('#ajax')).toContainText('Your equipment categories');
 
     await page.keyboard.press('Escape');
     await expect(page.locator('#ajax')).toBeHidden();
     await expect(page.locator('#data-browser')).toBeVisible();
 });
 
+const configurationPages = [
+    ['/settings/general', 'General settings'],
+    ['/settings/plugins', 'Plugins'],
+    ['/settings/dataset', 'Dataset'],
+    ['/settings/sport', 'Sport types'],
+    ['/settings/tags', 'Activity tags'],
+];
+
 for (const [device, size] of [['phones', phone], ['wide screens', { width: 1280, height: 800 }]]) {
-    test(`general settings open as a page on ${device}`, async ({ page }) => {
-        await page.setViewportSize(size);
-        if (device === 'phones') {
-            await page.getByRole('button', { name: 'Menu', exact: true }).click();
-        }
-        await navigation(page).getByText('Configuration').click();
-        await navigation(page).getByRole('link', { name: 'General settings' }).click();
-        await expect(page).toHaveURL(/\/settings\?key=config_tab_general$/);
-        await expect(page.locator('main#page form#config_tab_general')).toBeVisible();
-        await expect(page.locator('#ajax form#config_tab_general')).toHaveCount(0);
-        await expect(page.locator('#overlay')).toBeHidden();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
-        await page.goBack();
-        await expect(page).toHaveURL(/\/dashboard$/);
-    });
+    for (const [path, name] of configurationPages) {
+        test(`${name} opens in main on ${device}`, async ({ page }) => {
+            await page.setViewportSize(size);
+            if (device === 'phones') {
+                await page.getByRole('button', { name: 'Menu', exact: true }).click();
+            }
+            await navigation(page).getByText('Configuration').click();
+            await navigation(page).getByRole('link', { name, exact: true }).click();
+            await expect(page).toHaveURL(new RegExp(`${path}$`));
+            await expect(page.locator('main#page [data-runalyze-dashboard-url] > header h1')).toBeVisible();
+            await expect(page.locator('#ajax')).toBeHidden();
+            await expect(page.locator('#overlay')).toBeHidden();
+            await expect(navigation(page).locator('[aria-current="page"]')).toHaveAttribute('href', path);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
+            await page.goBack();
+            await expect(page).toHaveURL(/\/dashboard$/);
+        });
+    }
 }
 
 test('the sidebar works with the keyboard', async ({ page }) => {
@@ -55,9 +66,9 @@ test('the sidebar works with the keyboard', async ({ page }) => {
 });
 
 test('a window opened directly keeps the navigation', async ({ page }) => {
-    await page.goto('/settings/sport');
+    await page.goto('/settings/account');
 
-    await expect(page.locator('#page')).toContainText('Your sports');
+    await expect(page.locator('#page')).toContainText('Account settings');
     await expect(navigation(page)).toBeVisible();
 
     await navigation(page).getByRole('link', { name: 'Search' }).click();

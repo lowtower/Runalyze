@@ -78,8 +78,8 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     public static function windows(): iterable
     {
         yield 'data browser' => ['/databrowser', '#data-browser-container'];
-        yield 'general settings' => ['/settings?key=config_tab_general', '#config_tab_general'];
-        yield 'plugin settings' => ['/settings?key=config_tab_plugins', '#config_tab_plugins'];
+        yield 'general settings' => ['/settings/general', '#config_tab_general'];
+        yield 'plugin settings' => ['/settings/plugins', '#config_tab_plugins'];
         yield 'sum chart' => ['/my/activity-sum?type=month', '.panel-content'];
         yield 'plugin configuration without id' => ['/settings/plugins/config', '.ui [role="alert"]'];
         yield 'prognosis calculator' => ['/plugin/prognosis/calculator', '#prognosis-calculator'];
@@ -354,7 +354,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $page = new Crawler($content);
         $form = $page->filter('main#page [data-runalyze-dashboard-url="/dashboard"] form#config_tab_general');
         $this->assertCount(1, $form);
-        $this->assertSame('/settings?key=config_tab_general&form=true', $form->attr('action'));
+        $this->assertSame('/settings/general', $form->attr('action'));
         $this->assertSame('post', $form->attr('method'));
         $this->assertCount(0, $page->filter('form#config_tab_general.ajax'));
         $this->assertCount(1, $form->filter('input[name="configTabKey"][value="config_tab_general"]'));
@@ -379,10 +379,10 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $page = $this->Client->request('GET', '/settings?key=config_tab_general');
+        $page = $this->Client->request('GET', '/settings/general');
         $token = (string) $page->filter('form#config_tab_general input[name="_token"]')->attr('value');
         $this->assertNotSame('', $token);
-        $page = $this->Client->request('POST', '/settings?key=config_tab_general&form=true', [
+        $page = $this->Client->request('POST', '/settings/general?key=config_tab_plugins', [
             '_token' => $token,
             'WEEK_START' => '0',
             'DISTANCE_UNIT_SYSTEM' => 'imperial',
@@ -396,7 +396,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
         $this->assertSame('month', $page->filter('select[name="DB_DISPLAY_MODE"] option[selected]')->attr('value'));
 
-        $page = $this->Client->request('GET', '/settings?key=config_tab_general');
+        $page = $this->Client->request('GET', '/settings/general');
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('0', $page->filter('select[name="WEEK_START"] option[selected]')->attr('value'));
         $this->assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
@@ -1126,7 +1126,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $form = $page->filter('form#config_tab_plugins');
         $this->assertCount(1, $form);
-        $this->assertSame('settings?key=config_tab_plugins&form=true', $form->attr('action'));
+        $this->assertSame('/settings/plugins', $form->attr('action'));
         $this->assertCount(1, $form->filter('input[name="configTabKey"][value="config_tab_plugins"]'));
         $this->assertCount(3, $form->filter('legend[data-runalyze-fieldset-exclusive]'));
         $this->assertCount(1, $form->filter('button[name="submit"][type="submit"]'));
@@ -1236,16 +1236,35 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(255, $saved->getOrder());
     }
 
-    public function testPluginSettingsCanBeOpenedAsFullPage(): void
+    public function testPluginSettingsCanBeOpenedAndSavedAsFullPage(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $page = $this->Client->request('GET', '/settings?key=config_tab_plugins&external=true');
+        $page = $this->Client->request('GET', '/settings/plugins?key=config_tab_general');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('#headline'));
-        $this->assertCount(1, $page->filter('form#config_tab_plugins'));
-        $this->assertCount(1, $page->filter('form#config_tab_plugins input[name="_token"]'));
-        $this->assertCount(0, $page->filter('#submit-info'));
+        $form = $page->filter('main#page [data-runalyze-dashboard-url="/dashboard"] form#config_tab_plugins:not(.ajax)');
+        $this->assertCount(1, $form);
+        $this->assertSame('/settings/plugins', $form->attr('action'));
+        $token = (string) $form->filter('input[name="_token"]')->attr('value');
+        $this->assertNotSame('', $token);
+        $this->assertCount(0, $page->filter('#submit-info, template[data-runalyze-command]'));
+
+        $select = $form->filter('select[name^="plugin_modus_"]')->first();
+        $id = (int) substr((string) $select->attr('name'), strlen('plugin_modus_'));
+        $order = (string) $form->filter('input[name="plugin_order_' . $id . '"]')->attr('value');
+        $active = $select->filter('option[selected]')->attr('value') === '0' ? '1' : '0';
+        $page = $this->Client->request('POST', '/settings/plugins', [
+            '_token' => $token,
+            'plugin_modus_' . $id => $active,
+            'plugin_order_' . $id => $order,
+        ]);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('main#page #submit-info'));
+        $this->assertCount(0, $page->filter('template[data-runalyze-command]'));
+        $this->assertSame($active, $page->filter('select[name="plugin_modus_' . $id . '"] option[selected]')->attr('value'));
+        $page = $this->Client->request('GET', '/settings/plugins');
+        $this->assertSame($active, $page->filter('select[name="plugin_modus_' . $id . '"] option[selected]')->attr('value'));
     }
 
     #[DataProvider('settingsTabRequests')]

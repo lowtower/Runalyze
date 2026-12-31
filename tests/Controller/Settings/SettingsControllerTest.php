@@ -753,9 +753,10 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDatasetActionIsAccessibleForLoggedInUser(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/settings/dataset');
+        $page = $this->Client->request('GET', '/settings/dataset');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('main#page form[action="/settings/dataset"]:not(.ajax)'));
     }
 
     public function testDatasetPreviewUsesOneClockTimestamp(): void

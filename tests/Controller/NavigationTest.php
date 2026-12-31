@@ -21,15 +21,19 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         '/my/tools/vo2max-analysis',
         '/my/tools/tables',
         '/my/tools/poster',
-        '/settings?key=config_tab_plugins',
-        '/settings/dataset',
-        '/settings/sport',
         '/my/equipment/overview',
-        '/settings/tags',
         '/glossary/',
         '/dashboard/help',
         '/settings/account',
         '/settings/privacy',
+    ];
+
+    private const array CONFIGURATION_PAGES = [
+        '/settings/general',
+        '/settings/plugins',
+        '/settings/dataset',
+        '/settings/sport',
+        '/settings/tags',
     ];
 
     private const array ADDITIONS = [
@@ -62,7 +66,7 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
     {
         $links = $this->linksIn('#navigation');
 
-        $this->assertSame([], array_diff([...self::WINDOWS, '/settings?key=config_tab_general', '/dashboard', '/calendar', '/activities', '/analysis', '/logout'], $links), implode("\n", $links));
+        $this->assertSame([], array_diff([...self::WINDOWS, ...self::CONFIGURATION_PAGES, '/dashboard', '/calendar', '/activities', '/analysis', '/logout'], $links), implode("\n", $links));
         $this->assertNotContains('/admin', $links);
     }
 
@@ -110,15 +114,26 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('[aria-current="page"]'));
     }
 
-    public function testGeneralSettingsAreMarkedAsTheCurrentPage(): void
+    public function testConfigurationPagesAreMarkedAsTheCurrentPage(): void
     {
-        foreach (['/settings', '/settings?key=config_tab_general', '/settings?key=config_tab_general&form=true'] as $path) {
+        foreach (self::CONFIGURATION_PAGES as $path) {
             $page = $this->Client->request('GET', $path);
 
             $this->assertSame(
-                ['/settings?key=config_tab_general'],
+                [$path],
                 $page->filter('#navigation details[open] [aria-current="page"]:not(.window)')->extract(['href'])
             );
+            $this->assertCount(1, $page->filter('main#page [data-runalyze-dashboard-url="/dashboard"]'));
+        }
+
+        foreach ([
+            '/settings' => '/settings/general',
+            '/settings?key=config_tab_general' => '/settings/general',
+            '/settings?key=config_tab_plugins' => '/settings/plugins',
+            '/settings/sport/add/custom' => '/settings/sport',
+        ] as $path => $expected) {
+            $page = $this->Client->request('GET', $path);
+            $this->assertSame([$expected], $page->filter('#navigation details[open] [aria-current="page"]')->extract(['href']));
         }
     }
 

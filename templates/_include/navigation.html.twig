@@ -22,14 +22,24 @@
             <twig:Navigation:Item href="{{ path('tools') }}" icon="ellipsis" class="window">{{ 'More'|trans }}</twig:Navigation:Item>
         </twig:Navigation:Group>
 
-        {% set general_settings_active = app.current_route == 'settings' and app.request.query.get('key', '') in ['', 'config_tab_general'] %}
-        <twig:Navigation:Group label="{{ 'Configuration'|trans }}" icon="cog" :open="general_settings_active">
-            <twig:Navigation:Item href="{{ path('settings', {key: 'config_tab_general'}) }}" icon="sliders" :active="general_settings_active">{{ 'General settings'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('settings', {key: 'config_tab_plugins'}) }}" icon="puzzle-piece" class="window">{{ 'Plugins'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('settings-dataset') }}" icon="list-check" class="window">{{ 'Dataset'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('settings-sports') }}" icon="person-running" class="window">{{ 'Sport types'|trans }}</twig:Navigation:Item>
+        {% set configuration_route = app.current_route %}
+        {% if configuration_route == 'settings' %}
+            {% set tab = app.request.query.get('key', '') %}
+            {% set configuration_route = tab == 'config_tab_plugins' ? 'settings-plugins' : (tab in ['', 'config_tab_general'] ? 'settings-general' : configuration_route) %}
+        {% elseif configuration_route starts with 'sport-' %}
+            {% set configuration_route = 'settings-sports' %}
+        {% elseif configuration_route starts with 'settings-tags-' %}
+            {% set configuration_route = 'settings-tags' %}
+        {% elseif configuration_route in ['plugin-config', 'plugin-install'] %}
+            {% set configuration_route = 'settings-plugins' %}
+        {% endif %}
+        <twig:Navigation:Group label="{{ 'Configuration'|trans }}" icon="cog" :open="configuration_route in ['settings-general', 'settings-plugins', 'settings-dataset', 'settings-sports', 'settings-tags']">
+            <twig:Navigation:Item href="{{ path('settings-general') }}" icon="sliders" :active="configuration_route == 'settings-general'">{{ 'General settings'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-plugins') }}" icon="puzzle-piece" :active="configuration_route == 'settings-plugins'">{{ 'Plugins'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-dataset') }}" icon="list-check" :active="configuration_route == 'settings-dataset'">{{ 'Dataset'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-sports') }}" icon="person-running" :active="configuration_route == 'settings-sports'">{{ 'Sport types'|trans }}</twig:Navigation:Item>
             <twig:Navigation:Item href="{{ path('equipment-overview') }}" icon="shoe-prints" class="window">{{ 'Equipment'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('settings-tags') }}" icon="tags" class="window" data-size="small">{{ 'Activity tags'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-tags') }}" icon="tags" :active="configuration_route == 'settings-tags'">{{ 'Activity tags'|trans }}</twig:Navigation:Item>
         </twig:Navigation:Group>
 
         <twig:Navigation:Group label="{{ 'Help'|trans }}" icon="question-circle">

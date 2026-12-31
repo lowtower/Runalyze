@@ -25,6 +25,12 @@ export function createFeatureForms({ $, runalyze, browser }) {
     }
 
     function initFormularSubmit() {
+        $('form[data-confirm]:not(.ajax)').off('submit.confirm').on('submit.confirm', function (event) {
+            if (!browser.confirm(this.dataset.confirm)) {
+                event.preventDefault();
+            }
+        });
+
         // Warning: Does only work for formulars in #ajax
         $("#ajax").find("form.ajax").off('submit').on('submit', function (e) {
             e.preventDefault();
