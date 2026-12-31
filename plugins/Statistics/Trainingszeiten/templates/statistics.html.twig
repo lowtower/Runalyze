@@ -23,9 +23,9 @@
 
     {% if nights is not empty %}
         <twig:Section :title="nightTitle">
-            <ul id="nightly-activities" class="gap-x-4 tabular-nums @3xl:columns-2">
+            <ul id="nightly-activities" class="zebra gap-x-4 tabular-nums @3xl:columns-2">
                 {% for row in nights %}
-                    <li class="flex break-inside-avoid flex-wrap items-center gap-x-3 rounded-field px-1.5 py-0.5 odd:bg-zebra pointer-coarse:min-h-11">
+                    <li class="flex break-inside-avoid flex-wrap items-center gap-x-3 rounded-field px-1.5 py-0.5 pointer-coarse:min-h-11">
                         <strong class="font-semibold">{{ row.time }}</strong>
                         <a class="training min-w-0 flex-1 wrap-anywhere" rel="{{ row.id }}" href="{{ path('ActivityShow', {id: row.id}) }}"><i class="{{ row.sportIcon }}" aria-hidden="true"></i> {{ row.value }} {{ row.sportName }}</a>
                         <a rel="week-link" title="{{ 'Show week'|trans }}" href="{{ path('calendar', {start: row.weekStart, end: row.weekEnd}) }}">{{ row.date }}</a>

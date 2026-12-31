@@ -14,11 +14,13 @@
     {% for type, sports in activityRecords %}
         <twig:Section :title="recordTitles[type]">
             {% for row in sports %}
+                {% if loop.first %}<ul class="zebra">{% endif %}
                 {{ include('@Rekorde/record_row.html.twig', {
                     label: row.sport.name,
                     icon: row.sport.img,
                     records: row.records|map(record => {value: record.value, label: record.date, href: path('ActivityShow', {id: record.id}), id: record.id}),
                 }, with_context: false) }}
+                {% if loop.last %}</ul>{% endif %}
             {% else %}
                 <p class="p-1.5 text-muted">{{ emptyMessage }}</p>
             {% endfor %}
@@ -27,10 +29,12 @@
 
     <twig:Section :title="recordTitles.distance">
         {% for type, records in distanceRecords|filter(records => records is not empty) %}
+            {% if loop.first %}<ul class="zebra">{% endif %}
             {{ include('@Rekorde/record_row.html.twig', {
                 label: periodLabels[type],
                 records: records|map(record => {value: record.value, label: record.label, href: path('calendar', {start: record.start, end: record.end}), rel: type ~ '-link'}),
             }, with_context: false) }}
+            {% if loop.last %}</ul>{% endif %}
         {% else %}
             <p class="p-1.5 text-muted">{{ emptyMessage }}</p>
         {% endfor %}
