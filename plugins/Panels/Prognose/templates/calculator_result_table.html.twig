@@ -1,36 +1,37 @@
-<table class="fullwidth zebra-style">
+<twig:Table compact stacked="wide" caption="{{ 'Prognosis'|trans }}">
     <thead>
         <tr>
-            <th>{{ 'Distance'|trans }}</th>
-            <th>{{ 'Prognosis'|trans }}</th>
-            <th class="small">{{ 'Pace'|trans }}</th>
-            <th class="small">VO2max</th>
-            <th>{{ 'Difference'|trans }}</th>
-            <th>{{ 'Personal best'|trans }}</th>
-            <th class="small">{{ 'Pace'|trans }}</th>
-            <th class="small">VO2max</th>
-            <th class="small">{{ 'Date'|trans }}</th>
+            <th scope="col">{{ 'Distance'|trans }}</th>
+            <th scope="col">{{ 'Prognosis'|trans }}</th>
+            <th scope="col">{{ 'Pace'|trans }}</th>
+            <th scope="col">VO2max</th>
+            <th scope="col">{{ 'Difference'|trans }}</th>
+            <th scope="col">{{ 'Best time'|trans }}</th>
+            <th scope="col">{{ 'Pace'|trans }}</th>
+            <th scope="col">VO2max</th>
+            <th scope="col">{{ 'Date'|trans }}</th>
         </tr>
     </thead>
     <tbody>
         {% if is_valid %}
             {% for prognosis in prognoses %}
-                <tr class="r">
-                    <td class="c">{{ prognosis.distance }}</td>
-                    <td class="b">{{ prognosis.prognosis }}</td>
-                    <td class="small">{{ prognosis['prognosis-pace'] }}</td>
-                    <td class="small">{{ prognosis['prognosis-vo2max'] }}</td>
-                    <td class="small {{ prognosis['diff-class'] == 'plus' ? 'plus' : 'minus' }}">{{ prognosis.diff }}</td>
-                    <td class="b">{{ prognosis.pb }}</td>
-                    <td class="small">{{ prognosis['pb-pace'] }}</td>
-                    <td class="small">{{ prognosis['pb-vo2max'] }}</td>
-                    <td class="small">{% if prognosis['pb-activity-id'] is null %}-{% else %}<a class="training" href="{{ path('ActivityShow', {id: prognosis['pb-activity-id']}) }}" rel="{{ prognosis['pb-activity-id'] }}" data-runalyze-close-overlay>{{ prognosis['pb-date'] }}</a>{% endif %}</td>
+                {% set has_personal_best = prognosis['pb-activity-id'] is not null %}
+                <tr class="[&_td]:whitespace-nowrap">
+                    <td class="font-semibold">{{ prognosis.distance }}</td>
+                    <td class="font-semibold">{{ prognosis.prognosis }}</td>
+                    <td>{{ prognosis['prognosis-pace'] }}</td>
+                    <td data-label="VO2max">{{ prognosis['prognosis-vo2max'] }}</td>
+                    <td class="{{ prognosis['diff-class'] == 'plus' ? 'text-success' : 'text-error' }}">{{ has_personal_best ? prognosis.diff }}</td>
+                    <td class="font-semibold" data-label="{{ 'Best time'|trans }}">{{ has_personal_best ? prognosis.pb }}</td>
+                    <td>{{ has_personal_best ? prognosis['pb-pace'] }}</td>
+                    <td data-label="VO2max">{{ has_personal_best ? prognosis['pb-vo2max'] }}</td>
+                    <td>{% if has_personal_best %}<a class="training" href="{{ path('ActivityShow', {id: prognosis['pb-activity-id']}) }}" rel="{{ prognosis['pb-activity-id'] }}" data-runalyze-close-overlay>{{ prognosis['pb-date'] }}</a>{% endif %}</td>
                 </tr>
             {% endfor %}
         {% else %}
-            <tr class="c">
-                <td colspan="9"><em>{{ 'Your input is invalid'|trans }}</em></td>
+            <tr>
+                <td colspan="9">{{ 'Your input is invalid'|trans }}</td>
             </tr>
         {% endif %}
     </tbody>
-</table>
+</twig:Table>

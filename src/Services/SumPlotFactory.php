@@ -79,6 +79,9 @@ final readonly class SumPlotFactory
                 'y' => $line['value'],
                 'text' => html_entity_decode($line['label'], ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                 'offsetY' => -10,
+                ...($line['index'] === count($data['categories']) - 1 ? [
+                    'align' => 'right',
+                ] : []),
             ];
         }
 

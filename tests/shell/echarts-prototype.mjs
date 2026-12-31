@@ -704,6 +704,7 @@ function checkRacePerformance() {
     const element = document.createElement('div');
     element.innerHTML = '<input type="checkbox" data-runalyze-race-pb>'
         + '<input type="checkbox" data-runalyze-race-standard checked>'
+        + '<select data-runalyze-race-value><option value="agegrade">Age grade</option><option value="vo2max">VO2max</option><option value="pace">Pace</option></select>'
         + '<select data-runalyze-race-year><option value="all">All</option><option value="2025">2025</option></select>'
         + '<div data-runalyze-race-plot></div>';
     document.body.append(element);
@@ -733,15 +734,19 @@ function checkRacePerformance() {
         equal(plot.querySelectorAll('.race circle').length, 3);
         const year = element.querySelector('[data-runalyze-race-year]');
         year.value = '2025';
-        window.jQuery(year).trigger('change');
+        year.dispatchEvent(new Event('change'));
         equal(plot.querySelectorAll('.race circle.current-year').length, 2);
-        const switchMode = () => plot.querySelector('.y-axis-labels rect').dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        switchMode();
+        const showValue = value => {
+            const select = element.querySelector('[data-runalyze-race-value]');
+            select.value = value;
+            select.dispatchEvent(new Event('change'));
+        };
+        showValue('vo2max');
         equal(plot.querySelectorAll('.race circle').length, 2);
         equal(plot.querySelectorAll('.age-standards circle').length, 2);
         equal(plot.querySelector('.annotation-note-title').textContent, 'Best result: 42.0');
         equal(plot.querySelectorAll('.annotation-group').length, 1);
-        switchMode();
+        showValue('pace');
         equal(plot.querySelectorAll('.race circle').length, 3);
         equal(plot.querySelectorAll('.age-standards circle').length, 3);
         equal(plot.querySelectorAll('.annotation-group').length, 0);

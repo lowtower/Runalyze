@@ -930,13 +930,6 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString('id="prognosis-calculator"', (string) $this->Client->getResponse()->getContent());
             $this->assertSame('vo2max', $this->Client->getCrawler()->filter('select[name="model"] option[selected]')->attr('value'));
             $crawler = $this->Client->getCrawler();
-            $this->assertCount(2, $crawler->filter('#prognosis-calculator fieldset:first-of-type > div.w50.marginr50'));
-            $this->assertCount(3, $crawler->filter('#prognosis-calculator fieldset:first-of-type > div.w50.hide-on-model-change.only-vo2max'));
-            $this->assertCount(2, $crawler->filter('#prognosis-calculator fieldset:first-of-type > div.w50.hide-on-model-change.only-robert-bock:not(.only-herbert-steffny)'));
-            $this->assertCount(1, $crawler->filter('span.input-with-unit > input[name="distances"].full-size'));
-            $this->assertCount(1, $crawler->filter('span.input-with-unit > input[name="best-result-km"].small-size'));
-            $this->assertCount(1, $crawler->filter('span.input-with-unit > input[name="endurance-value"].small-size'));
-            $this->assertCount(1, $crawler->filter('#prognosis-calculator fieldset:first-of-type > div.fieldset-messages'));
             $this->assertCount(1, $this->Client->getCrawler()->filter('input[name="distances"]'));
             $this->assertCount(1, $this->Client->getCrawler()->filter('input[name="endurance"][checked]'));
             $this->assertCount(1, $crawler->filter('#main form#prognosis-calculator:not(.ajax)'));
@@ -946,8 +939,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->Client->getCrawler()->filter('form#prognosis-calculator')->attr('action')
             );
             $fieldNames = $this->Client->getCrawler()
-                ->filter('#prognosis-calculator fieldset')
-                ->first()
+                ->filter('#prognosis-calculator')
                 ->filter('input[name], select[name]')
                 ->each(static fn ($node): ?string => $node->attr('name'));
             $this->assertSame([
@@ -1009,7 +1001,10 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', '/plugin/rechenspiele/explanation');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('id="rechenspiele-calculator"', (string) $this->Client->getResponse()->getContent());
+        $content = (string) $this->Client->getResponse()->getContent();
+        $this->assertStringContainsString('id="rechenspiele-calculator"', $content);
+        $this->assertStringContainsString('Weekly distance', $content);
+        $this->assertStringNotContainsString('&lt;sub&gt;', $content);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
@@ -1079,7 +1074,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
-    public function testRechenspieleShapePlotPreservesAjaxMenuAndValidatesQuery(): void
+    public function testRechenspieleShapePlotOffersMenusAndValidatesQuery(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
@@ -1091,10 +1086,12 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $content = (string) $this->Client->getResponse()->getContent();
-        $this->assertStringStartsWith('<div class="panel-heading">', trim($content));
+        $this->assertStringNotContainsString('id="main"', $content);
         $this->assertStringContainsString('formlasthalfbanister', $content);
-        $this->assertStringContainsString('class="submenu"', $content);
-        $this->assertStringContainsString('class="window" href="/plugin/rechenspiele/shape?y=all&amp;m=banister"', $content);
+        $crawler = $this->Client->getCrawler();
+        $this->assertCount(2, $crawler->filter('details'));
+        $this->assertSame('/plugin/rechenspiele/shape?y=lasthalf&m=banister', $crawler->filter('details a[aria-current="true"]')->first()->attr('href'));
+        $this->assertCount(1, $crawler->filter('details a[href="/plugin/rechenspiele/shape?y=all&m=banister"]'));
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
@@ -1129,7 +1126,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             );
             $this->assertSame('50', $this->Client->getCrawler()->filter('input[name="vo2max"]')->attr('value'));
             $this->assertCount(1, $this->Client->getCrawler()->filter('input[name="endurance"][checked]'));
-            $this->assertStringContainsString('Personal best', $content);
+            $this->assertStringContainsString('Best time', $content);
             $this->assertStringNotContainsString('Your input is invalid', $content);
         } finally {
             $_POST = $originalPost;
@@ -1182,8 +1179,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $content = (string) $this->Client->getResponse()->getContent();
 
         $this->assertStringContainsString('formverlauf_10', $content);
-        $this->assertStringContainsString('panel-heading', $content);
-        $this->assertStringContainsString('class="window"', $content);
+        $this->assertCount(1, $this->Client->getCrawler()->filter('details a[aria-current="true"][href="/plugin/prognosis/trend?distance=10"]'));
         $this->assertStringNotContainsString('<html', $content);
     }
 

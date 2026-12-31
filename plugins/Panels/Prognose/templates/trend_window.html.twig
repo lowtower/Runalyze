@@ -1,29 +1,20 @@
 {% extends 'dashboard/page.html.twig' %}
 
 {% block page_content %}
-    <div class="panel-heading">
-        <div class="panel-menu">
-            <ul>
-                <li class="with-submenu">
-                    <span class="link">{{ distance(selected_distance, distance_unit) }}</span>
-                    <ul class="submenu">
-                        {% for km in distances %}
-                            <li{% if km == selected_distance %} class="active"{% endif %}>
-                                <a class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ path('prognosis-trend-window', {distance: km}) }}">{{ distance(km, distance_unit) }}</a>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </li>
-            </ul>
-        </div>
-        <h1>{{ 'Prognosis calculator: form trend'|trans }}</h1>
-    </div>
-
-    <div class="panel-content">
-        {% if chart is not null %}
-            {{ include('_include/chart.html.twig', {chart: chart}, with_context=false) }}
-        {% else %}
-            <p id="{{ plot_id }}" class="text c">{{ 'No data available.'|trans }}</p>
-        {% endif %}
+    <twig:PageHeader title="{{ 'Prognosis calculator: form trend'|trans }}">
+        <twig:LinkMenu label="{{ 'Distance'|trans }}" current="{{ distance(selected_distance, distance_unit) }}" :links="distances|map(km => {
+            label: distance(km, distance_unit),
+            url: path('prognosis-trend-window', {distance: km}),
+            active: km == selected_distance,
+        })" />
+    </twig:PageHeader>
+    <div class="ui bg-transparent pb-2 text-[0.8125rem]">
+        <twig:Section>
+            {% if chart is not null %}
+                {{ include('_include/chart.html.twig', {chart, full_width: true}, with_context: false) }}
+            {% else %}
+                <p id="{{ plot_id }}" class="p-1.5 text-muted">{{ 'No data available.'|trans }}</p>
+            {% endif %}
+        </twig:Section>
     </div>
 {% endblock %}
