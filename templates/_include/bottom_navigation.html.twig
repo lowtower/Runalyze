@@ -5,5 +5,8 @@
         {{ include('_include/add_menu_items.html.twig', {with_upload: true}, with_context: false) }}
     </twig:Menu>
     <twig:Navigation:BottomItem href="{{ path('activities') }}" icon="list" :active="app.current_route == 'activities'">{{ 'Activities'|trans }}</twig:Navigation:BottomItem>
-    <twig:Navigation:BottomItem icon="bars" data-bs-toggle="offcanvas" data-bs-target="#navigation" aria-controls="navigation">{{ 'Menu'|trans }}</twig:Navigation:BottomItem>
+    <twig:Navigation:BottomItem icon="bars" hidden data-runalyze-navigation-open aria-haspopup="dialog" aria-controls="navigation-dialog" aria-expanded="false">{{ 'Menu'|trans }}</twig:Navigation:BottomItem>
+    <noscript>
+        <twig:Navigation:BottomItem href="{{ app.request.uri }}#navigation" icon="bars">{{ 'Menu'|trans }}</twig:Navigation:BottomItem>
+    </noscript>
 </nav>
