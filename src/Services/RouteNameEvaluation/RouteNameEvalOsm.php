@@ -248,7 +248,6 @@ class RouteNameEvalOsm implements RouteNameEval
     {
         $hutSet = false;
         $waySet = false;
-        $infoSet = false;
 
         $peak = $coll->getNames(OsmCsvData::CAT_PEAK);
         $place = $coll->getNames(OsmCsvData::CAT_PLACE);
@@ -266,7 +265,6 @@ class RouteNameEvalOsm implements RouteNameEval
             if ($routes === []) {
                 // anywhere empty, use at least the info category :-(
                 $routes = $info;
-                $infoSet = $info !== [];
             }
         }
 
@@ -285,10 +283,6 @@ class RouteNameEvalOsm implements RouteNameEval
 
         if (! $waySet && $way !== []) {
             $notes .= 'Wege: ' . implode(', ', $way) . PHP_EOL;
-        }
-
-        if (! $infoSet && $info !== []) {
-            $notes .= 'Info: ' . implode(', ', $info) . PHP_EOL;
         }
 
         if ($routes !== [] || ! empty($notes)) {
