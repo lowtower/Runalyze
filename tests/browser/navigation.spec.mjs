@@ -16,6 +16,22 @@ test.beforeEach(async ({ page }) => {
     await waitForApplication(page);
 });
 
+test('the logo has the same size on the login page and in the sidebar', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const sizeOf = async (logo) => {
+        await expect(logo).toBeVisible();
+        const { width, height } = await logo.boundingBox();
+
+        return { width, height };
+    };
+    const sidebarLogo = await sizeOf(navigation(page).getByAltText('Runalyze Next'));
+
+    await page.context().clearCookies();
+    await page.goto('/en/login');
+
+    expect(await sizeOf(page.getByAltText('Runalyze Next'))).toEqual(sidebarLogo);
+});
+
 test('the sidebar opens search as a page beside the panels', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await navigation(page).getByText('Configuration').click();
