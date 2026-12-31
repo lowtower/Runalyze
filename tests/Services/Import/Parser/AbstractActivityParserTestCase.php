@@ -187,7 +187,7 @@ abstract class AbstractActivityParserTestCase extends \PHPUnit\Framework\TestCas
             return false;
         }
 
-        $timezoneName = $lookup->getTimezoneForCoordinate($longitude, $latitude);
+        $timezoneName = $lookup->getTimezonesForCoordinate($longitude, $latitude)[0] ?? null;
         if ($timezoneName === null) {
             return false;
         }
