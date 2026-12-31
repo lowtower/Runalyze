@@ -9,6 +9,7 @@ use App\Component\Dataset\CellTemplate;
 use App\Component\Dataset\DatasetConfiguration;
 use App\Component\Dataset\DatasetConfigurationLoader;
 use App\Component\Dataset\DatasetContext;
+use App\Component\Dataset\DatasetKey;
 use App\Component\Dataset\DatasetProjection;
 use App\Component\Dataset\DatasetTable;
 use App\Component\Dataset\DbalDatasetMetadata;
@@ -32,6 +33,26 @@ class SearchResults
     public const int MAX_LIMIT_FOR_MULTI_EDITOR = 100;
 
     private const int SECONDS_PER_DAY = 86400;
+
+    /**
+     * In the order of their display.
+     *
+     * @var list<DatasetKey>
+     */
+    private const array PRIMARY_KEYS = [
+        DatasetKey::Setting,
+        DatasetKey::Sport,
+        DatasetKey::Title,
+        DatasetKey::Distance,
+        DatasetKey::Duration,
+        DatasetKey::Pace,
+        DatasetKey::Elevation,
+        DatasetKey::Energy,
+        DatasetKey::HeartrateAverage,
+        DatasetKey::VO2maxIcon,
+        DatasetKey::VO2maxValue,
+        DatasetKey::Trimp,
+    ];
 
     /**
      * Keys that are valid for 'sort by' and for any condition.
@@ -174,8 +195,7 @@ class SearchResults
         private readonly TranslatorInterface $translator,
         private readonly int $currentTimestamp,
         private int $page = 0,
-        private readonly bool $withResults = true,
-        private readonly bool $withAllColumns = true
+        private readonly bool $withResults = true
     ) {
         $this->resultsPerPage = isset($this->filters['resultsPerPage']) && is_numeric($this->filters['resultsPerPage']) ? max(1, (int) $this->filters['resultsPerPage']) : 20;
 
@@ -190,9 +210,7 @@ class SearchResults
         $this->datasetConfig = new DatasetConfigurationLoader($this->db, $this->translator, $this->tablePrefix)->load($this->accountId);
         $this->datasetProjection = new DatasetProjection($this->datasetConfig, $this->translator, $this->tablePrefix);
 
-        if ($this->withAllColumns) {
-            $this->datasetConfig->activateAllKeys();
-        }
+        $this->datasetConfig->activateAllKeys();
     }
 
     private function searchTrainings(): void
@@ -678,10 +696,28 @@ class SearchResults
             'showBack' => $this->page !== 1,
             'showNext' => $this->page * $this->resultsPerPage < $this->totalNumberOfTrainings,
             'foundText' => sprintf($this->translator->trans('Found %s activities'), $this->totalNumberOfTrainings),
-            'columnLabels' => $table->columnLabels(),
+            'columnLabels' => $this->columnsForTemplate($table),
             'rows' => $this->rowsForTemplate($table, $sharedActivityUrls),
             'weatherAttribution' => $table->weatherAttribution(),
         ];
+    }
+
+    /**
+     * Columns with a position are visible at first glance, all others are additional details.
+     *
+     * @return list<array{label: string, short_label: string|Markup, position: int|null}>
+     */
+    private function columnsForTemplate(DatasetTable $table): array
+    {
+        return array_map(static function (array $column, DatasetKey $key): array {
+            $position = array_search($key, self::PRIMARY_KEYS, true);
+
+            return [
+                'label' => $column['label'],
+                'short_label' => $key === DatasetKey::Title ? '' : $column['short_label'],
+                'position' => $position === false ? null : $position,
+            ];
+        }, $table->columnLabels(), $this->datasetConfig->activeKeys());
     }
 
     /**

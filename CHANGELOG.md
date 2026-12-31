@@ -37,6 +37,17 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 - Imports of activities in Xinjiang get the official time of China again. The new timezone index had left their timezone empty. In other areas where timezones overlap, imports set the offset if all of them agree on it.
 
+#### Changed
+
+- The search has a new design (#706): the conditions are grouped by topic, and a group is open if one of its filters is used. The results are a list without horizontal scrolling. It shows date, sport, title, distance, duration, pace, elevation, energy, heart rate, VO2max and TRIMP. All other values open with a button, and empty values are left out. The list of activities uses the same rows and no longer depends on the configured dataset.
+- The menu of an activity in lists opens with a click instead of hovering, so it works with touch and the keyboard.
+- The tools overview has a new design, the heading "Gimmick" is only shown if the poster generator is available.
+- The colors for TRIMP values and distances have enough contrast.
+
+#### Fixed
+
+- The search form keeps the selected number of results per page.
+
 ### 2026-12-30
 
 #### Added

@@ -25,7 +25,7 @@ final readonly class SearchResultsFactory
     /**
      * @param array<string, mixed> $filters
      */
-    public function create(Account $account, array $filters, int $page = 0, bool $withResults = true, bool $withAllColumns = true): SearchResults
+    public function create(Account $account, array $filters, int $page = 0, bool $withResults = true): SearchResults
     {
         return new SearchResults(
             $this->connection,
@@ -36,8 +36,7 @@ final readonly class SearchResultsFactory
             $this->translator,
             $this->clock->now()->getTimestamp(),
             $page,
-            $withResults,
-            $withAllColumns
+            $withResults
         );
     }
 }

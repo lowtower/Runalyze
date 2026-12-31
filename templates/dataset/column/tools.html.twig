@@ -1,10 +1,5 @@
-<div class="inline-menu">
-    <ul>
-        <li class="with-submenu">
-            <span class="link"><i class="fa fa-fw fa-magic"></i></span>
-            <ul class="submenu">
-                {{ include('dataset/column/tools_entries.html.twig') }}
-            </ul>
-        </li>
-    </ul>
-</div>
+{% embed 'dataset/column/menu.html.twig' with {label: 'Tools'|trans, icon: 'fa-magic'} %}
+    {% block entries %}
+        {{ include('dataset/column/tools_entries.html.twig') }}
+    {% endblock %}
+{% endembed %}

@@ -15,6 +15,6 @@
         {% if results.showNext %}{{ _self.page_link(results.page + 1, 'fa-chevron-right', 'next'|trans) }}{% endif %}
     </p>
     <div id="data-browser-container">
-        {{ include('search/results_table.html.twig', {results: results, highlightable: true}, with_context: false) }}
+        {{ include('search/results_list.html.twig', {results: results, highlightable: true}, with_context: false) }}
     </div>
 </div>
