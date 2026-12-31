@@ -22,6 +22,8 @@ excluded=(
     data/views/marker
     data/timezone.sqlite
     data/timezone.sqlite.download.fixture
+    data/places.sqlite
+    data/places.sqlite.download.fixture
     data/email/disposable-domains.txt.download.fixture
     var/log/marker
     public/uploads/marker

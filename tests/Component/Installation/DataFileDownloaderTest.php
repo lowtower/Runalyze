@@ -6,6 +6,7 @@ namespace App\Tests\Component\Installation;
 
 use App\Component\Installation\DataFileDownloader;
 use App\Component\Installation\DisposableDomainGitSource;
+use App\Services\Import\PlaceLookup;
 use App\Services\Import\PolygonLookup;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -18,6 +19,7 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Process\Process;
+use ZipArchive;
 
 final class DataFileDownloaderTest extends TestCase
 {
@@ -72,6 +74,53 @@ final class DataFileDownloaderTest extends TestCase
         $client = new MockHttpClient();
         $this->assertTrue($this->downloader($client)->updateTimezoneDatabase(new BufferedOutput()));
         $this->assertSame(0, $client->getRequestsCount());
+    }
+
+    public function testPlaceIndexIsBuiltOnceFromTheDownloadedArchive(): void
+    {
+        $client = new MockHttpClient(function (string $method, string $url): MockResponse {
+            $this->assertSame('https://download.geonames.org/export/dump/cities500.zip', $url);
+
+            return new MockResponse($this->placeArchive($this->placeLine('Berlin', 52.52437, 13.41053)));
+        });
+        $downloader = $this->downloader($client);
+
+        $this->assertTrue($downloader->updatePlaceDatabase(new BufferedOutput()));
+        $this->assertTrue($downloader->updatePlaceDatabase(new BufferedOutput()));
+        $this->assertSame(1, $client->getRequestsCount());
+        $this->assertSame('Berlin', new PlaceLookup($this->directory . '/data/places.sqlite')->findNearest(52.5, 13.4));
+        $this->assertSame([], glob($this->directory . '/data/places.sqlite.download.*'));
+    }
+
+    public function testUnusablePlaceArchiveKeepsTheExistingFile(): void
+    {
+        $target = $this->directory . '/data/places.sqlite';
+        file_put_contents($target, 'previous file');
+        $client = new MockHttpClient([
+            new MockResponse('no archive'),
+            new MockResponse($this->placeArchive("Berlin\n")),
+            new MockResponse($this->placeArchive('')),
+        ]);
+
+        $this->assertFalse($this->downloader($client)->updatePlaceDatabase(new BufferedOutput()));
+        $this->assertSame('previous file', file_get_contents($target));
+        $this->assertSame([], glob($target . '.download.*'));
+    }
+
+    private function placeArchive(string $content): string
+    {
+        $path = $this->directory . '/places.zip';
+        $zip = new ZipArchive();
+        $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        $zip->addFromString('cities500.txt', $content);
+        $zip->close();
+
+        return (string) file_get_contents($path);
+    }
+
+    private function placeLine(string $name, float $latitude, float $longitude): string
+    {
+        return implode("\t", ['1', $name, $name, '', $latitude, $longitude, 'P', 'PPL', ...array_fill(0, 11, '')]) . "\n";
     }
 
     #[DataProvider('failedDownloads')]

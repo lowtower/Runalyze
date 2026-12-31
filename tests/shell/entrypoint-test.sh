@@ -74,6 +74,7 @@ assert_preserved
 [[ -f data/cache/.gitignore && -f var/cache/.gitkeep ]]
 [[ -f var/.entrypoint-cache-ready ]]
 grep -Fxq 'php bin/download-data.php timezone' "$tmp/calls"
+grep -Fxq 'php bin/download-data.php places' "$tmp/calls"
 [[ ! -e var/worker-started-too-soon ]]
 [[ -d var/tmp ]]
 

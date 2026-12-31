@@ -282,11 +282,13 @@ final class ActivityDetailsTest extends \PHPUnit\Framework\TestCase
             ActivityDetails::TITLE => 42,
             ActivityDetails::NOTES => 42,
             ActivityDetails::CREATOR_DETAILS => 42,
+            ActivityDetails::FILE_NAME => 42,
         ], new FakeTranslator());
 
         $this->assertSame('42', $activity->title());
         $this->assertSame('42', $activity->notes());
         $this->assertSame('42', $activity->creatorDetails());
+        $this->assertSame('42', $activity->fileName());
         $this->assertNull(new ActivityDetails([], new FakeTranslator())->notes());
     }
 }
