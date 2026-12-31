@@ -281,7 +281,7 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
             [
                 'name' => $this->translator->trans('Days needed'),
                 'color' => ChartColor::Text,
-                'dashed' => true,
+                'dotted' => true,
                 'data' => $needed,
             ],
         ]);
