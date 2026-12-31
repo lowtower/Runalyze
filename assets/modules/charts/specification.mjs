@@ -180,6 +180,9 @@ function activityLineTooltip({ xAxis, yAxes, series }) {
     };
 }
 
+// Theme colors of series without a color of their own, neighbors are easy to tell apart.
+export const seriesColors = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'warning', 'outline'];
+
 // Colors can be names of theme colors, colorOf returns their values.
 export function buildChartOptions(specification, colorOf = color => color) {
     if (specification.kind === 'boxplot') {
@@ -238,8 +241,8 @@ export function buildChartOptions(specification, colorOf = color => color) {
             } else {
                 areas.push([
                     { [key]: Math.min(from, to), itemStyle: {
-                        color: colorOf(marking.color ?? 'rgba(255,255,255,0.2)'),
-                        ...(marking.opacity === undefined ? {} : { opacity: marking.opacity })
+                        color: colorOf(marking.color ?? 'outline'),
+                        opacity: marking.opacity ?? 0.15
                     } },
                     { [key]: Math.max(from, to) }
                 ]);
@@ -345,7 +348,7 @@ export function buildChartOptions(specification, colorOf = color => color) {
 
     return {
         animation: false,
-        color: ['#C61D17', '#E68617', '#8A1196', '#E6BE17', '#38219F'],
+        color: seriesColors.map(colorOf),
         grid: { left: 8, right: 8, top: specification.showLegend === false || legendSeries.length <= 1 ? 8 : 26,
             bottom: xAxis.name === undefined ? 8 : 35, outerBoundsMode: 'same', outerBoundsContain: 'axisLabel' },
         xAxis: axisOptions(xAxis),

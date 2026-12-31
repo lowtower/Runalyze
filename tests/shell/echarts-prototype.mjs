@@ -410,14 +410,14 @@ function checkStackedCategories() {
             { name: 'Run', type: 'bar', stack: 'hours', data: [[0, 2], [1, 0]] },
             { name: 'Ride & <Hill>', type: 'bar', stack: 'hours', data: [[0, 1], [1, 2]] }
         ]
-    }));
+    }, color => color === 'chart-1' ? '#2247d1' : color));
     try {
         chart.getZr().flush();
         const first = chart.convertToPixel({ xAxisIndex: 0 }, 0);
         const second = chart.convertToPixel({ xAxisIndex: 0 }, 1);
         assert(Number.isFinite(first) && second > first, 'Invalid category coordinates');
         equal(chart.getOption().series[0].stack, chart.getOption().series[1].stack);
-        equal(chart.getModel().getSeriesByIndex(0).getData().getVisual('style').fill, '#C61D17');
+        equal(chart.getModel().getSeriesByIndex(0).getData().getVisual('style').fill, '#2247d1');
         equal(chart.getOption().series[1].name, 'Ride & <Hill>');
     } finally {
         chart.dispose();

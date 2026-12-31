@@ -1,12 +1,14 @@
 {# Files to download with the keys "name", "url" and "size", optionally with the "date" they were created. #}
-<ul id="{{ id }}" class="mt-1 rounded-box border border-base-300 bg-base-100 p-1">
-    {% for file in files %}
-        <li class="rounded-field odd:bg-zebra">
-            <a href="{{ file.url }}" class="flex min-h-8 flex-wrap items-center gap-x-3 rounded-field px-2 py-1 text-base-content no-underline hover:bg-base-300 pointer-coarse:min-h-11">
-                <i class="fa fa-fw fa-download text-primary" aria-hidden="true"></i>
-                <span class="min-w-0 flex-1 font-semibold wrap-anywhere">{{ file.name }}</span>
-                <span class="text-xs text-muted tabular-nums">{% if file.date is defined %}{{ file.date|date('d.m.Y, H:i') }} · {% endif %}{{ file.size|filesize }}</span>
-            </a>
-        </li>
-    {% endfor %}
-</ul>
+<twig:Section class="mt-1">
+    <ul id="{{ id }}" class="zebra">
+        {% for file in files %}
+            <li class="rounded-field">
+                <a href="{{ file.url }}" class="flex min-h-8 flex-wrap items-center gap-x-3 rounded-field px-2 py-1 text-base-content no-underline hover:bg-base-300 pointer-coarse:min-h-11">
+                    <i class="fa fa-fw fa-download text-primary" aria-hidden="true"></i>
+                    <span class="min-w-0 flex-1 font-semibold wrap-anywhere">{{ file.name }}</span>
+                    <span class="text-xs text-muted tabular-nums">{% if file.date is defined %}{{ file.date|date('d.m.Y, H:i') }} · {% endif %}{{ file.size|filesize }}</span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+</twig:Section>
