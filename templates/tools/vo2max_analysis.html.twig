@@ -27,7 +27,7 @@
 
             {# On phones, the name of the race has its own line above the values. #}
             {% set cell = '@max-xl:p-0! @max-xl:before:block @max-xl:before:text-xs @max-xl:before:text-muted @max-xl:before:content-[attr(data-label)]' %}
-            <twig:Table compact id="vo2maxAnalysisTable" caption="{{ 'Race results'|trans }}" class="@max-xl:block @max-xl:[&_tbody]:block @max-xl:[&_:is(tr,td)]:border-0">
+            <twig:Table compact :aligned="false" id="vo2maxAnalysisTable" caption="{{ 'Race results'|trans }}" class="@max-xl:block @max-xl:[&_tbody]:block @max-xl:[&_:is(tr,td)]:border-0">
                 <thead class="@max-xl:sr-only">
                     <tr class="[&_th]:align-bottom">
                         <th scope="col">{% trans %}Race{% endtrans %}</th>

@@ -29,7 +29,6 @@ export function createFeature(dependencies) {
             widgets.initDeclarativeControls();
         },
 
-        initToggle: navigation.initToggle,
-        radialProgress: widgets.radialProgress
+        initToggle: navigation.initToggle
     };
 }

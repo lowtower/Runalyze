@@ -209,5 +209,25 @@ test('activity analyses open beside the dashboard panels on a phone', async ({ p
         await expect(page.locator('#main .loading')).toHaveCount(0);
         await expect(page.locator('#main [data-runalyze-chart]:visible').filter({ hasNot: page.locator('canvas') })).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth), suffix).toBe(320);
+        const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
+        expect(violations, suffix).toEqual([]);
     }
+});
+
+test('the lap form offers the button that fits to its fields', async ({ page }) => {
+    await showImportedRun(page);
+    await page.goto(`${page.url()}/splits-info`);
+    const calculate = page.getByRole('button', { name: 'Show calculated laps' });
+    const manual = page.getByRole('button', { name: 'Show manual laps' });
+
+    await page.locator('#rounds-configurator [name="distance"]').fill('');
+    await expect(manual).toBeVisible();
+    await expect(calculate).toBeHidden();
+
+    await page.locator('#rounds-configurator [name="distance"]').fill('2');
+    await expect(calculate).toBeVisible();
+    await expect(manual).toBeHidden();
+
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#rounds-info-window tbody tr').first()).toContainText(/2[.,]00/);
 });
