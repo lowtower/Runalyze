@@ -53,6 +53,12 @@ class CallController extends AbstractController
      * @throws Throwable if the settings cannot be updated or rendered
      */
     #[Route(path: '/settings', name: 'settings', methods: ['GET', 'POST'])]
+    #[Route(path: '/settings/general', name: 'settings-general', defaults: [
+        'settings_tab' => 'config_tab_general',
+    ], methods: ['GET', 'POST'])]
+    #[Route(path: '/settings/plugins', name: 'settings-plugins', defaults: [
+        'settings_tab' => 'config_tab_plugins',
+    ], methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_USER')]
     public function windowConfigAction(
         Request $request,
@@ -64,9 +70,10 @@ class CallController extends AbstractController
         #[CurrentUser]
         Account $account
     ): Response {
-        $key = (string) ($request->query->get('key') ?? $request->request->get('key') ?? '');
+        $routeTab = $request->attributes->get('settings_tab');
+        $key = (string) ($routeTab ?? $request->query->get('key') ?? $request->request->get('key') ?? '');
         $form = ($request->query->get('form') ?? $request->request->get('form')) === 'true';
-        $submitted = $request->isMethod('POST') && $form;
+        $submitted = $request->isMethod('POST') && ($routeTab !== null || $form);
 
         $postData = $request->request->all();
 

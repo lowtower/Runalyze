@@ -94,8 +94,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
             $page = $this->Client->request('GET', $url);
             $this->assertStatusCode(200, $this->Client);
-            $this->assertCount(1, $page->filter('form input[name="_token"]'));
-            $this->assertCount(1, $page->filter('button[data-runalyze-post-url$="active=0"][data-target="ajax"][data-csrf-token]'));
+            $this->assertCount(2, $page->filter('main#page form:not(.ajax) input[name="_token"]'));
+            $this->assertCount(1, $page->filter('main#page form[action$="active=0"] button[type="submit"]'));
 
             foreach ([$install, $url] as $uri) {
                 $this->Client->request('POST', $uri, [
@@ -126,14 +126,16 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     public function testMonthlyStatisticsCanBeInstalledConfiguredAndReloaded(): void
     {
         $key = 'RunalyzePluginStat_MonthlyStats';
-        $overview = '/settings?key=config_tab_plugins&external=true';
+        $overview = '/settings/plugins';
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->request('GET', $overview);
+        $page = $this->Client->request('GET', $overview);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('key=' . $key, (string) $this->Client->getResponse()->getContent());
+        $form = $page->filter('main#page form[action="/settings/plugins/install?key=' . $key . '"]');
+        $this->assertCount(1, $form);
+        $this->assertCount(1, $page->filter('button[type="submit"][form="' . $form->attr('id') . '"]'));
 
-        $this->postWithToken('/settings/plugins/install?key=' . $key);
+        $this->Client->submit($form->form());
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('successfully installed', (string) $this->Client->getResponse()->getContent());
 
@@ -156,7 +158,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $html = (string) $this->Client->getResponse()->getContent();
         $this->assertStringContainsString('There are no settings.', $html);
         $this->assertStringContainsString('Activate plugin', $html);
-        $this->assertStringContainsString('<template data-runalyze-command="reload-content"></template>', $html);
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', $html);
         $this->assertStringNotContainsString('Runalyze.reload', $html);
 
         foreach (['99', 'abc'] as $invalidState) {
@@ -216,12 +218,12 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(Plugin::TYPE_STAT, $installed->getType());
         $id = $this->idOf($installed);
         $href = '/settings/plugins/config?id=' . $id;
-        $link = 'a.window[data-size="small"][href="' . $href . '"]';
+        $link = 'main#page a:not(.window)[data-size="small"][href="' . $href . '"]';
         $this->assertCount(1, $confirmation->filter($link));
 
-        $overview = $this->Client->request('GET', '/settings?key=config_tab_plugins&external=true');
+        $overview = $this->Client->request('GET', '/settings/plugins');
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $overview->filter('li[id="' . $id . '_tr"] ' . $link));
+        $this->assertCount(1, $overview->filter('li[id="' . $id . '_tr"] a:not(.window)[href="' . $href . '"]'));
 
         $configuration = $this->Client->request('GET', $href);
         $this->assertStatusCode(200, $this->Client);
@@ -1728,8 +1730,8 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $token = $this->logInAndGetWriteToken();
 
         $page = $this->installPlugin('RunalyzePluginPanel_Sports', $token);
-        $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
-        $this->assertCount(1, $page->filter('a[href="settings?key=config_tab_plugins&external=true"]'));
+        $this->assertCount(0, $page->filter('template[data-runalyze-command="reload-content"]'));
+        $this->assertCount(1, $page->filter('main#page a[href="/settings/plugins"]:not(.window)'));
 
         $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginPanel_Sports');
         $this->assertSame(Plugin::TYPE_PANEL, $plugin->getType());
@@ -2126,13 +2128,16 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->postWithToken('/settings/plugins/config?id=' . $plugin->getId() . '&active=0');
+        $page = $this->Client->request('GET', '/settings/plugins/config?id=' . $plugin->getId());
+        $form = $page->filter('main#page form[action$="active=0"]:not(.ajax)');
+        $this->assertCount(1, $form);
+        $this->Client->submit($form->form());
 
         $this->assertStatusCode(200, $this->Client);
         $plugin = $this->getEntityManager()->getRepository(Plugin::class)->find($plugin->getId());
         $this->assertInstanceOf(Plugin::class, $plugin);
         $this->assertSame(Plugin::STATE_INACTIVE, $plugin->getActive());
-        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $plugin->getId() . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $plugin->getId() . '"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
     }
@@ -2180,7 +2185,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         );
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $plugin->getId() . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $plugin->getId() . '"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
 
@@ -2221,7 +2226,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $plugin->getId() . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $plugin->getId() . '"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
 
@@ -2374,7 +2379,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $pluginId . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $pluginId . '"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
 
@@ -2427,7 +2432,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $pluginId . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $pluginId . '"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
 
@@ -2580,7 +2585,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $id . '"></template>', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringNotContainsString('<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="' . $id . '"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('<template data-runalyze-command="reload-content"></template>', (string) $this->Client->getResponse()->getContent());
         $this->assertStringNotContainsString('Runalyze.reload', (string) $this->Client->getResponse()->getContent());
 

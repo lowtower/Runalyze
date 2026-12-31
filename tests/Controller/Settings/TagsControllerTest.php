@@ -129,7 +129,9 @@ final class TagsControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/settings/tags');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('alpha-tag', $crawler->filter('body')->text());
+        $this->assertStringContainsString('alpha-tag', $crawler->filter('main#page')->text());
+        $this->assertCount(2, $crawler->filter('#tags form[data-confirm]:not(.ajax)'));
+        $this->assertCount(2, $crawler->filter('#tags a[href$="/edit"]:not(.window)'));
         $this->assertStringContainsString('zebra-tag', $crawler->filter('body')->text());
         $this->assertStringNotContainsString('other-account-tag', $crawler->filter('body')->text());
     }

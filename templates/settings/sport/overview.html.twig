@@ -1,4 +1,4 @@
-{% extends 'settings/base.html.twig' %}
+{% extends 'settings/page.html.twig' %}
 
 {% set page_title = 'Your sports'|trans %}
 
@@ -9,7 +9,7 @@
         <ul id="sports">
             {% for sport in sports %}
                 {# @var sport \App\Entity\Sport #}
-                <twig:ListItem :name="sport.name" icon="{{ sport.img }}" :edit="url('sport-edit', {id: sport.id})" :search="url('my-search', {get: 'true', sportid: sport.id})">
+                <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" :name="sport.name" icon="{{ sport.img }}" :edit="url('sport-edit', {id: sport.id})" :search="url('my-search', {get: 'true', sportid: sport.id})">
                     <twig:block name="details">
                         {% if sport.main %}<span>{{ 'Main sport'|trans }}</span>{% endif %}
                         {% if sport.distances %}<span>{{ sport.speedUnit.label }}</span>{% endif %}
@@ -23,7 +23,7 @@
                         {% elseif hasTrainings[sport.id] is defined %}
                             <twig:LockedDelete reason="{{ 'Sport cannot be deleted.'|trans }} {{ 'You have activities associated with this type.'|trans }}" />
                         {% else %}
-                            <twig:DeleteButton :action="url('sport-delete', {id: sport.id})" token="deleteSport" :name="sport.name" />
+                            <twig:DeleteButton :ajax="app.request.xmlHttpRequest" :action="url('sport-delete', {id: sport.id})" token="deleteSport" :name="sport.name" />
                         {% endif %}
                     </twig:block>
                 </twig:ListItem>
@@ -37,8 +37,15 @@
     {% endif %}
     <div class="flex flex-wrap gap-2">
         {% for id, name in freeInternalTypes %}
-            <twig:Button variant="outline" small icon="plus" data-runalyze-post-url="{{ url('sport-add', {internalType: id}) }}" data-target="ajax" data-csrf-token="{{ csrf_token('sport-add') }}" aria-label="{{ 'Add \"%s\"'|trans({'%s': name}) }}">{{ name }}</twig:Button>
+            {% if app.request.xmlHttpRequest %}
+                <twig:Button variant="outline" small icon="plus" data-runalyze-post-url="{{ url('sport-add', {internalType: id}) }}" data-target="ajax" data-csrf-token="{{ csrf_token('sport-add') }}" aria-label="{{ 'Add \"%s\"'|trans({'%s': name}) }}">{{ name }}</twig:Button>
+            {% else %}
+                <form action="{{ path('sport-add', {internalType: id}) }}" method="post">
+                    <input type="hidden" name="_token" value="{{ csrf_token('sport-add') }}">
+                    <twig:Button variant="outline" small icon="plus" type="submit" aria-label="{{ 'Add \"%s\"'|trans({'%s': name}) }}">{{ name }}</twig:Button>
+                </form>
+            {% endif %}
         {% endfor %}
-        <twig:Button variant="outline" small icon="plus" class="window" href="{{ url('sport-add-custom') }}">{{ 'Add a custom sport'|trans }}</twig:Button>
+        <twig:Button variant="outline" small icon="plus" class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ url('sport-add-custom') }}">{{ 'Add a custom sport'|trans }}</twig:Button>
     </div>
 {% endblock %}

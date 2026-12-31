@@ -1,0 +1,12 @@
+{% extends 'settings/base.html.twig' %}
+
+{% set dashboard_url = app.request.xmlHttpRequest ? null : path('dashboard') %}
+{% set settings_form_class = app.request.xmlHttpRequest ? 'ajax no-automatic-reload ' : '' %}
+
+{% block content %}
+    {{ parent() }}
+    {% if dashboard_url %}
+        {# A full page already reflects changes. Do not replay old reload commands in the next overlay. #}
+        {% do automaticReloadCommand(app.session.flashBag) %}
+    {% endif %}
+{% endblock %}
