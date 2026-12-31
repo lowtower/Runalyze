@@ -135,13 +135,9 @@ test('a failed trend module request clears the loading state and shows the plot 
 const tableSortingChunk = /\/build\/table-sorting-[^/]+\.js$/;
 const sortableTable = `<table id="sort-fixture" data-runalyze-tablesorter><thead><tr><th>Number</th></tr></thead>
     <tbody><tr><td>20</td></tr><tr><td>3</td></tr></tbody></table>`;
-const pagedTable = `<table id="paged-fixture"><thead><tr><th>Number</th></tr></thead>
-    <tbody>${Array.from({ length: 25 }, (_, index) => `<tr><td>${index + 1}</td></tr>`).join('')}</tbody></table>
-    <div hidden data-runalyze-tablesorter-target="#paged-fixture">
-        <button class="first">First</button><button class="prev">Previous</button><span class="pagedisplay"></span>
-        <button class="next">Next</button><button class="last">Last</button>
-        <select class="pagesize"><option value="10">10</option><option value="20" selected>20</option></select>
-    </div>`;
+const legacyTable = `<table id="legacy-fixture"><thead><tr><th>Number</th></tr></thead>
+    <tbody><tr><td>12</td></tr><tr><td>2</td></tr></tbody></table>
+    <template data-runalyze-tablesorter-selector="#legacy-fixture:first"></template>`;
 
 test('table sorting loads once on demand and initializes the current fragment', async ({ page }) => {
     const requests = [];
@@ -165,36 +161,31 @@ test('table sorting loads once on demand and initializes the current fragment', 
     await page.evaluate(markup => {
         document.querySelector('#main').innerHTML = markup;
         Runalyze.reinit();
-    }, sortableTable + pagedTable);
-    await expect(page.locator('#paged-fixture tbody tr:visible')).toHaveCount(25);
-    await expect(page.locator('[data-runalyze-tablesorter-target]')).toHaveAttribute('hidden', '');
-    await expect(page.locator('[data-runalyze-tablesorter-target]')).toBeHidden();
+    }, sortableTable + legacyTable);
+    await expect(page.locator('#legacy-fixture tbody tr:visible')).toHaveCount(2);
     release();
-    await page.waitForFunction(() => document.querySelector('#sort-fixture').hasInitialized && !document.querySelector('[data-runalyze-tablesorter-target]').hidden);
+    await page.waitForFunction(() => document.querySelector('#sort-fixture').hasInitialized && document.querySelector('#legacy-fixture').hasInitialized);
     expect(await page.evaluate(() => Boolean(window.removedSorter.hasInitialized))).toBe(false);
     await page.locator('#sort-fixture th').press('Enter');
     await expect(page.locator('#sort-fixture tbody tr').first()).toHaveText('3');
-    await expect(page.locator('#paged-fixture tbody tr:visible:not(.pagerSavedHeightSpacer)')).toHaveCount(20);
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(page.locator('#paged-fixture tbody tr:visible').first()).toHaveText('21');
+    await page.locator('#legacy-fixture th').press('Enter');
+    await expect(page.locator('#legacy-fixture tbody tr').first()).toHaveText('2');
     await page.evaluate(() => Runalyze.reinit());
-    await page.getByRole('button', { name: 'Previous', exact: true }).click();
-    await expect(page.locator('#paged-fixture tbody tr:visible').first()).toHaveText('1');
+    await expect(page.locator('#legacy-fixture tbody tr').first()).toHaveText('2');
+    expect(await page.evaluate(() => typeof jQuery.fn.tablesorterPager)).toBe('undefined');
     expect(requests).toHaveLength(1);
 });
 
-test('a failed table sorting request leaves all rows visible and the pager hidden', async ({ page }) => {
+test('a failed table sorting request leaves all rows visible', async ({ page }) => {
     let requests = 0;
     await page.route(url => tableSortingChunk.test(url.pathname), route => {
         requests++;
         return route.abort();
     });
-    await openFixture(page, pagedTable);
+    await openFixture(page, legacyTable);
     await expect.poll(() => requests).toBe(1);
-    await expect(page.locator('#paged-fixture tbody tr:visible')).toHaveCount(25);
-    await expect(page.locator('[data-runalyze-tablesorter-target]')).toHaveAttribute('hidden', '');
-    await expect(page.locator('[data-runalyze-tablesorter-target]')).toBeHidden();
+    await expect(page.locator('#legacy-fixture tbody tr:visible')).toHaveCount(2);
     await page.evaluate(() => Runalyze.reinit());
     expect(requests).toBe(1);
-    expect(await page.evaluate(() => Boolean(document.querySelector('#paged-fixture').hasInitialized))).toBe(false);
+    expect(await page.evaluate(() => Boolean(document.querySelector('#legacy-fixture').hasInitialized))).toBe(false);
 });

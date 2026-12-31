@@ -13,7 +13,7 @@ export function registerSettingsUiLifecycle() {
 
         if (initializeTables) {
             initializeTables();
-        } else if (document.querySelector('table[data-runalyze-tablesorter], [data-runalyze-tablesorter-selector], [data-runalyze-tablesorter-target]')) {
+        } else if (document.querySelector('table[data-runalyze-tablesorter], [data-runalyze-tablesorter-selector]')) {
             loading ??= import('../runtime/table-sorting.js').then(module => {
                 initializeTables = module.initializeTables;
                 initializeTables();

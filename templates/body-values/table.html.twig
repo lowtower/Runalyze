@@ -11,19 +11,50 @@
         {% if values is empty %}
             <p class="text-muted">{% trans %}No data available.{% endtrans %}</p>
         {% else %}
+            {% set columns = {
+                time: 'Date'|trans,
+                weight: 'Weight'|trans,
+                sleepDuration: 'Sleep duration'|trans,
+                pulseRest: 'Resting HR'|trans,
+                pulseMax: 'Maximal HR'|trans,
+                fat: 'Fat'|trans,
+                water: 'Water'|trans,
+                muscles: 'Muscles'|trans,
+                notes: 'Notes'|trans,
+            } %}
+            <form method="get" action="{{ path('body-values-table') }}" class="flex flex-wrap items-end gap-2 pb-2">
+                <label class="flex flex-col gap-1">
+                    <span class="text-xs text-muted">{{ 'Sort by'|trans }}</span>
+                    <select name="sort" class="d-select d-select-sm border-outline pointer-coarse:min-h-11">
+                        {% for field, label in columns %}
+                            <option value="{{ field }}"{% if field == sort %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="text-xs text-muted">{{ 'Order'|trans }}</span>
+                    <select name="ascending" class="d-select d-select-sm border-outline pointer-coarse:min-h-11">
+                        <option value="0"{% if not ascending %} selected{% endif %}>{{ 'descending'|trans }}</option>
+                        <option value="1"{% if ascending %} selected{% endif %}>{{ 'ascending'|trans }}</option>
+                    </select>
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="text-xs text-muted">{{ 'per page'|trans }}</span>
+                    <select name="size" class="d-select d-select-sm border-outline pointer-coarse:min-h-11">
+                        {% for option in sizes %}
+                            <option value="{{ option }}"{% if option == size %} selected{% endif %}>{{ option }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button type="submit" class="d-btn d-btn-sm d-btn-outline rounded-full pointer-coarse:min-h-11">{{ 'Update'|trans }}</button>
+            </form>
             <twig:Table caption="{{ 'Body values'|trans }}" compact stacked id="list-of-all-body-values">
                 <thead>
                     <tr>
-                        <th data-sorter="germandate">{{ 'Date'|trans }}</th>
-                        <th>{{ 'Weight'|trans }}</th>
-                        <th>{{ 'Sleep duration'|trans }}</th>
-                        <th>{{ 'Resting HR'|trans }}</th>
-                        <th>{{ 'Maximal HR'|trans }}</th>
-                        <th>{{ 'Fat'|trans }}</th>
-                        <th>{{ 'Water'|trans }}</th>
-                        <th>{{ 'Muscles'|trans }}</th>
-                        <th>{{ 'Notes'|trans }}</th>
-                        <th data-sorter="false"><span class="sr-only">{{ 'Delete'|trans }}</span></th>
+                        {% for field, label in columns %}
+                            <th scope="col"{% if field == sort %} aria-sort="{{ ascending ? 'ascending' : 'descending' }}"{% endif %}>{{ label }}{% if field == sort %} <i class="fa fa-arrow-{{ ascending ? 'up' : 'down' }}" aria-hidden="true"></i>{% endif %}</th>
+                        {% endfor %}
+                        <th scope="col"><span class="sr-only">{{ 'Delete'|trans }}</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -49,7 +80,23 @@
                     {% endfor %}
                 </tbody>
             </twig:Table>
-            <twig:TablePager target="#list-of-all-body-values" />
+            {% if pages > 1 %}
+                <nav aria-label="{{ 'Body values'|trans }}" class="flex flex-wrap items-center justify-center gap-1 pt-2">
+                    {% set parameters = {sort: sort, ascending: ascending ? 1 : 0, size: size} %}
+                    {% set controls = [
+                        {target: 1, icon: 'angles-left', label: 'Start'|trans, enabled: page > 1},
+                        {target: page - 1, icon: 'angle-left', label: 'previous'|trans, enabled: page > 1},
+                        {target: page + 1, icon: 'angle-right', label: 'next'|trans, enabled: page < pages},
+                        {target: pages, icon: 'angles-right', label: 'End'|trans, enabled: page < pages},
+                    ] %}
+                    {% for control in controls %}
+                        {% if loop.index == 3 %}<span class="px-1 tabular-nums">{{ page }} / {{ pages }}</span>{% endif %}
+                        {% if control.enabled %}
+                            <a class="d-btn d-btn-ghost d-btn-sm d-btn-square pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ path('body-values-table', parameters|merge({page: control.target})) }}" aria-label="{{ control.label }}"><i class="fa fa-{{ control.icon }}" aria-hidden="true"></i></a>
+                        {% endif %}
+                    {% endfor %}
+                </nav>
+            {% endif %}
         {% endif %}
     </twig:Section>
 
