@@ -4,20 +4,22 @@
 
 {% block tool_content %}
     {% set active_table = activeTable|default(0) %}
-    <ul class="mt-1 rounded-box border border-base-300 bg-base-100 p-1">
-        <twig:ToolLink href="{{ url('tools-tables-vo2max') }}" icon="flag-checkered" aria-current="{{ active_table == 1 ? 'page' : false }}">
-            <twig:block name="title">{% trans %}VO2max values with equivalent race results{% endtrans %}</twig:block>
-            {% trans %}Predict results on different distances for a given VO2max.{% endtrans %}
-        </twig:ToolLink>
-        <twig:ToolLink href="{{ url('tools-tables-vo2max-pace') }}" icon="stopwatch" aria-current="{{ active_table == 2 ? 'page' : false }}">
-            <twig:block name="title">{% trans %}VO2max values with equivalent paces{% endtrans %}</twig:block>
-            {% trans %}Find your training paces in min/km for given VO2max values.{% endtrans %}
-        </twig:ToolLink>
-        <twig:ToolLink href="{{ url('tools-tables-general-pace') }}" icon="table" aria-current="{{ active_table == 3 ? 'page' : false }}">
-            <twig:block name="title">{% trans %}General pace table{% endtrans %}</twig:block>
-            {% trans %}This table shows times for different distances if you run them with the same pace.{% endtrans %}
-        </twig:ToolLink>
-    </ul>
+    <twig:Section class="mt-1">
+        <ul class="zebra">
+            <twig:ToolLink href="{{ url('tools-tables-vo2max') }}" icon="flag-checkered" aria-current="{{ active_table == 1 ? 'page' : false }}">
+                <twig:block name="title">{% trans %}VO2max values with equivalent race results{% endtrans %}</twig:block>
+                {% trans %}Predict results on different distances for a given VO2max.{% endtrans %}
+            </twig:ToolLink>
+            <twig:ToolLink href="{{ url('tools-tables-vo2max-pace') }}" icon="stopwatch" aria-current="{{ active_table == 2 ? 'page' : false }}">
+                <twig:block name="title">{% trans %}VO2max values with equivalent paces{% endtrans %}</twig:block>
+                {% trans %}Find your training paces in min/km for given VO2max values.{% endtrans %}
+            </twig:ToolLink>
+            <twig:ToolLink href="{{ url('tools-tables-general-pace') }}" icon="table" aria-current="{{ active_table == 3 ? 'page' : false }}">
+                <twig:block name="title">{% trans %}General pace table{% endtrans %}</twig:block>
+                {% trans %}This table shows times for different distances if you run them with the same pace.{% endtrans %}
+            </twig:ToolLink>
+        </ul>
+    </twig:Section>
 
     <div class="mt-3 flex flex-col gap-2 rounded-box border border-base-300 bg-base-100 p-1 sm:p-2">
         {% block table %}{% endblock %}
