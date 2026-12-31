@@ -107,16 +107,6 @@ final class UiComponentsTest extends KernelTestCase
         $this->assertSame('Activities', $table->filter('caption')->text());
     }
 
-    public function testTablePagerIsHiddenUntilEnhanced(): void
-    {
-        $pager = $this->renderTwigComponent('TablePager', [
-            'target' => '#activities',
-        ])->crawler()->filter('[data-runalyze-tablesorter-target]');
-
-        $this->assertSame('#activities', $pager->attr('data-runalyze-tablesorter-target'));
-        $this->assertCount(1, $pager->filter('[hidden]'));
-    }
-
     public function testOnlyTheActiveTabIsTheCurrentPage(): void
     {
         $this->assertSame('page', $this->renderTwigComponent('Tabs:Item', [

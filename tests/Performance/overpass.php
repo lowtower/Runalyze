@@ -17,13 +17,13 @@ if ($port === false || $port < 1 || $port > 65535) {
 }
 
 $clock = new MockClock('2026-01-01 00:00:00 UTC');
-$client = new OverpassClient(HttpClient::create([
+$client = new OverpassClient(['http://127.0.0.1:' . $port . '/api'], '', HttpClient::create([
     'no_proxy' => '127.0.0.1',
     'max_duration' => 5,
-]), $clock, new ProviderPause(new ArrayAdapter(), new NullLogger()));
+]), $clock, new ProviderPause(new ArrayAdapter(), new NullLogger()), new NullLogger());
 
 foreach (['first', 'second'] as $query) {
-    if ($client->query('http://127.0.0.1:' . $port . '/api', '', $query, new NullLogger()) !== $query) {
+    if ($client->query($query) !== $query) {
         throw new RuntimeException('Unexpected response after redirect.');
     }
 }
