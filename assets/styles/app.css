@@ -493,6 +493,11 @@
             }
         }
 
+        /* The next press of the tab key must find the entries. */
+        nav > details:has(:focus-visible) > div {
+            transition: none;
+        }
+
         /* Browsers without this pseudo-element need a click to show the entries. */
         nav > details:is(:hover, :has([aria-current]))::details-content {
             content-visibility: visible;

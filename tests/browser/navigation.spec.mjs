@@ -17,13 +17,18 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the curves of the logo stay in place when the menu opens and the name moves next to them', async ({ page }) => {
-    const box = part => navigation(page).locator(`.logo use[href$="#${part}"]`).boundingBox();
+    const box = part => navigation(page).locator(`.logo use[href$="#${part}"]`).evaluate(element => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+
+        return { x, y, width, height };
+    });
     await page.mouse.move(900, 500);
     await expect.poll(async () => (await box('runalyze')).x).toBeLessThan(20);
     const [curves, name] = [await box('curves'), await box('runalyze')];
     expect(name.y).toBeGreaterThan(curves.y + curves.height / 2);
 
     await navigation(page).getByRole('link', { name: 'Calendar', exact: true }).hover();
+    await expect.poll(async () => (await navigation(page).boundingBox()).width).toBe(256);
     await expect.poll(async () => (await box('runalyze')).x).toBeGreaterThan(60);
     expect(await box('curves')).toEqual(curves);
 });
@@ -39,6 +44,7 @@ test('the sidebar opens search as a page beside the panels', async ({ page }) =>
     await page.setViewportSize({ width: 1280, height: 800 });
     await navigation(page).locator('summary', { hasText: 'Configuration' }).click();
     await expect(navigation(page).getByRole('link', { name: 'Dataset' })).toBeVisible();
+    await expect.poll(async () => (await navigation(page).boundingBox()).width).toBe(256);
     await expectNoAccessibilityProblems(page, '#navigation');
     await expectNoAccessibilityProblems(page, '#headline');
     await navigation(page).getByRole('link', { name: 'Search', exact: true }).click();
