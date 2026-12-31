@@ -9,7 +9,6 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
 APPLICATION_IMAGES = (
-    "public/assets/images/runalyze-logo-dark.svg",
     "public/assets/v2.x/img/wait.gif",
 )
 LEAFLET_CSS_IMAGES = ("layers.png", "layers-2x.png", "marker-icon.png")
@@ -70,18 +69,6 @@ def check_css_entry(manifest, name):
     assert stylesheet.is_relative_to(PUBLIC / "build"), f"Unexpected {name} stylesheet path: {stylesheet}"
     assert stylesheet.suffix == ".css", f"Unexpected {name} stylesheet extension: {stylesheet}"
     return check_stylesheet(stylesheet)
-
-
-def check_vite_installer(manifest):
-    resources = check_css_entry(manifest, "installer")
-    expected_logo = (PUBLIC / "assets/images/runalyze.png").read_bytes()
-    fonts = {path.read_bytes() for path in ARCHIVO_FONTS.glob("archivo-*-wdth-normal.woff2")}
-    assert fonts and {resource.read_bytes() for resource in resources} == {expected_logo} | fonts, (
-        "Vite installer stylesheet does not reference the original logo and Archivo fonts"
-    )
-    template = (ROOT / "templates/system/base.html.twig").read_text(encoding="utf-8")
-    assert "fonts.googleapis.com" not in template, "Installer must not request a remote font"
-    print("Vite installer CSS-only entry, logo and Archivo fonts verified")
 
 
 def expected_application_resources():
@@ -176,7 +163,6 @@ def main():
     entries = json.loads((PUBLIC / "build/entrypoints.json").read_text(encoding="utf-8"))
     manifest = json.loads((PUBLIC / "build/manifest.json").read_text(encoding="utf-8"))
     assert entries["isProd"] is True, "Expected production entrypoints"
-    check_vite_installer(entries)
     check_vite_application(entries, manifest)
     check_vite_ui(entries)
 

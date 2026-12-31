@@ -9,7 +9,6 @@ export default defineConfig({
     input: {
         registration: './assets/registration.js',
         'runtime-full': './assets/runtime-full.js',
-        installer: './assets/css/runalyze-installer.less',
         application: './lib/less/runalyze-style.less',
         ui: './assets/styles/app.css',
     },

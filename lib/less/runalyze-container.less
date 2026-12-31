@@ -6,23 +6,10 @@
 @panel-heading-color:			var(--color-base-content);
 @panel-heading-font-size:		11px;
 @panel-heading-line-height:		18px;
-@panel-nav-active-color:		#000;
-@panel-nav-active-border:		#000;
-@panel-icons-margin:			5px;
-@panel-hover-icons-color:		#666;
-@panel-hover-icons-color-hover:	#000;
 
 @loading-min-height:			50px;
 @loading-background-image:		url(../../public/assets/v2.x/img/wait.gif);
 @loading-background-color:		@panel-background;
-
-@databox-border:				#ccc;
-@databox-background:			#f6f6f6;
-@databox-margin:				5px;
-@databox-padding:				3px;
-
-@nav-submenu-hover:				#f7f7f9;
-
 
 .panel {
 	position: relative;
@@ -63,197 +50,15 @@
 		border-top: 1px solid @panel-heading-border;
 	}
 
-	&.panel-inner-heading {
-		border-top: 1px solid #eee;
-		background: #f6f6f6;
-		border-bottom: none;
-	}
-
 	h1, h2 {
 		display: inline;
 		padding: 0;
 		margin: 0;
 	}
-
-	.hover-icons {
-		display: inline;
-		opacity: 0;
-		transition: opacity 0.3s ease-out;
-		color: @panel-hover-icons-color;
-		margin: 0 @panel-icons-margin;
-
-		.fa:hover {
-			color: @panel-hover-icons-color-hover;
-		}
-	}
-
-	&:hover .hover-icons {
-		opacity: 1;
-	}
-
-	.change-menu {
-		float: right;
-
-		a {
-			display: inline-block;
-			padding-left: 5px;
-			margin-left: 10px;
-			border-left: 2px solid @panel-heading-border;
-			line-height: 1.2em;
-			color: #666;
-
-			&:hover {
-				color: #000;
-			}
-
-			&.triggered {
-				border-color: #666;
-				color: #333;
-			}
-		}
-	}
-}
-
-.icons-left {
-	float: left;
-	margin-right: @panel-icons-margin;
-}
-
-.panel-menu .with-submenu {
-	position: relative;
-
-	&:hover .submenu {
-		display: block;
-	}
-}
-
-.panel-menu {
-	ul {
-		margin: 0;
-		padding: 0;
-		list-style-type: none;
-	}
-
-	.submenu {
-		z-index: @z-index-menu;
-		display: none;
-		position: absolute;
-		min-width: 100%;
-		white-space: nowrap;
-
-		li {
-			margin: 0;
-			padding: 0;
-			text-shadow: none;
-			float: none;
-			display: block;
-			overflow: hidden;
-			width: 100%;
-
-			a, .link, .no-link {
-				display: block;
-				padding: @panel-padding (1.5*@panel-padding);
-				margin: 0;
-			}
-		}
-	}
-}
-
-.panel-menu {
-	float: right;
-	margin-left: @panel-icons-margin;
-	height: @panel-heading-line-height;
-
-	&.panel-menu-floated {
-		float: right;
-		top: 0;
-		right: 0;
-		margin-left: @panel-icons-margin;
-	}
-
-	&.panel-menu-text {
-		padding: @panel-padding 2*@panel-padding @panel-padding;
-		line-height: @heading-line-height;
-
-		a, .link {
-			display: inline;
-			padding: 0;
-			line-height: inherit;
-			border: none;
-		}
-	}
-
-	position: relative;
-	top: -@panel-padding;
-	right: -@panel-padding;
-
-	a, .link {
-		position: relative;
-		display: inline-block;
-		padding: @panel-padding 2*@panel-padding @panel-padding;
-		line-height: @heading-line-height;
-		border-left: 1px solid @panel-heading-border;
-
-		.fa {
-			//line-height: @heading-line-height;
-		}
-	}
-
-	ul {
-		li {
-			position: relative;
-			display: inline-block;
-			border-bottom: 1px solid @panel-heading-border;
-
-			&.active, &.triggered, &:hover {
-				color: @panel-nav-active-color;
-				border-bottom-color: @panel-nav-active-border;
-				background-color: @nav-submenu-hover;
-			}
-		}
-
-		.with-submenu {
-			> a, > .link {
-				line-height: (@heading-line-height - 1px);
-
-				&:after {
-					content: ' \f107';
-					font-family: 'Font Awesome 7 Free'; font-weight: 900;
-				}
-			}
-		}
-
-		.submenu {
-			border-top: 1px solid @panel-heading-border;
-			border-right: 1px solid @panel-heading-border;
-			background-color: @panel-background;
-		}
-	}
-}
-
-.small-head-navi {
-	font-size: .8em;
-	padding-top: 4px;
 }
 
 .panel-content {
 	padding: @panel-padding;
-
-	&.nopadding {
-		padding: 0;
-	}
-
-	&.panel-sub-content {
-		border-top: 1px solid @panel-heading-border;
-	}
-}
-
-.panel-multiple-content {
-	display: none;
-
-	&.active {
-		display: block;
-	}
 }
 
 .loading {
@@ -272,29 +77,8 @@
 	}
 }
 
-.wait-img {
-	background: @loading-background-image center center no-repeat !important;
-}
-
 #statistics-inner {
 	table {
 		margin: 5px 0 10px;
 	}
-}
-
-.databox {
-	float: left;
-	margin: @databox-margin;
-	padding: @databox-padding;
-	border: 1px solid @databox-border;
-	background: @databox-background;
-
-	tr, td {
-		padding: 3px;
-	}
-}
-
-.inline-head {
-	font-weight: bold;
-	padding-right: 10px;
 }

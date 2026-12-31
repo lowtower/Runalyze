@@ -6,15 +6,7 @@
     "application": {
       "js": [],
       "css": [
-        "build/application-D57buDfC.css"
-      ],
-      "preload": [],
-      "dynamic": []
-    },
-    "installer": {
-      "js": [],
-      "css": [
-        "build/installer-WRZMjL8t.css"
+        "build/application-BNY-rP18.css"
       ],
       "preload": [],
       "dynamic": []
