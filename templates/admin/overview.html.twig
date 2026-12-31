@@ -1,5 +1,4 @@
 {% extends "admin/base.html.twig" %}
-{% import "admin/_account_fields.html.twig" as fields %}
 
 {% set page_title = 'Administration'|trans %}
 
@@ -37,6 +36,7 @@
     {% if deletions is not empty %}
         <h2>{% trans %}Recently deleted accounts{% endtrans %}</h2>
         <twig:Table caption="{{ 'Recently deleted accounts'|trans }}" class="admin-table account-deletions" compact>
+            {% import "admin/_account_fields.html.twig" as fields %}
             <thead>
                 <tr>
                     <th scope="col">{% trans %}Account{% endtrans %}</th>

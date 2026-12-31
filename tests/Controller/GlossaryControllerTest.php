@@ -43,7 +43,7 @@ final class GlossaryControllerTest extends WebTestCase
         self::createClient()->request('GET', $url);
 
         self::assertSelectorExists('html head title');
-        self::assertSelectorExists('#headline a.logo');
+        self::assertSelectorExists('body > header a.logo img[alt]');
         self::assertSelectorExists('.glossary h2');
     }
 
@@ -54,7 +54,7 @@ final class GlossaryControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('.glossary h2');
-        self::assertSelectorNotExists('#headline');
+        self::assertSelectorNotExists('header a.logo');
         $this->assertStringNotContainsString('<html', (string) $client->getResponse()->getContent());
     }
 

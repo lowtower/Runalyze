@@ -13,6 +13,7 @@ use JsonException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
 use Twig\Loader\FilesystemLoader;
@@ -194,9 +195,14 @@ final class ChartTemplateTest extends TestCase
         ];
         $html = $twig->render($template, $data);
 
-        $this->assertStringContainsString('<span class="link">Running &lt;fast&gt;</span>', $html);
-        $this->assertStringContainsString('<li class="active"><a href="/plot?type=month&amp;y=2025">Running &lt;fast&gt;</a></li>', $html);
-        $this->assertStringContainsString('<li><a href="/plot?type=month&amp;y=2024">Cycling</a></li>', $html);
+        $menu = (new Crawler($html))->filter('.panel-menu details');
+        $this->assertSame('Running <fast>', $menu->filter('summary')->text());
+        $this->assertCount(1, $menu->filter('a[aria-current="page"]'));
+        $this->assertSame(
+            'Running <fast>',
+            $menu->filter('li.active a[aria-current="page"][href="/plot?type=month&y=2025"]')->text()
+        );
+        $this->assertSame('Cycling', $menu->filter('a[href="/plot?type=month&y=2024"]:not([aria-current])')->text());
         $this->assertStringContainsString('<p class="info">Target is based on current marathon shape calculations.</p>', $html);
         $this->assertStringContainsString('id="monthKM2025_42"', $html);
         $this->assertStringContainsString('data-runalyze-chart=', $html);
