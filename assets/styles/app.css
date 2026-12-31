@@ -433,6 +433,7 @@
         }
 
         .logo-runalyze, .logo-next {
+            transform-origin: 0 0;
             transition: transform 150ms 100ms;
         }
 
@@ -521,11 +522,11 @@
         }
 
         .logo-runalyze {
-            transform: translate(-68.8px, 47.2px) scale(0.48);
+            transform: translate(-12.37%, 72.1%) scale(0.48);
         }
 
         .logo-next {
-            transform: translate(-125.1px, 71.7px) scale(0.48);
+            transform: translate(-22.48%, 109.5%) scale(0.48);
         }
     }
 }

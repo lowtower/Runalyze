@@ -29,6 +29,7 @@ test('the curves of the logo stay in place when the menu opens and the name move
 
     await navigation(page).getByRole('link', { name: 'Calendar', exact: true }).hover();
     await expect.poll(async () => (await navigation(page).boundingBox()).width).toBe(256);
+    await expect(navigation(page).locator('.logo-runalyze')).toHaveCSS('transform', 'none');
     await expect.poll(async () => (await box('runalyze')).x).toBeGreaterThan(60);
     expect(await box('curves')).toEqual(curves);
 });
