@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1892b8749aa96ba965a92baa0963ef5a",
+    "content-hash": "7630bf75c5910de61f77920a42109bd9",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -2558,7 +2558,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_translations.git",
-                "reference": "a2daa9842fd2dfb1b21108f7c9b83b0850e647f3"
+                "reference": "47c29851bb4da88f98f8ec966d6559cfe99741e2"
             },
             "type": "library",
             "license": [

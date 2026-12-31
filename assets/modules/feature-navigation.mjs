@@ -14,10 +14,6 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
             const target = $(this).attr('target');
 
             if (href !== '#') {
-                if (this.hasAttribute('data-runalyze-restart-pace')) {
-                    browser.Pace?.restart();
-                }
-
                 $('#'+target).loadDiv(href, $(this).attr("data-size"));
             }
 

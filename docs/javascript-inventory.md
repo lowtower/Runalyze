@@ -36,7 +36,7 @@ The build configuration, Playwright and shell tests run separately.
 
 | Source | Dependencies and consumers |
 | --- | --- |
-| `assets/runtime-base.js` | Pace for progress, jQuery, compatibility helpers, Tablesorter and its pager. Navigation uses Bootstrap Dropdown and Offcanvas. Tooltips also use Bootstrap. Dropdown and Tooltip use Popper. |
+| `assets/runtime-base.js` | jQuery, compatibility helpers, Tablesorter and its pager. The page request indicator uses a native progress element. Navigation uses Bootstrap Dropdown and Offcanvas. Tooltips also use Bootstrap. Dropdown and Tooltip use Popper. |
 | `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. The activity menu, overlays, settings, dashboard and editor still share this runtime. |
 | `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
@@ -45,8 +45,8 @@ The build configuration, Playwright and shell tests run separately.
 | `assets/modules/charts/` | Trend analysis imports polynomial regression only after a successful form response. The renderer imports ECharts. The two plot views share D3 array, axis, scale, color, selection and shape modules. |
 
 Check the consumers of `window.$`, `window.jQuery`, `window.Runalyze`,
-`window.L` and `window.Pace` when splitting entries.
-Pace restarts during feature navigation and activity changes. The lazy map module creates the global map object and both extensions before
+`window.L` when splitting entries.
+The lazy map module creates the global map object and both extensions before
 mounting the current map. Chart controls resolve the current map during interaction.
 
 ## Public pages and tests
@@ -131,3 +131,46 @@ initial runtime. Rebuilding the combined sources gives 319056 bytes
 Brotli 133024) on that develop revision. The reduction from Bundle 4
 remains 131828 bytes (29.2%). No statistics or theme changes are added
 to this pull request.
+
+
+## Bundle 5: components and loading feedback
+
+Production build on develop `d24a4af` (after #951), Node 22.23.5,
+gzip 6 and Brotli 5. All sizes are bytes.
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 319056 | 102973 | 98332 |
+| runtime-full (after) | 306526 | 99097 | 94619 |
+
+The initial runtime is 12530 bytes smaller (3.9%). Registration remains
+1101 bytes. Pace, its global adapter, manual restart attributes and the
+legacy progress styles are removed, together with the npm package and
+its browser license entry.
+
+The existing Twig progress component now supports an indeterminate
+state. The page indicator shows after 150 ms for an unfinished
+same-origin jQuery AJAX request. It stays visible until the last tracked
+request finishes, including errors and cancellations. Notification
+requests, the debug toolbar and other origins do not trigger it. It is
+hidden on pages without JavaScript and is not included in AJAX
+fragments or account pages without the application runtime. It does not
+intercept network APIs or simulate a percentage. Browsers provide their
+own full-document navigation feedback. The existing per-feature
+loading and error states (including native fetch, charts and uploads)
+remain in place.
+
+### Component review with #706
+
+| Area | Remaining consumers and next step |
+| --- | --- |
+| Sorting and pagination | Tablesorter is still used by equipment, race results and lap tables, and the pager accepts legacy selectors. The Twig Table and TablePager components already render native tables and buttons. Migrate each consumer with its numeric sort, page-size and keyboard tests; evaluate server pagination for large lists rather than replacing the library globally. |
+| Navigation | The sidebar uses native details groups, but Twig Menu opens through Bootstrap Dropdown and the mobile sidebar opens through Offcanvas. Replace these with accessible native or daisyUI controls when the design work has settled; the current tests cover mobile navigation, focus, keyboard and links. |
+| Dialogs | Confirmation and short overlays still use the legacy overlay adapter. Most full forms have already moved to native pages. Keep confirmations and short dialogs until native dialog focus, Escape and cancellation behavior is tested; do not reintroduce full-page overlays. |
+| Forms | Symfony renders fields, constraints and submission targets; the editor and select enhancements load only when needed. Keep native controls and actual form posts. The upload and chart forms have local loading and error feedback. |
+| Dashboard | Statistics navigation and filters from #949 already render links and forms that can work without JavaScript. Partial reloads still use the shared jQuery transport. Keep the existing behavior and replace obsolete handlers per component as the remaining panels are converted. |
+
+These are separate migrations, not prerequisites for changing the
+global loading indicator. The design and component work in #706
+continues in parallel; coordinate before retiring a remaining
+dependency in Part 6.
