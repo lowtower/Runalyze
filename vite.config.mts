@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import Symfony from '@symfony/reprise/vite';
@@ -38,6 +39,32 @@ export default defineConfig({
     },
     plugins: [
         tailwindcss(),
+        {
+            name: 'runalyze:javascript-sizes',
+            writeBundle(_options, bundle) {
+                const names = (files: string[]) => files.map(file => bundle[file]?.name ?? file).join(', ');
+                const sizes = [];
+                for (const chunk of Object.values(bundle)) {
+                    if (chunk.type !== 'chunk') {
+                        continue;
+                    }
+                    const bytes = Buffer.from(chunk.code);
+                    sizes.push({
+                        chunk: chunk.name,
+                        entry: chunk.isEntry,
+                        bytes: bytes.length,
+                        gzip: gzipSync(bytes, { level: 6 }).length,
+                        brotli: brotliCompressSync(bytes, {
+                            params: { [constants.BROTLI_PARAM_QUALITY]: 5 },
+                        }).length,
+                        imports: names(chunk.imports),
+                        dynamic: names(chunk.dynamicImports),
+                    });
+                }
+                console.log('JavaScript sizes in bytes (gzip 6, Brotli 5)');
+                console.table(sizes);
+            },
+        },
         {
             name: 'runalyze:dependency-notices',
             apply: 'build',

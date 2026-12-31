@@ -4,6 +4,8 @@ Vite is the only production frontend build pipeline. Symfony Reprise integrates 
 
 Public account pages use no application scripts by default. Only the registration form loads `registration`. Shared activities and athlete statistics keep `runtime-full` for maps and charts.
 
+See the [JavaScript inventory](javascript-inventory.md) for chunk sizes, imports and browser dependencies.
+
 ## Build and validate
 
 Use the dedicated frontend service from the repository root:
