@@ -36,7 +36,7 @@ The build configuration, Playwright and shell tests run separately.
 
 | Source | Dependencies and consumers |
 | --- | --- |
-| `assets/runtime-base.js` | jQuery and compatibility helpers. Tablesorter is deferred. The page request indicator uses a native progress element. Navigation uses Bootstrap Dropdown and a native dialog. Tooltips also use Bootstrap. Dropdown and Tooltip use Popper. |
+| `assets/runtime-base.js` | jQuery and compatibility helpers. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses Bootstrap Dropdown and a native dialog. Tooltips also use Bootstrap. Dropdown and Tooltip use Popper. |
 | `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. The activity menu, overlays, settings, dashboard and editor still share this runtime. |
 | `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
@@ -164,7 +164,7 @@ remain in place.
 
 | Area | Remaining consumers and next step |
 | --- | --- |
-| Sorting and pagination | Tablesorter is still used by lap tables. Bundle 6 defers the enhancement. Bundle 8 moves body value sorting and pagination to the account-scoped repository and removes the unused client-side pager. Bundle 9 moves equipment statistics sorting to PHP and removes two unused parsers. Bundle 10 moves race result sorting to PHP and removes the date and temperature parsers. Migrate lap sorting with its numeric sort and keyboard tests. |
+| Sorting and pagination | Tablesorter has been removed. Bundle 6 deferred the enhancement. Bundle 8 moves body value sorting and pagination to the account-scoped repository and removes the unused client-side pager. Bundle 9 moves equipment statistics sorting to PHP and removes two unused parsers. Bundle 10 moves race result sorting to PHP and removes the date and temperature parsers. Bundle 11 moves lap sorting to PHP and removes the remaining dependency, adapters, legacy jQuery compatibility shim and license notice. |
 | Navigation | The sidebar uses native details groups and Bundle 7 replaces its Bootstrap Offcanvas with a native modal dialog on small screens. Twig Menu and the dataset menu still use Bootstrap Dropdown; migrate those separately with keyboard, focus and positioning tests. |
 | Dialogs | Confirmation and short overlays still use the legacy overlay adapter. Most full forms have already moved to native pages. Keep confirmations and short dialogs until native dialog focus, Escape and cancellation behavior is tested; do not reintroduce full-page overlays. |
 | Forms | Symfony renders fields, constraints and submission targets; the editor and select enhancements load only when needed. Keep native controls and actual form posts. The upload and chart forms have local loading and error feedback. |
@@ -319,3 +319,43 @@ remains 229181 bytes and the deferred sorting chunk decreases from 46642
 to 46433 bytes. The local CI dependency and clean frontend checks pass.
 The internal comparison value is named separately from the removed
 legacy sorter metadata keys.
+
+
+## Bundle 11: server-side lap sorting and Tablesorter removal
+
+The lap analysis uses a separate native POST form for sorting. The
+form retains the applied calculation inputs (including absent distance,
+manual time or distance intervals, goals and the manual-lap override),
+rather than submitting unsaved changes in the calculation form. It
+preserves the inactive-lap checkbox state. Both manually recorded and
+calculated laps keep their original numbers; the default order is
+chronological, and the explicit number sort groups active and inactive
+laps as before. Sorting uses numeric distances, durations, pace or speed,
+signed differences, heart rates and FIT measurements or workout values.
+Missing values are last and equal rows retain their original order.
+The elevation column remains unsorted because it displays two values.
+
+This is the final application consumer of Tablesorter. The package,
+deferred adapter, legacy parser and jQuery compatibility shim, styles,
+and supplemental notice are removed. Options and Sport keep their
+existing lifecycle. The CI dependency checks now require the retired
+package and its assets to be absent.
+
+Production build on develop `671d3b13` (after #969), Node 22.23.5:
+
+| Chunk | Before (bytes) | After (bytes) |
+| --- | ---: | ---: |
+| runtime-full | 229181 | 228824 |
+| table-sorting (on demand) | 46433 | 0 |
+
+Lap sorting no longer downloads any table-sorting JavaScript; the full
+application runtime is 357 bytes smaller. The aggregate raw JavaScript
+saving for the former lap sorting path is 46790 bytes. The browser
+license inventory and lockfile remove the retired library. No new
+dependencies or translation catalog changes.
+
+Integration after #878 (develop `2ba9d9fd`) preserves the Eddington
+statistics, sport season settings and updated translations. The initial
+runtime is 228897 bytes versus 229254 on this develop revision, and the
+46433-byte deferred chunk is still absent. The combined source and
+dependency notices are rebuilt from the merged versions.
