@@ -17,9 +17,12 @@ test('imports an activity file', async ({ page }) => {
     await page.waitForURL('**/dashboard');
     await waitForApplication(page);
     await page.locator('#headline a[href$="/activity/upload"]').click();
-    await page.locator('input[type=file]').setInputFiles(activityFile);
+    await expect(page).toHaveURL(/\/activity\/upload$/);
+    await waitForApplication(page);
+    await page.locator('#main input[type=file]').setInputFiles(activityFile);
 
-    await expect(page.locator('#activity_time_time')).toHaveValue('15:19:47');
+    await expect(page.locator('#main #activity_time_time')).toHaveValue('15:19:47');
+    await waitForApplication(page);
     await page.locator('#activity_time_date').fill(today);
     await page.getByLabel('Title').fill('Imported run');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -37,9 +40,15 @@ test('shows and edits the activity', async ({ page }) => {
 
     await page.locator('#statistics-inner').getByRole('button', { name: 'Edit', exact: true }).click();
     await page.getByRole('link', { name: 'Edit activity' }).click();
+    await expect(page.locator('#main #activity')).toBeVisible();
+    await waitForApplication(page);
     await page.getByLabel('Title').fill(editedRunTitle);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
 
+    await expect(page.getByText('Changes have been saved.')).toBeVisible();
+    await waitForApplication(page);
+    await page.goto('/dashboard');
+    await waitForApplication(page);
     await expect(page.locator('#data-browser')).toContainText(editedRunTitle);
     await expect(page.locator('#data-browser')).not.toContainText('Imported run');
 });

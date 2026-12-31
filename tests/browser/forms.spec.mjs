@@ -98,7 +98,7 @@ test('an activity with a new lap can be saved', async ({ page }) => {
     await page.getByRole('button', { name: 'add new lap' }).click();
     await page.getByRole('combobox', { name: 'Intensity' }).selectOption('Rest');
 
-    const { violations } = await new AxeBuilder({ page }).include('#ajax').analyze();
+    const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
     expect(violations).toEqual([]);
 
     await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -114,7 +114,7 @@ test('several uploaded files are listed for the import', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Choose activities' })).toBeVisible();
     await expect(page.locator('#multi-import-table tbody').getByRole('checkbox')).toHaveCount(2);
 
-    const { violations } = await new AxeBuilder({ page }).include('#ajax').analyze();
+    const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
     expect(violations).toEqual([]);
 });
 
@@ -122,15 +122,17 @@ for (const [device, width, isListOpen] of [['phones', 390, false], ['wide screen
     test(`the list of the multi editor does not cover the form on ${device}`, async ({ page }) => {
         await page.setViewportSize({ width, height: 800 });
         await page.goto('/activity/multi-editor');
-        const list = page.locator('#ajax-navigation');
+        await waitForApplication(page);
+        const list = page.locator('#multi-editor-navigation');
         const form = page.locator('#activity');
         await expect(form).toBeVisible();
+        await expect(page.locator('#overlay')).toBeHidden();
         await expect(list.getByRole('list')).toBeVisible({ visible: isListOpen });
 
         const [listBox, formBox] = [await list.boundingBox(), await form.boundingBox()];
         expect(listBox.x + listBox.width <= formBox.x || listBox.y + listBox.height <= formBox.y).toBe(true);
 
-        const { violations } = await new AxeBuilder({ page }).include('#ajax-outer').analyze();
+        const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
         expect(violations).toEqual([]);
     });
 }

@@ -17,7 +17,7 @@
             </twig:Menu>
 
             <div class="flex items-center gap-2 max-xl:hidden">
-                <twig:Button href="{{ path('activity-upload') }}" variant="secondary" icon="upload" class="window" data-size="small">{{ 'Upload'|trans }}</twig:Button>
+                <twig:Button href="{{ path('activity-upload') }}" variant="secondary" icon="upload">{{ 'Upload'|trans }}</twig:Button>
                 <twig:Menu label="{{ 'Add'|trans }}" icon="plus" iconOnly>
                     {{ include('_include/add_menu_items.html.twig', {with_upload: false}, with_context: false) }}
                 </twig:Menu>

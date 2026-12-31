@@ -108,6 +108,8 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="upload-container"', $this->responseContent());
         $this->assertStringContainsString('data-runalyze-activity-upload', $this->responseContent());
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#main #upload-container'));
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#panels'));
         $this->assertCount(1, $this->Client->getCrawler()->filter('#file-upload input[type="file"][multiple][data-extensions^=".csv,.fit,"]'));
     }
 
@@ -278,7 +280,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $form['activity[temporaryHash]'] = $ownerHash;
         $this->Client->submit($form);
 
-        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
         $this->assertSame(1, $this->activityCount());
         $this->assertNull($this->activityCache()->get($this->Account, $ownerHash));
         $this->assertInstanceOf(Training::class, $this->activityCache()->get($foreignAccount, $foreignHash));
@@ -334,7 +336,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
             ],
         ]);
 
-        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
         $this->assertSame(1, $this->activityCount());
         $this->assertNull($this->activityCache()->get($this->Account, $ownerHash));
         $this->assertInstanceOf(Training::class, $this->activityCache()->get($foreignAccount, $foreignHash));
@@ -559,7 +561,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
             'activity[is_race]' => '1',
         ]);
 
-        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
         $activity = $this->getEntityManager()->getRepository(Training::class)->findOneBy([
             'account' => $this->Account,
         ]);

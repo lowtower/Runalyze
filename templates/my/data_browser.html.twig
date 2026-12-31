@@ -19,7 +19,7 @@
                 </li>
                 <li><a href="{{ path('activity-sum', {type: 'month'}) }}" rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
                 <li><a href="{{ path('activity-sum', {type: 'week'}) }}" rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
-                <li><a data-size="small" class="window" href="activity/add"><i class="fa fa-fw fa-plus"></i> {{ 'Add workout'|trans }}</a></li>
+                <li><a href="activity/add"><i class="fa fa-fw fa-plus"></i> {{ 'Add workout'|trans }}</a></li>
             </ul>
         {% endif %}
     </div>
@@ -115,7 +115,7 @@
                                     {% if row.date.is_future %}
                                         <span style="opacity:.25;"><i class="fa fa-fw fa-plus fa-grey"></i></span>
                                     {% else %}
-                                        <a data-size="small" class="window" href="activity/new?date={{ row.date.date }}"><i class="fa fa-fw fa-plus fa-grey"></i></a>
+                                        <a href="activity/new?date={{ row.date.date }}"><i class="fa fa-fw fa-plus fa-grey"></i></a>
                                     {% endif %}
                                 {% endif %}
                                 {% if row.date.is_today %}<strong>{{ row.date.weekday }}</strong>{% else %}{{ row.date.weekday }}{% endif %}
