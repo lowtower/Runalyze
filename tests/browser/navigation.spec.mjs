@@ -101,7 +101,7 @@ test('all pages have the panels and a title of the same size at the same place',
         const { fontSize, fontWeight, fontStretch } = getComputedStyle(title);
         const panels = document.querySelector('#panels').getBoundingClientRect();
         const { left, top } = title.getBoundingClientRect();
-        return { fontSize, fontWeight, fontStretch, left, top: Math.round(top), panelsLeft: panels.left, panelsTop: panels.top };
+        return { fontSize, fontWeight, fontStretch, left: left - document.querySelector('#main').getBoundingClientRect().left, top: Math.round(top), panelsLeft: panels.left, panelsTop: panels.top };
     });
     const overview = await layout();
     const activity = await page.locator('#data-browser a.training').first().getAttribute('rel');
@@ -134,6 +134,24 @@ test('the menu shows its names only while the mouse is on it', async ({ page }) 
     await expect.poll(width).toBe(72);
 });
 
+test('the menu stays open next to the page if one of its sub-entries is selected', async ({ page }) => {
+    const box = selector => page.locator(selector).boundingBox();
+
+    for (const path of ['/tools/anova', '/settings/sport', '/glossary/rpe', '/admin']) {
+        await page.goto(path);
+        await waitForApplication(page);
+        await page.mouse.move(900, 500);
+        await expect(navigation(page).locator('details[open] [aria-current="page"]'), path).toBeVisible();
+        const [menu, main] = await Promise.all([box('#navigation'), box('#main')]);
+        expect(menu.width, path).toBe(240);
+        expect(main.x, path).toBe(240);
+    }
+
+    await page.goto('/calendar');
+    await waitForApplication(page);
+    await expect.poll(async () => (await box('#main')).x).toBe(72);
+});
+
 test('the names in the menu are visible with a touchscreen', async ({ page, browser, browserName }) => {
     test.skip(browserName !== 'chromium', 'Only Chromium can emulate a device that cannot hover');
     const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 1366, height: 1024 }, storageState: await page.context().storageState() });
@@ -152,7 +170,9 @@ test('the panels stay collapsed on the next page', async ({ page }) => {
     const width = await mainWidth();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
+    await expect(toggle.locator('i:visible')).toHaveClass(/fa-angles-right/);
     await toggle.click();
+    await expect(toggle.locator('i:visible')).toHaveClass(/fa-angles-left/);
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('#panels')).toBeHidden();
     expect(await mainWidth()).toBeGreaterThan(width);

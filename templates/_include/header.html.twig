@@ -21,7 +21,7 @@
                 <twig:Menu label="{{ 'Add'|trans }}" icon="plus" iconOnly>
                     {{ include('_include/add_menu_items.html.twig', {with_upload: false}, with_context: false) }}
                 </twig:Menu>
-                <twig:Button variant="ghost" icon="table-columns" class="d-btn-square not-in-[:has(#panels)]:hidden" title="{{ 'Panels'|trans }}" aria-controls="panels" aria-expanded="{{ app.request.cookies.get('panels') == 'collapsed' ? 'false' : 'true' }}" data-runalyze-panels-toggle><span class="sr-only">{{ 'Panels'|trans }}</span></twig:Button>
+                <twig:Button variant="ghost" class="group/panels d-btn-square not-in-[:has(#panels)]:hidden" title="{{ 'Panels'|trans }}" aria-controls="panels" aria-expanded="{{ app.request.cookies.get('panels') == 'collapsed' ? 'false' : 'true' }}" data-runalyze-panels-toggle><i class="fa fa-angles-right group-aria-[expanded=false]/panels:hidden" aria-hidden="true"></i><i class="fa fa-angles-left group-aria-expanded/panels:hidden" aria-hidden="true"></i><span class="sr-only">{{ 'Panels'|trans }}</span></twig:Button>
             </div>
         </div>
     {% endif %}
