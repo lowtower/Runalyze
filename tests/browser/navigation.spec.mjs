@@ -252,7 +252,7 @@ test('mobile navigation links work without JavaScript', async ({ page, browser }
 
 test('new equipment opens as a page from the mobile add menu', async ({ page }) => {
     await page.setViewportSize(phone);
-    await page.getByRole('button', { name: 'Add' }).click();
+    await page.locator('nav[aria-label="Quick navigation"] details[data-runalyze-menu] > summary').click();
     await page.getByRole('link', { name: 'New equipment' }).click();
     await expect(page).toHaveURL(/\/settings\/equipment$/);
     await expect(page.locator('main#page').getByRole('heading', { name: 'Your equipment categories' })).toBeVisible();
@@ -261,7 +261,7 @@ test('new equipment opens as a page from the mobile add menu', async ({ page }) 
 
 test('an activity can be uploaded on a small screen', async ({ page }) => {
     await page.setViewportSize(phone);
-    await page.getByRole('button', { name: 'Add' }).click();
+    await page.locator('nav[aria-label="Quick navigation"] details[data-runalyze-menu] > summary').click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);
     await page.getByRole('link', { name: 'Activity upload' }).click();
 
@@ -472,3 +472,50 @@ for (const width of [320, 1280]) {
         }
     });
 }
+
+test('native application menus close on Escape, outside clicks and selection', async ({ page }) => {
+    await page.setViewportSize(phone);
+    const add = page.locator('nav[aria-label="Quick navigation"] details[data-runalyze-menu]');
+    const notification = page.locator('#new-notifications-menu');
+    const trigger = add.locator('summary');
+    await trigger.press('Enter');
+    await expect(add).toHaveAttribute('open', '');
+    await expect(add.getByRole('link', { name: 'Activity upload' })).toBeInViewport();
+    await expectNoAccessibilityProblems(page, 'nav[aria-label="Quick navigation"]');
+    await page.keyboard.press('Tab');
+    await expect(add.getByRole('link', { name: 'Activity upload' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(add).not.toHaveAttribute('open', '');
+    await expect(trigger).toBeFocused();
+
+    await trigger.click();
+    await notification.locator('summary').click();
+    await expect(add).not.toHaveAttribute('open', '');
+    await expect(notification).toHaveAttribute('open', '');
+    await expect(notification.getByRole('link', { name: 'Show all notifications' })).toBeInViewport();
+    await page.locator('#headline').click({ position: { x: 1, y: 1 } });
+    await expect(notification).not.toHaveAttribute('open', '');
+
+    await trigger.press('Enter');
+    await add.getByRole('link', { name: 'New equipment' }).click();
+    await expect(page).toHaveURL(/\/settings\/equipment$/);
+});
+
+test('native mobile add and notification menus work without JavaScript', async ({ page, browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState(), viewport: phone });
+    try {
+        const plain = await context.newPage();
+        await plain.goto(page.url());
+        const notification = plain.locator('#new-notifications-menu');
+        await notification.locator('summary').press('Enter');
+        await expect(notification.getByRole('link', { name: 'Show all notifications' })).toBeInViewport();
+        await notification.locator('summary').press('Enter');
+        const add = plain.locator('nav[aria-label="Quick navigation"] details[data-runalyze-menu]');
+        await add.locator('summary').press('Enter');
+        await expect(add.getByRole('link', { name: 'New equipment' })).toBeInViewport();
+        await add.getByRole('link', { name: 'New equipment' }).click();
+        await expect(plain).toHaveURL(/\/settings\/equipment$/);
+    } finally {
+        await context.close();
+    }
+});

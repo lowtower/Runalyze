@@ -342,6 +342,22 @@
 
 }
 
+[data-runalyze-menu] > summary::-webkit-details-marker {
+    display: none;
+}
+
+[data-runalyze-menu-content] {
+    overflow-wrap: anywhere;
+}
+
+[data-runalyze-menu-content][data-positioned] {
+    position: fixed;
+    inset: auto;
+    translate: none;
+    z-index: 1100;
+    overflow: auto;
+}
+
 #navigation-dialog {
     position: fixed;
     inset-block: 0;

@@ -214,8 +214,11 @@ async function checkLeafletMarkers(prefix) {
         try {
             const pane = map.getPane('overlayPane');
             pane.style.cssText = 'width:250px;height:200px;background:#ddd;pointer-events:auto';
-            const menu = frame.contentDocument.querySelector('#marker-menu .dropdown-menu');
-            menu.style.display = 'block';
+            const details = frame.contentDocument.getElementById('marker-menu');
+            const menu = details.querySelector('[data-runalyze-menu-content]');
+            details.querySelector('summary').click();
+            await new Promise(resolve => setTimeout(resolve, 50));
+            assert(details.open && menu.hasAttribute('data-positioned'), 'Native menu must open');
             const link = menu.querySelector('a');
             const rect = link.getBoundingClientRect();
             const x = rect.left + rect.width / 2;
@@ -225,7 +228,32 @@ async function checkLeafletMarkers(prefix) {
                 'Menu link must overlap the map in this regression fixture');
             assert(link.contains(frame.contentDocument.elementFromPoint(x, y)),
                 'Leaflet pane obscures application dropdown');
-            menu.style.display = 'none';
+            details.open = false;
+
+            const scroll = frame.contentDocument.createElement('div');
+            scroll.style.cssText = 'position:fixed;left:8px;top:8px;width:90px;height:40px;overflow:auto';
+            scroll.innerHTML = '<div style="width:160px"><details data-runalyze-menu><summary>More</summary>'
+                + '<ul data-runalyze-menu-content class="d-menu w-max bg-base-100">'
+                + '<li><button type="button">Action outside the scroll container</button></li></ul></details></div>';
+            frame.contentDocument.body.append(scroll);
+            const rowMenu = scroll.querySelector('details');
+            const action = rowMenu.querySelector('button');
+            let actions = 0;
+            action.addEventListener('click', () => actions++);
+            rowMenu.querySelector('summary').click();
+            await new Promise(resolve => setTimeout(resolve, 50));
+            const actionRect = action.getBoundingClientRect();
+            const actionX = actionRect.left + actionRect.width / 2;
+            const actionY = actionRect.top + actionRect.height / 2;
+            assert(actionX > scroll.getBoundingClientRect().right || actionY > scroll.getBoundingClientRect().bottom,
+                'Action must extend outside the scrolling container');
+            assert(action.contains(frame.contentDocument.elementFromPoint(actionX, actionY)),
+                'Scrolling container clips the native menu');
+            action.click();
+            equal(actions, 1, 'Closing a menu must not cancel the action');
+            assert(!rowMenu.open, 'Selecting an action must close the native menu');
+            scroll.remove();
+
             const zoom = map.getContainer().querySelector('.leaflet-control-zoom-in');
             const zoomRect = zoom.getBoundingClientRect();
             assert(zoom.contains(frame.contentDocument.elementFromPoint(
@@ -613,9 +641,9 @@ def run(browser):
                 + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
                 + tags
                 + '<div class="panel" style="width:250px">'
-                + '<div class="panel-heading"><h1>Routes</h1><div id="marker-menu" style="position:relative">'
-                + '<ul class="dropdown-menu" style="display:none;position:absolute;z-index:10">'
-                + '<li><a href="#running">Running</a></li></ul></div></div>'
+                + '<div class="panel-heading"><h1>Routes</h1><details id="marker-menu" data-runalyze-menu style="position:relative"><summary>Menu</summary>'
+                + '<ul data-runalyze-menu-content class="d-menu z-10 w-max rounded-box bg-base-100 shadow-lg">'
+                + '<li><a href="#running">Running</a></li></ul></details></div>'
                 + '<div id="marker-map" style="width:250px;height:200px"></div></div>',
                 encoding="utf-8",
             )

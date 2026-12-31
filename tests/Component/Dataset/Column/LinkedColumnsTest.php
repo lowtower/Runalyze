@@ -87,9 +87,14 @@ final class LinkedColumnsTest extends TestCase
     #[TestWith([DatasetKey::Setting])]
     public function testMenusLinkAllTools(DatasetKey $key): void
     {
-        $links = $this->cell($key, self::ACTIVITY)
-            ->filter('.submenu a:not(.window):not([href$="/edit"])');
+        $cell = $this->cell($key, self::ACTIVITY);
+        $menu = $cell->filter('details[data-runalyze-menu]:not([open])');
+        $this->assertCount(1, $menu);
+        $this->assertCount(1, $menu->filter('summary[aria-label]'));
+        $this->assertCount(1, $menu->filter('ul[data-runalyze-menu-content].submenu'));
+        $this->assertCount(0, $cell->filter('[data-bs-toggle]'));
 
+        $links = $menu->filter('.submenu a:not(.window):not([href$="/edit"])');
         $this->assertSame(self::TOOLS, $links->extract(['href']));
         $this->assertNull($links->first()->attr('data-size'));
     }

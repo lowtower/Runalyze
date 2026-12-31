@@ -39,7 +39,7 @@ test('shows and edits the activity', async ({ page }) => {
     await expect(page.locator('#statistics-inner h1')).toBeVisible();
     await expect(page.locator('#statistics-inner .runalyze-chart-frame canvas').first()).toBeVisible();
 
-    await page.locator('#statistics-inner').getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.locator('#statistics-inner').locator('details[data-runalyze-menu] > summary[aria-label="Edit"]').click();
     await page.getByRole('link', { name: 'Edit activity' }).click();
     await page.waitForURL(/\/activity\/\d+\/edit$/);
     await waitForApplication(page);

@@ -294,7 +294,7 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
             $publicUrl = $base . '/shared/' . base_convert((string) $publicId, 10, 35);
             $privateUrl = $base . '/shared/' . base_convert((string) $privateId, 10, 35);
             $this->assertCount(2, $page->filter('a[href="' . $publicUrl . '"][target="_blank"]'));
-            $publicMenuLink = $page->filter('ul.dropdown-menu a[href="' . $publicUrl . '"][target="_blank"]');
+            $publicMenuLink = $page->filter('details[data-runalyze-menu] > ul[data-runalyze-menu-content] a[href="' . $publicUrl . '"][target="_blank"]');
             $this->assertCount(1, $publicMenuLink);
             $this->assertNull($publicMenuLink->attr('onclick'));
             $this->assertCount(0, $page->filter('a[href="' . $privateUrl . '"]'));
