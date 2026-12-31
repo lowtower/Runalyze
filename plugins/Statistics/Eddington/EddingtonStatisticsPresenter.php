@@ -243,13 +243,14 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
         // Low values can have so many days that the line of the needed days would not be visible.
         $interval = max(5, (int) ceil($number * 0.3) * 5);
         $cut = $days[1] > 4 * $interval;
-        $categories = [];
+        // The line of the needed days starts at the origin, so the position of a value is the value itself.
+        $categories = [rtrim('0 ' . $unit)];
         $reached = [];
-        $needed = [];
+        $needed = [[0, 0]];
         foreach ($days as $value => $count) {
             $categories[] = rtrim($value . ' ' . $unit);
-            $reached[] = [$value - 1, $count];
-            $needed[] = [$value - 1, $value];
+            $reached[] = [$value, $count];
+            $needed[] = [$value, $value];
         }
 
         $chart = new ChartDefinition('eddington-chart-' . $metric->value, 960, 280, [
@@ -269,10 +270,10 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
                 'name' => $this->translator->trans('Days reached'),
                 'type' => 'bar',
                 'color' => ChartColor::Blue,
-                'highlightUntil' => $number - 1,
+                'highlightUntil' => $number,
                 'data' => $reached,
                 'annotations' => $number === 0 ? [] : [[
-                    'x' => $number - 1,
+                    'x' => $number,
                     'y' => min($days[$number], 3.5 * $interval),
                     'text' => (string) $number,
                 ]],
@@ -280,6 +281,7 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
             [
                 'name' => $this->translator->trans('Days needed'),
                 'color' => ChartColor::Text,
+                'dotted' => true,
                 'data' => $needed,
             ],
         ]);
