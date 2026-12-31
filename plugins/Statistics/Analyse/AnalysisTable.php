@@ -48,6 +48,19 @@ final class AnalysisTable
     }
 
     /**
+     * @param int|null $period null for all periods
+     * @param 'distance'|'duration' $basis
+     * @return float percentage of the group in the total of the period
+     */
+    public function share(int $group, ?int $period, string $basis): float
+    {
+        $totals = $period === null ? ($this->rows[$group] ?? self::EMPTY) : ($this->cells[$group][$period] ?? self::EMPTY);
+        $total = $period === null ? $this->total : ($this->columns[$period] ?? self::EMPTY);
+
+        return $total[$basis] > 0 ? round(100 * $totals[$basis] / $total[$basis], 1) : 0.0;
+    }
+
+    /**
      * @param Totals $totals
      */
     private function accumulate(array &$totals, float $distance, float $duration): void

@@ -21,13 +21,8 @@
                 {% block actions %}{% endblock %}
             </div>
         </header>
-        {% block statistic_content %}
-            {# Statistics without the new design still need the old styles. #}
-            <div class="panel">
-                <div class="panel-content statistics-container">
-                    {% block panelContent %}{% endblock %}
-                </div>
-            </div>
-        {% endblock %}
+        <div class="ui statistics-container grid grid-cols-1 gap-2 bg-transparent text-[0.8125rem]">
+            {% block statistic_content %}{% endblock %}
+        </div>
     </div>
 {% endblock %}

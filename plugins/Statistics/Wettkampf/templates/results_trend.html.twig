@@ -1,28 +1,12 @@
-<div class="databox" data-runalyze-chart-group style="float:none;padding:0;width:490px;max-width:100%;margin:20px auto;">
-    <div class="panel-heading">
-        <div class="panel-menu">
-            <ul>
-                <li class="with-submenu">
-                    {% for plot in plots %}
-                        {% if plot.km == activePlot %}<span class="link" data-runalyze-chart-selection>{{ plot.name }}</span>{% endif %}
-                    {% endfor %}
-                    <ul class="submenu">
-                        {% for plot in plots %}
-                            <li><button type="button" class="link" data-runalyze-chart-tab="{{ plot.id }}" aria-pressed="{{ plot.km == activePlot ? 'true' : 'false' }}">{{ plot.name }}</button></li>
-                        {% endfor %}
-                    </ul>
-                </li>
-            </ul>
-        </div>
-        <h1>{{ 'Results trend'|trans }}</h1>
+<twig:Section title="{{ 'Results trend'|trans }}" data-runalyze-chart-group>
+    <div class="flex flex-wrap gap-1 px-1.5 pb-1">
+        {% for plot in plots %}
+            <button type="button" class="min-h-7 cursor-pointer rounded-full px-3 text-xs font-semibold hover:bg-base-200 aria-pressed:bg-primary aria-pressed:text-primary-content pointer-coarse:min-h-11" data-runalyze-chart-tab="{{ plot.id }}" aria-pressed="{{ plot.km == activePlot ? 'true' : 'false' }}">{{ plot.name }}</button>
+        {% endfor %}
     </div>
-    <div class="panel-content">
-        <div style="width:480px;max-width:100%;margin:0 auto;">
-            {% for plot in plots %}
-                <div data-runalyze-chart-panel="{{ plot.id }}"{% if plot.km != activePlot %} hidden{% endif %}>
-                    {{ include('_include/chart.html.twig', {chart: plot.chart}, with_context=false) }}
-                </div>
-            {% endfor %}
+    {% for plot in plots %}
+        <div data-runalyze-chart-panel="{{ plot.id }}"{% if plot.km != activePlot %} hidden{% endif %}>
+            {{ include('_include/chart.html.twig', {chart: plot.chart, full_width: true}, with_context: false) }}
         </div>
-    </div>
-</div>
+    {% endfor %}
+</twig:Section>
