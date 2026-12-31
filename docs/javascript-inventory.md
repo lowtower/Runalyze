@@ -164,7 +164,7 @@ remain in place.
 
 | Area | Remaining consumers and next step |
 | --- | --- |
-| Sorting and pagination | Tablesorter is still used by equipment, race results and lap tables, and the pager accepts legacy selectors. The Twig Table and TablePager components already render native tables and buttons. Migrate each consumer with its numeric sort, page-size and keyboard tests; evaluate server pagination for large lists rather than replacing the library globally. |
+| Sorting and pagination | Tablesorter is still used by equipment, race results and lap tables, and the pager accepts legacy selectors. The Twig Table and TablePager components already render native tables and buttons. Bundle 6 loads the existing enhancement only for those consumers. Migrate each consumer with its numeric sort, page-size and keyboard tests; evaluate server pagination for large lists rather than replacing the library globally. |
 | Navigation | The sidebar uses native details groups, but Twig Menu opens through Bootstrap Dropdown and the mobile sidebar opens through Offcanvas. Replace these with accessible native or daisyUI controls when the design work has settled; the current tests cover mobile navigation, focus, keyboard and links. |
 | Dialogs | Confirmation and short overlays still use the legacy overlay adapter. Most full forms have already moved to native pages. Keep confirmations and short dialogs until native dialog focus, Escape and cancellation behavior is tested; do not reintroduce full-page overlays. |
 | Forms | Symfony renders fields, constraints and submission targets; the editor and select enhancements load only when needed. Keep native controls and actual form posts. The upload and chart forms have local loading and error feedback. |
@@ -174,3 +174,35 @@ These are separate migrations, not prerequisites for changing the
 global loading indicator. The design and component work in #706
 continues in parallel; coordinate before retiring a remaining
 dependency in Part 6.
+
+## Bundle 6: load sortable tables on demand
+
+Production build on develop `b7f84847` (after #953 and #954), using
+Node 22.23.5, gzip 6 and Brotli 5. All sizes are bytes.
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 306517 | 99083 | 94603 |
+| runtime-full (after) | 239516 | 77878 | 74368 |
+| table-sorting (on demand) | 67567 | 21717 | 21076 |
+
+The initial runtime is 67001 bytes smaller (21.9%). The table-sorting
+chunk includes Tablesorter, its pager, the jQuery 4 compatibility
+functions and the existing parser and lifecycle code. It is requested
+only when the application finds a sortable table or an existing selector
+or pager marker. The sport form is still initialized synchronously. A
+fragment replaced during loading is not initialized; the module scans
+the current document after loading and on subsequent load hooks. The
+pager is hidden until its table is enhanced. Without JavaScript, or if
+the module cannot be fetched, all server-rendered rows remain readable.
+The numeric parsers, initial order, keyboard sorting and page-size
+controls retain their existing behavior. The compatibility functions
+are not added to jQuery on pages without sortable tables.
+
+Pages that use sorting request 307083 bytes in total, 566 bytes more
+than the previous initial runtime. This is a build-size comparison,
+not a network timing measurement. Registration remains 1101 bytes.
+No dependency versions or license notices change. Replacing the
+remaining sortable table consumers with native or server-side controls
+is separate work; do not remove their functionality while the design
+changes in #706 are still being integrated.
