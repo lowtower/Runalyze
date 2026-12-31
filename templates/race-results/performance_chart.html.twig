@@ -19,10 +19,6 @@
         ageStandardTimes: ageStandardTimes,
         ageStandardVO2max: ageStandardVO2max
     } %}
-    {% set start_year = config().getData().getStartTime()|date('Y') %}
-    {% set current_year = 'now'|date('Y') %}
-    {% set years = config().getData().getStartTime() > 0 and start_year <= current_year ? current_year..start_year : [] %}
-
     <div data-runalyze-race-performance="{{ race_performance_data|json_encode|e('html_attr') }}"
          data-runalyze-race-error="{{ race_performance_data.errorMessage|e('html_attr') }}">
         <twig:PageHeader title="{{ 'Race results'|trans }}: {{ 'Performance chart'|trans }}" />

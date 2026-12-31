@@ -28,6 +28,7 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 use Iterator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
@@ -377,19 +378,25 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @return iterable<string, array{string, string}>
+     * @return iterable<string, array{string, string, string, int, string}>
      */
     public static function periodSelectors(): iterable
     {
-        yield 'ANOVA' => ['anova', 'anova_dateSelect'];
-        yield 'trend analysis' => ['trend-analysis', 'trend_analysis_dateSelect'];
+        foreach ([
+            'ANOVA' => ['anova', 'anova_dateSelect'],
+            'trend analysis' => ['trend-analysis', 'trend_analysis_dateSelect'],
+        ] as $name => [$route, $selector]) {
+            yield $name . ' in UTC' => [$route, $selector, 'UTC', 2025, '2025-12-31'];
+            yield $name . ' in Berlin' => [$route, $selector, 'Europe/Berlin', 2026, '2026-01-01'];
+        }
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('periodSelectors')]
-    public function testPeriodSelectorOffersYearsAndEntirePeriodForActivityHistory(string $route, string $selector): void
+    #[DataProvider('periodSelectors')]
+    public function testPeriodSelectorOffersYearsAndEntirePeriodForActivityHistory(string $route, string $selector, string $timezone, int $currentYear, string $today): void
     {
-        $year = (int) date('Y') - 2;
-        $activity = $this->getActivityForDefaultAccount(new DateTimeImmutable($year . '-06-15 12:00')->getTimestamp());
+        self::mockTime('2025-12-31 23:30:00 UTC');
+        $this->Account->setTimezone(TimezoneIds::idOf($timezone));
+        $activity = $this->getActivityForDefaultAccount(new DateTimeImmutable('2024-06-15 12:00 UTC')->getTimestamp());
         $this->getEntityManager()->persist($activity);
         $this->getEntityManager()->flush();
         self::getContainer()->get(ConfigurationUpdater::class)->updateStartTime($this->Account, $activity->getTime());
@@ -399,12 +406,16 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $client);
         $options = $crawler->filter('#' . $selector . ' option[value]')->extract(['value']);
-        $this->assertCount(6, $options);
+        $years = range($currentYear, 2024);
+        $this->assertCount(count($years) + 3, $options);
+        $localDate = new DateTimeImmutable($today . ' UTC');
         $this->assertSame([
-            ($year + 2) . '-01-01/' . ($year + 2) . '-12-31',
-            ($year + 1) . '-01-01/' . ($year + 1) . '-12-31',
-            $year . '-01-01/' . $year . '-12-31',
-            $year . '-06-15/' . date('Y-m-d'),
+            $localDate->modify('-6 months')->format('Y-m-d') . '/' . $today,
+            $localDate->modify('-12 months')->format('Y-m-d') . '/' . $today,
+        ], array_slice($options, 0, 2));
+        $this->assertSame([
+            ...array_map(static fn (int $year): string => $year . '-01-01/' . $year . '-12-31', $years),
+            '2024-06-15/' . $today,
         ], array_slice($options, 2));
     }
 
@@ -483,9 +494,13 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $client);
     }
 
-    public function testPosterFormPreselectsHeatmapAndPreviousYear(): void
+    #[TestWith(['UTC', 2024])]
+    #[TestWith(['Europe/Berlin', 2025])]
+    public function testPosterFormPreselectsHeatmapAndPreviousYear(string $timezone, int $previousYear): void
     {
-        $previousYear = (int) date('Y') - 1;
+        self::mockTime('2025-12-31 23:30:00 UTC');
+        $this->Account->setTimezone(TimezoneIds::idOf($timezone));
+        $this->getEntityManager()->flush();
         $this->insertActivityForSportAndYear($this->getDefaultAccountsRunningSport(), $previousYear);
         $this->insertActivityForSportAndYear($this->getDefaultAccountsRunningSport(), $previousYear);
 
