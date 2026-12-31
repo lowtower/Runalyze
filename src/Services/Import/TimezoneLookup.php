@@ -18,7 +18,7 @@ class TimezoneLookup
      * Beijing time is the official time in Xinjiang, where the boundary data also contains the local Asia/Urumqi.
      */
     private const array OFFICIAL_ZONES = [
-        'Asia/Shanghai,Asia/Urumqi' => 'Asia/Shanghai',
+        'Asia/Shanghai,Asia/Urumqi' => ['Asia/Shanghai'],
     ];
 
     private ?PolygonLookup $index = null;
@@ -63,25 +63,28 @@ class TimezoneLookup
     }
 
     /**
+     * Returns several timezones where the areas of the boundary data overlap.
+     *
+     * @return list<string>
+     *
      * @throws TimezoneLookupException
      */
-    public function getTimezoneForCoordinate(float $longitude, float $latitude): ?string
+    public function getTimezonesForCoordinate(float $longitude, float $latitude): array
     {
         if (! $this->isPossible()) {
-            return null;
+            return [];
         }
 
         try {
             $zones = $this->index?->zones($longitude, $latitude) ?? [];
-            $zone = count($zones) === 1 ? $zones[0] : self::OFFICIAL_ZONES[implode(',', $zones)] ?? null;
-            if ($zone !== null) {
-                return new DateTimeZone($zone)->getName();
-            }
+            $zones = self::OFFICIAL_ZONES[implode(',', $zones)] ?? $zones;
+
+            return array_map(static fn (string $zone): string => new DateTimeZone($zone)->getName(), $zones);
         } catch (Exception $exception) {
             $this->fail($exception);
         }
 
-        return null;
+        return [];
     }
 
     /**

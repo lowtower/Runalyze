@@ -35,7 +35,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Fixed
 
-- Imports of activities in Xinjiang get the official time of China again. The new timezone index had left their timezone empty.
+- Imports of activities in Xinjiang get the official time of China again. The new timezone index had left their timezone empty. In other areas where timezones overlap, imports set the offset if all of them agree on it.
 
 ### 2026-12-30
 
