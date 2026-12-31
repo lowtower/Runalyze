@@ -516,22 +516,32 @@ test('body values can be added and deleted on a phone', async ({ page, browser }
     await waitForApplication(page);
 
     const table = page.locator('#list-of-all-body-values');
-    await expect.poll(() => table.evaluate(element => element.hasInitialized === true)).toBe(true);
-    await expect(page.locator('[data-runalyze-tablesorter-target]')).toBeVisible();
-    expect(await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /\/build\/table-sorting-[^/]+\.js$/.test(entry.name)).length)).toBe(1);
+    await expect(page.locator('[data-runalyze-tablesorter-target]')).toHaveCount(0);
+    expect(await table.evaluate(element => Boolean(element.hasInitialized))).toBe(false);
+    expect(await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /\/build\/table-sorting-[^/]+\.js$/.test(entry.name)).length)).toBe(0);
+    await page.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('time');
+    await page.getByRole('combobox', { name: 'Order', exact: true }).selectOption('1');
+    await page.getByRole('combobox', { name: 'per page', exact: true }).selectOption('50');
+    await page.getByRole('button', { name: 'Update', exact: true }).click();
+    await expect(page).toHaveURL(/sort=time&ascending=1&size=50/);
+    await expect(table.locator('th[aria-sort]')).toHaveAttribute('aria-sort', 'ascending');
     const entry = table.getByRole('link', { name: '03.02.2020' });
     await expect(entry).toBeVisible();
     expect(await table.evaluate(element => element.scrollWidth <= element.parentElement.clientWidth)).toBe(true);
-    const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 800 }, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
     try {
         const plain = await context.newPage();
         await plain.goto('/body-values/table');
+        await plain.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('time');
+        await plain.getByRole('combobox', { name: 'Order', exact: true }).selectOption('1');
+        await plain.getByRole('combobox', { name: 'per page', exact: true }).selectOption('50');
+        await plain.getByRole('button', { name: 'Update', exact: true }).press('Enter');
+        await expect(plain).toHaveURL(/sort=time&ascending=1&size=50/);
         await expect(plain.locator('#list-of-all-body-values').getByRole('link', { name: '03.02.2020' })).toBeVisible();
-        await expect(plain.locator('[data-runalyze-tablesorter-target]')).toBeHidden();
+        await expect(plain.locator('#list-of-all-body-values th[aria-sort]')).toHaveAttribute('aria-sort', 'ascending');
     } finally {
         await context.close();
     }
-    await page.getByRole('combobox', { name: 'per page' }).selectOption('50');
     page.once('dialog', dialog => dialog.accept());
     await table.getByRole('button', { name: 'Delete: 03.02.2020' }).click();
     await expect(entry).toHaveCount(0);

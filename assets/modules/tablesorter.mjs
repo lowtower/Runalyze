@@ -41,7 +41,6 @@ export const parsers = {
 
 export function installTablesorter({ $, document, addLoadHook }) {
     const ids = new Map();
-    const pagers = new WeakMap();
 
     const self = {
         update() {
@@ -65,7 +64,7 @@ export function installTablesorter({ $, document, addLoadHook }) {
 
     const textExtraction = node => $(node).text().trim().replace(/\/km|\/mi|\/[51]00[my]|&nbsp;|km\/h|mph|m\/s/g, '');
 
-    function initialize(collection, withPager, pager) {
+    function initialize(collection) {
         return collection.each(function () {
             const table = $(this);
             const wasInitialized = this.hasInitialized === true;
@@ -79,30 +78,12 @@ export function installTablesorter({ $, document, addLoadHook }) {
                 self.add(this.id);
             }
 
-            if (withPager && this.hasInitialized) {
-                const container = pager ? $(pager) : $('#pager');
-                if (container.length && (pagers.get(this) !== container[0] || !wasInitialized)) {
-                    if (pagers.has(this) && wasInitialized) {
-                        table.trigger('destroyPager');
-                    }
-                    table.tablesorterPager({
-                        container,
-                        output: '{page} / {totalPages}',
-                        positionFixed: false,
-                        size: 20
-                    });
-                    pagers.set(this, container[0]);
-                }
-            }
         });
     }
 
     $.fn.extend({
         tablesorterAutosort() {
-            return initialize(this, false);
-        },
-        tablesorterWithPager(reinit, pager) {
-            return initialize(this, true, pager);
+            return initialize(this);
         }
     });
 

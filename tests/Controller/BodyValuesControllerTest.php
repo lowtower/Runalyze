@@ -148,6 +148,45 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         ], $cells);
     }
 
+    public function testTablePaginatesAndSortsOnlyTheCurrentAccountsValues(): void
+    {
+        $account = $this->registerUniqueAccount();
+        $other = $this->getEmptyAccount();
+        $this->UserRepository->save(new User()->setAccount($other)->setTime(1_700_000_000)->setWeight(1.0), $other);
+        for ($i = 1; $i <= 23; ++$i) {
+            $this->UserRepository->save(new User()->setAccount($account)->setTime(1_700_000_000 + $i)->setWeight(100.0 - $i)->setNotes('Entry ' . $i), $account);
+        }
+        $this->loginClient($this->Client, $account, 'default');
+
+        $page = $this->Client->request('GET', '/body-values/table');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame(array_map(static fn (int $i): string => 'Entry ' . $i, range(23, 4)), $page->filter('#list-of-all-body-values tbody tr td:nth-child(9)')->each(static fn (Crawler $cell): string => $cell->text()));
+
+        $page = $this->Client->request('GET', '/body-values/table?sort=weight&ascending=1&size=10&page=2');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame(array_map(static fn (int $i): string => 'Entry ' . $i, range(13, 4)), $page->filter('#list-of-all-body-values tbody tr td:nth-child(9)')->each(static fn (Crawler $cell): string => $cell->text()));
+        $this->assertSame('ascending', $page->filter('#list-of-all-body-values th:nth-child(2)')->attr('aria-sort'));
+        $this->assertSame('weight', $page->filter('select[name="sort"] option[selected]')->attr('value'));
+        $this->assertSame('10', $page->filter('select[name="size"] option[selected]')->attr('value'));
+        $last = $page->filter('a[aria-label="End"]')->link();
+        $page = $this->Client->click($last);
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame(['Entry 3', 'Entry 2', 'Entry 1'], $page->filter('#list-of-all-body-values tbody tr td:nth-child(9)')->each(static fn (Crawler $cell): string => $cell->text()));
+
+        $page = $this->Client->request('GET', '/body-values/table?sort=weight&ascending=1&size=10&page=999999999');
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(3, $page->filter('#list-of-all-body-values tbody tr'));
+    }
+
+    public function testTableRejectsInvalidQueryParameters(): void
+    {
+        $client = $this->makeAuthenticatedClient();
+        foreach (['sort=account', 'sort[]=weight', 'ascending=invalid', 'page=0', 'size=0', 'size=11', 'size=51'] as $query) {
+            $client->request('GET', '/body-values/table?' . $query);
+            $this->assertStatusCode(400, $client);
+        }
+    }
+
     public function testEditActionThrowsNotFoundForUnknownId(): void
     {
         $client = $this->makeAuthenticatedClient();
@@ -342,10 +381,10 @@ final class BodyValuesControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $page->filter('#main #list-of-all-body-values'));
         $this->assertCount(1, $page->filter('#panels'));
         $this->assertCount(0, $page->filter('template[data-runalyze-command="reload-content"]'));
-        $this->assertSame(
-            ['germandate', 'false'],
-            $page->filter('#list-of-all-body-values th[data-sorter]')->extract(['data-sorter'])
-        );
+        $this->assertCount(0, $page->filter('[data-runalyze-tablesorter-target], #list-of-all-body-values th[data-sorter]'));
+        $this->assertSame('descending', $page->filter('#list-of-all-body-values th[aria-sort]')->attr('aria-sort'));
+        $this->assertCount(1, $page->filter('form[method="get"] select[name="sort"]'));
+        $this->assertSame('20', $page->filter('select[name="size"] option[selected]')->attr('value'));
         $this->assertStringNotContainsString('Runalyze.reloadContent();', (string) $client->getResponse()->getContent());
 
         $fragment = $client->xmlHttpRequest('GET', '/body-values/table');

@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Component\Account\BodyValueSorting;
 use App\Component\Unit\HeartRateUnit;
 use App\Entity\Account;
 use App\Entity\User;
@@ -9,12 +10,15 @@ use App\Form\BodyValuesType;
 use App\Repository\UserRepository;
 use App\Services\AutomaticReloadFlagSetter;
 use App\Services\Configuration\ConfigurationManager;
+use SortDirection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -23,6 +27,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_USER')]
 class BodyValuesController extends AbstractController
 {
+    private const array PAGE_SIZES = [10, 20, 30, 40, 50];
+
     public function __construct(
         private readonly ConfigurationManager $configurationManager,
         public AutomaticReloadFlagSetter $reloadFlagSetter,
@@ -108,12 +114,42 @@ class BodyValuesController extends AbstractController
         return $this->redirectToRoute('body-values-table');
     }
 
+    /**
+     * @throws BadRequestHttpException if the requested page size is unsupported
+     */
     #[Route(path: '/table', name: 'body-values-table', methods: ['GET'])]
-    public function tableAction(#[CurrentUser] Account $account): Response
-    {
+    public function tableAction(
+        #[CurrentUser]
+        Account $account,
+        #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)]
+        BodyValueSorting $sort = BodyValueSorting::Date,
+        #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)]
+        bool $ascending = false,
+        #[MapQueryParameter(options: [
+            'min_range' => 1,
+        ], validationFailedStatusCode: Response::HTTP_BAD_REQUEST)]
+        int $page = 1,
+        #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)]
+        int $size = 20,
+    ): Response {
+        if (! in_array($size, self::PAGE_SIZES, true)) {
+            throw new BadRequestHttpException('Unsupported page size.');
+        }
+
+        $pages = max(1, (int) ceil($this->userRepository->count([
+            'account' => $account,
+        ]) / $size));
+        $page = min($page, $pages);
+        $direction = $ascending ? SortDirection::Ascending : SortDirection::Descending;
+
         return $this->render('body-values/table.html.twig', [
-            'values' => $this->userRepository
-                ->findAllFor($account),
+            'values' => $this->userRepository->findPageFor($account, $sort, $direction, ($page - 1) * $size, $size),
+            'sort' => $sort->value,
+            'ascending' => $ascending,
+            'page' => $page,
+            'pages' => $pages,
+            'size' => $size,
+            'sizes' => self::PAGE_SIZES,
             'unitWeight' => $this->configurationManager
                 ->getList()
                 ->getUnitSystem()
