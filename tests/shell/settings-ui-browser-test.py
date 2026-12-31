@@ -50,19 +50,8 @@ FIXTURE = """
     <table id="legacy-second" class="legacy-sortable"><thead><tr><th>Number</th></tr></thead>
         <tbody><tr><td>8</td></tr><tr><td>1</td></tr></tbody></table>
     <template data-runalyze-tablesorter-selector=".legacy-sortable:first, #legacy-second"></template>
-    <table id="paged"><thead><tr><th>Number</th></tr></thead><tbody></tbody></table>
-    <div id="pager" hidden data-runalyze-tablesorter-target="#paged:first">
-        <span class="first">first</span><span class="prev">previous</span>
-        <input class="pagedisplay"><span class="next">next</span><span class="last">last</span>
-        <select class="pagesize"><option value="10">10</option><option value="20" selected>20</option></select>
-    </div>
 </div>
 <pre id="result">pending</pre>
-<script>
-for (let i = 1; i <= 25; i++) {
-    document.querySelector('#paged tbody').insertRow().insertCell().textContent = i;
-}
-</script>
 """
 
 CHECKS = """
@@ -75,11 +64,10 @@ try {
     equal($.fn.jquery, '4.1.0');
     equal(typeof $.tablesorter, 'undefined');
     equal(typeof $.trim, 'undefined');
-    equal(document.querySelector('#pager').hidden, true);
     const markup = $('#SportForm')[0].outerHTML;
     const tableMarkup = $('#sortable')[0].outerHTML;
     initialize();
-    await waitFor(() => $('#sortable')[0].hasInitialized && !document.querySelector('#pager').hidden);
+    await waitFor(() => $('#sortable')[0].hasInitialized && $('#legacy-second')[0].hasInitialized);
     equal($.tablesorter.version, '2.32.0');
     equal($.trim(null), '');
     equal($.trim(undefined), '');
@@ -92,10 +80,10 @@ try {
     equal(typeof $.metadata, 'undefined');
     equal(typeof $.fn.metadata, 'undefined');
     const sorter = $.tablesorter;
-    const pager = $.fn.tablesorterPager;
     const sport = Runalyze.Sport;
     const tablesorter = Runalyze.Tablesorter;
-    equal(typeof $.fn.tablesorterPager, 'function');
+    equal(typeof $.fn.tablesorterPager, 'undefined');
+    equal(typeof $.fn.tablesorterWithPager, 'undefined');
     const options = Runalyze.Options;
     equal(options.isSharedView(), true);
     equal(options.cartoAuth(), 'a&b');
@@ -177,23 +165,6 @@ try {
     initialize();
     equal($('#legacy-first')[0].hasInitialized, true);
 
-    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').length, 20);
-    initialize();
-    $('#pager .next').trigger('click');
-    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').first().text(), '21');
-    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').length, 5);
-    $('#pager .first').trigger('click');
-    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').first().text(), '1');
-    $('#pager .pagesize').val('10').trigger('change');
-    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').length, 10);
-    $('#pager .next').trigger('click');
-    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').first().text(), '11');
-    $('#pager .last').trigger('click');
-    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').first().text(), '21');
-    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').length, 5);
-    $('#pager .prev').trigger('click');
-    equal($('#paged tbody tr:visible').not('.pagerSavedHeightSpacer').first().text(), '11');
-
     const parser = id => $.tablesorter.getParserById(id).format;
     equal(parser('resulttime')('1:02:03'), 3723);
     equal(parser('resulttime')('2d 01:02:03,5'), 176523.5);
@@ -210,7 +181,7 @@ try {
     equal(window.jQuery, $);
     equal(window.$, $);
     equal($.tablesorter, sorter);
-    equal($.fn.tablesorterPager, pager);
+    equal(typeof $.fn.tablesorterPager, 'undefined');
     equal(Runalyze.Sport, sport);
     equal(Runalyze.Tablesorter, tablesorter);
     equal(typeof window.L, 'undefined');

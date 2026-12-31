@@ -95,7 +95,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.terrain_tiles_url', '%env(string:TERRAIN_TILES_URL)%');
 
-    $parameters->set('app.osm_overpass_url', '%env(string:OSM_OVERPASS_URL)%');
+    $parameters->set('app.osm_overpass_urls', '%env(csv:OSM_OVERPASS_URL)%');
 
     $parameters->set('app.osm_overpass_proxy', '%env(string:OSM_OVERPASS_PROXY)%');
 
