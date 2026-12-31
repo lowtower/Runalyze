@@ -24,6 +24,7 @@ test('the logo has the same size on the login page and in the sidebar', async ({
 
         return { width, height };
     };
+    await navigation(page).hover();
     const sidebarLogo = await sizeOf(navigation(page).getByAltText('Runalyze Next'));
 
     await page.context().clearCookies();
