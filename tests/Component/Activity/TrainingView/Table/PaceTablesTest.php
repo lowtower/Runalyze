@@ -60,7 +60,7 @@ final class PaceTablesTest extends KernelTestCase
 
         $html = $this->renderTemplate('activity/training_view/table.html.twig', $data);
         $this->assertStringContainsString('<i>Distance Goal</i></th>', $html);
-        $this->assertStringContainsString('Pace Δ <i class="fa fa-fw fa-info-circle" rel="tooltip" title="Plus/green means you are faster/better than&lt;br/&gt;your goal.', $html);
+        $this->assertStringContainsString('Pace Δ <i class="fa fa-fw fa-info-circle" data-runalyze-tooltip title="Plus/green means you are faster/better than&lt;br/&gt;your goal.', $html);
         $this->assertStringContainsString('<i>7:30/km</i></td>', $html);
         $this->assertStringContainsString('<span class="minus text-error">-0:50/km</span></td>', $html);
     }

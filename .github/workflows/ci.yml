@@ -408,6 +408,10 @@ jobs:
           assert.equal(dependencies.leaflet, '1.9.4');
           assert.ok(!dependencies.tablesorter, 'Retired Tablesorter dependency remains');
           assert.ok(!packages['node_modules/tablesorter'], 'Retired Tablesorter lockfile entry remains');
+          for (const name of ['bootstrap', '@popperjs/core']) {
+              assert.ok(!dependencies[name], 'Retired dependency remains: ' + name);
+              assert.ok(!packages['node_modules/' + name], 'Retired lockfile entry remains: ' + name);
+          }
           NODE
           if git grep -IlE 'vendor/jquery/' -- src inc plugins templates lib assets scripts public ':!public/vendor'; then
             echo 'Direct references to the removed vendored jQuery directory remain.' >&2
@@ -432,6 +436,13 @@ jobs:
             echo 'References to the retired Bootstrap dropdown remain.' >&2
             exit 1
           fi
+
+          if git grep -IlE 'bootstrap/js/|@popperjs/core|data-popper-placement|data-bs-original-title|rel="tooltip"' -- src plugins templates assets; then
+            echo 'References to the retired Bootstrap tooltip or Popper remain.' >&2
+            exit 1
+          fi
+          test ! -e node_modules/bootstrap
+          test ! -e node_modules/@popperjs/core
 
           test ! -e lib/jquery.metadata.js
           if git grep -InE 'jquery\.metadata\.js|\$\.metadata\b|\.metadata\(|parserMetadataName|data-sorter[[:space:]]*=[^[:alnum:]]*metadata|\{[[:space:]]*(sorter|sortlist|sortValue|lockedOrder)[[:space:]]*:' -- inc src plugins templates assets lib scripts; then
@@ -474,6 +485,8 @@ jobs:
           const licenses = require('./public/build/third-party-licenses.json');
           const notices = require('./public/build/third-party-notices.json');
           const lock = require('./package-lock.json');
+          assert.ok(![...licenses, ...notices].some(entry => ['bootstrap', '@popperjs/core'].includes(entry.name)),
+              'Retired Bootstrap or Popper license remains in the build');
           for (const [path, metadata] of Object.entries(lock.packages)) {
               if (!/^node_modules\/(d3-[^/]+|echarts|zrender|tslib|internmap|jquery|ml-regression-polynomial|@github\/relative-time-element|@uppy\/[^/]+|@transloadit\/prettier-bytes|lodash)$/.test(path)) {
                   continue;

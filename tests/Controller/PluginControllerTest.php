@@ -1523,7 +1523,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame("sunny at 12\u{A0}°C", $dashboard->filter('#pb-table .race-weather')->text());
         $placements = $dashboard->filter('#pb-table .race-place');
         $this->assertSame(['3.', '', ''], $placements->each(static fn ($cell): string => $cell->text()));
-        $this->assertSame('of 100 overall (first 3%)', $placements->filter('span[rel="tooltip"]')->attr('title'));
+        $this->assertSame('of 100 overall (first 3%)', $placements->filter('span[data-runalyze-tooltip]')->attr('title'));
 
         $foreignPlugin = $this->findPluginOf($other, 'RunalyzePluginStat_Wettkampf');
         $presenter = self::getContainer()->get(RaceStatisticsPresenter::class);

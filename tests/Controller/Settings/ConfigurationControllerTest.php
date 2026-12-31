@@ -201,7 +201,7 @@ final class ConfigurationControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(17, $form->filter('input[type="hidden"][name$="_sent"]'));
         $this->assertCount(0, $form->filter('[name="RUNNINGSPORT"]'));
         $this->assertCount(21, $form->filter('select'));
-        $this->assertCount(1, $form->filter('button[rel="tooltip"][aria-label="Help: for weather: Location"]'));
+        $this->assertCount(1, $form->filter('button[data-runalyze-tooltip][aria-label="Help: for weather: Location"]'));
         $this->assertSame('m', $form->filter('#VO2MAX_CORRECTION_POSITIVE_ELEVATION + span')->text());
 
         $values = $form->filter('button[type="submit"]')->form([

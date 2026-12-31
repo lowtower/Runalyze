@@ -31,7 +31,7 @@ final class WindIconTest extends TestCase
         $code = $this->codeFor(null, 90);
 
         $this->assertStringContainsString('<span class="windicon-direction" style="transform:rotate(90deg);"></span> ?</span>', $code);
-        $this->assertStringStartsWith('<span class="windicon" rel="tooltip" title="Wind: ', $code);
+        $this->assertStringStartsWith('<span class="windicon" data-runalyze-tooltip title="Wind: ', $code);
     }
 
     public function testSpeedIsShownWithoutArrowIfTheDirectionIsUnknown(): void

@@ -30,7 +30,8 @@ export function createFeatureForms({ $, runalyze, browser }) {
         initializeSportIconPickers(browser.document);
         $('form label').each(function () {
             if (this.offsetWidth < this.scrollWidth) {
-                $(this).attr({rel: 'tooltip', title: $(this).text().trim()});
+                this.setAttribute('data-runalyze-tooltip', '');
+                this.title = this.textContent.trim();
             }
         });
     }

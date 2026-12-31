@@ -34,7 +34,7 @@ final class FormThemeTest extends KernelTestCase
     {
         $row = $this->renderForm("{{ form_row(form, {'help_tooltip': true}) }}", 'Some <help>');
 
-        $button = $row->filter('button[type="button"][rel="tooltip"]#name_help');
+        $button = $row->filter('button[type="button"][data-runalyze-tooltip]#name_help');
         $this->assertSame('Some <help>', $button->attr('title'));
         $this->assertCount(1, $button->filter('i.fa-question-circle'));
         $this->assertCount(1, $row->filter('#name_help'));

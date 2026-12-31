@@ -362,7 +362,7 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $form->filter('[data-runalyze-select-all="sportid"]'));
         $this->assertCount(1, $form->filter('[data-runalyze-select-none="sportid"]'));
         $this->assertCount(1, $form->filter('[data-runalyze-select-all]'));
-        $this->assertStringContainsString('multi editor is limited', (string) $form->filter('label[for="send-to-multi-editor"] + button[rel="tooltip"]')->attr('title'));
+        $this->assertStringContainsString('multi editor is limited', (string) $form->filter('label[for="send-to-multi-editor"] + button[data-runalyze-tooltip]')->attr('title'));
     }
 
     public function testWindowsPlotSumDataActionRequiresAuthentication(): void
