@@ -296,7 +296,7 @@ export function buildChartOptions(specification, colorOf = color => color) {
                 connectNulls: false,
                 ...(item.smooth === true ? { smooth: 0.3, smoothMonotone: 'x' } : {}),
                 step: item.step === true ? 'end' : false,
-                ...(item.dashed === true ? { lineStyle: { type: 'dashed' } } : {}),
+                ...(item.dotted === true ? { lineStyle: { type: [0, 6], cap: 'round', width: 3 } } : {}),
                 ...(item.fillOpacity === undefined ? {} : {
                     areaStyle: { opacity: item.fillOpacity },
                     emphasis: {
