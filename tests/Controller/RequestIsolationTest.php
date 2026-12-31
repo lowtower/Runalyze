@@ -68,7 +68,7 @@ final class RequestIsolationTest extends AbstractFixturesAwareWebTestCase
         $previousGet = $_GET;
         $previousPost = $_POST;
 
-        $this->request('GET', '/my/search?get=true&sportid[]=1&sportid[]=2');
+        $this->request('GET', '/search?get=true&sportid[]=1&sportid[]=2');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame($previousGet, $_GET);

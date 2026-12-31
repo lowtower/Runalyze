@@ -9,7 +9,7 @@
     </div>
     <div class="flex shrink-0 items-center">
         {% if search %}
-            <a class="window d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ search }}" data-size="big" title="{{ 'Search activities'|trans }}" aria-label="{{ 'Search activities'|trans }}: {{ name }}"><i class="fa fa-search" aria-hidden="true"></i></a>
+            <a class="d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ search }}" title="{{ 'Search activities'|trans }}" aria-label="{{ 'Search activities'|trans }}: {{ name }}"><i class="fa fa-search" aria-hidden="true"></i></a>
         {% endif %}
         {% block actions %}{% endblock %}
     </div>

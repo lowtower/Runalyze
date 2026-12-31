@@ -17,7 +17,7 @@
                     <td class="b">{{ count }}x</td>
                     <td>
                         {%- for name in names -%}
-                            <a data-size="big" class="window" href="{{ path('my-search', {get: 'true', partner: name, opt: {partner: 'like'}}) }}">{{ name }}</a>{{ not loop.last ? ', ' : '' }}
+                            <a href="{{ path('my-search', {get: 'true', partner: name, opt: {partner: 'like'}}) }}">{{ name }}</a>{{ not loop.last ? ', ' : '' }}
                         {%- endfor -%}
                     </td>
                 </tr>

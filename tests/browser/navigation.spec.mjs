@@ -16,15 +16,22 @@ test.beforeEach(async ({ page }) => {
     await waitForApplication(page);
 });
 
-test('the sidebar opens a window beside the dashboard', async ({ page }) => {
+test('the sidebar opens search as a page beside the panels', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     await navigation(page).getByText('Configuration').click();
     await expectNoAccessibilityProblems(page, '#navigation');
     await expectNoAccessibilityProblems(page, '#headline');
     await navigation(page).getByRole('link', { name: 'Search', exact: true }).click();
-    await expect(page.locator('#ajax')).toContainText('Search for activities');
+    await expect(page).toHaveURL(/\/search$/);
+    await expect(page.locator('#main')).toContainText('Search for activities');
+    await expect(page.locator('#overlay')).toBeHidden();
 
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#ajax')).toBeHidden();
+    await waitForApplication(page);
+    await expect(page.locator('#panels > .panel').first()).toBeVisible();
+    const [mainBox, panelsBox] = await Promise.all([page.locator('#main').boundingBox(), page.locator('#panels').boundingBox()]);
+    expect(panelsBox.x).toBeGreaterThanOrEqual(mainBox.x + mainBox.width - 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1280);
+    await page.goBack();
     await expect(page.locator('#data-browser')).toBeVisible();
 });
 
@@ -34,7 +41,7 @@ const configurationPages = [
     ['/settings/dataset', 'Dataset'],
     ['/settings/sport', 'Sport types'],
     ['/settings/tags', 'Activity tags'],
-    ['/my/equipment', 'Equipment'],
+    ['/settings/equipment', 'Equipment'],
 ];
 
 for (const [device, size] of [['phones', phone], ['wide screens', { width: 1280, height: 800 }]]) {
@@ -122,14 +129,16 @@ test('the menu opens and closes on a small screen', async ({ page }) => {
     await button.click();
     await navigation(page).getByRole('link', { name: 'Search' }).click();
     await expect(navigation(page)).toBeHidden();
-    await expect(page.locator('#ajax')).toContainText('Search for activities');
+    await expect(page).toHaveURL(/\/search$/);
+    await expect(page.locator('#main')).toContainText('Search for activities');
+    await expect(page.locator('#overlay')).toBeHidden();
 });
 
 test('new equipment opens as a page from the mobile add menu', async ({ page }) => {
     await page.setViewportSize(phone);
     await page.getByRole('button', { name: 'Add' }).click();
     await page.getByRole('link', { name: 'New equipment' }).click();
-    await expect(page).toHaveURL(/\/my\/equipment$/);
+    await expect(page).toHaveURL(/\/settings\/equipment$/);
     await expect(page.locator('main#page').getByRole('heading', { name: 'Your equipment categories' })).toBeVisible();
     await expect(page.locator('#overlay')).toBeHidden();
 });

@@ -52,17 +52,17 @@ final class BoxedValueTest extends KernelTestCase
         $box = $this->render(new BoxedValue([
             [
                 'text' => 'Shoes & <b>socks</b>',
-                'url' => 'my/search?get=true&equipmentid=1',
+                'url' => 'search?get=true&equipmentid=1',
             ],
             [
                 'text' => 'Watch',
                 'url' => null,
             ],
         ]));
-        $links = $box->filter('dd a.window[data-size="big"]');
+        $links = $box->filter('dd a:not(.window)');
 
         $this->assertSame('Shoes & <b>socks</b>, Watch', $box->filter('dd')->text());
-        $this->assertSame(['my/search?get=true&equipmentid=1'], $links->extract(['href']));
+        $this->assertSame(['search?get=true&equipmentid=1'], $links->extract(['href']));
         $this->assertSame('Shoes & <b>socks</b>', $links->text());
     }
 

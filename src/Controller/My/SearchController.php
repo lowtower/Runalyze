@@ -31,7 +31,8 @@ class SearchController extends AbstractController
         private readonly ClockInterface $clock
     ) {}
 
-    #[Route(path: '/my/search', name: 'my-search', methods: ['GET', 'POST'])]
+    #[Route(path: '/search', name: 'my-search', methods: ['GET', 'POST'])]
+    #[Route(path: '/my/search', name: 'my-search-legacy', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_USER')]
     public function searchAction(
         Request $request,
@@ -63,7 +64,7 @@ class SearchController extends AbstractController
             ]);
         }
 
-        $showForm = ! $showResults || $legacyLink;
+        $showForm = ! $request->isXmlHttpRequest() || ! $showResults || $legacyLink;
         if ($showForm) {
             $today = AccountLocalDate::fromInstant($account, $this->clock->now());
             $filters['date-from'] ??= gmdate('Y-m-d', $trainingRepository->getStartTime($account) ?? $today->getTimestamp());

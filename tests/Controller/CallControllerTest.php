@@ -319,7 +319,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     {
         yield 'activity browser' => ['GET', '/databrowser'];
         yield 'calendar' => ['GET', '/calendar'];
-        yield 'search results' => ['POST', '/my/search'];
+        yield 'search results' => ['POST', '/search'];
     }
 
     public function testRetiredPngExportRouteIsNotAvailable(): void
@@ -1348,7 +1348,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
 
     public function testWindowSearchActionRequiresAuthentication(): void
     {
-        $this->Client->request('GET', '/my/search');
+        $this->Client->request('GET', '/search');
 
         $this->isSuccessful($this->Client->getResponse(), false);
     }
@@ -1357,7 +1357,7 @@ final class CallControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->Client->request('GET', '/my/search');
+        $this->Client->request('GET', '/search');
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString(

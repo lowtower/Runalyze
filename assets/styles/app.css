@@ -22,7 +22,7 @@
 @source "../../templates/settings/{general,plugins,sport,tag,two-factor}";
 @source "../../templates/my/{body-values,equipment}";
 @source "../../templates/my/raceresult/{deleted,form}.html.twig";
-@source "../../templates/my/{plugin_configuration,plugin_message}.html.twig";
+@source "../../templates/my/{plugin_configuration,plugin_message,search,search_results}.html.twig";
 @source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
 @source "../../templates/my/panels";
 @source "../../plugins/Panels/*/templates/panel.html.twig";
@@ -369,5 +369,34 @@
         inset: 0;
         z-index: 1050;
         background: rgb(0 0 0 / 0.5);
+    }
+}
+
+.search-page-form {
+    container-type: inline-size;
+}
+.search-page-form fieldset {
+    min-width: 0;
+}
+@container (max-width: 65rem) {
+    .search-page-form fieldset > :is(.w25, .w33, .w50, .w100) {
+        clear: both;
+        float: none;
+        width: 100%;
+        min-width: 0;
+    }
+    .search-page-form fieldset > :is(.w25, .w33, .w50, .w100) > label {
+        float: none;
+        display: block;
+        width: 100%;
+    }
+    .search-page-form fieldset .full-size,
+    .search-page-form fieldset .ts-wrapper {
+        width: 100%;
+        max-width: 100%;
+    }
+    .search-page-form fieldset input,
+    .search-page-form fieldset select {
+        max-width: 100%;
     }
 }

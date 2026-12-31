@@ -10,7 +10,7 @@
     <tbody>
         {% for row in results.rows %}
             <tr{% if highlightable|default(false) %} id="training_{{ row.activityId }}"{% endif %} class="r{{ highlightable|default(false) ? ' training' }}">
-                <td class="l"><small><a class="training" href="activity/{{ row.activityId }}" rel="{{ row.activityId }}" data-runalyze-close-overlay>{{ row.date }}</a></small></td>
+                <td class="l"><small><a href="activity/{{ row.activityId }}"{% if not native_search|default(false) %} class="training" rel="{{ row.activityId }}" data-runalyze-close-overlay{% endif %}>{{ row.date }}</a></small></td>
                 {{ include('dataset/cells.html.twig', {cells: row.cells}, with_context=false) }}
             </tr>
         {% endfor %}

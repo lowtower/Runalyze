@@ -260,7 +260,7 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertSame($privateNotes['notes'], $sharedNotes['notes']);
     }
 
-    #[TestWith([false, 'my/search?get=true&partner=Anna+%2B+Ben&opt[partner]=like'])]
+    #[TestWith([false, 'search?get=true&partner=Anna+%2B+Ben&opt[partner]=like'])]
     #[TestWith([true, null])]
     public function testOnlyTheOwnerCanSearchForTrainingPartners(bool $isShared, ?string $url): void
     {

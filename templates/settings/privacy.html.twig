@@ -24,7 +24,7 @@
             <p class="mb-2 text-xs text-muted">{{ 'You can define the default privacy of new activities by sport type in the associated sport configuration.'|trans }}</p>
             <div class="flex flex-wrap items-end gap-3">
                 {{ form_row(form.MapPrivacy, {row_attr: {class: 'w-44'}, help: 'You can hide the map for public activities'|trans, help_tooltip: true}) }}
-                <twig:Button variant="outline" small icon="search" class="window h-auto min-h-8" data-size="big" href="{{ url('my-search') }}?get=true&amp;is_public=1">{{ 'Search for public activities'|trans }}</twig:Button>
+                <twig:Button variant="outline" small icon="search" class="h-auto min-h-8" href="{{ url('my-search') }}?get=true&amp;is_public=1">{{ 'Search for public activities'|trans }}</twig:Button>
             </div>
         </twig:FormSection>
 

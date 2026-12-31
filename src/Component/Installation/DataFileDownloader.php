@@ -14,6 +14,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -29,6 +30,7 @@ final readonly class DataFileDownloader
         private ClockInterface $clock,
         #[Autowire(param: 'kernel.project_dir')]
         private string $projectDirectory,
+        private DisposableDomainGitSource $gitDomainSource = new DisposableDomainGitSource(),
     ) {}
 
     public function updateTimezoneDatabase(OutputInterface $output): bool
@@ -59,13 +61,19 @@ final readonly class DataFileDownloader
         $target = 'data/email/disposable-domains.txt';
         $path = $this->projectDirectory . '/' . $target;
         try {
-            $reference = $this->fetchDomainMetadata(self::DOMAIN_API . '/git/ref/heads/master');
-            $object = $reference['object'] ?? null;
-            $revision = is_array($object) ? $object['sha'] ?? null : null;
-            if (! is_string($revision) || preg_match('/^[a-f0-9]{40}$/D', $revision) !== 1) {
-                throw new RuntimeException('Invalid upstream revision.');
+            try {
+                $reference = $this->fetchDomainMetadata(self::DOMAIN_API . '/git/ref/heads/master');
+                $object = $reference['object'] ?? null;
+                $revision = $this->validatedDomainRevision(is_array($object) ? $object['sha'] ?? null : null);
+                $files = $this->fetchDomainMetadata(self::DOMAIN_API . '/contents?ref=' . $revision);
+            } catch (HttpExceptionInterface $exception) {
+                if (! in_array($exception->getResponse()->getStatusCode(), [403, 429], true)) {
+                    throw $exception;
+                }
+                $output->writeln('GitHub API unavailable; resolving the current upstream revision through Git.');
+                [$revision, $files] = $this->gitDomainSource->resolve();
+                $revision = $this->validatedDomainRevision($revision);
             }
-            $files = $this->fetchDomainMetadata(self::DOMAIN_API . '/contents?ref=' . $revision);
             $domains = $this->domainSourceBlob($files, 'domains.txt');
             $license = $this->domainSourceBlob($files, 'LICENSE');
             if ($this->gitBlobSha($this->projectDirectory . '/data/email/LICENSE-disposable-domains.txt') !== $license) {
@@ -106,6 +114,15 @@ final readonly class DataFileDownloader
         $output->writeln('Disposable domains: ' . $revision . ' (SHA-256 ' . $checksum . ')');
 
         return true;
+    }
+
+    private function validatedDomainRevision(mixed $revision): string
+    {
+        if (! is_string($revision) || preg_match('/^[a-f0-9]{40}$/D', $revision) !== 1) {
+            throw new RuntimeException('Invalid upstream revision.');
+        }
+
+        return $revision;
     }
 
     /**

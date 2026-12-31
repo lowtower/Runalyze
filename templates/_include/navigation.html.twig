@@ -11,7 +11,7 @@
         <twig:Navigation:Item href="{{ path('calendar') }}" icon="calendar" :active="app.current_route == 'calendar'">{{ 'Calendar'|trans }}</twig:Navigation:Item>
         <twig:Navigation:Item href="{{ path('activities') }}" icon="list" :active="app.current_route == 'activities'">{{ 'Activities'|trans }}</twig:Navigation:Item>
         <twig:Navigation:Item href="{{ path('analysis') }}" icon="chart-simple" :active="app.current_route == 'analysis'">{{ 'Analysis'|trans }}</twig:Navigation:Item>
-        <twig:Navigation:Item href="{{ path('my-search') }}" icon="search" class="window" data-size="big">{{ 'Search'|trans }}</twig:Navigation:Item>
+        <twig:Navigation:Item href="{{ path('my-search') }}" icon="search" :active="app.current_route in ['my-search', 'my-search-legacy']">{{ 'Search'|trans }}</twig:Navigation:Item>
 
         <twig:Navigation:Group label="{{ 'Tools'|trans }}" icon="tachometer-alt">
             <twig:Navigation:Item href="{{ path('tools-trend-analysis') }}" icon="chart-line" class="window">{{ 'Trend analysis'|trans }}</twig:Navigation:Item>

@@ -312,9 +312,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertEqualsCanonicalizing([$name, '123'], $rows->eq(1)->filter('a')->each(static fn ($link): string => $link->text()));
         $link = $rows->eq(1)->selectLink($name)->getNode(0);
         $this->assertInstanceOf(\DOMElement::class, $link);
-        $this->assertSame('big', $link->getAttribute('data-size'));
+        $this->assertNotContains('window', explode(' ', $link->getAttribute('class')));
         $uri = $link->getAttribute('href');
-        $this->assertSame('/my/search', parse_url($uri, PHP_URL_PATH));
+        $this->assertSame('/search', parse_url($uri, PHP_URL_PATH));
         parse_str((string) parse_url($uri, PHP_URL_QUERY), $query);
         $this->assertSame([
             'get' => 'true',

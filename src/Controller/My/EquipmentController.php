@@ -22,7 +22,6 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-#[Route(path: '/my/equipment')]
 #[IsGranted('ROLE_USER')]
 class EquipmentController extends AbstractController
 {
@@ -35,7 +34,10 @@ class EquipmentController extends AbstractController
         private readonly TranslatorInterface $translator
     ) {}
 
-    #[Route(path: '/category/{typeid}/table', name: 'equipment-category-table', requirements: [
+    #[Route(path: '/settings/equipment/category/{typeid}/table', name: 'equipment-category-table', requirements: [
+        'typeid' => '\d+',
+    ], methods: ['GET'])]
+    #[Route(path: '/my/equipment/category/{typeid}/table', name: 'equipment-category-table-legacy-path', requirements: [
         'typeid' => '\d+',
     ], methods: ['GET'])]
     public function categoryTableAction(int $typeid, #[CurrentUser] Account $account): Response
@@ -62,8 +64,9 @@ class EquipmentController extends AbstractController
         ]);
     }
 
-    #[Route(path: '', name: 'equipment-overview', methods: ['GET'])]
-    #[Route(path: '/overview', name: 'equipment-overview-legacy', methods: ['GET'])]
+    #[Route(path: '/settings/equipment', name: 'equipment-overview', methods: ['GET'])]
+    #[Route(path: '/my/equipment', name: 'equipment-overview-legacy-path', methods: ['GET'])]
+    #[Route(path: '/my/equipment/overview', name: 'equipment-overview-legacy', methods: ['GET'])]
     public function overviewAction(#[CurrentUser] Account $account): Response
     {
         return $this->render('my/equipment/overview.html.twig', [
@@ -75,7 +78,8 @@ class EquipmentController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/category/add', name: 'equipment-category-add', methods: ['GET', 'POST'])]
+    #[Route(path: '/settings/equipment/category/add', name: 'equipment-category-add', methods: ['GET', 'POST'])]
+    #[Route(path: '/my/equipment/category/add', name: 'equipment-category-add-legacy-path', methods: ['GET', 'POST'])]
     public function typeAddAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $equipmentType = new EquipmentType();
@@ -105,7 +109,8 @@ class EquipmentController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/category/{id}/edit', name: 'equipment-category-edit', methods: ['GET', 'POST'])]
+    #[Route(path: '/settings/equipment/category/{id}/edit', name: 'equipment-category-edit', methods: ['GET', 'POST'])]
+    #[Route(path: '/my/equipment/category/{id}/edit', name: 'equipment-category-edit-legacy-path', methods: ['GET', 'POST'])]
     public function typeEditAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
         $equipmentType = $this->getCategoryOrFail($id, $account);
@@ -138,7 +143,8 @@ class EquipmentController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/category/{id}/delete', name: 'equipment-category-delete', methods: ['POST'])]
+    #[Route(path: '/settings/equipment/category/{id}/delete', name: 'equipment-category-delete', methods: ['POST'])]
+    #[Route(path: '/my/equipment/category/{id}/delete', name: 'equipment-category-delete-legacy-path', methods: ['POST'])]
     public function deleteEquipmentTypeAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
         if (! $this->isCsrfTokenValid('deleteEquipmentCategory', $request->request->getString('_token'))) {
@@ -159,7 +165,10 @@ class EquipmentController extends AbstractController
         return $this->redirectToRoute('equipment-overview');
     }
 
-    #[Route(path: '/add/{id}', name: 'equipment-add', requirements: [
+    #[Route(path: '/settings/equipment/add/{id}', name: 'equipment-add', requirements: [
+        'id' => '\d+',
+    ], methods: ['GET', 'POST'])]
+    #[Route(path: '/my/equipment/add/{id}', name: 'equipment-add-legacy-path', requirements: [
         'id' => '\d+',
     ], methods: ['GET', 'POST'])]
     public function equipmentAddAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse|Response
@@ -196,7 +205,8 @@ class EquipmentController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/{id}/edit', name: 'equipment-edit', methods: ['GET', 'POST'])]
+    #[Route(path: '/settings/equipment/{id}/edit', name: 'equipment-edit', methods: ['GET', 'POST'])]
+    #[Route(path: '/my/equipment/{id}/edit', name: 'equipment-edit-legacy-path', methods: ['GET', 'POST'])]
     public function equipmentEditAction(Request $request, int $id, #[CurrentUser] Account $account): Response
     {
         $equipment = $this->getEquipmentOrFail($id, $account);
@@ -227,7 +237,8 @@ class EquipmentController extends AbstractController
         ]);
     }
 
-    #[Route(path: '/{id}/delete', name: 'equipment-delete', methods: ['POST'])]
+    #[Route(path: '/settings/equipment/{id}/delete', name: 'equipment-delete', methods: ['POST'])]
+    #[Route(path: '/my/equipment/{id}/delete', name: 'equipment-delete-legacy-path', methods: ['POST'])]
     public function deleteEquipmentAction(Request $request, int $id, #[CurrentUser] Account $account): RedirectResponse
     {
         if (! $this->isCsrfTokenValid('deleteEquipment', $request->request->getString('_token'))) {
