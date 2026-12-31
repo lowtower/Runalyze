@@ -1,7 +1,6 @@
 {% extends 'dashboard/page.html.twig' %}
 
 {% block page_content %}
-    {% form_theme form 'form/ui.html.twig' %}
     {% set form_config = config().activityForm %}
     {# @var form_config \App\Component\Configuration\Category\ActivityForm #}
     {% set grid = 'grid grid-cols-2 items-start gap-x-3 gap-y-2 @xl:grid-cols-4' %}

@@ -9,7 +9,6 @@
             {% trans %}We will notify you when the file is ready for downloading.{% endtrans %}
         </twig:Alert>
     {% else %}
-        {% form_theme form 'form/ui.html.twig' %}
         {{ form_start(form, {attr: {novalidate: 'novalidate', class: (app.request.xmlHttpRequest ? 'ajax no-automatic-reload ') ~ 'mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3'}, action: url('tools-backup')}) }}
             {{ form_errors(form) }}
             <div class="flex flex-wrap items-end gap-2">

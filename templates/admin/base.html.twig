@@ -2,7 +2,7 @@
 
 {% block content %}
     <div class="ui admin-area mx-auto max-w-6xl min-w-0 px-3 py-3 wrap-anywhere" data-runalyze-dashboard-url="{{ dashboardAvailable ? path('dashboard') : '' }}">
-        {% include 'flashmessages.html.twig' %}
+        {{ include('_include/flash_messages.html.twig') }}
         <nav class="mb-3" aria-label="{{ 'Administration'|trans }}">
             <ul class="flex flex-wrap gap-1">
                 {% set sections = [

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Form;
 
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -15,32 +14,33 @@ use Twig\Environment;
 #[Group('requiresKernel')]
 final class FormThemeTest extends KernelTestCase
 {
-    public function testLabelHasNoHelpIconWithoutHelpText(): void
+    public function testFieldHasNoHelpWithoutHelpText(): void
     {
-        $label = $this->renderLabel('{{ form_row(form) }}');
+        $row = $this->renderForm('{{ form_row(form) }}');
 
-        $this->assertSame('Name', trim($label->text()));
-        $this->assertCount(0, $label->filter('i'));
+        $this->assertSame('Name', trim($row->filter('label')->text()));
+        $this->assertCount(0, $row->filter('button, #name_help'));
     }
 
-    #[TestWith(["{{ form_row(form, {'help': 'Some <help>'}) }}"])]
-    #[TestWith(["{{ form_label(form, null, {'help': 'Some <help>'}) }}"])]
-    public function testLabelShowsTheHelpText(string $template): void
+    public function testHelpTextIsShownBelowTheField(): void
     {
-        $icon = $this->renderLabel($template)->filter('span[rel="tooltip"]');
+        $row = $this->renderForm('{{ form_row(form) }}', 'Some <help>');
 
-        $this->assertSame('Some <help>', $icon->attr('title'));
-        $this->assertCount(1, $icon->filter('i.fa-question-circle'));
+        $this->assertSame('Some <help>', $row->filter('input[aria-describedby="name_help"] + #name_help')->text());
+        $this->assertCount(0, $row->filter('button'));
     }
 
-    public function testHelpOptionOfTheFieldIsShown(): void
+    public function testLongHelpTextOpensWithAButton(): void
     {
-        $label = $this->renderLabel('{{ form_row(form) }}', 'From the form type');
+        $row = $this->renderForm("{{ form_row(form, {'help_tooltip': true}) }}", 'Some <help>');
 
-        $this->assertSame('From the form type', $label->filter('span[rel="tooltip"]')->attr('title'));
+        $button = $row->filter('button[type="button"][rel="tooltip"]#name_help');
+        $this->assertSame('Some <help>', $button->attr('title'));
+        $this->assertCount(1, $button->filter('i.fa-question-circle'));
+        $this->assertCount(1, $row->filter('#name_help'));
     }
 
-    private function renderLabel(string $template, ?string $help = null): Crawler
+    private function renderForm(string $template, ?string $help = null): Crawler
     {
         $formFactory = self::getContainer()->get('form.factory');
         $this->assertInstanceOf(FormFactoryInterface::class, $formFactory);
@@ -53,6 +53,6 @@ final class FormThemeTest extends KernelTestCase
 
         return new Crawler($twig->createTemplate($template)->render([
             'form' => $form->createView(),
-        ]))->filter('label');
+        ]));
     }
 }
