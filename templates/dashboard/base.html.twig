@@ -6,7 +6,7 @@
         {# On wide screens the heading of the week is in the same row as the buttons of the page header. #}
         <div id="main" class="min-w-0 xl:-mt-16">
             {% if app.session.flashBag.peek('success') is not empty %}
-                <div class="ui px-2 sm:px-3 xl:mt-16">{{ include('_include/flash_messages.html.twig') }}</div>
+                <div class="px-2 sm:px-3 xl:mt-16">{{ include('_include/flash_messages.html.twig') }}</div>
             {% endif %}
             <div id="data-browser">
                 <div id="data-browser-inner">

@@ -96,7 +96,7 @@ final class InstallControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('some recorded installer output', (string) $this->Client->getResponse()->getContent());
         $this->assertCount(1, $page->filter('link[rel="stylesheet"][href^="/build/ui-"][href$=".css"]'));
         $this->assertCount(0, $page->filter('link[href*="runalyze-installer.css"]'));
-        $this->assertCount(1, $page->filter('body.ui main h1'));
+        $this->assertCount(1, $page->filter('body main h1'));
         $this->assertCount(0, $page->filter('meta[name="viewport"][content*="user-scalable=no"]'));
         $this->assertCount(0, $page->filter('script'));
         $this->assertCount(1, $page->filter('a[href$="/login"]'));

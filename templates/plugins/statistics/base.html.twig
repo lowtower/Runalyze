@@ -13,7 +13,7 @@
 
 {% block statistic %}
     <div id="statistic" class="min-w-0">
-        <header class="ui relative z-10 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 bg-transparent py-1.5">
+        <header class="relative z-10 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
             <h1 class="min-w-0 flex-1 font-display text-[0.9375rem] font-semibold">{% block pluginTitle %}{% endblock %}</h1>
             <twig:Button variant="ghost" small icon="cog" class="d-btn-square sm:order-last" href="{{ path('plugin-config', {id: pluginId}) }}" aria-label="{{ 'Configuration'|trans }}" />
             <div class="flex flex-wrap items-center gap-1 max-sm:w-full">
@@ -21,7 +21,7 @@
                 {% block actions %}{% endblock %}
             </div>
         </header>
-        <div class="ui statistics-container grid grid-cols-1 gap-2 bg-transparent text-[0.8125rem]">
+        <div class="statistics-container grid grid-cols-1 gap-2 text-[0.8125rem]">
             {% block statistic_content %}{% endblock %}
         </div>
     </div>

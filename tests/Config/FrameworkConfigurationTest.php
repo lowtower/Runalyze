@@ -47,7 +47,7 @@ final class FrameworkConfigurationTest extends KernelTestCase
         $this->assertEquals(new \ArrayObject(['saved']), $nextSession->get('value'));
     }
 
-    #[TestWith(['build/application.css', '#^/build/application-[\w-]+\.css$#'])]
+    #[TestWith(['build/ui.css', '#^/build/ui-[\w-]+\.css$#'])]
     #[TestWith(['favicon.ico', '#^/favicon\.ico$#'])]
     public function testAssetUrlsUseTheHashedNamesOfTheBuildManifest(string $path, string $expectedUrl): void
     {

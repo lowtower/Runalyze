@@ -577,12 +577,12 @@ for (const path of ['/settings/general', '/settings/account', '/settings/passwor
         await page.setViewportSize({ width: 320, height: 640 });
         await page.goto(path);
         await waitForApplication(page);
-        const content = page.locator('.ui:has(> header h1)').last();
+        const content = page.locator('main :has(> header h1)').last();
         await expect(content).toBeVisible();
         await content.locator('fieldset.collapsed').evaluateAll(sections => sections.forEach(section => section.classList.remove('collapsed')));
 
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-        const { violations } = await new AxeBuilder({ page }).include('.ui:has(> header h1)').analyze();
+        const { violations } = await new AxeBuilder({ page }).include('main :has(> header h1)').analyze();
         expect(violations).toEqual([]);
     });
 }
