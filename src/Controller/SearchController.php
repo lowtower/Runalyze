@@ -31,8 +31,7 @@ class SearchController extends AbstractController
         private readonly ClockInterface $clock
     ) {}
 
-    #[Route(path: '/search', name: 'my-search', methods: ['GET', 'POST'])]
-    #[Route(path: '/my/search', name: 'my-search-legacy', methods: ['GET', 'POST'])]
+    #[Route(path: '/search', name: 'search', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_USER')]
     public function searchAction(
         Request $request,
@@ -71,7 +70,7 @@ class SearchController extends AbstractController
             $filters['date-to'] ??= $today->format('Y-m-d');
         }
 
-        return $this->render('my/search.html.twig', [
+        return $this->render('search/index.html.twig', [
             'showForm' => $showForm,
             'fields' => $showForm ? new SearchFormFields($configuration, $searchFormOptions->forAccount($accountId), $filters, $this->translator)->fields() : [],
             'results' => $searchResults->templateData($sharedActivityUrls),

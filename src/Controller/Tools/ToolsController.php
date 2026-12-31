@@ -71,7 +71,6 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/tools/cleanup', name: 'tools-cleanup', methods: ['GET', 'POST'])]
-    #[Route(path: '/my/tools/cleanup', name: 'tools-cleanup-legacy-path', methods: ['GET', 'POST'])]
     public function cleanupAction(Request $request, RecalculationManager $recalculationManager, EquipmentStatisticsUpdater $equipmentStatisticsUpdater, HeartRateStatisticsUpdater $heartRateStatisticsUpdater, #[CurrentUser] Account $account): Response
     {
         $defaultData = [];
@@ -120,7 +119,6 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/tools/tables/vo2max-pace', name: 'tools-tables-vo2max-pace', methods: ['GET'])]
-    #[Route(path: '/my/tools/tables/vo2max-pace', name: 'tools-tables-vo2max-pace-legacy-path', methods: ['GET'])]
     public function tableVo2maxPaceAction(#[CurrentUser] Account $account): Response
     {
         $config = $this->configurationManager
@@ -144,7 +142,6 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/tools/tables/general-pace', name: 'tools-tables-general-pace', methods: ['GET'])]
-    #[Route(path: '/my/tools/tables/general-pace', name: 'tools-tables-general-pace-legacy-path', methods: ['GET'])]
     public function tableGeneralPaceAction(): Response
     {
         return $this->render('tools/tables/general_paces.html.twig', [
@@ -156,9 +153,7 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/tools/tables/vo2max', name: 'tools-tables-vo2max', methods: ['GET'])]
-    #[Route(path: '/my/tools/tables/vo2max', name: 'tools-tables-vo2max-legacy-path', methods: ['GET'])]
     #[Route(path: '/tools/tables', name: 'tools-tables', methods: ['GET'])]
-    #[Route(path: '/my/tools/tables', name: 'tools-tables-legacy-path', methods: ['GET'])]
     public function tableVo2maxRaceResultAction(): Response
     {
         $distances = [1.0, 3.0, 5.0, 10.0, 21.1, 42.2, 50.0];
@@ -181,7 +176,6 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/tools/vo2max-analysis', name: 'tools-vo2max-analysis', methods: ['GET'])]
-    #[Route(path: '/my/tools/vo2max-analysis', name: 'tools-vo2max-analysis-legacy-path', methods: ['GET'])]
     public function vo2maxAnalysisAction(#[CurrentUser] Account $account): Response
     {
         $configuration = $this->configurationManager
@@ -210,7 +204,6 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/tools/anova', name: 'tools-anova', methods: ['GET', 'POST'])]
-    #[Route(path: '/my/tools/anova', name: 'tools-anova-legacy-path', methods: ['GET', 'POST'])]
     public function anovaAction(Request $request, QueryGroupFactory $queryGroups, ClockInterface $clock, #[CurrentUser] Account $account): JsonResponse|Response
     {
         $data = AnovaData::getDefault($this->sportRepository->findAllFor($account), [], AccountLocalDate::fromInstant($account, $clock->now()));
@@ -252,7 +245,6 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/tools/trend-analysis', name: 'tools-trend-analysis', methods: ['GET', 'POST'])]
-    #[Route(path: '/my/tools/trend-analysis', name: 'tools-trend-analysis-legacy-path', methods: ['GET', 'POST'])]
     public function trendAnalysisAction(Request $request, ClockInterface $clock, #[CurrentUser] Account $account): JsonResponse|Response
     {
         $data = TrendAnalysisData::getDefault($this->sportRepository->findAllFor($account), [], AccountLocalDate::fromInstant($account, $clock->now()));
@@ -298,7 +290,6 @@ class ToolsController extends AbstractController
      * @throws TooManyRequestsHttpException if the account's poster generation quota is exhausted
      */
     #[Route(path: '/tools/poster', name: 'poster', methods: ['GET', 'POST'])]
-    #[Route(path: '/my/tools/poster', name: 'poster-legacy-path', methods: ['GET', 'POST'])]
     public function posterAction(
         Request $request,
         ClockInterface $clock,
@@ -363,9 +354,6 @@ class ToolsController extends AbstractController
     #[Route(path: '/tools/poster/{name}', name: 'poster-download', requirements: [
         'name' => Requirement::CATCH_ALL,
     ], methods: ['GET', 'POST'])]
-    #[Route(path: '/my/tools/poster/{name}', name: 'poster-download-legacy-path', requirements: [
-        'name' => Requirement::CATCH_ALL,
-    ], methods: ['GET', 'POST'])]
     public function posterDownloadAction(#[CurrentUser] Account $account, string $name = ''): Response
     {
         return $this->fileHandler->getPosterDownloadResponse($account, $name);
@@ -375,7 +363,6 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/tools', name: 'tools', methods: ['GET'])]
-    #[Route(path: '/my/tools', name: 'tools-legacy-path', methods: ['GET'])]
     public function overviewAction(): Response
     {
         return $this->render('tools/tools_list.html.twig', [

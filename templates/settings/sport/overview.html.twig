@@ -9,7 +9,7 @@
         <ul id="sports">
             {% for sport in sports %}
                 {# @var sport \App\Entity\Sport #}
-                <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" :name="sport.name" icon="{{ sport.img }}" :edit="url('sport-edit', {id: sport.id})" :search="url('my-search', {get: 'true', sportid: sport.id})">
+                <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" :name="sport.name" icon="{{ sport.img }}" :edit="url('sport-edit', {id: sport.id})" :search="url('search', {get: 'true', sportid: sport.id})">
                     <twig:block name="details">
                         {% if sport.main %}<span>{{ 'Main sport'|trans }}</span>{% endif %}
                         {% if sport.distances %}<span>{{ sport.speedUnit.label }}</span>{% endif %}

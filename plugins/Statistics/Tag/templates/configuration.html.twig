@@ -1,4 +1,4 @@
-{% extends 'my/plugin_configuration.html.twig' %}
+{% extends 'settings/plugins/configuration.html.twig' %}
 
 {% block configurationFields %}
     {% set tags = config_data.tags|map((name, id) => {value: id, label: name}) %}

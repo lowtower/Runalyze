@@ -12,7 +12,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Builds the field definitions for the activity search form as a plain array
- * to be consumed by templates/my/search.html.twig, replacing the legacy
+ * to be consumed by templates/search/index.html.twig, replacing the legacy
  * SearchFormular.
  */
 class SearchFormFields

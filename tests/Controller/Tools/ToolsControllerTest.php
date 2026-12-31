@@ -125,9 +125,9 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $client->getCrawler()->filter('#main[data-runalyze-dashboard-url] #tools-page'));
         $this->assertCount(1, $client->getCrawler()->filter('#panels'));
-        $legacy = $client->request('GET', '/my/tools');
-        $this->assertCount(1, $legacy->filter('#main #tools-page a[href$="/tools/anova"]:not(.ajax)'));
-        $fragment = $client->xmlHttpRequest('GET', '/my/tools');
+        $page = $client->request('GET', '/tools');
+        $this->assertCount(1, $page->filter('#main #tools-page a[href$="/tools/anova"]:not(.ajax)'));
+        $fragment = $client->xmlHttpRequest('GET', '/tools');
         $this->assertCount(1, $fragment->filter('a.ajax[href$="/tools/anova"]'));
         $this->assertCount(0, $fragment->filter('#main, #panels'));
     }

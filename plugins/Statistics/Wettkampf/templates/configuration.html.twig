@@ -1,4 +1,4 @@
-{% extends 'my/plugin_configuration.html.twig' %}
+{% extends 'settings/plugins/configuration.html.twig' %}
 
 {% block configurationFields %}
     <twig:Field name="main_distance" id="race-main-distance" label="{{ 'Main distance'|trans }}" type="number" min="0.01" step="0.01" :value="config_data.mainDistance" unit="{{ config_data.unit }}" />

@@ -1,4 +1,4 @@
-{% extends 'my/plugin_configuration.html.twig' %}
+{% extends 'settings/plugins/configuration.html.twig' %}
 
 {% block configurationFields %}
     <twig:Field name="equipment_type" id="weather-equipment-type" label="{{ 'Equipment type to display'|trans }}" type="select" :value="config_data.selected" :choices="config_data.types|map((name, id) => {value: id, label: name})" />

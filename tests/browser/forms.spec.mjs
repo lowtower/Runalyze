@@ -376,7 +376,7 @@ test('equipment categories and objects can be managed on a phone without an over
 
 test('body values can be added and deleted on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
-    await page.goto('/my/body-values/add');
+    await page.goto('/body-values/add');
     await waitForApplication(page);
     await expect(page.locator('#main form')).toBeVisible();
     await expect(page.locator('#overlay')).toBeHidden();
@@ -384,11 +384,11 @@ test('body values can be added and deleted on a phone', async ({ page }) => {
     await page.getByLabel('Weight').fill('71.5');
 
     const saved = page.waitForResponse(response =>
-        response.request().method() === 'POST' && new URL(response.url()).pathname === '/my/body-values/add'
+        response.request().method() === 'POST' && new URL(response.url()).pathname === '/body-values/add'
     );
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     expect((await saved).status()).toBe(302);
-    await expect(page).toHaveURL(/\/my\/body-values\/table$/);
+    await expect(page).toHaveURL(/\/body-values\/table$/);
     await waitForApplication(page);
 
     const table = page.locator('#list-of-all-body-values');
@@ -426,7 +426,7 @@ test('the options of the public athlete page only show up when it is enabled', a
     await expect(option).toBeHidden();
 });
 
-for (const path of ['/settings/general', '/settings/account', '/settings/password', '/settings/account/delete', '/settings/privacy', '/settings/api-tokens', '/settings/two-factor', '/settings/dataset', '/settings/plugins', '/settings/sport', '/settings/sport/add/custom', '/settings/tags', '/settings/equipment', '/settings/equipment/category/add', '/my/body-values/add', '/my/body-values/table']) {
+for (const path of ['/settings/general', '/settings/account', '/settings/password', '/settings/account/delete', '/settings/privacy', '/settings/api-tokens', '/settings/two-factor', '/settings/dataset', '/settings/plugins', '/settings/sport', '/settings/sport/add/custom', '/settings/tags', '/settings/equipment', '/settings/equipment/category/add', '/body-values/add', '/body-values/table']) {
     test(`${path} fits on a small screen`, async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 640 });
         await page.goto(path);

@@ -88,7 +88,7 @@
             <ul id="assigned-sport-types" class="mb-2 rounded-box border border-base-300 bg-base-100 p-3">
                 {% for type in types %}
                     {# @var type \App\Entity\Type #}
-                    <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" name="{{ type.name }} ({{ type.abbr }})" :edit="url('sport-type-edit', {id: type.id})" :search="url('my-search', {get: 'true', typeid: type.id})">
+                    <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" name="{{ type.name }} ({{ type.abbr }})" :edit="url('sport-type-edit', {id: type.id})" :search="url('search', {get: 'true', typeid: type.id})">
                         <twig:block name="details">
                             {% if type.hrAvg %}<span>{{ 'avg. HR'|trans }}: {{ type.hrAvg }} bpm</span>{% endif %}
                             {% if type.qualitySession %}<span>{{ 'Quality session'|trans }}</span>{% endif %}

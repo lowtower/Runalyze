@@ -26,7 +26,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Throwable;
 
 #[IsGranted('ROLE_USER')]
-final class PrognoseWindowController extends AbstractController
+final class PrognoseController extends AbstractController
 {
     public function __construct(
         private readonly PluginRepository $pluginRepository,

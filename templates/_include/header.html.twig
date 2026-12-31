@@ -3,7 +3,7 @@
 
     {% if is_granted('ROLE_USER') %}
         <div class="ms-auto flex items-center gap-2">
-            <twig:Button href="{{ path('my-search') }}" variant="ghost" icon="search" class="d-btn-square xl:hidden"><span class="sr-only">{{ 'Search'|trans }}</span></twig:Button>
+            <twig:Button href="{{ path('search') }}" variant="ghost" icon="search" class="d-btn-square xl:hidden"><span class="sr-only">{{ 'Search'|trans }}</span></twig:Button>
 
             {# assets/modules/notifications.mjs fills the menu and toggles the class "hide". #}
             <twig:Menu id="new-notifications-menu" label="{{ 'Notifications'|trans }}" icon="bell" variant="ghost" iconOnly data-notifications-since="1" data-notifications-icon="{{ asset('favicon.ico') }}">

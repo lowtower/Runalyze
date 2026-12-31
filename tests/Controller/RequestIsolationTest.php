@@ -7,9 +7,11 @@ namespace App\Tests\Controller;
 use App\Controller\Activity\EditController;
 use App\Controller\Activity\ExportController;
 use App\Controller\Activity\ViewController;
-use App\Controller\CallController;
+use App\Controller\DashboardController;
 use App\Controller\Internal\Data\RaceResultsController;
 use App\Controller\Internal\PanelController;
+use App\Controller\Settings\GeneralSettingsController;
+use App\Controller\Settings\PluginController;
 use App\Controller\SharedController;
 use App\Controller\Tools\JsonImportToolController;
 use App\Entity\Account;
@@ -17,8 +19,8 @@ use App\EntityListener\ActivityListener;
 use App\Repository\SportRepository;
 use App\Services\Dashboard\DataBrowserFactory;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
-use Runalyze\Plugins\Panels\Prognose\Controller\PrognoseWindowController;
-use Runalyze\Plugins\Panels\Rechenspiele\Controller\RechenspieleWindowController;
+use Runalyze\Plugins\Panels\Prognose\Controller\PrognoseController;
+use Runalyze\Plugins\Panels\Rechenspiele\Controller\RechenspieleController;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -47,7 +49,9 @@ final class RequestIsolationTest extends AbstractFixturesAwareWebTestCase
             EditController::class,
             ExportController::class,
             ViewController::class,
-            CallController::class,
+            DashboardController::class,
+            GeneralSettingsController::class,
+            PluginController::class,
             RaceResultsController::class,
             PanelController::class,
             JsonImportToolController::class,
@@ -55,8 +59,8 @@ final class RequestIsolationTest extends AbstractFixturesAwareWebTestCase
             ActivityListener::class,
             SportRepository::class,
             DataBrowserFactory::class,
-            PrognoseWindowController::class,
-            RechenspieleWindowController::class,
+            PrognoseController::class,
+            RechenspieleController::class,
         ] as $serviceClass) {
             $this->assertInstanceOf($serviceClass, self::getContainer()->get($serviceClass));
         }
@@ -74,7 +78,7 @@ final class RequestIsolationTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame($previousGet, $_GET);
         $this->assertSame($previousPost, $_POST);
 
-        $this->request('GET', '/my/activity-sum');
+        $this->request('GET', '/activity-sum');
 
         $this->assertStatusCode(200, $this->Client);
     }

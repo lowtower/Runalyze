@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-final class TemperatureWindowController extends AbstractController
+final class TemperatureController extends AbstractController
 {
     #[Route('/plugin/weather/temperatures', name: 'statistics-temperature-window', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]

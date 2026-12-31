@@ -280,8 +280,8 @@ final class DataBrowserSharedTest extends KernelTestCase
         $page = $this->render($data);
         $this->assertCount(3, $page->filter('.icons-left a.ajax[href^="databrowser?start="][data-runalyze-restart-pace]'));
         $this->assertCount(1, $page->filter('#calendar-link'));
-        $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/my/activity-sum?type=month"]'));
-        $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/my/activity-sum?type=week"]'));
+        $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/activity-sum?type=month"]'));
+        $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/activity-sum?type=week"]'));
         $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="activity/add"]'));
         $this->assertCount(1, $page->filter('a.tab:not(.window):not(.ajax)[href="settings/dataset"]'));
         $this->assertSame('tooltip', $page->filter('a.ajax#refreshDataBrowser')->attr('rel'));
@@ -383,7 +383,7 @@ final class DataBrowserSharedTest extends KernelTestCase
      */
     private function render(array $data): Crawler
     {
-        return new Crawler(self::getContainer()->get(\Twig\Environment::class)->render('my/data_browser.html.twig', $data));
+        return new Crawler(self::getContainer()->get(\Twig\Environment::class)->render('dashboard/data_browser/index.html.twig', $data));
     }
 
     /**

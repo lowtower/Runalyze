@@ -20,11 +20,14 @@
 @source "../../templates/util/{close_overlay,flashmessages_only}.html.twig";
 @source "../../templates/settings/{base,account,account-delete,account-delete-requested,account-mail,account-password,api-tokens,dataset,privacy}.html.twig";
 @source "../../templates/settings/{general,plugins,sport,tag,two-factor}";
-@source "../../templates/my/{body-values,equipment}";
-@source "../../templates/my/raceresult/{deleted,form}.html.twig";
-@source "../../templates/my/{plugin_configuration,plugin_message,search,search_results}.html.twig";
+@source "../../templates/body-values";
+@source "../../templates/settings/equipment";
+@source "../../templates/race-results/{deleted,form}.html.twig";
+@source "../../templates/settings/plugins/configuration.html.twig";
+@source "../../templates/plugins/message.html.twig";
+@source "../../templates/search/{index,results}.html.twig";
 @source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
-@source "../../templates/my/panels";
+@source "../../templates/plugins/panels";
 @source "../../plugins/Panels/*/templates/panel.html.twig";
 
 @plugin "daisyui" {

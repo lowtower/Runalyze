@@ -78,7 +78,6 @@ class JsonImportToolController extends AbstractController
      * @throws AccessDeniedException if the CSRF token is invalid
      */
     #[Route(path: '/tools/backup-import/upload', name: 'tools-backup-json-upload', methods: ['POST'])]
-    #[Route(path: '/my/tools/backup-import/upload', name: 'tools-backup-json-upload-legacy-path', methods: ['POST'])]
     public function backupUploadAction(Request $request, #[CurrentUser] Account $account): JsonResponse
     {
         $backupFile = $request->files->get('file');
@@ -142,7 +141,6 @@ class JsonImportToolController extends AbstractController
      * @throws AccessDeniedException
      */
     #[Route(path: '/tools/backup-import/import', name: 'tools-backup-json-import', methods: ['GET', 'POST'])]
-    #[Route(path: '/my/tools/backup-import/import', name: 'tools-backup-json-import-legacy-path', methods: ['GET', 'POST'])]
     public function backupImportAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $session = $request->getSession();
@@ -176,7 +174,6 @@ class JsonImportToolController extends AbstractController
      * @throws RetryableException if the import can be tried again with the same file
      */
     #[Route(path: '/tools/backup-import/import/do', name: 'tools-backup-json-import-do', methods: ['POST'])]
-    #[Route(path: '/my/tools/backup-import/import/do', name: 'tools-backup-json-import-do-legacy-path', methods: ['POST'])]
     public function backupImportDoAction(Request $request, #[CurrentUser] Account $account): Response
     {
         $session = $request->getSession();
@@ -266,7 +263,6 @@ class JsonImportToolController extends AbstractController
     }
 
     #[Route(path: '/tools/backup-import', name: 'tools-backup-json', methods: ['GET'])]
-    #[Route(path: '/my/tools/backup-import', name: 'tools-backup-json-legacy-path', methods: ['GET'])]
     public function uploadFormAction(): Response
     {
         return $this->render('tools/backup/upload_form.html.twig', [

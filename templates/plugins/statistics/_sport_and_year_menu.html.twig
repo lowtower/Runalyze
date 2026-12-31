@@ -7,5 +7,5 @@
             {% endfor %}
         </ul>
     </li>
-    {% include 'my/statistics/_year_menu_item.html.twig' with {pluginId: pluginId, sport: filter.sport, period: filter, yearLabel: yearLabel} only %}
+    {% include 'plugins/statistics/_year_menu_item.html.twig' with {pluginId: pluginId, sport: filter.sport, period: filter, yearLabel: yearLabel} only %}
 {% if wrapped ?? true %}</ul>{% endif %}

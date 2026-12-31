@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Controller\My;
+namespace App\Tests\Controller;
 
 use App\Component\Account\Gender;
 use App\Component\Unit\PaceUnit;
@@ -82,7 +82,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testRaceresultFormActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/raceresult/1');
+        $client->request('GET', '/race-results/1');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -90,7 +90,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testRaceresultFormActionThrowsAccessDeniedForUnknownActivity(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/raceresult/314159');
+        $client->request('GET', '/race-results/314159');
 
         $this->assertStatusCode(403, $client);
     }
@@ -100,7 +100,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $activity = $this->insertActivityFor($this->getEmptyAccount());
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/raceresult/' . $activity->getId());
+        $client->request('GET', '/race-results/' . $activity->getId());
 
         $this->assertStatusCode(403, $client);
     }
@@ -114,7 +114,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/raceresult/' . $activity->getId());
+        $crawler = $client->request('GET', '/race-results/' . $activity->getId());
 
         $this->assertStatusCode(200, $client);
         $this->assertStringContainsString($expectedPace, $crawler->filter('p:contains("This race result is linked")')->text());
@@ -135,7 +135,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->insertRaceResultFor($activity, $this->Account);
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/raceresult/' . $activity->getId());
+        $client->request('GET', '/race-results/' . $activity->getId());
 
         $this->assertStatusCode(200, $client);
     }
@@ -146,11 +146,11 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $activityId = $this->idOf($activity);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/raceresult/' . $activityId);
+        $crawler = $client->request('GET', '/race-results/' . $activityId);
         $token = $crawler->filter('input[name="race_result[_token]"]')
             ->attr('value');
 
-        $client->request('POST', '/my/raceresult/' . $activityId, [
+        $client->request('POST', '/race-results/' . $activityId, [
             'race_result' => [
                 '_token' => $token,
                 'name' => 'City Marathon',
@@ -174,11 +174,11 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $activityId = $this->idOf($activity);
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/raceresult/' . $activityId);
+        $crawler = $client->request('GET', '/race-results/' . $activityId);
         $token = $crawler->filter('input[name="race_result[_token]"]')
             ->attr('value');
 
-        $client->request('POST', '/my/raceresult/' . $activityId, [
+        $client->request('POST', '/race-results/' . $activityId, [
             'race_result' => [
                 '_token' => $token,
                 'name' => 'City Marathon',
@@ -202,10 +202,10 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     private function deleteForm(KernelBrowser $client, Training $activity): Crawler
     {
         $activityId = $this->idOf($activity);
-        $page = $client->request('GET', '/my/raceresult/' . $activityId);
+        $page = $client->request('GET', '/race-results/' . $activityId);
         $this->assertStatusCode(200, $client);
 
-        $form = $page->filter('form[action$="/my/raceresult/' . $activityId . '/delete"]');
+        $form = $page->filter('form[action$="/race-results/' . $activityId . '/delete"]');
         $this->assertCount(1, $form);
         $this->assertSame('post', $form->attr('method'));
         $this->assertCount(1, $page->filter('#main form[action$="/delete"]'));
@@ -229,7 +229,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->insertRaceResultFor($activity, $this->Account);
         $activityId = $this->idOf($activity);
         $client = $this->makeClient();
-        $client->request('POST', '/my/raceresult/' . $activityId . '/delete');
+        $client->request('POST', '/race-results/' . $activityId . '/delete');
 
         $this->isSuccessful($client->getResponse(), false);
         $this->assertInstanceOf(Raceresult::class, $this->reloadRaceresult($activityId, $this->Account));
@@ -241,7 +241,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->insertRaceResultFor($activity, $this->Account);
         $client = $this->makeAuthenticatedClient();
         $token = $this->deleteToken($client, $activity);
-        $client->request('POST', '/my/raceresult/314159/delete', [
+        $client->request('POST', '/race-results/314159/delete', [
             '_token' => $token,
         ]);
 
@@ -256,7 +256,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeAuthenticatedClient();
         $token = $this->deleteToken($client, $withRace);
-        $client->request('POST', '/my/raceresult/' . $activity->getId() . '/delete', [
+        $client->request('POST', '/race-results/' . $activity->getId() . '/delete', [
             '_token' => $token,
         ]);
 
@@ -273,7 +273,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $client = $this->makeAuthenticatedClient();
         $token = $this->deleteToken($client, $ownActivity);
-        $client->request('POST', '/my/raceresult/' . $activity->getId() . '/delete', [
+        $client->request('POST', '/race-results/' . $activity->getId() . '/delete', [
             '_token' => $token,
         ]);
 
@@ -292,7 +292,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $client = $this->makeClient();
         $this->loginClient($client, $this->Account, 'default');
         $token = $this->deleteToken($client, $activity);
-        $path = '/my/raceresult/' . $activityId . '/delete';
+        $path = '/race-results/' . $activityId . '/delete';
         $query = $path . '?_token=' . rawurlencode($token);
 
         foreach (['GET', 'HEAD'] as $method) {
@@ -345,7 +345,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPerformanceChartActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();
-        $client->request('GET', '/my/raceresult/performance-chart');
+        $client->request('GET', '/race-results/performance-chart');
 
         $this->isSuccessful($client->getResponse(), false);
     }
@@ -353,7 +353,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
     public function testPerformanceChartActionIsAccessibleForLoggedInUser(): void
     {
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/raceresult/performance-chart');
+        $crawler = $client->request('GET', '/race-results/performance-chart');
 
         $this->assertStatusCode(200, $client);
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-performance]'));
@@ -383,7 +383,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         self::getContainer()->get(ConfigurationUpdater::class)->updateStartTime($this->Account, $activity->getTime());
 
         $client = $this->makeAuthenticatedClient();
-        $crawler = $client->request('GET', '/my/raceresult/performance-chart');
+        $crawler = $client->request('GET', '/race-results/performance-chart');
 
         $this->assertStatusCode(200, $client);
         $this->assertSame(['all', (string) ($year + 2), (string) ($year + 1), (string) $year], $crawler->filter('#select-year option')->extract(['value']));
@@ -398,7 +398,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->getEntityManager()->flush();
 
         $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/my/raceresult/performance-chart');
+        $client->request('GET', '/race-results/performance-chart');
 
         $this->assertStatusCode(200, $client);
     }

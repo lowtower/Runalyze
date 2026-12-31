@@ -854,7 +854,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringNotContainsString('RetiredPlugin_', (string) $this->Client->getResponse()->getContent());
         $this->assertCount(1, $page->filter('#panels'));
 
-        $this->Client->xmlHttpRequest('GET', '/my/plugin/' . $statisticId);
+        $this->Client->xmlHttpRequest('GET', '/plugin/' . $statisticId);
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('The plugin could not be found.', (string) $this->Client->getResponse()->getContent());
 
@@ -862,7 +862,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('Something went wrong', (string) $this->Client->getResponse()->getContent());
 
-        $this->Client->request('GET', '/settings?key=config_tab_plugins&external=true');
+        $this->Client->request('GET', '/settings/plugins');
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringNotContainsString('RetiredPlugin_', (string) $this->Client->getResponse()->getContent());
 
@@ -1660,7 +1660,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStringContainsString('Old shoes', $content);
             $this->assertStringContainsString('equipmentid=' . $activeEquipment->getId(), $content);
 
-            $this->Client->request('GET', '/my/plugin/' . $plugin->getId() . '?type=' . $secondType->getId());
+            $this->Client->request('GET', '/plugin/' . $plugin->getId() . '?type=' . $secondType->getId());
 
             $this->assertStatusCode(200, $this->Client);
 

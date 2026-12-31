@@ -1,11 +1,11 @@
-{% extends 'my/statistics/base.html.twig' %}
+{% extends 'plugins/statistics/base.html.twig' %}
 
 {% block pluginTitle %}
     {{ title }}
 {% endblock %}
 
 {% block panelHeadingMenu %}
-    {% include 'my/statistics/_sport_and_year_menu.html.twig' with {pluginId: pluginId, filter: filter, yearLabel: yearLabel} only %}
+    {% include 'plugins/statistics/_sport_and_year_menu.html.twig' with {pluginId: pluginId, filter: filter, yearLabel: yearLabel} only %}
 {% endblock %}
 
 {% block panelContent %}

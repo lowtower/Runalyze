@@ -47,7 +47,7 @@ final class ToolbarTemplateTest extends KernelTestCase
             'has_race_result' => $hasRaceResult,
         ]);
 
-        $this->assertSame($label, $page->filter('a[href="my/raceresult/42"]')->text());
+        $this->assertSame($label, $page->filter('a[href="race-results/42"]')->text());
     }
 
     #[TestWith([true, 'Make private', 'fa-lock'])]

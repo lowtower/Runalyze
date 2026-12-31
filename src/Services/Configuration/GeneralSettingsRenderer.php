@@ -23,10 +23,9 @@ final readonly class GeneralSettingsRenderer
      *
      * @throws Throwable
      */
-    public function render(Account $account, ?GeneralSettingsForm $tab, bool $submitted, array $settings, ?string $csrfToken): string
+    public function render(Account $account, GeneralSettingsForm $tab, bool $submitted, array $settings, string $csrfToken): string
     {
-        $submitted = $submitted && $tab instanceof GeneralSettingsForm;
-        $result = $submitted && $tab instanceof GeneralSettingsForm
+        $result = $submitted
             ? $this->settingsUpdater->apply($account, $tab, $settings)
             : [
                 'reload_flag' => ReloadFlag::NONE,
@@ -35,13 +34,12 @@ final readonly class GeneralSettingsRenderer
             ];
 
         return $this->twig->render('settings/general/tab.html.twig', [
-            'has_tab' => $tab instanceof GeneralSettingsForm,
             'submitted' => $submitted,
             'csrf_token' => $csrfToken,
             'calendar_range' => $result['calendar_range'],
             'messages' => $result['messages'],
             'reload_command' => ReloadCommand::render($result['reload_flag']),
-            'fieldsets' => $tab->fieldsets ?? [],
+            'fieldsets' => $tab->fieldsets,
         ]);
     }
 }

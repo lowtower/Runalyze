@@ -342,7 +342,7 @@ final class DatasetContextTest extends TestCase
             ];
         }
 
-        $html = $this->renderTemplate('my/search_results_table.html.twig', [
+        $html = $this->renderTemplate('search/results_table.html.twig', [
             'results' => [
                 'columnLabels' => $table->columnLabels(),
                 'rows' => $rows,
