@@ -39,7 +39,7 @@ export function createFeatureForms({ $, runalyze, browser }) {
                 runalyze.Training.deleteActivity(element.data('activityid'), element.data('confirm'), {
                     success: function () {
                         if (form.hasClass('ajax')) {
-                            element.closest('tr').remove();
+                            element.closest('[data-activity-result]').remove();
                         } else {
                             refresh();
                         }

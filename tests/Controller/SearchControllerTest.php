@@ -57,7 +57,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $crawler->filter('#main form#search:not(.ajax)'));
         $this->assertCount(1, $crawler->filter('#panels'));
         $this->assertStringContainsString('id="searchResult"', $content);
-        $this->assertStringContainsString('<legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="search_legend_0">', $content);
+        $this->assertCount(5, $crawler->filter('#search fieldset.collapsed button[aria-expanded="false"]'));
         $this->assertStringNotContainsString('Runalyze.toggleFieldset(', $content);
     }
 
@@ -184,8 +184,9 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame('Account search tag', $crawler->filter('#tagid option[value="' . $tag->getId() . '"]')->text());
             $this->assertCount(0, $crawler->filter('#tagid option[value="' . $otherTag->getId() . '"]'));
             $this->assertSame('25:00', $crawler->filter('#search input[name="s"]')->attr('value'));
+            $this->assertCount(1, $crawler->filter('#search-activity:not(.collapsed) input[name="s"]'));
             $this->assertStringContainsString('Found 2 activities', $crawler->filter('#searchResult')->text());
-            $this->assertCount(1, $crawler->filter('#searchResult tbody tr > td:first-child > small > a[href^="activity/"]:not(.training)'));
+            $this->assertCount(1, $crawler->filter('#searchResult li[data-activity-result] > a[href^="activity/"]:not(.training)'));
             $this->assertCount(0, $crawler->filter('#searchResult a.training[onclick]'));
             $this->assertCount(1, $crawler->filter('#search-back'));
             $this->assertSame('1', $crawler->filter('button#search-back[form="search"]')->attr('value'));
@@ -223,7 +224,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
             ]);
             $this->assertStatusCode(200, $this->Client);
             $this->assertStringContainsString('Found 1 activities', $page->filter('#searchResult')->text());
-            $this->assertCount(1, $page->filter('#searchResult tbody tr > td:first-child > small > a[href^="activity/"]:not(.training)'));
+            $this->assertCount(1, $page->filter('#searchResult li[data-activity-result] > a[href^="activity/"]:not(.training)'));
             $this->assertCount(1, $page->filter('#main #search'));
         } finally {
             $db->rollBack();

@@ -218,7 +218,7 @@ class DashboardController extends AbstractPluginsAwareController
      */
     private function activityList(Request $request, Account $account): array
     {
-        return $this->searchResultsFactory->create($account, [], $request->query->getInt('page', 1), withAllColumns: false)->templateData($this->sharedActivityUrls);
+        return $this->searchResultsFactory->create($account, [], $request->query->getInt('page', 1))->templateData($this->sharedActivityUrls);
     }
 
     /**

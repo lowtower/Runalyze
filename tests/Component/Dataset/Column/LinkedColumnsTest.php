@@ -155,7 +155,7 @@ final class LinkedColumnsTest extends TestCase
 
         $this->assertCount(1, $example->filter('i')->first());
         $this->assertCount(0, $example->filter('a, [data-action]'));
-        $this->assertCount($entries, $example->filter('.submenu span.link, body > span.link'));
+        $this->assertCount($entries, $example->filter('.submenu button, body > span.link'));
     }
 
     #[TestWith([DatasetKey::Tools])]

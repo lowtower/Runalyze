@@ -1,0 +1,66 @@
+{% set control = 'border-outline text-[0.8125rem] pointer-coarse:min-h-11 pointer-coarse:text-base' %}
+{% set select = 'd-select d-select-sm appearance-none truncate ' ~ control %}
+{% set wide = field.kind in ['time_range', 'sort'] or field.hasSelectAllLinks|default(false) %}
+{% set id = {time_range: 'date-from', sort: 'search-sort-by'}[field.kind] ?? field.name %}
+<div class="flex min-h-8 min-w-0 items-center gap-1.5 py-0.5 pointer-coarse:min-h-11{{ wide ? ' flex-wrap @md:flex-nowrap' }}{{ field.hasSelectAllLinks|default(false) ? ' @xl:col-span-2' : (wide ? ' @xl:col-span-2 @4xl:col-span-1') }}">
+    {% if field.hasSelectAllLinks|default(false) %}
+        <div class="flex w-full shrink-0 items-center gap-1 @md:w-36">
+            <label for="{{ id }}" class="me-auto font-semibold">{{ field.label }}</label>
+            {% set toggle = 'cursor-pointer px-1 text-xs text-primary underline pointer-coarse:min-h-11 pointer-coarse:min-w-11' %}
+            <button type="button" class="{{ toggle }}" data-runalyze-select-all="{{ field.name }}">{{ 'all'|trans }}</button>
+            <button type="button" class="{{ toggle }}" data-runalyze-select-none="{{ field.name }}">{{ 'none'|trans }}</button>
+        </div>
+    {% else %}
+        <label for="{{ id }}" class="{{ wide ? 'w-full @md:w-36 @md:shrink-0' : 'min-w-0 flex-1 break-words' }} font-semibold">{{ field.label }}</label>
+        {% if field.tooltip is defined %}
+            <button type="button" rel="tooltip" title="{{ field.tooltip }}" aria-label="{{ 'Help'|trans }}: {{ field.label }}" class="relative inline-flex cursor-help text-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
+        {% endif %}
+    {% endif %}
+    {% if field.kind == 'multiselect' %}
+        <div class="{{ field.hasSelectAllLinks|default(false) ? 'min-w-0 flex-1 basis-full @md:basis-0' : 'w-3/5 shrink-0' }}">
+            <select name="{{ field.name }}[]" id="{{ id }}" class="w-full" multiple data-runalyze-multi-select data-placeholder="{{ field.placeholder }}">
+                {% for value, label in field.options %}
+                    <option value="{{ value }}"{% if value in field.selected %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    {% elseif field.kind == 'time_range' %}
+        <input type="date" name="date-from" id="date-from" value="{{ field.from }}" class="d-input d-input-sm min-w-0 flex-1 px-1.5 @xl:max-w-40 {{ control }}">
+        <label for="date-to">{{ 'to'|trans }}</label>
+        <input type="date" name="date-to" id="date-to" value="{{ field.to }}" class="d-input d-input-sm min-w-0 flex-1 px-1.5 @xl:max-w-40 {{ control }}">
+    {% elseif field.kind == 'sort' %}
+        <select name="search-sort-by" id="search-sort-by" class="{{ select }} min-w-0 flex-1 @xl:max-w-60">
+            {% for value, label in field.byOptions %}
+                <option value="{{ value }}"{% if value == field.bySelected %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <select name="search-sort-order" aria-label="{{ field.label }}: {{ field.orderOptions|join(' / ') }}" class="{{ select }} min-w-0 flex-1 @xl:max-w-60">
+            {% for value, label in field.orderOptions %}
+                <option value="{{ value }}"{% if value == field.orderSelected %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    {% elseif field.kind == 'input' %}
+        <input type="text" name="{{ field.name }}" id="{{ id }}" value="{{ field.value }}" class="d-input d-input-sm w-3/5 shrink-0 {{ control }}">
+        <input type="hidden" name="opt[{{ field.name }}]" value="{{ field.hiddenOperator }}">
+    {% elseif field.kind == 'condition' %}
+        <span class="flex w-3/5 shrink-0 gap-1">
+            <select name="opt[{{ field.name }}]" aria-label="{{ 'Operator'|trans }}: {{ field.label }}" class="{{ select }} w-14 shrink-0">
+                {% for value, label in field.operators %}
+                    <option value="{{ value }}"{% if field.operator == value %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <span class="d-input d-input-sm min-w-0 flex-1 gap-1 {{ control }}">
+                <input type="text" name="{{ field.name }}" id="{{ id }}" value="{{ field.value }}" class="min-w-0"{% if field.placeholder %} placeholder="{{ field.placeholder }}"{% endif %}>
+                {% if field.unit %}<span class="text-xs text-muted">{{ field.unit }}</span>{% endif %}
+            </span>
+        </span>
+    {% elseif field.kind == 'select' %}
+        <select name="{{ field.name }}" id="{{ id }}" class="{{ select }} w-24 shrink-0">
+            {% for value, label in field.options %}
+                <option value="{{ value }}"{% if (value ~ '') is same as (field.selected ~ '') %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+    {% elseif field.kind == 'checkbox' %}
+        <input type="checkbox" name="{{ field.name }}" id="{{ id }}" class="d-checkbox d-checkbox-sm d-checkbox-primary shrink-0 border-outline"{% if field.checked %} checked{% endif %}>
+    {% endif %}
+</div>

@@ -9,6 +9,7 @@ use App\Component\Search\SearchFormFields;
 use App\Tests\Fake\FakeTranslator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[Group('default')]
@@ -33,15 +34,16 @@ final class SearchFormFieldsTest extends TestCase
             'type' => [],
             'equipment' => [],
             'tag' => [],
-        ], [], $translator)->fields();
+        ], [], $translator);
 
-        $units = array_column($fields, 'unit', 'name');
+        $units = array_column(array_merge(...array_column($fields->sections(), 'fields')), 'unit', 'name');
         foreach ($expectedUnits as $name => $unit) {
             $this->assertSame($unit, $units[$name]);
         }
 
-        $this->assertArrayHasKey('vo2max', $fields[2]['byOptions']);
-        $this->assertArrayNotHasKey('vo2max_with_elevation', $fields[2]['byOptions']);
+        $sortOptions = $fields->mainFields()[2]['byOptions'];
+        $this->assertArrayHasKey('vo2max', $sortOptions);
+        $this->assertArrayNotHasKey('vo2max_with_elevation', $sortOptions);
     }
 
     /**
@@ -85,7 +87,7 @@ final class SearchFormFieldsTest extends TestCase
             'date-to' => '30.06.2025',
             'search-sort-by' => 'time',
             'search-sort-order' => 'ASC',
-        ], $translator)->fields();
+        ], $translator)->mainFields();
 
         $this->assertSame('sportid', $fields[0]['name']);
         $this->assertSame([
@@ -99,6 +101,67 @@ final class SearchFormFieldsTest extends TestCase
         $this->assertSame('Date', $fields[2]['byOptions']['time']);
         $this->assertSame('time', $fields[2]['bySelected']);
         $this->assertSame('ASC', $fields[2]['orderSelected']);
-        $this->assertSame('Search', array_last($fields)['value']);
+    }
+
+    /**
+     * @param array<string, mixed> $filters
+     * @param list<string> $expandedSections
+     */
+    #[DataProvider('filtersOfSections')]
+    public function testOnlySectionsWithUsedFiltersAreExpanded(array $filters, array $expandedSections): void
+    {
+        $sections = $this->formFor($filters)->sections();
+
+        $this->assertSame($expandedSections, array_column(array_filter($sections, static fn (array $section): bool => $section['expanded']), 'id'));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, list<string>}>
+     */
+    public static function filtersOfSections(): iterable
+    {
+        yield 'no filters' => [[], []];
+        yield 'empty values of a submitted form' => [[
+            'distance' => '',
+            'is_race' => '',
+            's' => '',
+        ], []];
+        yield 'number' => [[
+            'distance' => '10',
+        ], ['search-activity']];
+        yield 'answer no' => [[
+            'is_track' => '0',
+        ], ['search-route']];
+        yield 'multiple topics' => [[
+            'weatherid' => ['2'],
+            'pulse_avg' => '150',
+        ], ['search-load', 'search-weather']];
+    }
+
+    /**
+     * @param array<string, string> $filters
+     */
+    #[TestWith([[], '20'])]
+    #[TestWith([[
+        'resultsPerPage' => '100',
+    ], '100'])]
+    public function testResultsPerPageKeepTheSubmittedValue(array $filters, string $selected): void
+    {
+        $this->assertSame($selected, $this->formFor($filters)->outputFields()[0]['selected']);
+    }
+
+    /**
+     * @param array<string, mixed> $filters
+     */
+    private function formFor(array $filters): SearchFormFields
+    {
+        $translator = new FakeTranslator();
+
+        return new SearchFormFields(new RunalyzeConfigurationList($translator), [
+            'sport' => [],
+            'type' => [],
+            'equipment' => [],
+            'tag' => [],
+        ], $filters, $translator);
     }
 }

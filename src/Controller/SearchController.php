@@ -72,7 +72,7 @@ class SearchController extends AbstractController
 
         return $this->render('search/index.html.twig', [
             'showForm' => $showForm,
-            'fields' => $showForm ? new SearchFormFields($configuration, $searchFormOptions->forAccount($accountId), $filters, $this->translator)->fields() : [],
+            'form' => $showForm ? new SearchFormFields($configuration, $searchFormOptions->forAccount($accountId), $filters, $this->translator) : null,
             'results' => $searchResults->templateData($sharedActivityUrls),
         ]);
     }

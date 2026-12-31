@@ -342,9 +342,12 @@ final class DatasetContextTest extends TestCase
             ];
         }
 
-        $html = $this->renderTemplate('search/results_table.html.twig', [
+        $html = $this->renderTemplate('search/results_list.html.twig', [
             'results' => [
-                'columnLabels' => $table->columnLabels(),
+                'columnLabels' => array_map(static fn (array $column): array => [
+                    ...$column,
+                    'position' => 0,
+                ], $table->columnLabels()),
                 'rows' => $rows,
                 'weatherAttribution' => $table->weatherAttribution(),
             ],
