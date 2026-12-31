@@ -141,10 +141,9 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         $links = $this->linksIn('#navigation #statistics-nav');
         $this->assertGreaterThan(9, count($links));
 
-        foreach ([
-            '/analysis' => $links[0],
-            $links[count($links) - 1] => $links[count($links) - 1],
-        ] as $path => $current) {
+        $last = (string) array_last($links);
+
+        foreach ([['/analysis', $links[0]], [$last, $last]] as [$path, $current]) {
             $page = $this->Client->request('GET', $path);
 
             $this->assertSame([$current], $page->filter('#statistics-nav[open] [aria-current="page"]')->extract(['href']));
