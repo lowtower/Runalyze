@@ -71,7 +71,7 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
     {
         $links = $this->linksIn('#navigation');
 
-        $this->assertSame([], array_diff([...self::WINDOWS, ...self::TOOL_PAGES, ...self::CONFIGURATION_PAGES, '/dashboard', '/calendar', '/activities', '/analysis', '/search', '/logout'], $links), implode("\n", $links));
+        $this->assertSame([], array_diff([...self::WINDOWS, ...self::TOOL_PAGES, ...self::CONFIGURATION_PAGES, '/dashboard', '/calendar', '/activities', '/search', '/logout'], $links), implode("\n", $links));
         $this->assertNotContains('/admin', $links);
     }
 
@@ -129,10 +129,26 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
 
     public function testTheCurrentPageIsMarked(): void
     {
-        foreach (['/dashboard', '/calendar', '/activities', '/analysis', '/search'] as $path) {
+        foreach (['/dashboard', '/calendar', '/activities', '/search'] as $path) {
             $page = $this->Client->request('GET', $path);
 
             $this->assertSame([$path], $page->filter('#navigation [aria-current="page"]')->extract(['href']));
+        }
+    }
+
+    public function testTheStatisticsAreEntriesOfTheAnalysis(): void
+    {
+        $links = $this->linksIn('#navigation #statistics-nav');
+        $this->assertGreaterThan(9, count($links));
+
+        foreach ([
+            '/analysis' => $links[0],
+            $links[count($links) - 1] => $links[count($links) - 1],
+        ] as $path => $current) {
+            $page = $this->Client->request('GET', $path);
+
+            $this->assertSame([$current], $page->filter('#statistics-nav[open] [aria-current="page"]')->extract(['href']));
+            $this->assertCount(0, $page->filter('#main nav'));
         }
     }
 

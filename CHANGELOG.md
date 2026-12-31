@@ -41,9 +41,10 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - If there is no named element at the track, the lookup of route names uses settlements within 250 m. This helps for virtual routes that do not follow real ways.
 - The lookup of route names no longer adds tourist information, such as display boards, to the notes. If a new lookup has nothing for the notes, it removes the block of an earlier lookup. Existing activities are not changed.
 - If an Overpass server aborts the query, the lookup reports a failure or requests the next server. Before, it looked like a route without names.
-- The pages, emails, shared links and the installer show the new wordmark. The logo on the pages without login is as large as the logo in the menu.
+- The pages, emails, shared links and the installer show the new wordmark. On wide screens the menu shows the parts of the logo below each other.
 - All pages have the same layout as the overview: the panels are next to the calendar, the activities, the statistics, a single activity and the administration too. The titles of all pages have the same size and position.
-- With a mouse, the menu on wide screens only shows its icons and opens above the page when the mouse is on it. It stays open next to the page if the page belongs to one of its groups. A new button next to "Add" hides the column with the panels, the browser remembers it.
+- With a mouse, the menu on wide screens only shows its icons and opens above the page when the mouse is on it. It stays open next to the page if the page belongs to one of its groups.
+- The statistics are entries of the menu below "Analysis" instead of tabs above each statistic. Statistics plugins need the new method `getIcon()`. A new button next to "Add" hides the column with the panels, the browser remembers it.
 - Buttons, links, the logo and the favicon use the darker blue of the menu in the light theme. Buttons in emails use the same blue.
 - [Server backups](docs/lamp-installation.md#back-up) no longer contain the timezone index and downloaded terrain tiles. The restore steps create the index again.
 

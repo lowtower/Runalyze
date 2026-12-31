@@ -35,6 +35,11 @@ final readonly class MonthlyStatisticsPresenter implements StatisticsInterface
         return $this->translator->trans('Monthly Stats');
     }
 
+    public function getIcon(): string
+    {
+        return 'calendar-days';
+    }
+
     public function getDescription(?Account $account = null): string
     {
         $unit = $this->configurationManager->getList($account)->getGeneral()->getDistanceUnitSystem()->distanceUnit();

@@ -15,7 +15,25 @@
         <twig:Navigation:Item href="{{ path('dashboard') }}" icon="house" :active="app.current_route in ['dashboard', 'base_url']">{{ 'Overview'|trans }}</twig:Navigation:Item>
         <twig:Navigation:Item href="{{ path('calendar') }}" icon="calendar" :active="app.current_route == 'calendar'">{{ 'Calendar'|trans }}</twig:Navigation:Item>
         <twig:Navigation:Item href="{{ path('activities') }}" icon="list" :active="app.current_route == 'activities'">{{ 'Activities'|trans }}</twig:Navigation:Item>
-        <twig:Navigation:Item href="{{ path('analysis') }}" icon="chart-simple" :active="app.current_route in ['analysis', 'plugin-display']">{{ 'Analysis'|trans }}</twig:Navigation:Item>
+        {% set statistic_shown = app.current_route in ['analysis', 'plugin-display'] %}
+        {% set statistics = statistics_navigation(statistic_shown ? pluginId|default(null) : null) %}
+        {% if statistics is empty %}
+            <twig:Navigation:Item href="{{ path('analysis') }}" icon="chart-simple" :active="statistic_shown">{{ 'Analysis'|trans }}</twig:Navigation:Item>
+        {% else %}
+            <twig:Navigation:Group id="statistics-nav" label="{{ 'Analysis'|trans }}" icon="chart-simple" :open="statistic_shown">
+                {% for statistic in statistics %}
+                    {% if statistic.children is empty %}
+                        <twig:Navigation:Item href="{{ statistic.href }}" icon="{{ statistic.icon }}" :active="statistic.active">{{ statistic.label }}</twig:Navigation:Item>
+                    {% else %}
+                        <twig:Navigation:Group name="statistics" label="{{ statistic.label }}" icon="{{ statistic.icon }}" :open="statistic.active">
+                            {% for child in statistic.children %}
+                                <twig:Navigation:Item href="{{ child.href }}" icon="{{ child.icon }}" :active="child.active">{{ child.label }}</twig:Navigation:Item>
+                            {% endfor %}
+                        </twig:Navigation:Group>
+                    {% endif %}
+                {% endfor %}
+            </twig:Navigation:Group>
+        {% endif %}
         <twig:Navigation:Item href="{{ path('search') }}" icon="search" :active="app.current_route == 'search'">{{ 'Search'|trans }}</twig:Navigation:Item>
 
         {% set tool_route = app.current_route|default('') %}

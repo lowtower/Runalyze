@@ -222,7 +222,7 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $this->account, 'default');
         $overview = $this->Client->request('GET', '/dashboard');
 
-        $this->assertCount(0, $overview->filter('#statistics-nav'));
+        $this->assertCount(0, $overview->filter('#statistics-nav a[aria-current=page]'));
         $this->assertCount(1, $overview->filter('#statistics-inner > em'));
     }
 }

@@ -9,7 +9,7 @@
 | Presenter contract | `PanelInterface` | `StatisticsInterface` |
 | Symfony service tag | `runalyze.panel` | `runalyze.stat` |
 
-Both presenters provide `getKey()`, `getName()`, `getDescription()`, and `getTemplate()`. The plugin administration uses the name and description. A statistics description can also accept an account, for example to display the account's preferred units. It must also work when the caller omits the account.
+Both presenters provide `getKey()`, `getName()`, `getDescription()`, and `getTemplate()`. A statistics presenter also provides `getIcon()`, the name of a Font Awesome icon without `fa-`. The menu shows the active statistics with it below "Analysis". The plugin administration uses the name and description. A statistics description can also accept an account, for example to display the account's preferred units. It must also work when the caller omits the account.
 
 Return the stable installation key from `getKey()`. When moving an existing plugin, keep its key and stored settings so the existing installation continues to resolve. See the installed keys in the [plugin architecture](architecture.md).
 

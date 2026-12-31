@@ -21,7 +21,13 @@
                 <twig:Menu label="{{ 'Add'|trans }}" icon="plus" iconOnly>
                     {{ include('_include/add_menu_items.html.twig', {with_upload: false}, with_context: false) }}
                 </twig:Menu>
-                <twig:Button variant="ghost" class="group/panels d-btn-square not-in-[:has(#panels)]:hidden" title="{{ 'Panels'|trans }}" aria-controls="panels" aria-expanded="{{ app.request.cookies.get('panels') == 'collapsed' ? 'false' : 'true' }}" data-runalyze-panels-toggle><i class="fa fa-angles-right group-aria-[expanded=false]/panels:hidden" aria-hidden="true"></i><i class="fa fa-angles-left group-aria-expanded/panels:hidden" aria-hidden="true"></i><span class="sr-only">{{ 'Panels'|trans }}</span></twig:Button>
+                <twig:Button variant="ghost" class="group/panels d-btn-square not-in-[:has(#panels)]:hidden" title="{{ 'Panels'|trans }}" aria-controls="panels" aria-expanded="{{ app.request.cookies.get('panels') == 'collapsed' ? 'false' : 'true' }}" data-runalyze-panels-toggle>
+                    <svg viewBox="0 0 24 24" class="size-5.5 fill-none stroke-current stroke-2" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+                        <path d="M15 4h3.5A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5H15z" class="group-aria-expanded/panels:fill-current"/>
+                    </svg>
+                    <span class="sr-only">{{ 'Panels'|trans }}</span>
+                </twig:Button>
             </div>
         </div>
     {% endif %}
