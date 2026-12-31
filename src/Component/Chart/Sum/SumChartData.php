@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Component\Chart\Sum;
 
 use App\Component\Activity\Value\Distance;
+use App\Component\Chart\ChartColor;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Component\Dataset\DbalDatasetMetadata;
 use App\Component\Running\MarathonShape;
@@ -512,17 +513,18 @@ abstract class SumChartData
             $this->Data[] = [
                 'label' => $this->translator->trans('Races'),
                 'data' => $KilometersCompetition,
+                'color' => ChartColor::Orange->value,
             ];
             $this->Data[] = [
                 'label' => $this->translator->trans('Training'),
                 'data' => $Kilometers,
-                'color' => '#E68617',
+                'color' => ChartColor::Blue->value,
             ];
         } else {
             $this->Data[] = [
                 'label' => $this->Sport->name,
                 'data' => $Kilometers,
-                'color' => '#E68617',
+                'color' => ChartColor::Blue->value,
             ];
         }
     }

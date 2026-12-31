@@ -146,7 +146,6 @@ final readonly class RechenspieleShapePlotRenderer
                 'axis' => 'x',
                 'from' => $futureStartTimestamp * 1000,
                 'to' => $futureEndTimestamp * 1000,
-                'color' => 'rgba(255,255,255,0.3)',
             ]];
         }
 

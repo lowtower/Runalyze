@@ -4,56 +4,62 @@
     <div class="ui py-2 text-[0.8125rem]">
         <h1 class="sr-only">{{ 'Tools'|trans }}</h1>
         <h2 class="font-display text-[0.9375rem] font-semibold">{{ 'Analysis'|trans }}</h2>
-        <ul class="mt-1 mb-3 rounded-box border border-base-300 bg-base-100 p-1">
-            <twig:ToolLink href="{{ url('tools-trend-analysis') }}" icon="chart-line">
-                <twig:block name="title">{% trans %}Trend analysis{% endtrans %}</twig:block>
-                {% trans %}See how your activity's values evolve over time.{% endtrans %}
-            </twig:ToolLink>
-            <twig:ToolLink href="{{ url('tools-anova') }}" icon="chart-column">
-                <twig:block name="title">{% trans %}ANOVA{% endtrans %}</twig:block>
-                {% trans %}Compare your activity's values grouped by common values (e.g. sport or activity type) for a given period.{% endtrans %}
-            </twig:ToolLink>
-            <twig:ToolLink href="{{ url('tools-vo2max-analysis') }}" icon="heart-pulse">
-                <twig:block name="title">{% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Analyze your %VO2max%{% endtrans %}</twig:block>
-                {% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Predicting your effective %VO2max% based on your training values is imprecise.
+        <twig:Section class="mt-1 mb-3">
+            <ul class="zebra">
+                <twig:ToolLink href="{{ url('tools-trend-analysis') }}" icon="chart-line">
+                    <twig:block name="title">{% trans %}Trend analysis{% endtrans %}</twig:block>
+                    {% trans %}See how your activity's values evolve over time.{% endtrans %}
+                </twig:ToolLink>
+                <twig:ToolLink href="{{ url('tools-anova') }}" icon="chart-column">
+                    <twig:block name="title">{% trans %}ANOVA{% endtrans %}</twig:block>
+                    {% trans %}Compare your activity's values grouped by common values (e.g. sport or activity type) for a given period.{% endtrans %}
+                </twig:ToolLink>
+                <twig:ToolLink href="{{ url('tools-vo2max-analysis') }}" icon="heart-pulse">
+                    <twig:block name="title">{% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Analyze your %VO2max%{% endtrans %}</twig:block>
+                    {% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Predicting your effective %VO2max% based on your training values is imprecise.
                 This plugin lists your races and compares your results with the predicted values.
                 This way you can get an impression of how well the prediction works for you.{% endtrans %}
-            </twig:ToolLink>
-            <twig:ToolLink href="{{ url('tools-tables') }}" icon="table">
-                <twig:block name="title">{% trans %}Running tables{% endtrans %}</twig:block>
-                {% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Tables for effective %VO2max% values and general tables like a pace calculator.{% endtrans %}
-            </twig:ToolLink>
-        </ul>
+                </twig:ToolLink>
+                <twig:ToolLink href="{{ url('tools-tables') }}" icon="table">
+                    <twig:block name="title">{% trans %}Running tables{% endtrans %}</twig:block>
+                    {% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Tables for effective %VO2max% values and general tables like a pace calculator.{% endtrans %}
+                </twig:ToolLink>
+            </ul>
+        </twig:Section>
         {% if posterAvailable %}
             <h2 class="font-display text-[0.9375rem] font-semibold">{{ 'Gimmick'|trans }}</h2>
-            <ul class="mt-1 mb-3 rounded-box border border-base-300 bg-base-100 p-1">
-            <twig:ToolLink href="{{ url('poster') }}" icon="image">
-                <twig:block name="title">{% trans %}Poster generator{% endtrans %}</twig:block>
-                {% trans %}This tool allows you to create beautiful posters of your activity data.{% endtrans %}
-            </twig:ToolLink>
-            </ul>
+            <twig:Section class="mt-1 mb-3">
+                <ul class="zebra">
+                <twig:ToolLink href="{{ url('poster') }}" icon="image">
+                    <twig:block name="title">{% trans %}Poster generator{% endtrans %}</twig:block>
+                    {% trans %}This tool allows you to create beautiful posters of your activity data.{% endtrans %}
+                </twig:ToolLink>
+                </ul>
+            </twig:Section>
         {% endif %}
         <h2 class="font-display text-[0.9375rem] font-semibold">{{ 'Others'|trans }}</h2>
-        <ul class="mt-1 rounded-box border border-base-300 bg-base-100 p-1">
-            <twig:ToolLink href="{{ url('tools-backup') }}" icon="download">
-                <twig:block name="title">{% trans %}Database export{% endtrans %}</twig:block>
-                {% trans %}This tool allows you to export your complete data as sql dump or json dump that can be imported into any RUNALYZE installation.{% endtrans %}
-            </twig:ToolLink>
-            <twig:ToolLink href="{{ url('tools-backup-json') }}" icon="upload">
-                <twig:block name="title">{% trans %}Database import{% endtrans %}</twig:block>
-                {% trans %}This tool allows you to import an existing json dump of any other RUNALYZE installation.{% endtrans %}
-            </twig:ToolLink>
-            <twig:ToolLink href="{{ url('tools-cleanup') }}" icon="broom">
-                <twig:block name="title">{% trans %}Database cleanup{% endtrans %}</twig:block>
-                {% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Due to performance reasons, some statistics are saved in the database.
+        <twig:Section class="mt-1">
+            <ul class="zebra">
+                <twig:ToolLink href="{{ url('tools-backup') }}" icon="download">
+                    <twig:block name="title">{% trans %}Database export{% endtrans %}</twig:block>
+                    {% trans %}This tool allows you to export your complete data as sql dump or json dump that can be imported into any RUNALYZE installation.{% endtrans %}
+                </twig:ToolLink>
+                <twig:ToolLink href="{{ url('tools-backup-json') }}" icon="upload">
+                    <twig:block name="title">{% trans %}Database import{% endtrans %}</twig:block>
+                    {% trans %}This tool allows you to import an existing json dump of any other RUNALYZE installation.{% endtrans %}
+                </twig:ToolLink>
+                <twig:ToolLink href="{{ url('tools-cleanup') }}" icon="broom">
+                    <twig:block name="title">{% trans %}Database cleanup{% endtrans %}</twig:block>
+                    {% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Due to performance reasons, some statistics are saved in the database.
                         You can trigger a recalculation if you think they are wrong.
                         In addition, values for elevation, TRIMP and %VO2max% can be recalculated.{% endtrans %}
-            </twig:ToolLink>
-            <twig:ToolLink href="{{ url('multi-editor') }}" icon="pencil">
-                <twig:block name="title">{% trans %}Multi editor{% endtrans %}</twig:block>
-                {% trans %}This tool allows you to edit multiple activities one after another.
+                </twig:ToolLink>
+                <twig:ToolLink href="{{ url('multi-editor') }}" icon="pencil">
+                    <twig:block name="title">{% trans %}Multi editor{% endtrans %}</twig:block>
+                    {% trans %}This tool allows you to edit multiple activities one after another.
                 At the moment it's not possible to edit multiple activities with only one form.{% endtrans %}
-            </twig:ToolLink>
-        </ul>
+                </twig:ToolLink>
+            </ul>
+        </twig:Section>
     </div>
 {% endblock %}
