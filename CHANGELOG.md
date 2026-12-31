@@ -26,6 +26,16 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 - CI publishes an SPDX software bill of materials, license notices and PHP extension versions from the built development Docker image. See the [component inventory](docs/licensing/components.md#built-docker-image).
 - Python poster installations verify pinned PyPI archive hashes and use pinned build tools. Docker and LAMP use the same lockfiles; the two Git-sourced packages are installed separately.
+- `runalyze:system:status` reports a missing or outdated timezone index and then returns exit code 1.
+- LAMP servers download the current list of disposable email domains every week. Existing servers get the job with the crontab of the [update procedure](docs/lamp-installation.md#update).
+
+#### Changed
+
+- [Server backups](docs/lamp-installation.md#back-up) no longer contain the timezone index and downloaded terrain tiles. The restore steps create the index again.
+
+#### Fixed
+
+- Imports of activities in Xinjiang get the official time of China again. The new timezone index had left their timezone empty. In other areas where timezones overlap, imports set the offset if all of them agree on it.
 
 ### 2026-12-30
 
@@ -39,6 +49,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 - Fresh MariaDB installations use the updated schema and migration history. Existing installations still need [the update procedure](docs/lamp-installation.md#update).
 - Sport and weather icons now use Material Symbols Rounded SVGs instead of the Icons8 and Forecast Font icon fonts. Existing sport icon choices remain compatible.
+- The timezone of an activity comes from a local index of the 2026f boundaries, without SpatiaLite. Existing installations need Python 3.11 or later and must run `php bin/download-data.php timezone` once. See [Updating](https://github.com/lowtower/Runalyze/wiki/Updating).
 - Interactive maps use current HTTPS endpoints and provider attribution. CARTO now requires `CARTO_API_KEY`. Mapbox Outdoors and Thunderforest use their supported APIs. See [Configuration](https://github.com/lowtower/Runalyze/wiki/Configuration).
 
 #### Fixed

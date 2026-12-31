@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Services;
 
 use App\Command\SystemStatusCommand;
+use App\Services\Import\TimezoneLookup;
 use App\Services\SystemHealthProvider;
 use App\Services\WritableDirectories;
 use Doctrine\DBAL\Connection;
@@ -30,7 +31,7 @@ final class SystemHealthProviderTest extends TestCase
 {
     public function testStatusContainsOnlyOperationalSummaryValues(): void
     {
-        $provider = new SystemHealthProvider($this->availableDatabase(), $this->failedTransport(3), $this->migrations(2), $this->directories(), '5.0.0', true, null);
+        $provider = new SystemHealthProvider($this->availableDatabase(), $this->failedTransport(3), $this->migrations(2), $this->directories(), $this->timezoneLookup(), '5.0.0', true, null);
 
         $this->assertSame([
             'version' => '5.0.0',
@@ -39,6 +40,7 @@ final class SystemHealthProviderTest extends TestCase
             'pendingMigrations' => 2,
             'failedJobs' => 3,
             'unwritableDirectories' => WritableDirectories::REQUIRED,
+            'timezoneIndexAvailable' => true,
             'hostNamesRestricted' => false,
         ], $provider->getStatus());
     }
@@ -51,7 +53,7 @@ final class SystemHealthProviderTest extends TestCase
         $failedTransport->expects($this->never())->method('getMessageCount');
         $migrations = $this->createMock(DependencyFactory::class);
         $migrations->expects($this->never())->method('getMigrationStatusCalculator');
-        $provider = new SystemHealthProvider($connection, $failedTransport, $migrations, $this->directories(), '5.0.0', false, null);
+        $provider = new SystemHealthProvider($connection, $failedTransport, $migrations, $this->directories(), $this->timezoneLookup(), '5.0.0', false, null);
 
         $this->assertSame([
             'version' => '5.0.0',
@@ -60,13 +62,14 @@ final class SystemHealthProviderTest extends TestCase
             'pendingMigrations' => null,
             'failedJobs' => null,
             'unwritableDirectories' => WritableDirectories::REQUIRED,
+            'timezoneIndexAvailable' => true,
             'hostNamesRestricted' => false,
         ], $provider->getStatus());
     }
 
     public function testFailedTransportWithoutMessageCountIsReportedAsUnavailable(): void
     {
-        $provider = new SystemHealthProvider($this->availableDatabase(), $this->createStub(TransportInterface::class), $this->migrations(0), $this->directories(), '5.0.0', true, null);
+        $provider = new SystemHealthProvider($this->availableDatabase(), $this->createStub(TransportInterface::class), $this->migrations(0), $this->directories(), $this->timezoneLookup(), '5.0.0', true, null);
 
         $this->assertTrue($provider->getStatus()['databaseAvailable']);
         $this->assertNull($provider->getStatus()['failedJobs']);
@@ -76,7 +79,7 @@ final class SystemHealthProviderTest extends TestCase
     {
         $failedTransport = $this->createStub(CountableTransport::class);
         $failedTransport->method('getMessageCount')->willThrowException(new RuntimeException('missing table'));
-        $provider = new SystemHealthProvider($this->availableDatabase(), $failedTransport, $this->migrations(0), $this->directories(), '5.0.0', true, null);
+        $provider = new SystemHealthProvider($this->availableDatabase(), $failedTransport, $this->migrations(0), $this->directories(), $this->timezoneLookup(), '5.0.0', true, null);
 
         $this->assertTrue($provider->getStatus()['databaseAvailable']);
         $this->assertNull($provider->getStatus()['failedJobs']);
@@ -86,7 +89,7 @@ final class SystemHealthProviderTest extends TestCase
     {
         $migrations = $this->createStub(DependencyFactory::class);
         $migrations->method('getMigrationStatusCalculator')->willThrowException(new RuntimeException('outdated metadata'));
-        $provider = new SystemHealthProvider($this->availableDatabase(), $this->failedTransport(0), $migrations, $this->directories(), '5.0.0', true, null);
+        $provider = new SystemHealthProvider($this->availableDatabase(), $this->failedTransport(0), $migrations, $this->directories(), $this->timezoneLookup(), '5.0.0', true, null);
 
         $this->assertNull($provider->getStatus()['pendingMigrations']);
     }
@@ -97,7 +100,7 @@ final class SystemHealthProviderTest extends TestCase
     #[DataProvider('trustedHosts')]
     public function testUnrestrictedHostNamesAreReported(string|array|null $trustedHosts, bool $restricted): void
     {
-        $provider = new SystemHealthProvider($this->availableDatabase(), $this->failedTransport(0), $this->migrations(0), $this->directories(), '5.0.0', true, $trustedHosts);
+        $provider = new SystemHealthProvider($this->availableDatabase(), $this->failedTransport(0), $this->migrations(0), $this->directories(), $this->timezoneLookup(), '5.0.0', true, $trustedHosts);
 
         $this->assertSame($restricted, $provider->getStatus()['hostNamesRestricted']);
     }
@@ -118,7 +121,7 @@ final class SystemHealthProviderTest extends TestCase
     {
         $connection = $this->createStub(Connection::class);
         $connection->method('fetchOne')->willThrowException(new RuntimeException('secret database details'));
-        $provider = new SystemHealthProvider($connection, $this->failedTransport(0), $this->migrations(0), $this->directories(), '5.0.0', false, null);
+        $provider = new SystemHealthProvider($connection, $this->failedTransport(0), $this->migrations(0), $this->directories(), $this->timezoneLookup(), '5.0.0', false, null);
         $tester = $this->statusCommand($provider);
 
         $this->assertSame(Command::FAILURE, $tester->execute([]));
@@ -140,13 +143,14 @@ final class SystemHealthProviderTest extends TestCase
             'pendingMigrations' => null,
             'failedJobs' => null,
             'unwritableDirectories' => WritableDirectories::REQUIRED,
+            'timezoneIndexAvailable' => true,
             'registrationEnabled' => false,
             'hostNamesRestricted' => false,
         ], JSON_THROW_ON_ERROR), $tester->getDisplay());
     }
 
     #[DataProvider('operationalStates')]
-    public function testCommandReportsOperationalState(int $pending, int $failed, bool $missingDirectory, int $expected): void
+    public function testCommandReportsOperationalState(int $pending, int $failed, bool $missingDirectory, bool $timezoneIndex, int $expected): void
     {
         $root = sys_get_temp_dir() . '/system-status-' . bin2hex(random_bytes(8));
         $filesystem = new Filesystem();
@@ -162,6 +166,7 @@ final class SystemHealthProviderTest extends TestCase
                 $this->failedTransport($failed),
                 $this->migrations($pending),
                 new WritableDirectories($root),
+                $this->timezoneLookup($timezoneIndex),
                 '5.0.0',
                 false,
                 null,
@@ -171,6 +176,7 @@ final class SystemHealthProviderTest extends TestCase
             $this->assertSame($expected, $tester->execute([]));
             $this->assertStringContainsString('Pending migrations: ' . $pending, $tester->getDisplay());
             $this->assertStringContainsString('Failed jobs: ' . $failed, $tester->getDisplay());
+            $this->assertStringContainsString('Timezone index: ' . ($timezoneIndex ? 'available' : 'missing or outdated'), $tester->getDisplay());
             $this->assertSame($expected, $tester->execute([
                 '--format' => 'json',
             ]));
@@ -187,21 +193,22 @@ final class SystemHealthProviderTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int, int, bool, int}>
+     * @return iterable<string, array{int, int, bool, bool, int}>
      */
     public static function operationalStates(): iterable
     {
-        yield 'ready' => [0, 0, false, Command::SUCCESS];
-        yield 'pending migration' => [1, 0, false, Command::FAILURE];
-        yield 'failed job' => [0, 1, false, Command::FAILURE];
-        yield 'missing directory' => [0, 0, true, Command::FAILURE];
+        yield 'ready' => [0, 0, false, true, Command::SUCCESS];
+        yield 'pending migration' => [1, 0, false, true, Command::FAILURE];
+        yield 'failed job' => [0, 1, false, true, Command::FAILURE];
+        yield 'missing directory' => [0, 0, true, true, Command::FAILURE];
+        yield 'missing timezone index' => [0, 0, false, false, Command::FAILURE];
     }
 
     public function testInvalidFormatDoesNotQueryTheDatabase(): void
     {
         $connection = $this->createMock(Connection::class);
         $connection->expects($this->never())->method('fetchOne');
-        $provider = new SystemHealthProvider($connection, $this->failedTransport(0), $this->migrations(0), $this->directories(), '5.0.0', false, null);
+        $provider = new SystemHealthProvider($connection, $this->failedTransport(0), $this->migrations(0), $this->directories(), $this->timezoneLookup(), '5.0.0', false, null);
 
         $this->assertSame(Command::INVALID, $this->statusCommand($provider)->execute([
             '--format' => 'xml',
@@ -235,6 +242,18 @@ final class SystemHealthProviderTest extends TestCase
     private function directories(): WritableDirectories
     {
         return new WritableDirectories('/not-existing');
+    }
+
+    private function timezoneLookup(bool $available = true): TimezoneLookup
+    {
+        if (! $available) {
+            return new TimezoneLookup('/not-existing/timezone.sqlite');
+        }
+
+        $lookup = $this->createStub(TimezoneLookup::class);
+        $lookup->method('isPossible')->willReturn(true);
+
+        return $lookup;
     }
 
     private function availableDatabase(): Connection

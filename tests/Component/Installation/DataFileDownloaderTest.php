@@ -124,6 +124,19 @@ final class DataFileDownloaderTest extends TestCase
         $this->assertCurrentSource();
     }
 
+    public function testServerDownloadLeavesTheReleaseListUnchanged(): void
+    {
+        $releaseList = $this->directory . '/data/email/disposable-domains.txt';
+        file_put_contents($releaseList, "release.example\n");
+        $client = new MockHttpClient([...$this->domainMetadata(), new MockResponse(self::DOMAIN_LIST)]);
+
+        $this->assertTrue($this->downloader($client)->updateDisposableDomains(new BufferedOutput(), 'var/email'));
+        $this->assertSame("release.example\n", file_get_contents($releaseList));
+        $this->assertFileDoesNotExist($this->directory . '/data/email/disposable-domains.source.json');
+        $this->assertSame(self::DOMAIN_LIST, file_get_contents($this->directory . '/var/email/disposable-domains.txt'));
+        $this->assertFileExists($this->directory . '/var/email/disposable-domains.source.json');
+    }
+
     public function testFollowsOnlyHttpsRedirects(): void
     {
         $responses = [

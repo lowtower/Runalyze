@@ -37,6 +37,28 @@ final class DisposableDomainProviderTest extends TestCase
         $this->assertArrayNotHasKey('mailinator.com', $domains);
     }
 
+    public function testPrefersTheListDownloadedOnTheServer(): void
+    {
+        mkdir($this->tempDir . '/var/email', 0777, true);
+        file_put_contents($this->tempDir . '/data/email/disposable-domains.txt', "release.example\n");
+        file_put_contents($this->tempDir . '/var/email/disposable-domains.txt', "server.example\n");
+
+        $this->assertSame([
+            'server.example' => true,
+        ], new DisposableDomainProvider($this->tempDir)->getDomains());
+    }
+
+    public function testIgnoresAnEmptyServerList(): void
+    {
+        mkdir($this->tempDir . '/var/email', 0777, true);
+        file_put_contents($this->tempDir . '/data/email/disposable-domains.txt', "release.example\n");
+        file_put_contents($this->tempDir . '/var/email/disposable-domains.txt', "\n");
+
+        $this->assertSame([
+            'release.example' => true,
+        ], new DisposableDomainProvider($this->tempDir)->getDomains());
+    }
+
     public function testFallbackWhenFileMissing(): void
     {
         $provider = new DisposableDomainProvider($this->tempDir);
