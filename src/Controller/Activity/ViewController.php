@@ -28,6 +28,7 @@ use App\Services\Activity\AgeGradeLookup;
 use App\Services\Activity\SharedActivityUrlGenerator;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\ElevationCorrection\StepwiseElevationProfileFixer;
+use InvalidArgumentException;
 use Runalyze\AgeGrade\Lookup;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -189,6 +190,7 @@ class ViewController extends AbstractController
 
     /**
      * @throws NotFoundHttpException if the activity does not belong to the account
+     * @throws BadRequestHttpException if the sort field is unavailable
      */
     #[Route(path: '/activity/{id}/splits-info', requirements: [
         'id' => '\d+',
@@ -209,7 +211,13 @@ class ViewController extends AbstractController
 
         $window = new LapWindow($context, $options, $formAction, $this->translator);
 
-        return $this->render('activity/tool/splits_info.html.twig', $window->templateData());
+        try {
+            $data = $window->templateData();
+        } catch (InvalidArgumentException $exception) {
+            throw new BadRequestHttpException($exception->getMessage(), $exception);
+        }
+
+        return $this->render('activity/tool/splits_info.html.twig', $data);
     }
 
     /**

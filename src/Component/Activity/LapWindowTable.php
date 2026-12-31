@@ -16,6 +16,7 @@ use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use App\Component\Sport\InternalSport;
 use App\Component\Unit\PaceUnit;
 use App\Services\Import\Parser\FitWorkoutStep;
+use InvalidArgumentException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Markup;
 
@@ -55,7 +56,7 @@ class LapWindowTable
         protected Laps $Laps,
         protected Duration $DemandedTime,
         private readonly float $demandedSecondsPerKilometer,
-        PaceUnit $paceUnit,
+        private readonly PaceUnit $paceUnit,
         InternalSport $internalSport,
         private readonly TranslatorInterface $translator,
         ?array $splitsAdditional = null
@@ -93,6 +94,8 @@ class LapWindowTable
                 ActivityDetails::VO2MAX,
             ]);
         }
+
+        $this->AdditionalKeys = array_values($this->AdditionalKeys);
     }
 
     public function setAverage(int $secondsPerKilometer, ?Duration $time = null): void
@@ -102,19 +105,44 @@ class LapWindowTable
     }
 
     /**
-     * Data for the twig template `activity/tool/laps_table.html.twig`.
-     *
      * @return array<string, mixed>
+     * @throws InvalidArgumentException if the sorting field is not available
      */
-    public function templateData(): array
+    public function templateData(string $sort = 'default', bool $ascending = true, bool $showInactive = true): array
     {
         $laps = $this->Laps->objects();
         $activeLaps = array_filter($laps, static fn (Lap $lap): bool => $lap->isActive());
+        $columns = $this->columns();
+        $additionalColumns = $this->additionalColumns();
+
+        if ($sort !== 'default' && ! in_array($sort, array_column([...$columns, ...$additionalColumns], 'field'), true)) {
+            throw new InvalidArgumentException('Unavailable lap sorting field.');
+        }
+
+        $rows = $this->rows($laps, $sort);
+        if ($sort !== 'default') {
+            usort($rows, static function (array $a, array $b) use ($ascending): int {
+                $left = $a['comparisonKey'];
+                $right = $b['comparisonKey'];
+                if ($left === null || $right === null) {
+                    return ($left === null) <=> ($right === null);
+                }
+
+                $comparison = (is_string($left) <=> is_string($right)) ?: (
+                    is_string($left) && is_string($right) ? strnatcasecmp($left, $right) : $left <=> $right
+                );
+
+                return $ascending ? $comparison : -$comparison;
+            });
+        }
 
         return [
-            'columns' => $this->columns(),
-            'additional_columns' => $this->additionalColumns(),
-            'rows' => $this->rows($laps),
+            'columns' => $columns,
+            'additional_columns' => $additionalColumns,
+            'rows' => $rows,
+            'sort' => $sort,
+            'ascending' => $ascending,
+            'show_inactive' => $showInactive,
             'has_active_and_inactive_laps' => $activeLaps !== [] && count($activeLaps) < count($laps),
             'average_time' => $this->AverageTime?->string(),
             'average_pace' => $this->paceFormatter->format($this->averageSecondsPerKilometer),
@@ -133,93 +161,109 @@ class LapWindowTable
     }
 
     /**
-     * @return list<array{label: string, sorter: string|null}>
+     * @return list<array{label: string, field: string|null, sort_label?: string}>
      */
     private function columns(): array
     {
         $heartRate = $this->translator->trans('HR');
+        $paceLabel = $this->paceFormatter->isTimeFormat() ? $this->translator->trans('Pace') : $this->translator->trans('Speed');
+        $differenceLabel = $this->translator->trans('Diff.');
         $columns = [
             [
                 'label' => '#',
-                'sorter' => 'order',
+                'field' => 'number',
             ],
         ];
 
         if ($this->showIntensity) {
             $columns[] = [
                 'label' => $this->translator->trans('Type'),
-                'sorter' => 'type',
+                'field' => 'type',
             ];
         }
 
         $columns[] = [
             'label' => $this->translator->trans('Distance'),
-            'sorter' => 'distance',
+            'field' => 'distance',
         ];
         $columns[] = [
             'label' => $this->translator->trans('Time'),
-            'sorter' => 'resulttime',
+            'field' => 'time',
         ];
         $columns[] = [
             'label' => $this->translator->trans('Lap'),
-            'sorter' => 'distance',
+            'field' => 'lapDistance',
         ];
         $columns[] = [
             'label' => $this->translator->trans('Duration'),
-            'sorter' => 'resulttime',
+            'field' => 'duration',
         ];
 
         if ($this->hasDemandedTime()) {
             $columns[] = [
-                'label' => $this->translator->trans('Diff.'),
-                'sorter' => null,
+                'label' => $differenceLabel,
+                'field' => 'timeDifference',
+                'sort_label' => $this->translator->trans('Duration') . ' ' . $differenceLabel,
             ];
         }
 
         $columns[] = [
-            'label' => $this->paceFormatter->isTimeFormat() ? $this->translator->trans('Pace') : $this->translator->trans('Speed'),
-            'sorter' => null,
+            'label' => $paceLabel,
+            'field' => 'pace',
         ];
 
         if ($this->hasDemandedPace()) {
             $columns[] = [
-                'label' => $this->translator->trans('Diff.'),
-                'sorter' => null,
+                'label' => $differenceLabel,
+                'field' => 'paceDifference',
+                'sort_label' => $paceLabel . ' ' . $differenceLabel,
             ];
         }
 
         $columns[] = [
             'label' => $this->translator->trans('avg.') . ' ' . $heartRate,
-            'sorter' => null,
+            'field' => 'averageHeartRate',
         ];
         $columns[] = [
             'label' => $this->translator->trans('max.') . ' ' . $heartRate,
-            'sorter' => null,
+            'field' => 'maxHeartRate',
         ];
         $columns[] = [
             'label' => $this->translator->trans('elevation'),
-            'sorter' => 'false',
+            'field' => null,
         ];
 
         return $columns;
     }
 
     /**
-     * @return list<string|Markup>
+     * @return list<array{label: string|Markup, field: string|null}>
      */
     private function additionalColumns(): array
     {
-        return [
-            ...array_map(fn (int|string $key): string|Markup => $this->labelForAdditionalValue((string) $key), array_values($this->AdditionalKeys)),
-            ...array_map(ucfirst(...), $this->workoutKeys),
-        ];
+        $columns = [];
+        foreach ($this->AdditionalKeys as $index => $key) {
+            $label = $this->labelForAdditionalValue((string) $key);
+            $columns[] = [
+                'label' => $label,
+                'field' => $label === '' ? null : 'measurement-' . $index,
+            ];
+        }
+        foreach ($this->workoutKeys as $index => $key) {
+            $columns[] = [
+                'label' => ucfirst($key),
+                'field' => 'workout-' . $index,
+            ];
+        }
+
+        return $columns;
     }
 
     /**
      * @param array<int, Lap> $laps
-     * @return list<array<string, mixed>>
+     * @return list<array{comparisonKey: int|float|string|null, ...<string, mixed>}>
      */
-    private function rows(array $laps): array
+    private function rows(array $laps, string $sort): array
     {
         $numbers = [
             'active' => 0,
@@ -228,16 +272,74 @@ class LapWindowTable
         $rows = [];
 
         foreach (array_values($laps) as $i => $lap) {
+            $active = $lap->isActive();
+            $number = ++$numbers[$active ? 'active' : 'inactive'];
+            $measurements = $active ? $this->measurementsFor($lap) : [];
             $rows[] = [
-                'is_active' => $lap->isActive(),
-                'number' => ++$numbers[$lap->isActive() ? 'active' : 'inactive'],
+                'is_active' => $active,
+                'number' => $number,
                 'values' => $this->valuesFor($lap),
-                'measurements' => $lap->isActive() ? $this->measurementsFor($lap) : [],
+                'measurements' => $measurements,
                 'workout_values' => $this->workoutValuesFor($i),
+                'comparisonKey' => $this->comparisonKey($lap, $i, $number + ($active ? 0 : count($laps)), $sort, $measurements),
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * @param list<string> $measurements
+     */
+    private function comparisonKey(Lap $lap, int $index, int $number, string $field, array $measurements): int|float|string|null
+    {
+        $pace = $lap->paceInSecondsPerKilometer();
+        $duration = $lap->duration()->seconds();
+
+        if (str_starts_with($field, 'measurement-')) {
+            $keyIndex = (int) substr($field, strlen('measurement-'));
+            $value = $lap->additionalValues()[$this->AdditionalKeys[$keyIndex]] ?? null;
+
+            return ($measurements[$keyIndex] ?? '') !== '' && is_numeric($value) ? (float) $value : null;
+        }
+        if (str_starts_with($field, 'workout-')) {
+            $key = $this->workoutKeys[(int) substr($field, strlen('workout-'))];
+            $value = $this->workoutValues[$index][$key] ?? null;
+            if (is_numeric($value)) {
+                if (str_contains($key, FitWorkoutStep::ADD_TARGET_SPEED)) {
+                    $target = $this->workoutPace((float) $value);
+
+                    return $target > 0 ? $this->paceUnit->fromBaseUnit($target) : null;
+                }
+
+                return (float) $value;
+            }
+
+            return is_string($value) && $value !== '' ? $value : null;
+        }
+
+        return match ($field) {
+            'number' => $number,
+            'type' => $lap->getMode()->trans($this->translator),
+            'distance' => $lap->hasTrackValues() ? $lap->trackDistance()->kilometer() : null,
+            'time' => $lap->hasTrackValues() ? $lap->trackDuration()->seconds() : null,
+            'lapDistance' => $lap->distance()->kilometer(),
+            'duration' => $duration,
+            'timeDifference' => $duration !== 0.0 ? $this->DemandedTime->seconds() - $duration : null,
+            'pace' => $pace !== null && $pace > 0 ? $this->paceUnit->fromBaseUnit($pace) : null,
+            'paceDifference' => $pace !== null && $pace > 0 && round($this->demandedSecondsPerKilometer) > 0 ? $this->paceDifference($pace) : null,
+            'averageHeartRate' => $lap->hasHR() ? $lap->HRavg()->inBPM() : null,
+            'maxHeartRate' => $lap->hasHR() ? $lap->HRmax()->inBPM() : null,
+            default => null,
+        };
+    }
+
+    private function paceDifference(int $pace): float
+    {
+        $reference = $this->paceUnit->fromBaseUnit(round($this->demandedSecondsPerKilometer));
+        $actual = $this->paceUnit->fromBaseUnit($pace);
+
+        return $this->paceFormatter->isTimeFormat() ? $reference - $actual : $actual - $reference;
     }
 
     /**
@@ -285,7 +387,7 @@ class LapWindowTable
         );
 
         return array_map(
-            fn (int|string $key): string => (string) match ($key) {
+            fn (int|string $key): string => isset($measurements[$key]) ? (string) match ($key) {
                 ActivityDetails::CADENCE => $dataview->cadence()
                     ->asString(),
                 ActivityDetails::GROUNDCONTACT => $dataview->groundcontact(),
@@ -299,7 +401,7 @@ class LapWindowTable
                 SwimSeries::STROKE => round($measurements[$key], 1),
                 ActivityDetails::TOTAL_STROKES, SwimSeries::SWOLF, SwimSeries::SWOLFCYCLES, 'lanes' => round($measurements[$key]),
                 default => '',
-            },
+            } : '',
             array_values($this->AdditionalKeys)
         );
     }
@@ -337,9 +439,7 @@ class LapWindowTable
             $value = $values[$key] ?? '';
 
             if (is_numeric($value) && str_contains($key, FitWorkoutStep::ADD_TARGET_SPEED)) {
-                $metersPerSecond = $value / 1000;
-
-                return $this->paceFormatter->format(PaceFormatter::secondsPerKilometer(1.0, $metersPerSecond));
+                return $this->paceFormatter->format($this->workoutPace((float) $value));
             }
 
             if (is_numeric($value) && str_contains($key, FitWorkoutStep::ADD_TARGET_HR)) {
@@ -348,6 +448,11 @@ class LapWindowTable
 
             return (string) $value;
         }, $this->workoutKeys);
+    }
+
+    private function workoutPace(float $value): int
+    {
+        return PaceFormatter::secondsPerKilometer(1.0, $value / 1000);
     }
 
     private function targetHeartRate(float $beatsPerMinute): HeartRate

@@ -85,7 +85,7 @@ final class LapWindowPaceTest extends KernelTestCase
         $html = $page->html();
         $cells = $this->cellTexts($page);
 
-        $this->assertCount(1, $page->filter('table#rounds-info-window[data-runalyze-tablesorter]'));
+        $this->assertCount(0, $page->filter('table#rounds-info-window[data-runalyze-tablesorter]'));
         $this->assertCount(0, $page->filter('script, img'));
         $this->assertContains($lap, $cells);
         $this->assertContains('+' . $difference, $page->filter('td .text-success')->each(static fn (Crawler $value): string => $value->text()));

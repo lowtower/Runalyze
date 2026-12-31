@@ -132,60 +132,28 @@ test('a failed trend module request clears the loading state and shows the plot 
     await expect(plot).not.toHaveClass(/loading/);
 });
 
-const tableSortingChunk = /\/build\/table-sorting-[^/]+\.js$/;
-const sortableTable = `<table id="sort-fixture" data-runalyze-tablesorter><thead><tr><th>Number</th></tr></thead>
-    <tbody><tr><td>20</td></tr><tr><td>3</td></tr></tbody></table>`;
-const legacyTable = `<table id="legacy-fixture"><thead><tr><th>Number</th></tr></thead>
-    <tbody><tr><td>12</td></tr><tr><td>2</td></tr></tbody></table>
-    <template data-runalyze-tablesorter-selector="#legacy-fixture:first"></template>`;
-
-test('table sorting loads once on demand and initializes the current fragment', async ({ page }) => {
+test('retired table sorting stays absent after fragment replacement', async ({ page }) => {
     const requests = [];
-    let release;
-    const delayed = new Promise(resolve => { release = resolve; });
-    await page.route(url => tableSortingChunk.test(url.pathname), async route => {
+    await page.route(/\/build\/table-sorting-[^/]+\.js$/, route => {
         requests.push(route.request().url());
-        await delayed;
-        await route.continue();
-    });
-    await openFixture(page);
-    expect(requests).toEqual([]);
-    expect(await page.evaluate(() => [typeof jQuery.tablesorter, typeof jQuery.trim])).toEqual(['undefined', 'undefined']);
-    await page.evaluate(markup => {
-        document.querySelector('#main').innerHTML = markup;
-        window.removedSorter = document.querySelector('table');
-        Runalyze.reinit();
-        Runalyze.reinit();
-    }, sortableTable);
-    await expect.poll(() => requests.length).toBe(1);
-    await page.evaluate(markup => {
-        document.querySelector('#main').innerHTML = markup;
-        Runalyze.reinit();
-    }, sortableTable + legacyTable);
-    await expect(page.locator('#legacy-fixture tbody tr:visible')).toHaveCount(2);
-    release();
-    await page.waitForFunction(() => document.querySelector('#sort-fixture').hasInitialized && document.querySelector('#legacy-fixture').hasInitialized);
-    expect(await page.evaluate(() => Boolean(window.removedSorter.hasInitialized))).toBe(false);
-    await page.locator('#sort-fixture th').press('Enter');
-    await expect(page.locator('#sort-fixture tbody tr').first()).toHaveText('3');
-    await page.locator('#legacy-fixture th').press('Enter');
-    await expect(page.locator('#legacy-fixture tbody tr').first()).toHaveText('2');
-    await page.evaluate(() => Runalyze.reinit());
-    await expect(page.locator('#legacy-fixture tbody tr').first()).toHaveText('2');
-    expect(await page.evaluate(() => typeof jQuery.fn.tablesorterPager)).toBe('undefined');
-    expect(requests).toHaveLength(1);
-});
-
-test('a failed table sorting request leaves all rows visible', async ({ page }) => {
-    let requests = 0;
-    await page.route(url => tableSortingChunk.test(url.pathname), route => {
-        requests++;
         return route.abort();
     });
-    await openFixture(page, legacyTable);
-    await expect.poll(() => requests).toBe(1);
-    await expect(page.locator('#legacy-fixture tbody tr:visible')).toHaveCount(2);
-    await page.evaluate(() => Runalyze.reinit());
-    expect(requests).toBe(1);
-    expect(await page.evaluate(() => Boolean(document.querySelector('#legacy-fixture').hasInitialized))).toBe(false);
+    const markup = '<table data-runalyze-tablesorter><thead><tr><th>Number</th></tr></thead><tbody><tr><td>20</td></tr><tr><td>3</td></tr></tbody></table>';
+    await openFixture(page, markup);
+    await expect(page.locator('tbody tr')).toHaveText(['20', '3']);
+    await page.evaluate(markup => {
+        document.querySelector('#main').innerHTML = markup;
+        Runalyze.reinit();
+        Runalyze.reinit();
+    }, markup);
+    await expect(page.locator('tbody tr:visible')).toHaveCount(2);
+    expect(await page.evaluate(() => [
+        typeof jQuery.tablesorter,
+        typeof jQuery.fn.tablesorter,
+        typeof jQuery.trim,
+        typeof jQuery.isArray,
+        typeof jQuery.isFunction,
+        typeof Runalyze.Tablesorter
+    ])).toEqual(Array(6).fill('undefined'));
+    expect(requests).toEqual([]);
 });
