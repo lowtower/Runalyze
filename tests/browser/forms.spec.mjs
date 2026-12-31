@@ -66,16 +66,18 @@ test('search results fit on phones and their menu opens with the keyboard', asyn
     await expect(result).toBeVisible();
     await waitForApplication(page);
 
-    await result.locator('summary').click();
+    await result.locator('details:not([data-runalyze-menu]) > summary').click();
     await expect(result.locator('details dl')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
-    await result.getByRole('button', { name: 'More', exact: true }).press('Enter');
+    const trigger = result.locator('details[data-runalyze-menu] > summary[aria-label="More"]');
+    await trigger.press('Enter');
     await expect(result.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
     expect(violations).toEqual([]);
     await page.keyboard.press('Escape');
     await expect(result.getByRole('link', { name: 'Edit', exact: true })).toBeHidden();
+    await expect(trigger).toBeFocused();
 });
 
 test('analysis forms submit in their tools page', async ({ page }) => {
