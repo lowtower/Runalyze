@@ -31,6 +31,7 @@ use App\Repository\TrainingRepository;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\HeartRateStatisticsUpdater;
 use App\Services\Recalculation\RecalculationManager;
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -238,7 +239,8 @@ class ToolsController extends AbstractController
     #[Route(path: '/tools/anova', name: 'tools-anova', methods: ['GET', 'POST'])]
     public function anovaAction(Request $request, QueryGroupFactory $queryGroups, ClockInterface $clock, #[CurrentUser] Account $account): JsonResponse|Response
     {
-        $data = AnovaData::getDefault($this->sportRepository->findAllFor($account), [], AccountLocalDate::fromInstant($account, $clock->now()));
+        $today = AccountLocalDate::fromInstant($account, $clock->now());
+        $data = AnovaData::getDefault($this->sportRepository->findAllFor($account), [], $today);
 
         $form = $this->createForm(AnovaType::class, $data, [
             'action' => $this->generateUrl('tools-anova'),
@@ -270,6 +272,7 @@ class ToolsController extends AbstractController
 
         return $this->render('tools/anova/base.html.twig', [
             'form' => $form->createView(),
+            'periods' => $this->analysisPeriods($account, $today),
         ]);
     }
 
@@ -279,7 +282,8 @@ class ToolsController extends AbstractController
     #[Route(path: '/tools/trend-analysis', name: 'tools-trend-analysis', methods: ['GET', 'POST'])]
     public function trendAnalysisAction(Request $request, ClockInterface $clock, #[CurrentUser] Account $account): JsonResponse|Response
     {
-        $data = TrendAnalysisData::getDefault($this->sportRepository->findAllFor($account), [], AccountLocalDate::fromInstant($account, $clock->now()));
+        $today = AccountLocalDate::fromInstant($account, $clock->now());
+        $data = TrendAnalysisData::getDefault($this->sportRepository->findAllFor($account), [], $today);
 
         $form = $this->createForm(TrendAnalysisType::class, $data, [
             'action' => $this->generateUrl('tools-trend-analysis'),
@@ -314,7 +318,46 @@ class ToolsController extends AbstractController
 
         return $this->render('tools/trend-analysis/base.html.twig', [
             'form' => $form->createView(),
+            'periods' => $this->analysisPeriods($account, $today),
         ]);
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    private function analysisPeriods(Account $account, DateTimeImmutable $today): array
+    {
+        $end = $today->format('Y-m-d');
+        $periods = [
+            [
+                'value' => $today->modify('-6 months')->format('Y-m-d') . '/' . $end,
+                'label' => $this->translator->trans('last 6 months'),
+            ],
+            [
+                'value' => $today->modify('-12 months')->format('Y-m-d') . '/' . $end,
+                'label' => $this->translator->trans('last 12 months'),
+            ],
+        ];
+
+        $startTime = $this->configurationManager->getList($account)->getData()->getStartTime();
+        $startYear = (int) gmdate('Y', $startTime);
+        $currentYear = (int) $today->format('Y');
+
+        if ($startTime !== 0 && $startYear < $currentYear) {
+            foreach (range($currentYear, $startYear) as $year) {
+                $periods[] = [
+                    'value' => $year . '-01-01/' . $year . '-12-31',
+                    'label' => (string) $year,
+                ];
+            }
+
+            $periods[] = [
+                'value' => gmdate('Y-m-d', $startTime) . '/' . $end,
+                'label' => $this->translator->trans('entire period'),
+            ];
+        }
+
+        return $periods;
     }
 
     /**

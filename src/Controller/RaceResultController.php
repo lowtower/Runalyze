@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Component\Account\AccountLocalDate;
 use App\Component\Running\DanielsGilbertFormula;
 use App\Entity\Account;
 use App\Entity\Raceresult;
@@ -11,7 +12,9 @@ use App\Repository\RaceresultRepository;
 use App\Repository\SportRepository;
 use App\Repository\TrainingRepository;
 use App\Services\Activity\AgeGradeLookup;
+use App\Services\Configuration\ConfigurationManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -104,7 +107,7 @@ class RaceResultController extends AbstractController
     }
 
     #[Route(path: '/performance-chart', name: 'race-results-performance-chart', methods: ['GET'])]
-    public function performanceChartAction(#[CurrentUser] Account $account): Response
+    public function performanceChartAction(#[CurrentUser] Account $account, ClockInterface $clock, ConfigurationManager $configurationManager): Response
     {
         $danielsGilbertFormula = new DanielsGilbertFormula();
         $ageGradeLookup = $this->ageGradeLookup
@@ -114,12 +117,18 @@ class RaceResultController extends AbstractController
         $distanceTicks = [0.06, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 5.0, 10.0, 21.1, 42.2];
         $ageStandardTimes = array_map($ageGradeLookup->getAgeStandard(...), $distances);
         $ageStandardVO2max = array_map($danielsGilbertFormula->estimateFromRaceResult(...), $distances, $ageStandardTimes);
+        $startTime = $configurationManager->getList($account)->getData()->getStartTime();
+        $startYear = (int) gmdate('Y', $startTime);
+        $currentYear = (int) AccountLocalDate::fromInstant($account, $clock->now())->format('Y');
+        $years = $startTime > 0 && $startYear <= $currentYear ? range($currentYear, $startYear) : [];
+
 
         return $this->render('race-results/performance_chart.html.twig', [
             'runningSportId' => $this->sportRepository
                 ->findRunningFor($account, true)
                 ?->getId(),
             'mainDistances' => $distances,
+            'years' => $years,
             'mainDistanceTicks' => $distanceTicks,
             'ageStandardTimes' => $ageStandardTimes,
             'ageStandardVO2max' => $ageStandardVO2max,
