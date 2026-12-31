@@ -40,7 +40,7 @@
     {% endif %}
 
     {% if account.activated and not account.suspended and account.allowSupport and account.role == constant('App\\Component\\Account\\UserRole::User') and account.id != app.user.id %}
-        {{ impersonation_button('Switch to this account'|trans, account.username, path('dashboard'), {class: 'button'}) }}
+        {{ impersonation_button('Switch to this account'|trans, account.username, path('dashboard'), {class: 'd-btn d-btn-outline rounded-full border-outline'}) }}
     {% endif %}
 
     {% if account.activated and account.id != app.user.id %}
@@ -165,7 +165,6 @@
     {% endif %}
     {% if account.role == constant('App\\Component\\Account\\UserRole::User') and account.id != app.user.id %}
         <h2>{% trans %}Delete account{% endtrans %}</h2>
-        {% form_theme deleteForm 'form/ui.html.twig' %}
         {{ form_start(deleteForm) }}
         <p>{{ 'Delete %username% with all activities, backups and other files? This cannot be undone.'|trans({'%username%': account.username}) }}</p>
         <p><label for="{{ deleteForm.username.vars.id }}">{% trans %}Enter the username to confirm{% endtrans %}</label> {{ form_widget(deleteForm.username) }}</p>
