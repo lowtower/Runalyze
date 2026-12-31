@@ -72,10 +72,6 @@ class ActivityRoute extends Route
 
         $this->Route = $route;
 
-        $this->addOption('options', [
-            'color' => '#FF5500',
-        ]);
-
         $this->createRoute();
     }
 

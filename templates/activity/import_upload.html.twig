@@ -1,36 +1,30 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
-    <div class="panel-menu panel-menu-floated">
-        <ul>
-            <li class="triggered"><a class="window" data-size="small" href="{{ url('activity-upload') }}">{% trans %}Upload{% endtrans %}</a></li>{#-
-            -#}<li><a class="window" data-size="small" href="{{ url('activity-new') }}">Form</a></li>
-        </ul>
-    </div>
+{% block page_content %}
+    <div class="ui p-3 text-[0.8125rem] leading-snug sm:p-4">
+        <header class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 pe-8">
+            <h1 class="min-w-0 grow font-display text-lg leading-tight">{{ 'Upload'|trans }}</h1>
+            {{ include('activity/form/create_navigation.html.twig', {current: 'activity-upload'}, with_context=false) }}
+        </header>
 
-    <div class="panel-heading">
-        <h1>{% trans %}Upload{% endtrans %}</h1>
-    </div>
+        {{ include('_include/flash_messages.html.twig') }}
 
-    <div class="panel-content">
         <div id="upload-container" data-runalyze-activity-upload
+             class="flex flex-col gap-1 [&_.error]:font-semibold [&_.error]:wrap-anywhere [&_.error]:text-error"
              data-upload-endpoint="{{ url('internal-activity-upload') }}"
              data-csrf-token="{{ csrf_token('activity-upload') }}"
              data-import-url="{{ url('activity-upload') }}"
              data-upload-error="{{ 'There were problems while uploading.'|trans }}">
-            <label class="c button upload-button" id="file-upload">
-                {% trans %}Upload file{% endtrans %}
-                <input type="file" data-extensions=".csv,.fit,.fitlog,.gpx,.hrm,.kml,.kmz,.logbook,.logbook3,.pwx,.slf,.sml,.tcx,.trk,.ttbin,.xml,.zip" multiple>
+            {# The invisible file input fills the area, so files can be dropped anywhere on it. #}
+            <label id="file-upload" class="relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-box border-2 border-dashed border-outline bg-base-100 p-3 text-center hover:border-primary has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-secondary">
+                <span class="flex items-center gap-2 text-[0.9375rem] font-semibold text-primary"><i class="fa fa-upload" aria-hidden="true"></i>{{ 'Upload file'|trans }}</span>
+                <span class="text-muted pointer-coarse:hidden">{{ 'or drop the files here'|trans }}</span>
+                <input type="file" class="absolute inset-0 size-full cursor-pointer opacity-0" data-extensions=".csv,.fit,.fitlog,.gpx,.hrm,.kml,.kmz,.logbook,.logbook3,.pwx,.slf,.sml,.tcx,.trk,.ttbin,.xml,.zip" multiple>
             </label>
         </div>
 
-        <p class="text">
-            &nbsp;
-        </p>
-
-        <p class="info">
-            <a href="http://help.runalyze.com/latest/starting-guide/import.html#different-file-types" target="_blank">{% trans %}Supported file extensions{% endtrans %}</a>:
-
+        <p class="mt-2 text-xs text-muted">
+            <a href="https://github.com/lowtower/Runalyze/wiki/Features#imports" target="_blank">{{ 'Supported file extensions'|trans }}</a>:
             <abbr rel="tooltip" title="{{ "%s-files are supported from: %s"|trans|format("csv", "Epson, Wahoo") }}">*.csv</abbr>,
             *.fit,
             *.fitlog,
@@ -52,11 +46,7 @@
         </p>
 
         {% if maxFileSize %}
-        <p class="info">
-            {% trans %}Supported file size:{% endtrans %} {{ maxFileSize|filesize }}
-        </p>
+            <p class="mt-1 text-xs text-muted">{{ 'Supported file size:'|trans }} {{ maxFileSize|filesize }}</p>
         {% endif %}
-
-        {% include 'flashmessages.html.twig' %}
     </div>
 {% endblock %}

@@ -1,105 +1,63 @@
-{% extends "base_logged_in.twig" %}
+{% extends "settings/page.html.twig" %}
 
-{% block content %}
-    <div class="panel-heading">
-        <h1>{% trans %}Dataset{% endtrans %}</h1>
-    </div>
+{% set page_title = 'Dataset'|trans %}
 
-    <div class="panel-content">
-        <div class="panel-content">
-            <fieldset id="dataset" class="">
-                <legend>{% trans %}Your Dataset{% endtrans %}</legend>
-                <div class="fieldset-messages">
-                    <p class="info">
-                        {% trans %}You can specify which values show up in the overview of your
+{% block settings_content %}
+    {% set is_default = number_of_existing_keys == 0 %}
+    {% set grid = 'grid grid-cols-[minmax(0,1fr)_1.75rem_1.75rem_auto] items-center gap-x-1 @2xl:gap-x-3' %}
+    {% set option = 'flex min-h-8 items-center justify-center pointer-coarse:min-h-11' %}
+    {% set help = 'underline decoration-dotted underline-offset-2' %}
+
+    <p class="mb-2">{% trans %}You can specify which values show up in the overview of your
                         activities.<br />This does not influence the detailed activity view, the form or any
-                        plugin.{% endtrans %}
-                    </p>
-                </div>
+                        plugin.{% endtrans %}</p>
 
-                <div>
-                    {% include 'flashmessages.html.twig' %}
+    {{ form_start(form, {attr: {class: settings_form_class ~ 'rounded-box border border-base-300 bg-base-100 p-3'}}) }}
+        {{ form_errors(form) }}
 
-                    {{ form_start(form, {'attr': {'class': 'ajax no-automatic-reload'}}) }}
-
-                    <table class="c fullwidth zebra-style" id="conf-tab-dataset">
-                        <thead>
-                        <tr>
-                            <th>&nbsp;</th>
-                            <th>&nbsp;</th>
-                            <th><span rel="tooltip" title="{% trans %}The information will be shown directly in the row.{% endtrans %}">{% trans %}Display{% endtrans %}</span></th>
-                            <th><span rel="tooltip" title="{% trans %}The information will be shown on your public athlete page if checked.{% endtrans %}">{% trans %}Public{% endtrans %}</span></th>
-                            <th><span rel="tooltip" title="{% trans %}Indicates the order of appearance.{% endtrans %}">{% trans %}Order{% endtrans %}</span></th>
-                            <th><span rel="tooltip" title="{% trans %}any CSS-Code{% endtrans %}">{% trans %}CSS-Style{% endtrans %}</span></th>
-                            <th>{% trans %}Example{% endtrans %}</th>
-                        </tr>
-                        </thead>
-
-                        <tbody>
-                        {% set position = 1 %}
-
-                        {% for dataset in form.datasets %}
-                            {% set key_id = dataset.vars.value.keyid %}
-                            {% set column = columns[key_id] %}
-                            <tr class="r" id="{{ position }}_tr">
-                                <td class="c">
-                                    {% if column.description() %}
-                                        <i class="fa fa-fw fa-info-circle atRight" rel="tooltip" title="{{ column.description() }}"></i>
-                                    {% endif %}
-                                </td>
-                                <td class="l b">
-                                    {{ column.label() }}
-                                    {% if missing_keys[key_id] is defined and number_of_existing_keys > 0 %}<sup class="colored-green">{% trans %}new{% endtrans %}</sup>{% endif %}
-
-                                    {{ form_widget(dataset.keyId) }}
-                                </td>
-                                <td class="c">
-                                    {% if number_of_existing_keys > 0 %}
-                                        {{ form_widget(dataset.active) }}
-                                    {% else %}
-                                        {{ form_widget(dataset.active, {'checked': default_configuration[key_id].active}) }}
-                                    {% endif %}
-                                </td>
-                                <td class="c">
-                                    {% if default_configuration[key_id].privacyOption is defined %}
-                                        {% if missing_keys[key_id] is defined and number_of_existing_keys > 0 %}
-                                            {{ form_widget(dataset.privacy, {'checked': default_configuration[key_id].privacy}) }}
-                                        {% else %}
-                                            {{ form_widget(dataset.privacy) }}
-                                        {% endif %}
-                                    {% endif %}
-                                </td>
-                                <td class="c">
-                                    <input class="dataset-position" data-runalyze-row-position type="text" id="{{ dataset.position.vars.id }}" name="{{ dataset.position.vars.full_name }}" value="{{ position }}" style="width: 20px;">
-                                    <span class="link" data-runalyze-row-move="up"><i class="fa fa-fw fa-arrow-up"></i></span>
-                                    <span class="link" data-runalyze-row-move="down"><i class="fa fa-fw fa-arrow-down"></i></span>
-                                </td>
-                                <td class="c">
-                                    {% if number_of_existing_keys > 0 %}
-                                        {{ form_widget(dataset.style) }}
-                                    {% else %}
-                                        {{ form_widget(dataset.style, {'value': default_configuration[key_id].style}) }}
-                                    {% endif %}                    </td>
-                                <td class="{{ column.cssClass() }}" style="{{ dataset.style.vars.data }}">
-                                    {{ include('dataset/cell_content.html.twig', {content: column.exampleFor(context)}, with_context=false) }}
-                                </td>
-                            </tr>
-
-                            {% set position = position + 1 %}
-                        {% endfor %}
-                        </tbody>
-                    </table>
-
-                    <div class="c">
-                        <input type="submit" value="{% trans %}Save{% endtrans %}">
-                    </div>
-
-                    {% do form.datasets.setRendered %}
-
-                    {{ form_widget(form._token) }}
-                    {{ form_end(form) }}
-                </div>
-            </fieldset>
+        <div class="flex flex-wrap items-center gap-x-4 px-2 text-xs text-muted">
+            <span><i class="fa fa-fw fa-eye" aria-hidden="true"></i> <span class="{{ help }}" rel="tooltip" title="{{ 'The information will be shown directly in the row.'|trans }}">{{ 'Display'|trans }}</span></span>
+            <span><i class="fa fa-fw fa-globe" aria-hidden="true"></i> <span class="{{ help }}" rel="tooltip" title="{{ 'The information will be shown on your public athlete page if checked.'|trans }}">{{ 'Public'|trans }}</span></span>
+            <label class="ms-auto flex min-h-8 items-center gap-1.5 pointer-coarse:min-h-11">
+                <input type="checkbox" class="d-checkbox d-checkbox-sm d-checkbox-primary border-outline" data-runalyze-visibility-target=".dataset-style">
+                <span class="{{ help }}" rel="tooltip" title="{{ 'any CSS-Code'|trans }}">{{ 'CSS-Style'|trans }}</span>
+            </label>
         </div>
-    </div>
+        <div class="px-2 pb-1 text-center text-xs text-muted {{ grid }}" aria-hidden="true">
+            <span></span><i class="fa fa-eye"></i><i class="fa fa-globe"></i><span class="w-28 pointer-coarse:w-33">{{ 'Order'|trans }}</span>
+        </div>
+
+        <ol id="conf-tab-dataset">
+            {% for dataset in form.datasets %}
+                {% set key_id = dataset.vars.value.keyid %}
+                {% set column = columns[key_id] %}
+                {% set default = default_configuration[key_id] %}
+                {% set is_new = missing_keys[key_id] is defined and not is_default %}
+                <li id="{{ loop.index }}_tr" class="rounded-field px-2 py-0.5 odd:bg-zebra {{ grid }}">
+                    <div class="flex min-w-0 flex-wrap items-center gap-x-1.5">
+                        {{ form_widget(dataset.keyId) }}
+                        <span class="min-w-0 font-semibold break-words hyphens-auto">{{ column.label() }}</span>
+                        {% if column.description() %}
+                            <button type="button" rel="tooltip" title="{{ column.description() }}" aria-label="{{ 'Help'|trans }}: {{ column.label() }}" class="relative inline-flex cursor-help text-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
+                        {% endif %}
+                        {% if is_new %}<span class="text-xs font-semibold text-success">{{ 'new'|trans }}</span>{% endif %}
+                        <span class="dataset-example min-w-0 text-muted @max-2xl:basis-full @2xl:ms-auto {{ column.cssClass() }}" style="{{ dataset.style.vars.data }}">{{ include('dataset/cell_content.html.twig', {content: column.exampleFor(context)}, with_context=false) }}</span>
+                    </div>
+                    <span class="{{ option }}">{{ form_widget(dataset.active, {attr: {'aria-label': 'Display'|trans ~ ': ' ~ column.label()}}|merge(is_default ? {checked: default.active} : {})) }}</span>
+                    <span class="{{ option }}">
+                        {%- if default.privacyOption is defined -%}
+                            {{- form_widget(dataset.privacy, {attr: {'aria-label': 'Public'|trans ~ ': ' ~ column.label()}}|merge(is_new ? {checked: default.privacy} : {})) -}}
+                        {%- endif -%}
+                    </span>
+                    <twig:RowOrder id="{{ dataset.position.vars.id }}" name="{{ dataset.position.vars.full_name }}" :position="loop.index" label="{{ column.label() }}" />
+                    <div class="dataset-style col-span-full pb-1">
+                        {{ form_widget(dataset.style, {attr: {placeholder: 'CSS-Style'|trans, 'aria-label': 'CSS-Style'|trans ~ ': ' ~ column.label()}}|merge(is_default ? {value: default.style} : {})) }}
+                    </div>
+                </li>
+            {% endfor %}
+        </ol>
+        {% do form.datasets.setRendered %}
+
+        <twig:Button type="submit" small class="mt-2 px-6">{{ 'Save'|trans }}</twig:Button>
+    {{ form_end(form) }}
 {% endblock %}

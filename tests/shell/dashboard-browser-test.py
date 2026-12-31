@@ -3,13 +3,9 @@ import json
 import subprocess
 import sys
 import tempfile
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Event, Thread
-from time import monotonic
 
-from stylesheet_browser_fixture import run_browser_fixture
+from stylesheet_browser_fixture import run_browser_fixture, run_dom_result_fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -25,8 +21,7 @@ FIXTURE = """
 <meta name="runalyze-activity-privacy-token" content="privacy-token">
 <div hidden data-runalyze-options data-shared-view="false"></div>
 <div id="container">
-    <ul id="statistics-nav"><li id="stat-one"><a href="my/plugin/1">One</a></li><li id="stat-two"><a href="my/plugin/2">Two</a></li></ul>
-    <div id="statistics"><div id="statistics-inner"><span id="statistics-refresh" data-runalyze-statistics-reload>Refresh</span><span id="statistics-plugin-refresh" data-runalyze-plugin-reload="2"><i>Reload plugin</i></span><button id="toolbar-privacy" data-runalyze-activity-action="privacy" data-activityid="42">Privacy</button><button id="toolbar-delete" data-runalyze-activity-action="delete" data-activityid="42" data-confirm="Delete?">Delete</button></div></div>
+    <div id="statistics"><div id="statistics-inner"><span id="statistics-refresh" data-runalyze-statistics-reload>Refresh</span><button id="toolbar-privacy" data-runalyze-activity-action="privacy" data-activityid="42">Privacy</button><button id="toolbar-delete" data-runalyze-activity-action="delete" data-activityid="42" data-confirm="Delete?">Delete</button></div></div>
     <div id="data-browser"><div id="data-browser-inner">
         <a id="refreshDataBrowser" href="databrowser?start=100&end=200">Refresh</a>
         <table><tbody><tr class="training" id="training_42"><td><a class="training" rel="42" href="activity/42">Run</a>
@@ -35,14 +30,15 @@ FIXTURE = """
         </td></tr></tbody></table>
     </div></div>
     <div id="panels">
-        <div class="panel" id="panel-1"><span class="clap" rel="1">Toggle</span><span class="down" rel="1">Down</span><span data-runalyze-plugin-reload="1"><i>Reload panel</i></span><div class="panel-content">Panel one</div></div>
-        <div class="panel skip" id="panel-2"><span class="up" rel="2">Up</span><div class="panel-content">Panel two</div></div>
+        <div class="panel" id="panel-1"><button data-runalyze-panel-action="toggle" aria-expanded="true">Toggle</button><div class="panel-heading"><button data-bs-toggle="dropdown">Menu</button></div><button data-runalyze-panel-action="move-down">Down</button><span data-runalyze-plugin-reload="1"><i>Reload panel</i></span><div class="panel-content">Panel one</div></div>
+        <div class="panel skip" id="panel-2"><button data-runalyze-panel-action="move-up">Up</button><div class="panel-content">Panel two</div></div>
     </div>
 </div>
 <pre id="result">pending</pre>
 """
 
 CHECKS = """
+(async () => {
 try {
     const $ = window.jQuery;
     $.fx.off = true;
@@ -130,6 +126,13 @@ try {
         }
     }
 
+    equal(typeof window.L, 'undefined');
+    const mapProbe = $('<div hidden data-runalyze-map="{}"></div>').appendTo('#container');
+    Runalyze.reinit();
+    for (let attempt = 0; !window.RunalyzeLeaflet?.Routes && attempt < 100; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    mapProbe.remove();
     equal(window.L.version, '1.9.4');
     const leaflet = window.RunalyzeLeaflet;
     const originalLayers = leaflet.getNewLayers;
@@ -153,6 +156,7 @@ try {
         equal(first.scrollWheelZoom.enabled(), true);
         equal(firstMap.find('.leaflet-control-zoom-full').length, 1);
         equal(firstMap.find('.leaflet-control-zoom-full').attr('href'), '#');
+        equal(firstMap.find('.leaflet-control-zoom-full').attr('title'), 'Fullscreen');
         firstMap.find('.leaflet-control-zoom-full').trigger('click');
         equal(firstMap.hasClass('fullscreen'), true);
         equal(first.getSize().x, firstMap[0].clientWidth);
@@ -167,11 +171,6 @@ try {
         equal(layerWrites.length, 0);
         first.fire('baselayerchange', {name: 'OpenStreetMap'});
         equal(layerWrites.join(','), 'OpenStreetMap');
-        first.fire('mouseover');
-        first.fire('mouseover');
-        equal(firstMap.find('#polyline-info').length, 1);
-        first.fire('mouseout');
-        equal(firstMap.find('#polyline-info').length, 0);
 
         const segments = [[[50, 8], [50.01, 8.01]], [[50.02, 8.02], [50.03, 8.03]]];
         const marker = L.marker([50, 8], {icon: leaflet.Routes.distIcon(1.2)});
@@ -183,7 +182,7 @@ try {
         equal(marker.options.icon.options.html, '2');
         const route = [];
         first.eachLayer(layer => {
-            if (typeof layer.getLatLngs === 'function' && typeof layer.getBounds === 'function' &&
+            if (layer.options.color === '#123456' &&
                 layer.getBounds().contains(L.latLng(50, 8)) && layer.getBounds().contains(L.latLng(50.03, 8.03))) {
                 route.push(layer);
             }
@@ -269,7 +268,7 @@ try {
                 {id: 41, segments: [[[52.4, 8], [52.5, 13.3]]]}
             ].map(route => ({
                 ...route,
-                routeOptions: {autofit: false, options: {color: '#FF5500'}, tooltip: '<strong>Course</strong>'}
+                routeOptions: {autofit: false, tooltip: '<strong>Course</strong>'}
             })),
             activeRoute: 42
         };
@@ -288,7 +287,7 @@ try {
             equal(network.getBounds().contains(L.latLng(52.5, 13.3)), true);
             const renderedRoutes = [];
             network.eachLayer(layer => {
-                if (layer instanceof L.Polyline) renderedRoutes.push(layer);
+                if (layer.options.className === 'route-line') renderedRoutes.push(layer);
             });
             equal(renderedRoutes.length, 2);
             const size = network.getSize();
@@ -464,22 +463,14 @@ try {
 
     const { DataBrowser, Panels, Statistics, Training } = Runalyze;
     equal(Runalyze.Options.isSharedView(), false);
-    equal(Statistics.currentUrl(), 'my/plugin/1');
-    equal(Statistics.shows(1), true);
-    equal(Statistics.currentId(), '1');
-    $('#stat-two a').trigger('click');
+    equal(Statistics.currentUrl(), '');
+    equal(Statistics.currentId(), '');
+    $('a.training').trigger('click');
     equal(loads.length, 1);
     equal(loads.at(-1).target, 'statistics-inner');
-    equal(loads.at(-1).url, 'my/plugin/2');
-    equal(Statistics.currentId(), '2');
-    equal($('#stat-two').hasClass('active'), true);
-    equal($('#stat-one').hasClass('active'), false);
-    $('a.training').trigger('click');
-    equal(loads.length, 2);
     equal(Statistics.showsTraining(), true);
     equal(Statistics.currentId(), '42');
     equal($('#training_42').hasClass('highlight'), true);
-    equal($('#statistics-nav .active').length, 0);
     $('#statistics-refresh').trigger('click');
     equal(loads.at(-1).url, 'activity/42');
     $('#training_42').replaceWith($('#training_42').clone().removeClass('highlight'));
@@ -555,46 +546,48 @@ try {
         panelRequests.push({settings, response});
         return response.promise();
     };
-    $('#panel-1 .clap').trigger('click');
+    $('#panel-1 [data-runalyze-panel-action="toggle"]').trigger('click');
     equal(panelRequests.at(-1).settings.url, '/subdir/_internal/plugin/toggle/1');
     equal(panelRequests.at(-1).settings.type, 'POST');
     equal(panelRequests.at(-1).settings.data._token, 'panel-token');
     equal($('#panel-1 .panel-content').is(':visible'), true);
-    $('#panel-1 .clap').trigger('click');
+    $('#panel-1 [data-runalyze-panel-action="toggle"]').trigger('click');
     equal(panelRequests.length, 1);
     panelRequests.at(-1).response.reject();
     equal($('#panel-1 .panel-content').is(':visible'), true);
-    $('#panel-1 .clap').trigger('click');
+    $('#panel-1 [data-runalyze-panel-action="toggle"]').trigger('click');
     panelRequests.at(-1).response.resolve();
     equal($('#panel-1 .panel-content').is(':visible'), false);
+    equal($('#panel-1 [data-runalyze-panel-action="toggle"]').attr('aria-expanded'), 'false');
     // Delegated handlers also work after a panel has been replaced without a load hook.
     $('#panel-1').replaceWith($('#panel-1').clone());
     $('#panel-1 .panel-content').append('<div class="panel-content">Nested content</div>');
-    $('#panel-1 .clap').trigger('click');
+    $('#panel-1 [data-runalyze-panel-action="toggle"]').trigger('click');
     equal(panelRequests.length, 3);
     panelRequests.at(-1).response.resolve();
     equal($('#panel-1 > .panel-content').is(':visible'), true);
     equal($('#panel-1 > .panel-content > .panel-content').is(':visible'), true);
-    $('#panel-1 .down').trigger('click');
+    $('#panel-1 [data-runalyze-panel-action="move-down"]').trigger('click');
     equal(panelRequests.at(-1).settings.url, '/subdir/_internal/plugin/move/1/down');
     equal($('#panels .panel').first().attr('id'), 'panel-1');
     panelRequests.at(-1).response.reject();
     equal($('#panels .panel').first().attr('id'), 'panel-1');
-    $('#panel-1 .down').trigger('click');
+    $('#panel-1 [data-runalyze-panel-action="move-down"]').trigger('click');
     panelRequests.at(-1).response.resolve();
     equal($('#panels .panel').first().attr('id'), 'panel-2');
+    equal(document.activeElement, $('#panel-1 [data-bs-toggle="dropdown"]')[0]);
     const beforeBlocked = panelRequests.length;
     $('meta[name="runalyze-panel-write-token"]').removeAttr('content');
-    $('#panel-2 .up').trigger('click');
+    $('#panel-2 [data-runalyze-panel-action="move-up"]').trigger('click');
     equal(panelRequests.length, beforeBlocked);
     $('meta[name="runalyze-panel-write-token"]').attr('content', 'panel-token');
     Runalyze.Options.setSharedView(true);
-    $('#panel-2 .up, #panel-1 .clap').trigger('click');
+    $('#panel-2 [data-runalyze-panel-action="move-up"], #panel-1 [data-runalyze-panel-action="toggle"]').trigger('click');
     equal(panelRequests.length, beforeBlocked);
     Runalyze.Options.setSharedView(false);
     Panels.load(1);
     equal(loads.at(-1).target, 'panel-1');
-    equal(loads.at(-1).url, 'my/plugin/1');
+    equal(loads.at(-1).url, 'plugin/1');
     const before = loads.length;
     Panels.reloadAll('skip');
     equal(loads.length, before + 1);
@@ -602,82 +595,44 @@ try {
     Panels.reloadAll();
     equal(loads.at(-1).target, 'panels');
     equal(loads.at(-1).url, '_internal/plugin/all-panels');
-    Statistics.load('app_dev.php/my/plugin/2?period=week');
-    equal(Statistics.currentUrl(), 'my/plugin/2?period=week');
-    equal(Statistics.currentId(), '2');
-    equal(Statistics.shows(2), true);
-    equal($('#stat-two').hasClass('active'), true);
-    equal($('#training_42').hasClass('highlight'), false);
     Runalyze.reinit();
     Runalyze.reinit();
     const beforePluginReload = loads.length;
-    $('#statistics-plugin-refresh i').trigger('click');
-    equal(loads.length, beforePluginReload + 1);
-    equal(loads.at(-1).target, 'statistics-inner');
-    equal(loads.at(-1).url, 'my/plugin/2?period=week');
     $('#panel-1 [data-runalyze-plugin-reload] i').trigger('click');
+    equal(loads.length, beforePluginReload + 1);
+    equal(loads.at(-1).target, 'panel-1');
+    equal(loads.at(-1).url, 'plugin/1');
+    const replacementReload = $('<span data-runalyze-plugin-reload="1">Reload</span>');
+    $('#panel-1 [data-runalyze-plugin-reload]').replaceWith(replacementReload);
+    replacementReload.trigger('click');
     equal(loads.length, beforePluginReload + 2);
     equal(loads.at(-1).target, 'panel-1');
-    equal(loads.at(-1).url, 'my/plugin/1');
-    const replacementReload = $('<span data-runalyze-plugin-reload="2">Reload</span>');
-    $('#statistics-plugin-refresh').replaceWith(replacementReload);
-    replacementReload.trigger('click');
-    equal(loads.length, beforePluginReload + 3);
-    equal(loads.at(-1).url, 'my/plugin/2?period=week');
     for (const id of ['', '0', '-1', '1.5', 'invalid', '9007199254740992']) {
         replacementReload.attr('data-runalyze-plugin-reload', id).trigger('click');
     }
-    equal(loads.length, beforePluginReload + 3);
-    $('#statistics-nav').replaceWith('<ul id="statistics-nav"><li id="new-stat-two"><a href="my/plugin/2">Two</a></li></ul>');
+    equal(loads.length, beforePluginReload + 2);
     $('#statistics-inner').replaceWith('<div id="statistics-inner"></div>');
     Runalyze.reinit();
     Runalyze.reinit();
     equal(Runalyze.Statistics, Statistics);
-    equal($('#new-stat-two').hasClass('active'), true);
-    const beforeNewNav = loads.length;
-    $('#new-stat-two a').trigger('click');
-    equal(loads.length, beforeNewNav + 1);
-    Statistics.setUrl('my/plugin/2?period=week');
-    Statistics.reload();
-    equal(loads.at(-1).target, 'statistics-inner');
-    equal(loads.at(-1).url, 'my/plugin/2?period=week');
     Statistics.load('activity/42?tab=details');
     equal(Statistics.currentId(), '42');
-    equal($('#statistics-nav .active').length, 0);
+    Statistics.reload();
+    equal(loads.at(-1).target, 'statistics-inner');
+    equal(loads.at(-1).url, 'activity/42?tab=details');
     let overlayCloses = 0;
     Runalyze.Overlay.close = () => { overlayCloses++; };
-    let paceRestarts = 0;
-    window.Pace = { restart: () => { paceRestarts++; } };
-    $('#statistics-inner').append('<div id="shared-row" data-runalyze-training-id="43" data-runalyze-training-url="shared/43"><a id="close-overlay-training" class="training" rel="42" data-runalyze-close-overlay>Run</a></div>');
-    Runalyze.reinit();
-    Runalyze.reinit();
-    $('#shared-row').append('<a id="open-tab" href="/dashboard?id=43" target="_blank" data-runalyze-stop-propagation><i>Open</i></a>' +
-        '<div class="submenu"><a id="public-link" href="/shared/43" target="_blank" data-runalyze-stop-propagation>Public</a></div>');
+    $('#statistics-inner').append('<div id="shared-row"><a id="shared-training" class="training" rel="43" href="shared/43" data-runalyze-training-url="shared/43">Shared run</a><a id="close-overlay-training" class="training" rel="42" data-runalyze-close-overlay>Run</a></div>');
     Runalyze.reinit();
     Runalyze.reinit();
     const beforeNewTab = loads.length;
-    for (const selector of ['#open-tab i', '#public-link']) {
-        const click = $.Event('click');
-        $(selector).trigger(click);
-        equal(click.isPropagationStopped(), true);
-        equal(click.isDefaultPrevented(), false);
-    }
-    equal(loads.length, beforeNewTab);
-    equal(paceRestarts, 0);
-    $('#public-link').replaceWith('<a id="public-link" href="/shared/44" target="_blank" data-runalyze-stop-propagation>Replacement</a>');
-    Runalyze.reinit();
-    const replacementClick = $.Event('click');
-    $('#public-link').trigger(replacementClick);
-    equal(replacementClick.isPropagationStopped(), true);
-    equal(replacementClick.isDefaultPrevented(), false);
-    equal(loads.length, beforeNewTab);
     $('#shared-row').trigger('click');
+    equal(loads.length, beforeNewTab);
+    $('#shared-training').trigger('click');
     equal(loads.at(-1).url, 'shared/43');
-    equal(paceRestarts, 1);
     $('#close-overlay-training').trigger('click');
     equal(loads.at(-1).url, 'activity/42');
     equal(overlayCloses, 1);
-    equal(paceRestarts, 1);
     const reloadDashboard = Runalyze.reloadContent;
     let dashboardReloads = 0;
     Runalyze.reloadContent = () => { dashboardReloads++; };
@@ -685,9 +640,9 @@ try {
     Runalyze.reinit();
     Runalyze.reinit();
     equal($('#multi-edit-42').length, 0);
-    equal(Statistics.currentUrl(), 'my/plugin/2');
+    equal(Statistics.currentUrl(), '');
     equal(dashboardReloads, 1);
-    $('#statistics-nav, #statistics-inner, #refreshDataBrowser').remove();
+    $('#statistics-inner, #refreshDataBrowser').remove();
     Statistics.resetUrl();
     Statistics.init();
     const beforeMissing = loads.length;
@@ -695,7 +650,6 @@ try {
     Statistics.load(undefined);
     equal(loads.length, beforeMissing);
     equal(Statistics.showsTraining(), false);
-    equal(Statistics.shows(2), false);
     equal(Statistics.currentId(), '');
     equal(Training.isUrl(undefined), false);
     equal(DataBrowser.currentTimes().start, undefined);
@@ -716,7 +670,8 @@ try {
         return response.promise();
     };
     $('#container').append('<a id="refreshDataBrowser" href="?start=100&end=200">Refresh</a>');
-    Statistics.setUrl('activity/42');
+    $('#container').append('<div id="statistics-inner"></div>');
+    Statistics.load('activity/42');
     Runalyze.reloadContent();
     equal(dashboardRequests.at(-1).settings.url, 'dashboard?id=42&start=100&end=200#container > *');
     equal($('#container').hasClass(Runalyze.Options.loadingClass()), true);
@@ -737,9 +692,15 @@ try {
 
     Runalyze.reloadContent();
     const staleDashboard = dashboardRequests.at(-1);
-    Statistics.setUrl('my/plugin/2');
+    Statistics.resetUrl();
     Runalyze.reloadContent();
-    equal(dashboardRequests.at(-1).settings.url, 'dashboard?pluginid=2&start=100&end=200#container > *');
+    equal(dashboardRequests.at(-1).settings.url, 'dashboard?&start=100&end=200#container > *');
+    $('#container').data('runalyze-content-url', '/activities');
+    $('#refreshDataBrowser').attr('href', '/activities/list?page=3');
+    Runalyze.reloadContent();
+    equal(dashboardRequests.at(-1).settings.url, '/activities?&page=3#container > *');
+    $('#container').removeData('runalyze-content-url');
+    $('#refreshDataBrowser').attr('href', 'databrowser?start=100&end=200');
     dashboardRequests.at(-1).response.reject({status: 503, statusText: '<b>Unavailable</b>'});
     equal($('#container .error').text(), 'There was an error: 503 <b>Unavailable</b>');
     equal($('#container .error b').length, 0);
@@ -882,6 +843,7 @@ try {
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
 }
+})();
 """
 
 
@@ -1073,16 +1035,14 @@ try {
         equal(target.text(), 'Current');
 
         calls.length = 0;
-        const rangeLinks = $('<div class="panel-heading"><a class="ajax" rel="week-link" href="/fixture/week" target="data-browser-inner">Week</a><a class="ajax" rel="month-link" href="/fixture/month" target="data-browser-inner">Month</a></div>').prependTo('#data-browser');
+        const rangeLinks = $('<div class="panel-heading"><a class="ajax" rel="week-link" href="/fixture/week" data-target="data-browser-inner">Week</a><a class="ajax" rel="month-link" href="/fixture/month" target="data-browser-inner">Month</a></div>').prependTo('#data-browser');
         const rangeMarker = range => '<template data-runalyze-command="change-data-browser-range" data-runalyze-range="' + range + '"></template>';
-        const backgroundMarker = '<template data-runalyze-command="set-background-image" data-runalyze-background="assets/v2.x/img/backgrounds/A &amp; &quot;B&quot;.png"></template>';
         const beforeRange = requests.length;
         target.loadDiv('/fixture/preferences', {mode: 'month'}, {success: complete});
-        resolve(requests.at(-1), rangeMarker('month') + marker + backgroundMarker);
+        resolve(requests.at(-1), rangeMarker('month') + marker);
         equal(requests.length, beforeRange + 2);
         equal(requests.at(-1).settings.url, '/fixture/month');
         equal(calls.join(','), 'load,command,complete');
-        equal(document.body.style.backgroundImage.includes('assets/v2.x/img/backgrounds/A%20%26%20%22B%22.png'), true);
         resolve(requests.at(-1), '<p>Month</p>');
         equal($('#data-browser-inner').text(), 'Month');
 
@@ -1093,17 +1053,13 @@ try {
         resolve(requests.at(-1), '<p>Week</p>');
         equal($('#data-browser-inner').text(), 'Week');
 
-        const currentBackground = document.body.style.backgroundImage;
         const beforeInvalid = requests.length;
-        target.html(rangeMarker('invalid') + '<template data-runalyze-command="set-background-image" data-runalyze-background="https://example.invalid/image.png"></template>' +
-            '<template data-runalyze-command="set-background-image" data-runalyze-background="assets/v2.x/img/backgrounds/../image.png"></template>');
+        target.html(rangeMarker('invalid'));
         Runalyze.reinit();
         Runalyze.reinit();
         equal(requests.length, beforeInvalid);
-        equal(document.body.style.backgroundImage, currentBackground);
         equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
         rangeLinks.remove();
-        document.body.style.backgroundImage = '';
 
         calls.length = 0;
         const overlay = Runalyze.Overlay;
@@ -1176,7 +1132,11 @@ def run(browser, *, animation=False, response_commands=False):
     )
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
-        page = directory / "dashboard.html"
+        async_map = not animation and not response_commands
+        page = directory / ("index.html" if async_map else "dashboard.html")
+        if async_map:
+            (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
+            tags = "".join(f'<script type="module" src="/{path.lstrip("/")}"></script>' for path in scripts)
         entries = json.loads((ROOT / "public/build/entrypoints.json").read_text())
         stylesheet_path = entries["entryPoints"]["application"]["css"][0].lstrip("/")
         stylesheet = (ROOT / "public" / stylesheet_path).as_uri()
@@ -1188,6 +1148,9 @@ def run(browser, *, animation=False, response_commands=False):
             + checks + "});</script>",
             encoding="utf-8",
         )
+        if async_map:
+            run_dom_result_fixture(browser, directory, "Vite dashboard")
+            return
         completed = subprocess.run(
             [browser, "--headless", "--disable-gpu", "--no-sandbox",
              "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
@@ -1238,32 +1201,22 @@ if (typeof window.Runalyze !== 'undefined' || typeof window.jQuery !== 'undefine
 function runtimeDependencies() {
     const $ = window.jQuery;
     const runalyze = window.Runalyze;
-    const leaflet = window.RunalyzeLeaflet;
-    if (window.$ !== $ || $.fn.jquery !== '4.1.0' || $.tablesorter.version !== '2.32.0'
-        || window.L.version !== '1.9.4') {
+    if (window.$ !== $ || $.fn.jquery !== '4.1.0' || $.tablesorter !== undefined || runalyze.Tablesorter !== undefined
+        || window.L !== undefined || window.RunalyzeLeaflet !== undefined || runalyze.ActivityForm !== undefined) {
         throw new Error('Unexpected shared vendor runtime or version');
     }
 
     if (typeof $.metadata !== 'undefined' || typeof $.fn.metadata !== 'undefined') {
         throw new Error('Retired Metadata plugin is still installed');
     }
+    if (typeof window.Geohash !== 'undefined') {
+        throw new Error('Retired Geohash library is still installed');
+    }
 
-    const functions = {
-        trim: $.trim,
-        isArray: $.isArray,
-        isFunction: $.isFunction,
-        chosen: $.fn.chosen,
-        tablesorter: $.fn.tablesorter,
-        tablesorterPager: $.fn.tablesorterPager,
-        tablesorterAutosort: $.fn.tablesorterAutosort,
-        loadDiv: $.fn.loadDiv,
-        encodeGeohash: window.Geohash.encode,
-        decodeGeohash: window.Geohash.decode,
-        onEvery: window.ifvisible.onEvery,
-        map: window.L.map,
-        layers: leaflet.getNewLayers,
-        addRoute: leaflet.Routes.addRoute
-    };
+    for (const value of [$.trim, $.isArray, $.isFunction, $.fn.tablesorter, $.fn.tablesorterPager, $.fn.tablesorterAutosort]) {
+        if (value !== undefined) throw new Error('Table sorting code loaded on a page without tables');
+    }
+    const functions = { loadDiv: $.fn.loadDiv };
     for (const [name, value] of Object.entries(functions)) {
         if (typeof value !== 'function') {
             throw new Error('Missing synchronous runtime function: ' + name);
@@ -1271,8 +1224,8 @@ function runtimeDependencies() {
     }
 
     const modules = Object.fromEntries([
-        'Common', 'Formatter', 'Tablesorter', 'Options', 'Config', 'Overlay',
-        'Panels', 'DataBrowser', 'Statistics', 'Training', 'ActivityForm',
+        'Common', 'Formatter', 'Options', 'Config', 'Overlay',
+        'Panels', 'DataBrowser', 'Statistics', 'Training',
         'Feature', 'Notifications', 'Sport'
     ].map(name => {
         if (!runalyze[name]) throw new Error('Missing runtime module: ' + name);
@@ -1280,18 +1233,12 @@ function runtimeDependencies() {
     }));
 
     return {
-        jQuery: $, Runalyze: runalyze, L: window.L, RunalyzeLeaflet: leaflet,
-        Routes: leaflet.Routes, ...functions, ...modules
+        jQuery: $, Runalyze: runalyze, ...functions, ...modules
     };
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     const dependencies = runtimeDependencies();
-    const position = window.Geohash.decode(window.Geohash.encode(50, 8, 10));
-    if (Math.abs(position.lat - 50) > 0.00001 || Math.abs(position.lon - 8) > 0.00001
-) {
-        throw new Error('Unexpected vendor calculation result');
-    }
     let inits = 0;
     let loads = 0;
     Runalyze.addInitHook('fixture-bootstrap', () => { inits++; });
@@ -1349,209 +1296,10 @@ document.addEventListener('DOMContentLoaded', () => {
             raise AssertionError("Vite runtime bootstrap\n" + completed.stdout + "\n" + completed.stderr)
 
 
-def run_iframe_resize(browser):
-    manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-    stylesheet = "/" + manifest["entryPoints"]["application"]["css"][0].lstrip("/")
-    scripts = manifest["entryPoints"]["runtime-full"]["js"]
-    assert scripts
-    tags = "".join(
-        f'<script type="module" src="/{path.lstrip("/")}"></script>'
-        for path in scripts
-    )
-    configuration = json.dumps({
-        "layer": "OpenStreetMap",
-        "scroll": False,
-        "bounds": [],
-        "boundsBeforeRoutes": True,
-        "routes": [{"id": 0, "segments": [[[50, 8], [50.01, 8.01]]]}],
-        "activeRoute": 0,
-        "resizeIframe": True,
-    })
-    reports = []
-    finished = Event()
-
-    class Handler(SimpleHTTPRequestHandler):
-        def do_POST(self):
-            if self.path != "/result":
-                self.send_error(404)
-                return
-            reports.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
-            self.send_response(204)
-            self.end_headers()
-            if "passed" in reports[-1] or "error" in reports[-1]:
-                finished.set()
-
-        def log_message(self, format, *args):
-            pass
-
-    with tempfile.TemporaryDirectory() as temp:
-        directory = Path(temp)
-        (directory / "assets").symlink_to(ROOT / "public/assets", target_is_directory=True)
-        (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
-        child = directory / "shared-iframe.html"
-        child.write_text(
-            '<!doctype html><meta charset="utf-8">'
-            + f'<link rel="stylesheet" href="{stylesheet}">'
-            + tags
-            + '<body id="shared-iframe">'
-            + '<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="true"></div>'
-            + '<div id="statistics-inner" class="panel" style="width:97%;margin:0 auto;">'
-            + '<div id="training-overview" class="training-row fullwidth" style="height:100px">Activity overview</div>'
-            + '<div class="panel-heading panel-inner-heading"><h2>Course</h2></div>'
-            + '<div class="training-row fullwidth" id="training-map">'
-            + f"<div id=\"map-42\" class=\"map\" data-runalyze-map='{configuration}'></div>"
-            + '</div></div><br class="clear">'
-            + """
-<script>
-const report = message => parent.postMessage(message, '*');
-const equal = (actual, expected) => {
-    if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
-};
-window.addEventListener('error', event => report({error: event.message}));
-// Install instrumentation before the first load hooks without relying on
-// the relative timing of jQuery ready and DOMContentLoaded.
-const fits = [];
-document.addEventListener('runalyze:before-load-hooks', () => {
-    const runtime = window.RunalyzeLeaflet;
-    runtime.getNewLayers = () => ({OpenStreetMap: L.layerGroup()});
-    const fitTo = runtime.Routes.fitTo;
-    runtime.Routes.fitTo = function (id) {
-        fits.push(id);
-        return fitTo.call(this, id);
-    };
-}, {once: true});
-document.addEventListener('DOMContentLoaded', () => {
-    jQuery(function () {
-        try {
-            const runtime = window.RunalyzeLeaflet;
-            const map = runtime.map();
-            const container = document.getElementById('map-42');
-            const height = () => $(container).height();
-            const checkMap = () => {
-                equal(runtime.map(), map);
-                equal(map.getContainer(), container);
-                equal(runtime.Routes.routeid, 0);
-                equal(map.getSize().y, container.clientHeight);
-                equal(map.getBounds().contains(L.latLng(50, 8)), true);
-                equal(map.getBounds().contains(L.latLng(50.01, 8.01)), true);
-                equal(map.scrollWheelZoom.enabled(), false);
-                equal(container.querySelectorAll('.leaflet-control-zoom-full').length, 1);
-                if (Math.abs($(window).innerHeight() - $('body').outerHeight() - 20) > 2) {
-                    throw new Error('Map does not fill the available iframe height');
-                }
-            };
-            equal(Runalyze.isReady(), true);
-            equal(Runalyze.Options.isSharedView(), true);
-            equal(window.innerHeight, 400);
-            checkMap();
-            const initialHeight = height();
-            if (initialHeight <= 0) throw new Error('Map has no height');
-            const initialFits = fits.length;
-            if (initialFits < 2) {
-                throw new Error('Initial iframe resize did not fit the active route: ' + JSON.stringify(fits));
-            }
-            equal(fits.every(id => id === 0), true);
-
-            Runalyze.reinit();
-            equal(fits.length, initialFits);
-            map.setView([0, 0], map.getZoom(), {animate: false});
-            equal(map.getBounds().contains(L.latLng(50, 8)), false);
-
-            const onResize = event => {
-                if (window.innerHeight !== 600) return;
-                window.removeEventListener('resize', onResize);
-                try {
-                    equal(event.isTrusted, true);
-                    checkMap();
-                    if (Math.abs(height() - initialHeight - 200) > 2) {
-                        throw new Error('Map height did not follow the iframe height change');
-                    }
-                    equal(fits.length, initialFits + 1);
-                    equal(fits.at(-1), 0);
-                    Runalyze.reinit();
-                    equal(fits.length, initialFits + 1);
-                    report({passed: true});
-                } catch (error) {
-                    report({error: error.stack || String(error)});
-                }
-            };
-            window.addEventListener('resize', onResize);
-            report({ready: true});
-        } catch (error) {
-            report({error: error.stack || String(error)});
-        }
-    });
-});
-</script>""",
-            encoding="utf-8",
-        )
-        page = directory / "iframe-host.html"
-        page.write_text(
-            """<!doctype html><meta charset="utf-8">
-<iframe id="activity" style="display:block;width:600px;height:400px;border:0"></iframe>
-<pre id="result">pending</pre>
-<script>
-const frame = document.getElementById('activity');
-const result = document.getElementById('result');
-const report = value => fetch('/result', {method: 'POST', body: JSON.stringify(value)});
-window.addEventListener('error', event => report({error: event.message}));
-window.addEventListener('unhandledrejection', event => report({error: String(event.reason)}));
-window.addEventListener('message', async event => {
-    if (event.source !== frame.contentWindow) return;
-    if (event.data.error) {
-        result.textContent = event.data.error;
-        await report({error: event.data.error});
-    } else if (event.data.ready) {
-        result.textContent = 'waiting for native iframe resize';
-        await report({stage: result.textContent});
-        frame.style.height = '600px';
-    } else if (event.data.passed && result.textContent === 'waiting for native iframe resize') {
-        result.textContent = 'passed';
-        await report({passed: true});
-    }
-});
-frame.src = 'shared-iframe.html';
-</script>""",
-            encoding="utf-8",
-        )
-        # Native resize events depend on rendering frames, not virtual timers.
-        # Use the same real-time HTTP result handshake as the chart browser tests.
-        with ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=directory)) as server:
-            thread = Thread(target=server.serve_forever, daemon=True)
-            thread.start()
-            try:
-                with (directory / "browser.log").open("w+", encoding="utf-8") as log:
-                    process = subprocess.Popen(
-                        [browser, "--headless", "--disable-gpu", "--no-sandbox",
-                         "--user-data-dir=" + str(directory / "profile"),
-                         f"http://127.0.0.1:{server.server_port}/{page.name}"],
-                        stdout=log, stderr=subprocess.STDOUT,
-                    )
-                    try:
-                        deadline = monotonic() + 60
-                        while not finished.wait(0.1):
-                            if process.poll() is not None or monotonic() >= deadline:
-                                break
-                    finally:
-                        if process.poll() is None:
-                            process.terminate()
-                            try:
-                                process.wait(timeout=5)
-                            except subprocess.TimeoutExpired:
-                                process.kill()
-                                process.wait()
-                    if reports != [{"stage": "waiting for native iframe resize"}, {"passed": True}]:
-                        log.seek(0)
-                        raise AssertionError(f"Vite runtime iframe resize: {reports}\n{log.read()}")
-            finally:
-                server.shutdown()
-                thread.join()
-
-
 def run_vite_runtime(browser, prefix):
     public = ROOT / "public"
     manifest = json.loads((public / "build/entrypoints.json").read_text(encoding="utf-8"))
-    assert set(manifest["entryPoints"]) == {"application", "installer", "runtime-full"}, manifest
+    assert set(manifest["entryPoints"]) == {"application", "registration", "runtime-full", "ui"}, manifest
     entry = manifest["entryPoints"]["runtime-full"]
     assert entry["js"] and not entry["css"], entry
     tags = "".join(
@@ -1571,7 +1319,8 @@ def run_vite_runtime(browser, prefix):
             '<!doctype html><meta charset="utf-8">'
             + tags
             + '<div hidden data-runalyze-options data-shared-view="true" '
-            + 'data-nokia-app-id="test-app" data-nokia-token="a&amp;b"></div>'
+            + 'data-texts="{&quot;loadError&quot;:&quot;Fehler &amp;lt;1&amp;gt;&quot;}" '
+            + 'data-carto-api-key="a&amp;b"></div>'
             + '<div id="target">Initial content</div>'
             + """
 <script>
@@ -1595,19 +1344,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(window.$, $, 'Shared jQuery instance');
         equal($.fn.jquery, '4.1.0', 'jQuery version');
         equal(typeof $.ajax, 'function', 'Full jQuery AJAX distribution');
-        equal($.trim('  test  '), 'test', 'Compatibility trim');
-        equal($.isArray([]), true, 'Compatibility isArray');
-        equal($.isFunction(() => {}), true, 'Compatibility isFunction');
+        equal(typeof $.trim, 'undefined', 'Compatibility trim is deferred');
+        equal(typeof $.isArray, 'undefined', 'Compatibility isArray is deferred');
+        equal(typeof $.isFunction, 'undefined', 'Compatibility isFunction is deferred');
         equal(runtime.isReady(), false, 'No automatic bootstrap on unmarked page');
         equal(runtime.Options.isSharedView(), true, 'Declarative shared view');
-        equal(runtime.Options.nokiaAuth().token, 'a&b', 'Declarative option decoding');
+        equal(runtime.Options.cartoAuth(), 'a&b', 'Declarative option decoding');
+        equal(runtime.Options.text('loadError'), 'Fehler &lt;1&gt;', 'Declarative text');
+        equal(runtime.Options.text('fullscreen'), 'Fullscreen', 'Default text');
         equal(runtime.Common.stringToSeconds('1:02:03'), 3723, 'Common duration');
         equal(runtime.Formatter.formatPace(300, 0, false), '5:00', 'Formatter pace');
         equal(typeof runtime.Config.setLeafletLayer, 'function', 'Configuration API');
         equal(typeof $.fn.loadDiv, 'function', 'AJAX fragment API');
 
         equal(runtime.Formatter.formatRaceDuration(3723), '1:02:03', 'Runalyze race duration');
-        equal(typeof window.Pace.restart, 'function', 'Progress bar API');
+        equal(typeof window.Pace, 'undefined', 'Retired Pace library is absent');
         const time = $('<relative-time lang="en" tense="past">Original time</relative-time>').attr(
             'datetime', new Date(Date.now() - 5 * 60000).toISOString()
         ).appendTo(document.body);
@@ -1616,32 +1367,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(time[0].shadowRoot.textContent, '5 minutes ago', 'Relative time rendered');
         time.remove();
 
-        const geohash = window.Geohash;
-        equal(geohash.encode(52.205, 0.119, 7), 'u120fxw', 'Known geohash');
-        const hash = geohash.encode(50, 8, 10);
-        const position = geohash.decode(hash);
-        equal(Math.abs(position.lat - 50) < 0.00001, true, 'Latitude roundtrip');
-        equal(Math.abs(position.lon - 8) < 0.00001, true, 'Longitude roundtrip');
-        const bounds = geohash.bounds(hash);
-        equal(bounds.sw.lat <= 50 && bounds.ne.lat >= 50, true, 'Geohash latitude bounds');
-        equal(Object.keys(geohash.neighbours(hash)).length, 8, 'Geohash neighbours');
-        const ifvisible = window.ifvisible;
-        const states = [];
-        const listener = event => states.push(event.status);
-        ifvisible.on('statusChanged', listener);
-        ifvisible.idle();
-        equal(ifvisible.now('idle'), true, 'Idle state');
-        ifvisible.wakeup();
-        equal(ifvisible.now('active'), true, 'Active state');
-        equal(states.join(','), 'idle,active', 'Visibility events');
-        ifvisible.off('statusChanged', listener);
-        ifvisible.idle().wakeup();
-        equal(states.join(','), 'idle,active', 'Removed listener');
-        const timer = ifvisible.onEvery(60, () => {});
-        for (const method of ['pause', 'resume', 'stop']) {
-            equal(typeof timer[method], 'function', 'Visibility timer ' + method);
-            timer[method]();
-        }
+        equal(typeof window.Geohash, 'undefined', 'Retired Geohash library is absent');
+        equal(typeof window.ifvisible, 'undefined', 'Retired visibility library is absent');
 
         let initCount = 0;
         let loadCount = 0;
@@ -1670,11 +1397,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(window.jQuery, $, 'jQuery identity after AJAX');
         equal(runtime.Options, options, 'Options identity after AJAX');
         equal($.fn.loadDiv, loadDiv, 'Transport identity after AJAX');
-        equal(window.Geohash, geohash, 'Geohash identity after AJAX');
-        equal(window.ifvisible, ifvisible, 'Visibility identity after AJAX');
+        equal(typeof window.Geohash, 'undefined', 'Retired Geohash library is absent after AJAX');
+        equal(typeof window.ifvisible, 'undefined', 'Visibility library is absent after AJAX');
+        equal(typeof window.L, 'undefined', 'Map library was not requested without a map');
+        equal(typeof runtime.ActivityForm, 'undefined', 'Editor was not requested without a form');
+        const mapProbe = document.createElement('div');
+        mapProbe.hidden = true;
+        mapProbe.dataset.runalyzeMap = '{}';
+        document.body.append(mapProbe);
+        runtime.reinit();
+        for (let attempt = 0; !window.RunalyzeLeaflet?.Routes && attempt < 100; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 25));
+        }
         equal(window.L.version, '1.9.4', 'Leaflet version');
         equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function', 'Route API');
         equal(typeof window.RunalyzeLeaflet.getNewLayers, 'function', 'Layer API');
+        mapProbe.remove();
+        runtime.reinit();
         await finish({passed: true});
     } catch (error) {
         await finish({error: error.stack || String(error)});
@@ -1776,6 +1515,5 @@ if __name__ == "__main__":
     run(sys.argv[1], response_commands=True)
     run_bootstrap(sys.argv[1], standalone=False)
     run_bootstrap(sys.argv[1], standalone=True)
-    run_iframe_resize(sys.argv[1])
     run_admin_menu(sys.argv[1])
-    print("Dashboard, admin menu, response commands, overlay animations and shared iframe resize passed with the Vite runtime.")
+    print("Dashboard, admin menu, response commands and overlay animations passed with the Vite runtime.")

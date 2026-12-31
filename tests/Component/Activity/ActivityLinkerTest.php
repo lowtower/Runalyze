@@ -20,7 +20,7 @@ final class ActivityLinkerTest extends \PHPUnit\Framework\TestCase
         $start = gmmktime(0, 0, 0, 9, 14, 2015);
         $end = gmmktime(23, 59, 59, 9, 20, 2015);
 
-        $this->assertStringContainsString('href="databrowser?start=' . $start . '&amp;end=' . $end . '"', $linker->weekLink('Week 38'));
+        $this->assertStringContainsString('href="calendar?start=' . $start . '&amp;end=' . $end . '"', $linker->weekLink('Week 38'));
     }
 
     public function testLinkRendersActivityNavigation(): void
@@ -32,10 +32,10 @@ final class ActivityLinkerTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('<a class="training " href="activity/42" rel="42">Activity</a>', $linker->link('Activity'));
     }
 
-    public function testEditLinkOpensSmallOverlayWithExistingHtmlLabel(): void
+    public function testEditLinkOpensPageWithExistingHtmlLabel(): void
     {
         $this->assertSame(
-            '<a data-size="small" class="window" href="activity/42/edit"><i></i></a>',
+            '<a href="activity/42/edit"><i></i></a>',
             ActivityLinker::editLink(42, '<i></i>')
         );
     }
@@ -43,7 +43,7 @@ final class ActivityLinkerTest extends \PHPUnit\Framework\TestCase
     public function testEditLinkEscapesCustomAttributes(): void
     {
         $this->assertSame(
-            '<a data-size="small" class="window custom &quot;class&quot;" id="edit &quot;id&quot;" href="activity/42/edit">Edit</a>',
+            '<a class="custom &quot;class&quot;" id="edit &quot;id&quot;" href="activity/42/edit">Edit</a>',
             ActivityLinker::editLink(42, 'Edit', 'edit "id"', 'custom "class"')
         );
     }

@@ -1,7 +1,7 @@
 {% extends "base_logged_in.twig" %}
 
 {% block content %}
-    {% include 'flashmessages.html.twig' %}
+    <div class="ui bg-transparent text-[0.8125rem] leading-snug">{{ include('_include/flash_messages.html.twig') }}</div>
 
     {% if reloadActivityOverlay|default(false) %}
         <template data-runalyze-command="refresh-activity-overlay"

@@ -7,24 +7,24 @@
 
             <p class="info">{% trans %}Enter the code from your authenticator app or one of your recovery codes.{% endtrans %}</p>
 
-            <div class="w100">
+            <div class="flex min-w-0 flex-col gap-1">
                 <label for="auth-code">{% trans %}Code{% endtrans %}</label>
-                <input id="auth-code" name="{{ authCodeParameterName }}" class="middle-size{% if authenticationError %} validation-failed{% endif %}" type="text" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" autofocus>
+                <input id="auth-code" name="{{ authCodeParameterName }}" class="d-input w-full border-outline{% if authenticationError %} border-error{% endif %}" type="text" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" autofocus>
             </div>
 
             <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
         </fieldset>
 
         {% if authenticationError == 'code_invalid' %}
-            <p class="error">{% trans %}This code is not valid or has already been used.{% endtrans %}</p>
+            <p class="error" role="alert">{% trans %}This code is not valid or has already been used.{% endtrans %}</p>
         {% elseif authenticationError %}
-            <p class="error">{{ authenticationError|trans(authenticationErrorData, 'security') }}</p>
+            <p class="error" role="alert">{{ authenticationError|trans(authenticationErrorData, 'security') }}</p>
         {% endif %}
 
-        <div class="c">
-            <input type="submit" value="{% trans %}Confirm{% endtrans %}">
+        <div class="flex flex-col gap-3 text-center">
+            <input class="d-btn d-btn-primary w-full rounded-full" type="submit" value="{% trans %}Confirm{% endtrans %}">
 
-            <p class="text small"><a href="{{ logoutPath }}">{% trans %}Cancel login{% endtrans %}</a></p>
+            <p class="text-sm"><a href="{{ logoutPath }}">{% trans %}Cancel login{% endtrans %}</a></p>
         </div>
     </form>
 {% endblock %}

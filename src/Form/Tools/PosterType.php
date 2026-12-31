@@ -55,14 +55,12 @@ class PosterType extends AbstractType
                 'constraints' => [new NotBlank()],
                 'data' => ['heatmap'],
                 'multiple' => true,
+                'expanded' => true,
                 'choices' => [
                     'Circular' => 'circular',
                     'Calendar' => 'calendar',
                     'Grid' => 'grid',
                     'Heatmap' => 'heatmap',
-                ],
-                'attr' => [
-                    'class' => 'chosen-select full-size',
                 ],
             ])
             ->add('year', ChoiceType::class, [

@@ -29,6 +29,16 @@ final class RouteNameEvalResultTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('x', $note);
     }
 
+    public function testOutdatedEvaluationNoteIsRemovedWhenTheNewOneIsEmpty(): void
+    {
+        $outdated = RouteNameEvalResult::NOTES_START . "\nold\n" . RouteNameEvalResult::NOTES_END;
+        $result = new RouteNameEvalResult('thename', '');
+
+        $this->assertSame('', $result->appendNotes($outdated));
+        $this->assertSame('My text', $result->appendNotes("My text\n\n" . $outdated));
+        $this->assertSame("My text\n\n\nMore text", $result->appendNotes("My text\n\n" . $outdated . "\nMore text"));
+    }
+
     // no existing notes exists -> set evaluation note as new
     public function testAppendNotesExistIsEmpty(): void
     {

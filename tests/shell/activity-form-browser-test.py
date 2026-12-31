@@ -6,12 +6,15 @@ import sys
 import tempfile
 from pathlib import Path
 
+from stylesheet_browser_fixture import run_dom_result_fixture
+
 ROOT = Path(__file__).resolve().parents[2]
 
 FIXTURE = """
 <!doctype html><meta charset="utf-8">
 <form id="activity" data-activity-form="true" data-activity-form-is-new="true"
  data-activity-form-calculate-calories="true" data-activity-form-load-weather="false"
+ data-activity-form-weather-reasons='{"no_data": "keine Daten verfügbar", "rate_limited": "Abfragelimit überschritten"}'
  data-activity-form-save-label="Save"
  data-activity-form-visibility-url="/settings/activity-form/field-visibility"
  data-activity-form-visibility-token="fixture-csrf-token">
@@ -38,17 +41,22 @@ FIXTURE = """
 <fieldset id="fieldset-weather"><legend data-activity-fieldset-toggle="WEATHER"><button type="button" aria-expanded="true" aria-controls="fieldset-weather"><span>Weather</span></button></legend>
 <select id="activity_weatherid"><option value="1">Unknown</option></select>
 <input id="activity_weatherSource" name="activity[weatherSource]">
-<div class="w50"><input id="activity_temperature" data-is-fahrenheit="0"></div>
+<div class="weatherdata-fields"><input id="activity_temperature" data-is-fahrenheit="0"></div>
 <span class="weatherdata-source"></span>
+<template data-weather-attribution="1">Source of weather data: © <a href="https://openweathermap.org/">OpenWeather</a> (ODbL)</template>
+<template data-weather-attribution="2">Source of weather data: internal database</template>
+<template data-weather-attribution="3">Source of weather data: Powered by Dark Sky</template>
+<template data-weather-attribution="4">Source of weather data: <a href="https://meteostat.net/">Meteostat</a> (CC BY 4.0)</template>
+<template data-weather-attribution="5">Source of weather data: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0)</template>
 <button type="button" class="weatherdata-button-edit">Edit</button>
 <button type="button" class="weatherdata-button-remove">Remove</button>
 <button type="button" class="weatherdata-button-load">Load</button>
-<span class="weatherdata-loading-text hide"></span>
-<div class="weatherdata-none-text hide"><p><em>No weather data present</em></p></div>
+<span class="weatherdata-loading-text" hidden></span>
+<div class="weatherdata-none-text" hidden><p><em>No weather data present</em></p></div>
 </fieldset>
 <fieldset id="fieldset-splits">
 <ul class="splits"></ul>
-<div class="split-prototype">
+<div class="split-prototype" data-lap-class="flex">
 <div class="split-distance"><label>Distance</label><input></div>
 <div class="split-duration"><input></div>
 <div class="split-intensity"><select><option value="">Active</option><option value="R">Rest</option></select></div>
@@ -85,7 +93,7 @@ try {
     $('#activity_temperature').val('  ');
     initialize();
     equal($('#activity_temperature').val(), '');
-    equal($('.weatherdata-none-text').hasClass('hide'), false);
+    equal($('.weatherdata-none-text').prop('hidden'), false);
     equal($('#activity_pace').val(), '5:00');
     equal($('#pace-unit').text(), '/km');
     equal($('#activity_kcal').val(), '500');
@@ -131,6 +139,8 @@ try {
     equal($('.splits li').length, 1);
     equal($('.splits li:first')[0] === secondSplit[0], true);
     equal(secondSplit.find('.split-distance input').attr('name'), 'activity[splits][0][distance]');
+    equal(secondSplit.find('.split-duration input').attr('name'), 'activity[splits][0][duration]');
+    equal(secondSplit.find('.split-intensity select').attr('name'), 'activity[splits][0][intensity]');
     $('.split-copy').trigger('click');
     equal($('.splits li').length, 2);
     equal($('.splits li:last .split-distance input').attr('name'), 'activity[splits][1][distance]');
@@ -150,7 +160,7 @@ try {
     for (const name of ['elements', 'min', 'i', 'tt']) {
         equal(Object.prototype.hasOwnProperty.call(window, name), globalsBeforeWeather[name]);
     }
-    equal($('.weatherdata-diagnostics li').text(), 'Dark Sky: no data available for this location/time');
+    equal($('.weatherdata-diagnostics li').text(), 'Dark Sky: keine Daten verfügbar');
     const noWeatherMessage = $('.weatherdata-none-text p em')[0];
     const checkPlaceholder = () => {
         equal($('.weatherdata-none-text p em')[0] === noWeatherMessage, true);
@@ -160,7 +170,7 @@ try {
     response = {empty: true, sources: [{source: 'openweathermap', reason: 'rate_limited'}]};
     $('.weatherdata-button-load').trigger('click');
     equal($('.weatherdata-diagnostics li').length, 1);
-    equal($('.weatherdata-diagnostics li').text(), 'OpenWeatherMap: query limit exceeded');
+    equal($('.weatherdata-diagnostics li').text(), 'OpenWeatherMap: Abfragelimit überschritten');
     checkPlaceholder();
 
     for (const emptyResponse of [{empty: true}, {empty: true, sources: []}]) {
@@ -170,7 +180,7 @@ try {
         response = emptyResponse;
         $('.weatherdata-button-load').trigger('click');
         equal($('.weatherdata-diagnostics').length, 0);
-        equal($('.weatherdata-none-text').hasClass('hide'), false);
+        equal($('.weatherdata-none-text').prop('hidden'), false);
         checkPlaceholder();
     }
 
@@ -180,7 +190,7 @@ try {
     networkFailure = true;
     $('.weatherdata-button-load').trigger('click');
     equal($('.weatherdata-diagnostics').length, 0);
-    equal($('.weatherdata-none-text').hasClass('hide'), false);
+    equal($('.weatherdata-none-text').prop('hidden'), false);
     checkPlaceholder();
     networkFailure = false;
 
@@ -188,7 +198,7 @@ try {
     equal($('.weatherdata-diagnostics li').length, 1);
     $('.weatherdata-button-remove').trigger('click');
     equal($('.weatherdata-diagnostics').length, 0);
-    equal($('.weatherdata-none-text').hasClass('hide'), false);
+    equal($('.weatherdata-none-text').prop('hidden'), false);
     checkPlaceholder();
 
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -254,10 +264,10 @@ try {
     response = {empty: false, weatherid: 1, temperature: 18, source: {id: 2, name: markup},
         location: {name: markup}};
     $('.weatherdata-button-load').trigger('click');
-    equal($('.weatherdata-source').text(), 'via ' + markup + ' (' + markup + ')');
+    equal($('.weatherdata-source').text(), 'Source of weather data: internal database (' + markup + ')');
     equal($('[data-weather-test]').length, 0);
     equal($('#activity_temperature').val(), '18');
-    equal($('.weatherdata-source').hasClass('hide'), false);
+    equal($('.weatherdata-source').prop('hidden'), false);
     equal($('.weatherdata-diagnostics').length, 0);
     checkPlaceholder();
 
@@ -273,7 +283,27 @@ try {
     ]) {
         response.location = location;
         $('.weatherdata-button-load').trigger('click');
-        equal($('.weatherdata-source').text(), 'via ' + markup + (expected ? ' (' + expected + ')' : ''));
+        equal($('.weatherdata-source').text(), 'Source of weather data: internal database' + (expected ? ' (' + expected + ')' : ''));
+    }
+
+    // The response provides only an ID to select the server-rendered credit.
+    for (const [id, label, url] of [
+        [1, '© OpenWeather (ODbL)', 'https://openweathermap.org/'],
+        [2, 'internal database', null],
+        [3, 'Powered by Dark Sky', null],
+        [4, 'Meteostat (CC BY 4.0)', 'https://meteostat.net/'],
+        [5, 'Open-Meteo (CC BY 4.0)', 'https://open-meteo.com/'],
+        [255, '', null],
+        [null, '', null],
+        ['5\"><img data-weather-test>', '', null]
+    ]) {
+        response.source = {id, name: markup};
+        response.location = {};
+        $('.weatherdata-button-load').trigger('click');
+        equal($('.weatherdata-source').text(), label ? 'Source of weather data: ' + label : '');
+        equal($('.weatherdata-source a').length, url ? 1 : 0);
+        if (url) equal($('.weatherdata-source a').attr('href'), url);
+        equal($('[data-weather-test]').length, 0);
     }
 
     activityForm.setOptions({loadWeather: true});
@@ -281,13 +311,13 @@ try {
     for (const fail of [false, true]) {
         networkFailure = fail;
         $('#activity_time_date').trigger('change');
-        equal($('.weatherdata-source').hasClass('hide'), false);
+        equal($('.weatherdata-source').prop('hidden'), false);
         equal($('#activity_temperature').val(), '18');
-        equal($('.weatherdata-loading-text').hasClass('hide'), true);
+        equal($('.weatherdata-loading-text').prop('hidden'), true);
     }
     $('.weatherdata-button-load').trigger('click');
-    equal($('.weatherdata-source').hasClass('hide'), true);
-    equal($('.weatherdata-button-edit').hasClass('hide'), false);
+    equal($('.weatherdata-source').prop('hidden'), true);
+    equal($('.weatherdata-button-edit').prop('hidden'), false);
     equal($('.weatherdata-diagnostics').length, 0);
     checkPlaceholder();
     const originalPost = $.post;
@@ -328,68 +358,68 @@ try {
         $('.weatherdata-button-load').trigger('click');
         return pending.shift();
     };
-    const weatherResponse = (temperature, name) => ({
-        empty: false, weatherid: 1, temperature, source: {id: 2, name}
+    const weatherResponse = (temperature, id) => ({
+        empty: false, weatherid: 1, temperature, source: {id, name: markup}
     });
     const checkWeather = (temperature, name) => {
         equal($('#activity_temperature').val(), String(temperature));
-        equal($('.weatherdata-source').text(), 'via ' + name);
-        equal($('.weatherdata-source').hasClass('hide'), false);
-        equal($('.weatherdata-loading-text').hasClass('hide'), true);
+        equal($('.weatherdata-source').text(), 'Source of weather data: ' + name);
+        equal($('.weatherdata-source').prop('hidden'), false);
+        equal($('.weatherdata-loading-text').prop('hidden'), true);
         equal($('.weatherdata-diagnostics').length, 0);
     };
 
     let older = loadWeather();
     let newer = loadWeather();
-    newer.resolve(weatherResponse(21, 'Newer'));
-    older.resolve(weatherResponse(11, 'Older'));
-    checkWeather(21, 'Newer');
+    newer.resolve(weatherResponse(21, 5));
+    older.resolve(weatherResponse(11, 4));
+    checkWeather(21, 'Open-Meteo (CC BY 4.0)');
 
     older = loadWeather();
     newer = loadWeather();
     older.reject();
-    equal($('.weatherdata-loading-text').hasClass('hide'), false);
-    equal($('.weatherdata-none-text').hasClass('hide'), true);
-    newer.resolve(weatherResponse(22, 'Latest'));
-    checkWeather(22, 'Latest');
+    equal($('.weatherdata-loading-text').prop('hidden'), false);
+    equal($('.weatherdata-none-text').prop('hidden'), true);
+    newer.resolve(weatherResponse(22, 4));
+    checkWeather(22, 'Meteostat (CC BY 4.0)');
 
     older = loadWeather();
     newer = loadWeather();
-    newer.resolve(weatherResponse(23, 'Latest'));
+    newer.resolve(weatherResponse(23, 5));
     older.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]});
-    checkWeather(23, 'Latest');
+    checkWeather(23, 'Open-Meteo (CC BY 4.0)');
 
     older = loadWeather();
     newer = loadWeather();
-    newer.resolve(weatherResponse(24, 'Latest'));
+    newer.resolve(weatherResponse(24, 4));
     older.reject();
-    checkWeather(24, 'Latest');
+    checkWeather(24, 'Meteostat (CC BY 4.0)');
 
     older = loadWeather();
     newer = loadWeather();
     newer.reject();
-    older.resolve(weatherResponse(10, 'Older'));
-    equal($('.weatherdata-source').hasClass('hide'), true);
-    equal($('.weatherdata-none-text').hasClass('hide'), false);
-    equal($('.weatherdata-loading-text').hasClass('hide'), true);
+    older.resolve(weatherResponse(10, 5));
+    equal($('.weatherdata-source').prop('hidden'), true);
+    equal($('.weatherdata-none-text').prop('hidden'), false);
+    equal($('.weatherdata-loading-text').prop('hidden'), true);
     equal($('#activity_temperature').val(), '24');
 
     const checkRemovedWeather = () => {
         equal($('#activity_temperature').val(), '');
         equal($('#activity_weatherSource').val(), '');
         equal($('.weatherdata-source').text(), '');
-        equal($('.weatherdata-source').hasClass('hide'), true);
-        equal($('.weatherdata-none-text').hasClass('hide'), false);
-        equal($('.weatherdata-loading-text').hasClass('hide'), true);
+        equal($('.weatherdata-source').prop('hidden'), true);
+        equal($('.weatherdata-none-text').prop('hidden'), false);
+        equal($('.weatherdata-loading-text').prop('hidden'), true);
         equal($('.weatherdata-diagnostics').length, 0);
         checkPlaceholder();
     };
     for (const complete of [
-        entry => entry.resolve(weatherResponse(12, 'Removed')),
+        entry => entry.resolve(weatherResponse(12, 4)),
         entry => entry.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]}),
         entry => entry.reject()
     ]) {
-        loadWeather().resolve(weatherResponse(25, 'Before removal'));
+        loadWeather().resolve(weatherResponse(25, 5));
         const outstanding = loadWeather();
         $('.weatherdata-button-remove').trigger('click');
         checkRemovedWeather();
@@ -400,14 +430,14 @@ try {
     older = loadWeather();
     $('.weatherdata-button-remove').trigger('click');
     newer = loadWeather();
-    older.resolve(weatherResponse(13, 'Removed'));
-    equal($('.weatherdata-loading-text').hasClass('hide'), false);
+    older.resolve(weatherResponse(13, 4));
+    equal($('.weatherdata-loading-text').prop('hidden'), false);
     equal($('#activity_temperature').val(), '');
-    newer.resolve(weatherResponse(26, 'After removal'));
-    checkWeather(26, 'After removal');
+    newer.resolve(weatherResponse(26, 5));
+    checkWeather(26, 'Open-Meteo (CC BY 4.0)');
 
     for (const complete of [
-        entry => entry.resolve(weatherResponse(12, 'Previous activity')),
+        entry => entry.resolve(weatherResponse(12, 4)),
         entry => entry.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]}),
         entry => entry.reject()
     ]) {
@@ -418,14 +448,24 @@ try {
         $('#activity').replaceWith(replacementForm);
         activityForm.init(replacementForm, {isNew: false, loadWeather: false});
         equal(pending.length, 0);
-        checkWeather(33, 'openweathermap.org');
+        checkWeather(33, '© OpenWeather (ODbL)');
         complete(outstanding);
-        checkWeather(33, 'openweathermap.org');
+        checkWeather(33, '© OpenWeather (ODbL)');
         equal($('#activity_weatherSource').val(), '1');
-        equal($('.weatherdata-none-text').hasClass('hide'), true);
+        equal($('.weatherdata-none-text').prop('hidden'), true);
     }
-    loadWeather().resolve(weatherResponse(34, 'Current activity'));
-    checkWeather(34, 'Current activity');
+    loadWeather().resolve(weatherResponse(34, 5));
+    checkWeather(34, 'Open-Meteo (CC BY 4.0)');
+    for (const [id, label] of [[2, 'internal database'], [3, 'Powered by Dark Sky'],
+        [4, 'Meteostat (CC BY 4.0)'], [5, 'Open-Meteo (CC BY 4.0)']]) {
+        const replacementForm = activityFormTemplate.clone();
+        replacementForm.find('#activity_temperature').val('35');
+        replacementForm.find('#activity_weatherSource').val(String(id));
+        $('#activity').replaceWith(replacementForm);
+        activityForm.init(replacementForm, {isNew: false, loadWeather: false});
+        checkWeather(35, label);
+    }
+
 
     $('body').append('<table id="ajax-navigation"><tbody>' +
         '<tr class="link highlight" data-activity="10"></tr>' +
@@ -489,9 +529,6 @@ def main():
     )
     module = (ROOT / "assets/modules/activity-form.mjs").as_uri()
     initializer = (ROOT / "assets/modules/activity-form-initializer.mjs").as_uri()
-    # The source modules under test import Luxon by its package name.
-    luxon = (ROOT / "node_modules/luxon/build/es6/luxon.mjs").as_uri()
-    tags = f'<script type="importmap">{{"imports": {{"luxon": "{luxon}"}}}}</script>' + tags
     for timezone in ("UTC", "Europe/Berlin", "America/New_York"):
         for mode in ("global-api", "module"):
             run(browser, tags, module, initializer, mode, timezone)
@@ -503,11 +540,15 @@ def run(browser, tags, module, initializer, mode, timezone):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "activity.html"
+        entries = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+        editor = next(path for path in entries["entryPoints"]["runtime-full"]["dynamic"]
+                      if path.startswith("build/activity-form-"))
         setup = (
             f'<script type="module">import {{ createActivityForm }} from "{module}";'
             f'import {{ initializeActivityForm }} from "{initializer}";'
+            + ('window.activityFormUnderTest = createActivityForm();' if mode == "module" else
+               f'import "{(ROOT / "public" / editor).as_uri()}";')
             + "document.getElementById('activity').setAttribute('data-activity-form', 'true');"
-            + ('window.activityFormUnderTest = createActivityForm();' if mode == "module" else "")
             + f'{SCRIPT}</script>'
         )
         page.write_text(
@@ -525,12 +566,16 @@ def run_deferred(browser, tags, timezone):
     )
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
-        page = directory / "activity-deferred.html"
+        page = directory / "index.html"
+        (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
+        entries = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+        tags = "".join(f'<script type="module" src="/{path.lstrip("/")}"></script>'
+                       for path in entries["entryPoints"]["runtime-full"]["js"])
         page.write_text(
             fixture + tags
             + """<script>
 const originalForm = document.getElementById('activity').outerHTML;
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     try {
         const $ = window.jQuery;
         const equal = (actual, expected) => {
@@ -539,8 +584,11 @@ document.addEventListener('DOMContentLoaded', () => {
         equal(typeof window.__runalyzeQueueFlush, 'undefined');
         equal(typeof window.__runalyzeShimFlushed, 'undefined');
         equal(typeof Runalyze.initializeActivityForm, 'undefined');
-        // The unmarked page must initialize before DOMContentLoaded, without Runalyze.init/reinit.
+        // The unmarked form loads its enhancement without bootstrapping the page.
         equal(Runalyze.isReady(), false);
+        for (let attempt = 0; !Runalyze.ActivityForm && attempt < 100; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 25));
+        }
         equal($('#activity_pace').val(), '5:00');
         equal($('#activity_kcal').val(), '500');
 
@@ -692,15 +740,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const overlay = $('#ajax');
         const continueLabel = 'Save & "continue"';
         const makeNavigation = () => {
-            const nav = $('<div id="ajax-navigation" class="hide" data-multi-editor="true">')
+            const nav = $('<div id="ajax-navigation" data-multi-editor="true" hidden>')
                 .attr('data-multi-editor-continue-label', continueLabel);
-            const table = $('<table>').appendTo(nav);
-            const tbody = $('<tbody>').appendTo(table);
+            const details = $('<details open><summary><span class="multi-edit-position"></span></summary></details>').appendTo(nav);
+            const list = $('<ol>').appendTo(details);
             for (const id of [10, 20, 30]) {
-                $('<tr>').addClass(id === 10 ? 'link highlight' : 'link')
+                $('<li>').addClass(id === 10 ? 'highlight' : '')
                     .attr({'data-activity': id, 'data-edit-url': '/activity/' + id + '/edit'})
-                    .append('<td><span class="multi-edit-remove-link">Remove</span></td>')
-                    .appendTo(tbody);
+                    .append('<button type="button" class="multi-edit-open">Open</button><button type="button" class="multi-edit-remove-link">Remove</button>')
+                    .appendTo(list);
             }
             return nav;
         };
@@ -724,7 +772,7 @@ document.addEventListener('DOMContentLoaded', () => {
             Runalyze.reinit();
             equal(requestedUrls.join(','), '/activity/10/edit');
             equal($('#ajax-outer > #ajax-navigation').length, 1);
-            equal($('#ajax-navigation').hasClass('hide'), false);
+            equal($('#ajax-navigation').prop('hidden'), false);
             equal($('#activity_next-multi-editor').val(), '20');
             equal($('#activity input[type=submit]').val(), continueLabel);
             equal($('#ajax-prev, #ajax-next').length, 0);
@@ -732,23 +780,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
             Runalyze.reinit();
             equal(requestedUrls.length, 1);
-            $('#ajax-navigation tr[data-activity="20"]').trigger('click');
+            $('#ajax-navigation li[data-activity="20"] .multi-edit-open').trigger('click');
             equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit');
-            equal($('#ajax-navigation tr[data-activity="10"]').hasClass('edited'), true);
-            equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+            equal($('#ajax-navigation li[data-activity="10"]').hasClass('edited'), true);
+            equal($('#ajax-navigation li.highlight').attr('data-activity'), '20');
+            equal($('#ajax-navigation [aria-current]').closest('li').attr('data-activity'), '20');
+            equal($('.multi-edit-position').text(), '2 / 3');
             equal($('#activity_next-multi-editor').val(), '30');
 
-            $('#ajax-navigation tr[data-activity="10"] .multi-edit-remove-link').trigger('click');
+            $('#ajax-navigation li[data-activity="10"] .multi-edit-remove-link').trigger('click');
             equal(requestedUrls.length, 2);
-            equal($('#ajax-navigation tr[data-activity="10"]').length, 0);
-            $('#ajax-navigation tr[data-activity="30"]').trigger('click');
+            equal($('#ajax-navigation li[data-activity="10"]').length, 0);
+            $('#ajax-navigation li[data-activity="30"] .multi-edit-open').trigger('click');
             equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit,/activity/30/edit');
             equal($('#activity_next-multi-editor').val(), '');
             equal($('#activity input[type=submit]').val(), 'Save');
             equal($('#ajax-prev, #ajax-next').length, 0);
 
             $('#ajax-navigation').remove();
-            overlay.html(makeNavigation().find('tbody').empty().end());
+            overlay.html(makeNavigation().find('ol').empty().end());
             Runalyze.reinit();
             equal(requestedUrls.length, 3);
             equal($('#ajax-outer > #ajax-navigation').length, 1);
@@ -757,13 +807,13 @@ document.addEventListener('DOMContentLoaded', () => {
             Runalyze.reinit();
             equal(requestedUrls.length, 4);
             $('#activity_kcal').val('123');
-            $('#ajax-navigation tr[data-activity="20"] .multi-edit-remove-link').trigger('click');
+            $('#ajax-navigation li[data-activity="20"] .multi-edit-remove-link').trigger('click');
             equal(requestedUrls.length, 4);
             equal($('#activity_next-multi-editor').val(), '30');
             equal($('#activity input[type=submit]').val(), continueLabel);
             equal($('#activity_kcal').val(), '123');
 
-            $('#ajax-navigation tr[data-activity="30"] .multi-edit-remove-link').trigger('click');
+            $('#ajax-navigation li[data-activity="30"] .multi-edit-remove-link').trigger('click');
             equal(requestedUrls.length, 4);
             equal($('#activity_next-multi-editor').val(), '');
             equal($('#activity input[type=submit]').val(), 'Save');
@@ -774,9 +824,9 @@ document.addEventListener('DOMContentLoaded', () => {
             Runalyze.reinit();
             equal(requestedUrls.length, 5);
             $('#activity_kcal').val('456');
-            $('#ajax-navigation tr[data-activity="10"] .multi-edit-remove-link').trigger('click');
+            $('#ajax-navigation li[data-activity="10"] .multi-edit-remove-link').trigger('click');
             equal(requestedUrls.length, 5);
-            equal($('#ajax-navigation tr.highlight').length, 0);
+            equal($('#ajax-navigation li.highlight').length, 0);
             equal($('#activity_next-multi-editor').val(), '');
             equal($('#activity input[type=submit]').val(), 'Save');
             equal($('#activity_kcal').val(), '456');
@@ -802,7 +852,7 @@ document.addEventListener('DOMContentLoaded', () => {
             $('#ajax-navigation').remove();
             overlay.html(makeNavigation());
             Runalyze.reinit();
-            $('#ajax-navigation tr[data-activity="20"]').trigger('click');
+            $('#ajax-navigation li[data-activity="20"] .multi-edit-open').trigger('click');
             equal(pending.length, 2);
             const first = pending.shift();
             const second = pending.shift();
@@ -811,16 +861,16 @@ document.addEventListener('DOMContentLoaded', () => {
             second.resolve();
             const currentForm = $('#activity')[0];
             equal($('#activity').attr('data-fixture-url'), second.url);
-            equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+            equal($('#ajax-navigation li.highlight').attr('data-activity'), '20');
             equal($('#activity_next-multi-editor').val(), '30');
             first.resolve();
             equal($('#activity')[0] === currentForm, true);
             equal(window.executedActivityResponses.length, 0);
             equal(overlay.find('script').length, 0);
-            equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+            equal($('#ajax-navigation li.highlight').attr('data-activity'), '20');
 
-            $('#ajax-navigation tr[data-activity="10"]').trigger('click');
-            $('#ajax-navigation tr[data-activity="30"]').trigger('click');
+            $('#ajax-navigation li[data-activity="10"] .multi-edit-open').trigger('click');
+            $('#ajax-navigation li[data-activity="30"] .multi-edit-open').trigger('click');
             pending.shift().reject();
             equal($('#activity')[0] === currentForm, true);
             equal(overlay.hasClass(Runalyze.Options.loadingClass()), true);
@@ -830,15 +880,15 @@ document.addEventListener('DOMContentLoaded', () => {
             equal(window.executedActivityResponses.length, 0);
             equal(overlay.hasClass(Runalyze.Options.loadingClass()), false);
 
-            $('#ajax-navigation tr[data-activity="10"]').trigger('click');
-            $('#ajax-navigation tr[data-activity="20"]').trigger('click');
+            $('#ajax-navigation li[data-activity="10"] .multi-edit-open').trigger('click');
+            $('#ajax-navigation li[data-activity="20"] .multi-edit-open').trigger('click');
             const staleSuccess = pending.shift();
             pending.shift().reject();
             equal(overlay.find('.error').text().includes('Fixture failure'), true);
             staleSuccess.resolve();
             equal(overlay.find('.error').text().includes('Fixture failure'), true);
 
-            $('#ajax-navigation tr[data-activity="30"]').trigger('click');
+            $('#ajax-navigation li[data-activity="30"] .multi-edit-open').trigger('click');
             const closingRequest = pending.shift();
             Runalyze.Overlay.close();
             closingRequest.resolve();
@@ -917,7 +967,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>""",
             encoding="utf-8",
         )
-        assert_browser(browser, directory, page, timezone, "Vite lifecycle")
+        run_dom_result_fixture(browser, directory, timezone + " Vite lifecycle", env={**os.environ, "TZ": timezone})
 
 
 def assert_browser(browser, directory, page, timezone, mode):

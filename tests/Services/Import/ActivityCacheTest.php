@@ -84,6 +84,13 @@ final class ActivityCacheTest extends TestCase
         $this->assertSame($this->owner->getId(), $cached->getAccount()->getId());
     }
 
+    public function testFileNameIsAddedToTheSubmittedActivity(): void
+    {
+        $hash = $this->cache->save(new Training()->setAccount($this->owner)->setFileName('watch.fit'));
+
+        $this->assertSame('watch.fit', $this->cache->get($this->owner, $hash, new Training()->setAccount($this->owner))?->getFileName());
+    }
+
     public function testSaveProducesDifferentOpaqueTokensForDifferentActivities(): void
     {
         $hashA = $this->cache->save(new Training()->setAccount($this->owner));

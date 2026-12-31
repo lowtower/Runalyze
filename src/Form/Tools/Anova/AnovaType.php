@@ -55,9 +55,6 @@ class AnovaType extends AbstractType
         $builder
             ->add('dateFrom', DateType::class, [
                 'widget' => 'single_text',
-                'attr' => [
-                    'class' => 'small-size',
-                ],
                 'model_timezone' => 'UTC',
                 'view_timezone' => 'UTC',
                 'constraints' => [
@@ -66,9 +63,6 @@ class AnovaType extends AbstractType
             ])
             ->add('dateTo', DateType::class, [
                 'widget' => 'single_text',
-                'attr' => [
-                    'class' => 'small-size',
-                ],
                 'model_timezone' => 'UTC',
                 'view_timezone' => 'UTC',
                 'constraints' => [
@@ -85,7 +79,7 @@ class AnovaType extends AbstractType
                 'choice_translation_domain' => false,
                 'attr' => [
                     'data-placeholder' => $this->translator->trans('Choose sport(s)'),
-                    'class' => 'chosen-select full-size',
+                    'data-runalyze-multi-select' => '',
                 ],
                 'choice_attr' => function ($sport, $key, $index): array {
                     /** @var Sport $sport */
@@ -105,7 +99,7 @@ class AnovaType extends AbstractType
                 'choice_translation_domain' => false,
                 'attr' => [
                     'data-placeholder' => $this->translator->trans('Choose activity type(s)'),
-                    'class' => 'chosen-select full-size',
+                    'data-runalyze-multi-select' => '',
                 ],
                 'choice_attr' => function ($type, $key, $index): array {
                     /** @var Type $type */

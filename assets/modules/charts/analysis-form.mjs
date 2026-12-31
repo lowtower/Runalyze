@@ -1,5 +1,4 @@
 import { createBoxplotSpecification } from './boxplot.mjs';
-import { createTrendSpecification } from './trend.mjs';
 
 export function registerAnalysisForms() {
     const pending = new WeakMap();
@@ -21,10 +20,7 @@ export function registerAnalysisForms() {
         const current = () => !controller.signal.aborted && form.isConnected && plot.isConnected;
         const showMessage = message => {
             const paragraph = document.createElement('p');
-            paragraph.className = 'text';
-            const emphasis = document.createElement('em');
-            emphasis.textContent = message;
-            paragraph.append(emphasis);
+            paragraph.textContent = message;
             plot.replaceChildren(paragraph);
         };
         const title = form.querySelector(anova ? '#anova_valueToLookAt' : '#trend_analysis_valueToLookAt')
@@ -49,6 +45,10 @@ export function registerAnalysisForms() {
                 return;
             }
             try {
+                const { createTrendSpecification } = anova ? {} : await import('./trend.mjs');
+                if (!current()) {
+                    return;
+                }
                 const specification = anova
                     ? createBoxplotSpecification(json.groups, json.formatter, {
                         median: plot.dataset.median,
@@ -65,20 +65,20 @@ export function registerAnalysisForms() {
                     return;
                 }
                 const heading = document.createElement('p');
-                heading.className = 'c small';
+                heading.className = 'text-center text-xs text-muted';
                 heading.textContent = title;
                 const chart = document.createElement('div');
                 chart.className = 'runalyze-chart';
-                chart.style.width = '810px';
-                chart.style.maxWidth = '100%';
                 chart.style.height = (anova ? 60 + 30 * specification.rows.length : 260) + 'px';
                 chart.setAttribute('role', 'img');
                 chart.setAttribute('aria-label', title);
                 chart.setAttribute('data-runalyze-chart', JSON.stringify(specification));
                 plot.replaceChildren(heading, chart);
             } catch (error) {
-                console.error(error);
-                showMessage(plot.dataset.plotError);
+                if (current()) {
+                    console.error(error);
+                    showMessage(plot.dataset.plotError);
+                }
             }
         } catch (error) {
             if (current()) {

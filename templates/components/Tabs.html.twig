@@ -1,0 +1,4 @@
+{% props label %}
+<nav aria-label="{{ label }}" {{ attributes.defaults({class: 'd-tabs d-tabs-border flex-nowrap overflow-x-auto'}) }}>
+    {%- block content %}{% endblock -%}
+</nav>

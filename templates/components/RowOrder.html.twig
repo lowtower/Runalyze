@@ -1,0 +1,8 @@
+{# Position of a row that can be moved. The script swaps the row with its neighbor in the same list. #}
+{% props name, position, label, id = null %}
+<div {{ attributes.defaults({class: 'flex items-center'}) }}>
+    <input type="text" inputmode="numeric" data-runalyze-row-position{% if id %} id="{{ id }}"{% endif %} name="{{ name }}" value="{{ position }}" aria-label="{{ 'Order'|trans }}: {{ label }}" class="d-input d-input-sm w-11 border-outline px-1 text-center text-[0.8125rem] pointer-coarse:min-h-11 pointer-coarse:text-base">
+    {% for direction, title in {up: 'Move up'|trans, down: 'Move down'|trans} %}
+        <button type="button" data-runalyze-row-move="{{ direction }}" aria-label="{{ title }}: {{ label }}" class="d-btn d-btn-ghost d-btn-sm d-btn-square pointer-coarse:min-h-11 pointer-coarse:min-w-11"><i class="fa fa-arrow-{{ direction }}" aria-hidden="true"></i></button>
+    {% endfor %}
+</div>

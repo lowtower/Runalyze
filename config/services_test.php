@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 use App\Component\Account\Registration;
 use App\Component\Dataset\DatasetConfigurationLoader;
+use App\Component\Search\SearchResultsFactory;
 use App\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use App\Controller\AccountController;
-use App\Controller\My\BodyValuesController;
-use App\Controller\My\EquipmentController;
-use App\Controller\My\SearchController;
-use App\Controller\My\Tools\JsonImportToolController;
-use App\Controller\My\Tools\ToolsController;
+use App\Controller\BodyValuesController;
+use App\Controller\SearchController;
+use App\Controller\Settings\EquipmentController;
 use App\Controller\Settings\SettingsController;
+use App\Controller\Tools\JsonImportToolController;
+use App\Controller\Tools\ToolsController;
 use App\EntityListener\ActivityListener;
 use App\Form\Settings\AccountType;
 use App\Security\TwoFactor\TotpAuthenticator;
 use App\Services\Activity\ActivityPresentationContextFactory;
 use App\Services\Dashboard\DataBrowserFactory;
-use App\Services\Import\GeoTiffReader;
 use App\Services\Import\TimezoneLookup;
 use Doctrine\DBAL\Driver\AbstractSQLiteDriver\Middleware\EnableForeignKeys;
 use Symfony\Component\Clock\MockClock;
@@ -62,8 +62,10 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->get(AccountType::class)
         ->arg('$clock', service('test.ui_clock'));
     $services->get(SearchController::class)
+        ->arg('$clock', service('test.ui_clock'));
+    $services->get(SearchResultsFactory::class)
         ->arg('$clock', service('test.ui_clock'))
-        ->arg('$searchConnection', service('doctrine.dbal.unittest_connection'));
+        ->arg('$connection', service('doctrine.dbal.unittest_connection'));
     $services->get(JsonImportToolController::class)
         ->arg('$connection', service('doctrine.dbal.unittest_connection'));
     $services->get(ToolsController::class)
@@ -82,8 +84,6 @@ return static function (ContainerConfigurator $containerConfigurator): void {
         ->arg('$connection', service('doctrine.dbal.unittest_connection'))
         ->arg('$databasePrefix', '%database_prefix.unittest%');
 
-    $services->get(GeoTiffReader::class)
-        ->arg(0, '%kernel.project_dir%/data/srtm');
     $services->get(TimezoneLookup::class)
         ->arg(0, '%kernel.project_dir%/data/timezone.sqlite');
 

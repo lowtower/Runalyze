@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Command;
 
 use App\Command\InstallFilesystemCommand;
+use App\Component\Installation\InstallationFiles;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 
+#[Group('default')]
 final class InstallFilesystemCommandTest extends TestCase
 {
     private Filesystem $filesystem;
@@ -32,7 +36,7 @@ final class InstallFilesystemCommandTest extends TestCase
 
     private function createCommand(): InstallFilesystemCommand
     {
-        return new InstallFilesystemCommand($this->filesystem, $this->tempProjectDirectory);
+        return new InstallFilesystemCommand(new InstallationFiles($this->filesystem, $this->tempProjectDirectory));
     }
 
     public function testCommandConfiguration(): void
@@ -68,21 +72,13 @@ final class InstallFilesystemCommandTest extends TestCase
         $this->assertStringContainsString('... done.', $display);
     }
 
-    public function testExecuteCatchesIOExceptionAndStillReturnsSuccessWhenSourceFileIsMissing(): void
+    public function testExplicitFilesystemSetupFailsWhenTheSourceIsMissing(): void
     {
-        $targetPath = $this->tempProjectDirectory . '/.htaccess';
-
         $tester = new CommandTester($this->createCommand());
-        $exitCode = $tester->execute([]);
-
-        $this->assertSame(0, $exitCode);
-
-        $this->assertFileDoesNotExist($targetPath);
-
-        $display = $tester->getDisplay();
-        $this->assertStringContainsString('Setup RUNALYZE file system...', $display);
-        $this->assertStringContainsString('Copying .htaccess.dist to .htaccess', $display);
-        $this->assertStringContainsString('... done.', $display);
+        $this->assertSame(Command::FAILURE, $tester->execute([]));
+        $this->assertFileDoesNotExist($this->tempProjectDirectory . '/.htaccess');
+        $this->assertStringContainsString('Could not copy .htaccess.dist', $tester->getDisplay());
+        $this->assertStringNotContainsString('... done.', $tester->getDisplay());
     }
 
     public function testExecuteDoesNotOverwriteAnAlreadyNewerExistingHtaccess(): void

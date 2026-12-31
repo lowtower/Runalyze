@@ -1,186 +1,166 @@
 import * as d3 from '../../modules/charts/d3-runtime.mjs';
-import { radialProgress } from '../../modules/feature-widgets.mjs';
 import { secondsToString } from '../../modules/common.mjs';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../modules/charts/climb-profile.mjs';
 import { createD3Plot } from '../../modules/charts/d3-plot.mjs';
 import { calculateClimbScore } from '../../modules/charts/climb-score.mjs';
 
+const plotHeight = 200;
+
+function plotWidth(element) {
+    return Math.max(element.clientWidth, 280) || 690;
+}
+
 export function renderClimbScore(stream, unitSystem, errorMessage, root = document) {
-    const $root = $(root);
-    var $plot = $root.find('[id="hill-score-elevation-plot"]');
+    const plotElement = root.querySelector('[id="hill-score-elevation-plot"]');
     const showError = element => {
-        element.empty().append($('<p class="text">').append($('<em>').text(errorMessage))).removeClass('loading');
+        const message = document.createElement('p');
+        message.className = 'p-1.5 text-muted';
+        message.textContent = errorMessage;
+        element.replaceChildren(message);
+        element.classList.remove('loading');
     };
     let profile;
     try {
         profile = prepareClimbProfile(stream, unitSystem.transformer.distance, unitSystem.transformer.elevation);
     } catch (error) {
         console.error(error);
-        showError($plot);
+        showError(plotElement);
         return;
     }
     const { raw: untransformedData, display: data, times } = profile;
-    var score = calculateClimbScore(untransformedData);
-    var hillScore = score.totalScore.weightedSumClimbs;
+    const score = calculateClimbScore(untransformedData);
+    const hillScore = score.totalScore.weightedSumClimbs;
 
-    var $circleScore = $root.find('[id="hill-score-progress"]');
+    const progress = root.querySelector('[id="hill-score-progress"]');
+    progress.style.setProperty('--d-value', String(Math.min(100, hillScore * 10)));
+    progress.setAttribute('aria-valuenow', hillScore.toFixed(1));
+    progress.textContent = hillScore.toFixed(1);
 
-    radialProgress($circleScore, hillScore / 10.0, hillScore);
+    root.querySelector('[data-climb-hilly]').textContent = score.percentageHilly.toFixed(0) + ' %';
+    root.querySelector('[data-climb-flat]').textContent = score.percentageFlat.toFixed(0) + ' %';
+    root.querySelector('[data-climb-ratio]').value = score.percentageHilly;
 
-    var $flatOrHilly = $root.find('[id="hill-score-hilly-or-not"]');
-    var $flatOrHillyScore = $flatOrHilly.find(".hilly-score-hilly-or-not-score");
-    var $flatOrHillyBar = $flatOrHilly.find(".hilly-score-hilly-or-not-bar");
+    const list = root.querySelector('[id="climb-list"]');
+    const template = root.querySelector('template[data-climb-template]');
+    const climbMark = index => plotElement.querySelectorAll('.climb')[index];
+    const { formatter, transformer } = unitSystem;
 
-    $($flatOrHillyScore[0]).text(score.percentageHilly.toFixed(0) + "%");
-    $($flatOrHillyScore[1]).text(score.percentageFlat.toFixed(0) + "%");
-    $($flatOrHillyBar[0]).css('width', (0.99 * score.percentageHilly).toFixed(0) + "%");
-    $($flatOrHillyBar[1]).css('width', (0.99 * score.percentageFlat).toFixed(0) + "%");
+    const renderProfile = (element, climb) => {
+        try {
+            const climbData = data.slice(climb.indexStart, climb.indexEnd + 1)
+                .map(point => [point[0] - data[climb.indexStart][0], point[1]]);
+            const segments = climbProfileSegments(
+                untransformedData.slice(climb.indexStart, climb.indexEnd + 1), climbData);
+            const plot = createD3Plot(d3, climbData).size(plotWidth(element), plotHeight);
+            plot.yValue = d => d[1];
+            const [low, high] = d3.extent(climbData, plot.yValue);
+            plot.yScale = d3.scaleLinear().range([plotHeight, 0]).domain([low - 0.1 * (high - low), high]).nice();
+            plot.select(element);
+            plot.xAxis.tickFormat(formatter.distance).ticks(5);
+            plot.yAxis.tickFormat(formatter.elevation).ticks(6);
+            plot.drawAxes();
+            plot.drawYGrid(6);
 
-    var $table = $root.find('[id="climb-table"]');
+            for (const { points, grade, alpha, showLabel } of segments) {
+                plot.plotArea().append('path')
+                    .datum(points)
+                    .attr('class', 'area climb-gradient')
+                    .attr('fill-opacity', alpha)
+                    .attr('d', d3.area().x(plot.xMap).y0(plotHeight).y1(plot.yMap));
+                plot.plotArea().append('path')
+                    .attr('class', 'climb-gradient-line')
+                    .attr('d', d3.line().x(plot.xMap).y(plot.yMap)(points));
+                if (showLabel) {
+                    plot.plotArea().append('text')
+                        .attr('class', 'c')
+                        .attr('x', plot.xMap([(points[points.length - 1][0] + points[0][0]) / 2, 0]))
+                        .attr('y', plotHeight - 5)
+                        .text(grade.toFixed(1) + '%');
+                }
+            }
+        } catch (error) {
+            console.error(error);
+            showError(element);
+        }
+    };
 
-    if (score.climbs.length) {
-        $table.find("tr").remove();
-
-        $.each(score.climbs, function (i, climb) {
-            climb.duration = climbDuration(times, climb);
-
-            const row = $('<tr class="climb-details">');
-            const values = [
-                unitSystem.formatter.distance(unitSystem.transformer.distance(climb.distanceStart)),
-                unitSystem.formatter.elevation(unitSystem.transformer.elevation(climb.elevation / 1000)),
-                unitSystem.formatter.distance(unitSystem.transformer.distance(climb.distance)),
-                climb.gradient.toFixed(1) + ' %',
-                climb.category,
-                climb.scoreFietsSum.toFixed(1),
-                climb.duration === null ? '-' : secondsToString(climb.duration, true),
-                climb.duration === null ? '-' : unitSystem.formatter.pace(unitSystem.transformer.pace(climb.duration / climb.distance)),
-                climb.duration === null ? '-' : unitSystem.formatter.elevation(unitSystem.transformer.elevation(climb.elevation / (climb.duration / 3600) / 1000)) + '/h'
-            ];
-            values.forEach((value, index) => $('<td>').toggleClass('c', index === 4).text(value).appendTo(row));
-            row.appendTo($table)
-                .on('mouseover', function(){ $(this).addClass('highlight'); $plot.find('.climb:eq('+i+')').addClass('hover'); })
-                .on('mouseout', function(){ $(this).removeClass('highlight'); $plot.find('.climb:eq('+i+')').removeClass('hover'); })
-                .on('click', function(){
-                    var closeEvent = $(this).find('.highlight').length;
-
-                    $table.find('.highlight').removeClass('highlight');
-                    $table.find('.climb-profile').fadeOut();
-                    $plot.find('.climb.clicked').removeClass('clicked');
-
-                    if (closeEvent) {
-                        return;
-                    }
-
-                    $(this).find('td').addClass('highlight');
-                    $plot.find('.climb:eq('+i+')').addClass('clicked');
-
-                    if ($(this).next().hasClass('climb-profile')) {
-                        $(this).next().fadeIn();
-                    } else {
-                        const detail = $('<div class="svg-container loading" style="min-height:200px;margin-left:auto">');
-                        $('<tr class="climb-profile">').append($('<td colspan="9">').append(detail)).insertAfter($(this));
-
-                        try {
-                            const climbData = data.slice(climb.indexStart, climb.indexEnd + 1)
-                                .map(point => [point[0] - data[climb.indexStart][0], point[1]]);
-                            const segments = climbProfileSegments(
-                                untransformedData.slice(climb.indexStart, climb.indexEnd + 1), climbData);
-
-                            var climbPlot = createD3Plot(d3, climbData).size(690, 200);
-                            climbPlot.yValue = function(d) { return d[1]; };
-
-                            var yDomainClimb = [d3.min(climbData, climbPlot.yValue), d3.max(climbData, climbPlot.yValue)],
-                                h = climbPlot.height();
-
-                            climbPlot.yScale = d3.scaleLinear().range([h, 0]).domain([yDomainClimb[0] - 0.1*(yDomainClimb[1]-yDomainClimb[0]), yDomainClimb[1]]).nice();
-                            climbPlot.select(detail[0]);
-
-                            climbPlot.xAxis.tickFormat(unitSystem.formatter.distance);
-                            climbPlot.yAxis.tickFormat(unitSystem.formatter.elevation).ticks(6);
-
-                            climbPlot.drawAxes();
-                            climbPlot.drawYGrid(6);
-
-                            for (const { points: segData, grade: segGrade, alpha: segAlpha, showLabel } of segments) {
-                                climbPlot.plotArea().append("path")
-                                    .datum(segData)
-                                    .attr("class", "area")
-                                    .attr("stroke-width", "0")
-                                    .attr("fill", d3.interpolateOrRd(segAlpha))
-                                    .attr("d", d3.area().x(climbPlot.xMap).y0(h).y1(climbPlot.yMap));
-
-                                climbPlot.plotArea().append("path")
-                                    .attr("fill", "none")
-                                    .attr("stroke", "#999")
-                                    .attr("stroke-width", "2px")
-                                    .attr("d", d3.line().x(climbPlot.xMap).y(climbPlot.yMap)(segData));
-
-                                if (showLabel) {
-                                    climbPlot.plotArea().append("text")
-                                        .attr("class", "c")
-                                        .attr("x", climbPlot.xMap([(segData[segData.length-1][0] + segData[0][0])/2, 0]))
-                                        .attr("y", h-5)
-                                        .text(segGrade.toFixed(1)+'%');
-                                }
-                            }
-                        } catch (e) {
-                            console.log(e);
-
-                            showError(detail);
-                        } finally {
-                            detail.removeClass('loading');
-                        }
-                    }
-                });
+    const rows = score.climbs.map((climb, index) => {
+        const duration = climbDuration(times, climb);
+        const values = {
+            start: formatter.distance(transformer.distance(climb.distanceStart)),
+            elevation: formatter.elevation(transformer.elevation(climb.elevation / 1000)),
+            length: formatter.distance(transformer.distance(climb.distance)),
+            gradient: climb.gradient.toFixed(1) + ' %',
+            category: climb.category,
+            fiets: climb.scoreFietsSum.toFixed(1),
+            duration: duration === null ? '-' : secondsToString(duration, true),
+            pace: duration === null ? '-' : formatter.pace(transformer.pace(duration / climb.distance)),
+            vertical_pace: duration === null ? '-' : formatter.elevation(transformer.elevation(climb.elevation / (duration / 3600) / 1000)) + '/h'
+        };
+        const row = template.content.firstElementChild.cloneNode(true);
+        for (const element of row.querySelectorAll('[data-climb-value]')) {
+            element.textContent = values[element.dataset.climbValue];
+        }
+        const details = row.querySelector('details');
+        const profileElement = row.querySelector('[data-climb-profile]');
+        details.addEventListener('toggle', () => {
+            climbMark(index)?.classList.toggle('clicked', details.open);
+            if (details.open && !profileElement.hasChildNodes()) {
+                renderProfile(profileElement, climb);
+            }
         });
-    }
+        row.addEventListener('mouseenter', () => climbMark(index)?.classList.add('hover'));
+        row.addEventListener('mouseleave', () => climbMark(index)?.classList.remove('hover'));
+        return row;
+    });
+    list.replaceChildren(...rows);
+    root.querySelector('[data-climb-empty]').hidden = rows.length > 0;
 
     try {
-        var plot = createD3Plot(d3, data).size(690, 200);
-        plot.yValue = function(d) { return d[1]; };
+        const plot = createD3Plot(d3, data).size(plotWidth(plotElement), plotHeight);
+        plot.yValue = d => d[1];
 
-        var yDomain = [d3.min(data, plot.yValue), d3.max(data, plot.yValue)];
+        const [low, high] = d3.extent(data, plot.yValue);
+        const margin = 0.2 * (high - low);
+        plot.yScale = d3.scaleLinear().range([plotHeight, 0]).domain([Math.max(Math.min(0, low), low - margin), high + margin]).nice();
+        plot.select(plotElement);
 
-        plot.yScale = d3.scaleLinear().range([plot.height(), 0]).domain([Math.max(Math.min(0, yDomain[0]), yDomain[0]-.2*(yDomain[1]-yDomain[0])), yDomain[1]+.2*(yDomain[1]-yDomain[0])]).nice();
-        plot.select($plot[0]);
-
-        plot.xAxis.tickFormat(unitSystem.formatter.distance);
-        plot.yAxis.tickFormat(unitSystem.formatter.elevation).ticks(6);
+        plot.xAxis.tickFormat(formatter.distance).ticks(5);
+        plot.yAxis.tickFormat(formatter.elevation).ticks(6);
 
         plot.drawAxes();
         plot.drawYGrid(6);
-        plot.drawArea(data, "elevation");
+        plot.drawArea(data, 'elevation');
 
-        var climbArea = plot.svg().append("g");
+        const climbArea = plot.svg().append('g');
 
-        $.each(score.climbs, function (i, c) {
-            var g = climbArea.append("g").attr("class", "climb"),
-                x0 = plot.xMap(data[c.indexStart]),
-                y0 = plot.yMap(data[c.indexStart]),
-                x = plot.xMap(data[c.indexEnd]),
-                y = plot.yMap(data[c.indexEnd]),
-                h = plot.height(),
-                b = g.append("g").attr("class", "climb-badge")
-                    .attr("transform", "translate(" + x + "," + (y - 10) + ")");
+        score.climbs.forEach((climb, index) => {
+            const start = data[climb.indexStart];
+            const end = data[climb.indexEnd];
+            const group = climbArea.append('g').attr('class', 'climb');
+            const badge = group.append('g').attr('class', 'climb-badge')
+                .attr('transform', 'translate(' + plot.xMap(end) + ',' + (plot.yMap(end) - 10) + ')');
 
-            b.append("circle").attr("r", "7");
-            b.append("text").text(c.category);
+            badge.append('circle').attr('r', '7');
+            badge.append('text').text(climb.category);
 
-            g.append("path").attr("class", "climb-profile")
-                .datum(data.slice(c.indexStart, c.indexEnd + 1))
-                .attr("d", d3.area().x(plot.xMap).y0(h).y1(plot.yMap));
+            group.append('path').attr('class', 'climb-profile')
+                .datum(data.slice(climb.indexStart, climb.indexEnd + 1))
+                .attr('d', d3.area().x(plot.xMap).y0(plotHeight).y1(plot.yMap));
 
-            g.append("line").attr("class", "climb-start").attr("x1", x0).attr("x2", x0).attr("y1", h).attr("y2", y0);
-            g.append("line").attr("class", "climb-end").attr("x1", x).attr("x2", x).attr("y1", h).attr("y2", y);
+            for (const [name, point] of [['climb-start', start], ['climb-end', end]]) {
+                group.append('line').attr('class', name)
+                    .attr('x1', plot.xMap(point)).attr('x2', plot.xMap(point))
+                    .attr('y1', plotHeight).attr('y2', plot.yMap(point));
+            }
 
-            g.on('mouseover', function (){ $table.find('tr.climb-details:eq('+ i +')').addClass('highlight') });
-            g.on('mouseout', function (){ $table.find('tr.climb-details:eq('+ i +')').removeClass('highlight') });
+            group.on('mouseover', () => rows[index].classList.add('outline', 'outline-primary'));
+            group.on('mouseout', () => rows[index].classList.remove('outline', 'outline-primary'));
         });
-    } catch (e) {
-        console.log(e);
-
-        showError($plot);
+    } catch (error) {
+        console.error(error);
+        showError(plotElement);
     } finally {
-        $plot.removeClass('loading');
+        plotElement.classList.remove('loading');
     }
 }

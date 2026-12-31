@@ -13,7 +13,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * Changes made by administrators to the access and the role of other accounts, each recorded in the access audit.
+ * Changes to account access and roles by administrators and server operators, recorded in the access audit.
  */
 final readonly class AccountAccessManager
 {
@@ -103,12 +103,39 @@ final readonly class AccountAccessManager
             $target,
             $actor,
             AccountAccessEvent::ACTION_PROMOTED,
-            static fn (Account $account): bool => $account->getRole() === UserRole::User && $account->isEnabled(),
-            static function (Account $account): bool {
-                $account->setRole(UserRole::Admin);
+            $this->canPromote(...),
+            $this->grantAdministratorRights(...)
+        );
+    }
 
-                return true;
-            }
+    /**
+     * Server operators may recover access without an existing administrator.
+     * An already enabled administrator is a successful no-op.
+     */
+    public function promoteForOperator(Account $target): bool
+    {
+        return $this->change(
+            $target,
+            null,
+            AccountAccessEvent::ACTION_PROMOTED,
+            fn (Account $account): bool => $this->canPromote($account) || $this->isAdministrator($account),
+            $this->grantAdministratorRights(...),
+            unchangedIsSuccess: true
+        );
+    }
+
+    /**
+     * Server operators may recover any account, including administrators.
+     * This does not change the account's role or suspension state.
+     */
+    public function disableTwoFactorForOperator(Account $target): bool
+    {
+        return $this->change(
+            $target,
+            null,
+            AccountAccessEvent::ACTION_TWO_FACTOR_DISABLED,
+            static fn (): bool => true,
+            fn (Account $account): bool => $this->twoFactorManager->disable($account)
         );
     }
 
@@ -188,24 +215,25 @@ final readonly class AccountAccessManager
     /**
      * Applies the change to the target account and records it, if the actor may change the target.
      *
-     * Both accounts are locked in the order of their ids, so concurrent changes between two
-     * administrators, such as revoking each other's rights, are applied one after the other.
+     * Both accounts are locked in id order for a web action. An operator action locks only
+     * the target and records the reserved operator id instead of an acting account.
      *
      * @param \Closure(Account): bool $isChangeable whether the target may be changed this way
      * @param \Closure(Account): bool $change returns whether something changed
      */
-    private function change(Account $target, Account $actor, string $action, \Closure $isChangeable, \Closure $change): bool
+    private function change(Account $target, ?Account $actor, string $action, \Closure $isChangeable, \Closure $change, bool $unchangedIsSuccess = false): bool
     {
         $targetId = $target->getId();
-        $actorId = $actor->getId();
+        $operator = ! $actor instanceof Account;
+        $actorId = $actor instanceof Account ? $actor->getId() : AccountAccessEvent::ACTOR_OPERATOR;
         if ($targetId === null || $actorId === null || $targetId === $actorId) {
             return false;
         }
 
         return $this->entityManager->wrapInTransaction(
-            function (EntityManagerInterface $entityManager) use ($targetId, $actorId, $action, $isChangeable, $change): bool {
+            function (EntityManagerInterface $entityManager) use ($targetId, $actorId, $operator, $action, $isChangeable, $change, $unchangedIsSuccess): bool {
                 $locked = [];
-                foreach ([min($targetId, $actorId), max($targetId, $actorId)] as $id) {
+                foreach ($operator ? [$targetId] : [min($targetId, $actorId), max($targetId, $actorId)] as $id) {
                     $account = $entityManager->find(Account::class, $id);
                     if (! $account instanceof Account) {
                         return false;
@@ -217,12 +245,12 @@ final readonly class AccountAccessManager
                 }
 
                 $managedTarget = $locked[$targetId];
-                if (! $this->isAdministrator($locked[$actorId]) || ! $isChangeable($managedTarget)) {
+                if ((! $operator && ! $this->isAdministrator($locked[$actorId])) || ! $isChangeable($managedTarget)) {
                     return false;
                 }
 
                 if (! $change($managedTarget)) {
-                    return false;
+                    return $unchangedIsSuccess;
                 }
 
                 $entityManager->persist(new AccountAccessEvent(
@@ -236,6 +264,22 @@ final readonly class AccountAccessManager
                 return true;
             }
         );
+    }
+
+    private function canPromote(Account $account): bool
+    {
+        return $account->getRole() === UserRole::User && $account->isEnabled();
+    }
+
+    private function grantAdministratorRights(Account $account): bool
+    {
+        if ($account->getRole() === UserRole::Admin) {
+            return false;
+        }
+
+        $account->setRole(UserRole::Admin);
+
+        return true;
     }
 
     private function isAdministrator(Account $account): bool

@@ -44,9 +44,15 @@ It covers most of the features added between July 2020 and June 2026. The
 license grant above does not include it.
 
 Keep existing copyright and license notices. Other contributors license their
-own work under the terms they provide. Libraries, bundled assets and other
+own work under the terms they provide. For future contributions of independent
+software, see the [contribution policy](CONTRIBUTING.md#licensing-new-contributions).
+The policy leaves earlier contributions and upstream adaptations unchanged.
+
+Libraries, bundled assets and other
 third-party materials keep their own terms. Check the relevant files, package
-metadata and third-party notices for the version you use.
+metadata and third-party notices for the version you use. The
+[component inventory](docs/licensing/components.md) records dependency sources,
+license declarations and unresolved evidence gaps.
 
 ## Distributing or hosting the application
 

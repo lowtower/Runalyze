@@ -3,62 +3,27 @@
 {% block body_attributes %} id="shared-iframe"{% endblock %}
 
 {% import '_macro/leaflet.html.twig' as leaflet %}
-{% from '_macro/utilities.html.twig' import boxedValue, boxedValueFor %}
 
-{% block content %}
-    {# @var activity \App\Entity\Training #}
-    {% set activity = context.activity %}
-    {# @var config_list \App\Component\Configuration\RunalyzeConfigurationList #}
-    {% set config_list = config(context.account) %}
-    {# @var units \App\Component\Configuration\UnitSystem #}
-    {% set units = config_list.unitSystem %}
-    {# @var vo2max_object \App\Twig\DisplayableVO2max #}
-    {% set vo2max_object = vo2maxFor(context, config_list) %}
+{% block body %}
+    {{ include('_include/js_init.html.twig', {sharedView: true}) }}
 
-    <div id="statistics-inner" class="panel" style="width:97%;margin:0 auto;">
-        <div class="panel-heading panel-inner-heading">
-            {% if hasPublicList %}
-                <a href="{{ url('shared-athlete', {'username': username}) }}" title="{% trans with {'%username%': username} %}Athlete page of %username%{% endtrans %}" style="display:inline-block;float:right;">
-                    <img src="{{ asset('assets/images/runalyze-start.png') }}" alt="RUNALYZE" height="18px" width="auto">
-                </a>
-            {% else %}
-            <a href="{{ url('base_url') }}" style="display:inline-block;float:right;">
-                <img src="{{ asset('assets/images/runalyze-start.png') }}" alt="RUNALYZE" height="18px" width="auto">
-            </a>
-            {% endif %}
-
-            <h2>
-                {{ context.decorator.title }}
-                <small style="font-weight:normal;">- {{ context.activity.time|date('d.m.Y, H:i', 'UTC') }}</small>
-            </h2>
-        </div>
-        <div class="training-row fullwidth" id="training-overview">
-            <div class="boxed-values">
-                {{ boxedValueFor(distance(context.activity.distance, units.distanceUnit), "Distance"|trans, '20%') }}
-                {{ boxedValue(context.activity.s|duration, '', "Duration"|trans, '20%') }}
-                {{ boxedValue(context.activity.elapsedTime > 0 ? context.activity.elapsedTime|duration : '-', '', "Elapsed time"|trans, '20%') }}
-                {{ boxedValueFor(pace(context.activity.distance > 0 ? context.activity.s / context.activity.distance : 0, units.paceUnit(context.sport)), "Pace"|trans, '20%') }}
-                {% set vo2max_label %}VO<sub>2</sub>max{% endset %}
-                {{ boxedValueFor(vo2max_object, vo2max_label, '20%', vo2max_object.zero ? '' : vo2max_object.iconClass) }}
-                {{ boxedValueFor(elevation(context.activity.elevation ?? 0, units.elevationUnit), "Elevation"|trans, '20%') }}
-                {{ boxedValueFor(heartRate(context.activity.pulseAvg ?? 0, units.heartRateUnit), "avg."|trans ~ " " ~ "Heart rate"|trans, '20%') }}
-                {{ boxedValueFor(heartRate(context.activity.pulseMax ?? 0, units.heartRateUnit), "max."|trans ~ " " ~ "Heart rate"|trans, '20%') }}
-                {{ boxedValueFor(energy(context.activity.kcal ?? 0, units.energyUnit), "Energy"|trans, '20%') }}
-                {{ boxedValue(context.activity.trimp ?? '-', '', "TRIMP"|trans, '20%') }}
+    {# The map takes the height that the other content leaves. #}
+    <main data-runalyze-activity-page class="ui @container flex min-h-dvh flex-col gap-2 p-2 text-[0.8125rem] leading-snug">
+        <header class="flex items-start gap-x-3">
+            <div class="min-w-0 grow">
+                <h1 class="font-display text-[0.9375rem] leading-tight wrap-anywhere">{{ title }}</h1>
+                <p class="text-xs text-muted">{{ activity.time|date('d.m.Y, H:i', 'UTC') }}</p>
             </div>
-        </div>
+            {% set link_title = hasPublicList ? 'Athlete page of %username%'|trans({'%username%': username}) : 'Runalyze' %}
+            {{ include('_include/logo.html.twig', {class: 'shrink-0', compact: true, url: hasPublicList ? url('shared-athlete', {username: username}) : url('base_url'), title: link_title}, with_context: false) }}
+        </header>
+
+        {{ include('activity/training_view/overview.html.twig', {values: overview|map(value => value|merge({glossary: ''}))}, with_context: false) }}
 
         {% if route %}
-        <div class="panel-heading panel-inner-heading">
-            <h2>{% trans %}Course{% endtrans %}</h2>
-        </div>
-        <div class="training-row fullwidth" id="training-map">
-            {{ leaflet.mapForAthlete("map-" ~ activity.id, activity.account, {
-                routes: [route.data],
-                active_route: route.id,
-                resize_iframe: true
-            }) }}
-        </div>
+            <section id="training-map" aria-label="{{ 'Course'|trans }}" class="flex min-h-48 grow overflow-hidden rounded-lg [&>.map]:h-auto [&>.map]:min-w-0">
+                {{ leaflet.mapForAthlete('map-' ~ activity.id, activity.account, {routes: [route.data], active_route: route.id}) }}
+            </section>
         {% endif %}
-    </div>
+    </main>
 {% endblock %}

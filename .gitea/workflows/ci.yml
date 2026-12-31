@@ -92,7 +92,6 @@ jobs:
       DB_UNITTEST_NAME: runalyze_unittest
       DB_TEST_EMPTY_NAME: runalyze_test_empty
       TEST_SQLITE_PATH: /dev/shm/runalyze-test.db
-      SQLITE_MOD_SPATIALITE: mod_spatialite.so
       MAILER_DSN: null://null
     steps:
       - name: Checkout
@@ -105,30 +104,16 @@ jobs:
           extensions: ctype, iconv, pdo_mysql, pdo_sqlite, sqlite3
           coverage: none
 
-      - name: Install system dependencies (mariadb-client, spatialite)
+      - name: Install system dependencies (mariadb-client, Python)
         run: |
           sudo apt-get update
-          sudo apt-get install -y mariadb-client libsqlite3-mod-spatialite
-
-      - name: Resolve spatialite module path
-        run: |
-          MODULE_PATH="$(dpkg -L libsqlite3-mod-spatialite | grep -m1 'mod_spatialite.so$')"
-          if [ -n "$MODULE_PATH" ]; then
-            echo "SQLITE_MOD_SPATIALITE=${MODULE_PATH}" >> "$GITHUB_ENV"
-          fi
+          sudo apt-get install -y mariadb-client python3
 
       - name: Install Composer dependencies
         uses: https://gitea.com/actions/composer-install@v4
 
       - name: Download timezone database
         run: composer download:timezone-database
-
-      - name: Download disposable domains list
-        run: composer download:disposable-domains-list
-
-      - name: Download TIF test files (optional)
-        run: composer download:tif-testfiles
-        continue-on-error: true
 
       - name: Prepare test databases
         run: composer test:setup

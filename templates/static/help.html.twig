@@ -1,82 +1,79 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
-<div class="panel-heading">
-	<h1>RUNALYZE {{ RUNALYZE_VERSION }}</h1>
-</div>
-<div class="panel-heading">
-	<h1>{% trans %}Support{% endtrans %}</h1>
-</div>
-<div class="panel-content">
-	<p class="text">
-		{% trans %}Please let us know if you have wishes or have encountered bugs.{% endtrans %}
-		{% trans %}We give our best to make Runalyze as good as possible for you. - Therefore we would be interested in your suggestions for improvement.{% endtrans %}
-		{% trans %}In general most questions, problems and ideas are more appropriate to ask in the forum.{% endtrans %}
-	</p>
+{% block page_title %}RUNALYZE {{ RUNALYZE_VERSION }}{% endblock %}
 
-	<ul class="blocklist blocklist-inline clearfix">
-		<li><a href="https://forum.runalyze.com" title="Board: Runalyze"><i class="fa fa-comments"></i> <strong>{% trans %}Forum{% endtrans %}</strong></a></li>
-		<li><a href="https://help.runalyze.com" title="Runalyze"><i class="fa fa-question-circle"></i> <strong>{% trans %}Documentation{% endtrans %}</strong></a></li>
-		<li><a href="https://translate.runalyze.com" title="Runalyze"><i class="fa fa-globe"></i> <strong>{% trans %}Translation{% endtrans %}</strong></a></li>
-		<li><a href="https://github.com/Runalyze/Runalyze" title="GitHub: Runalyze"><i class="fa fab fa-github"></i> <strong>GitHub</strong></a></li>
-		<li><a href="https://blog.runalyze.com/blog/" title="Runalyze"><i class="fa fa-newspaper"></i> <strong>{% trans %}Blog{% endtrans %}</strong></a></li>
-		<li><a href="{{ path('glossary-index') }}" class="window" title="Runalyze"><i class="fa fa-book"></i> <strong>{% trans %}Glossary{% endtrans %}</strong></a></li>
-		<li><a href="http://twitter.com/RunalyzeDE" title="Runalyze"><i class="fa fab fa-twitter color-twitter"></i> <strong>Twitter</strong></a></li>
-		<li><a href="http://facebook.com/Runalyze" title="Runalyze"><i class="fa fab fa-facebook color-facebook"></i> <strong>Facebook</strong></a></li>
-		<li><a href="https://www.instagram.com/runalyze/" title="Runalyze"><i class="fa fab fa-instagram color-instagram"></i> <strong>Instagram</strong></a></li>
-		<li><a href="https://plus.google.com/communities/116260192529858591171" title="Runalyze"><i class="fa fab fa-google-plus color-google-plus"></i> <strong>Google+</strong></a></li>
-	</ul>
+{% block page_body %}
+<section>
+    <h2 class="text-[0.9375rem] font-semibold">{% trans %}Support{% endtrans %}</h2>
+    <ul class="grid grid-cols-2 gap-x-3 @xl:grid-cols-3">
+        <li><a class="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11" href="https://github.com/lowtower/Runalyze"><i class="fa fab fa-fw fa-github" aria-hidden="true"></i> GitHub</a></li>
+        <li><a class="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11" href="https://github.com/lowtower/Runalyze/wiki/Home"><i class="fa fa-fw fa-question-circle" aria-hidden="true"></i> {% trans %}Documentation{% endtrans %}</a></li>
+        <li><a class="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11" href="https://github.com/lowtower/Runalyze/issues"><i class="fa fa-fw fa-comments" aria-hidden="true"></i> {% trans %}Issues{% endtrans %}</a></li>
+        <li><a class="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11" href="https://github.com/lowtower/Runalyze_translations"><i class="fa fa-fw fa-globe" aria-hidden="true"></i> {% trans %}Translation{% endtrans %}</a></li>
+        <li><a class="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11" href="https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md"><i class="fa fa-fw fa-newspaper" aria-hidden="true"></i> {% trans %}Changelog{% endtrans %}</a></li>
+        <li><a class="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11" href="{{ path('glossary-index') }}"><i class="fa fa-fw fa-book" aria-hidden="true"></i> {% trans %}Glossary{% endtrans %}</a></li>
+    </ul>
+</section>
 
-	<p class="text">
-		{% trans %}In a case of urgency you can contact us via email:{% endtrans %} <a href="mailto:support@runalyze.com" title="Support">support@runalyze.com</a>.
-	</p>
-</div>
+<section class="text-content">
+    <h2>{% trans %}Licensing{% endtrans %}</h2>
+    <p>{% trans %}There is no single license for the combined application. The following inventory lists dependency licenses, not a license grant for RUNALYZE.{% endtrans %}</p>
+    <ul>
+        <li><a href="https://github.com/lowtower/Runalyze/blob/develop/LICENSING.md">{% trans %}License scope{% endtrans %}</a></li>
+        <li><a href="https://github.com/lowtower/Runalyze/blob/develop/docs/licensing/components.md">{% trans %}Component inventory and sources{% endtrans %}</a></li>
+        <li><a href="{{ asset('build/third-party-licenses.json') }}">{% trans %}Third-party license texts{% endtrans %}</a></li>
+        <li><a href="https://github.com/lowtower/Runalyze/blob/develop/docs/licensing/components.md#python-poster-dependencies">GpxTrackPoster · Python</a></li>
+        <li><a href="{{ asset('build/third-party-notices.json') }}">{% trans %}Additional notices{% endtrans %}</a></li>
+    </ul>
+    <details>
+        <summary class="flex min-h-9 cursor-pointer items-center gap-2 pointer-coarse:min-h-11 [[open]>&>i]:rotate-90"><i class="fa fa-fw fa-chevron-right text-xs text-muted transition-transform" aria-hidden="true"></i><span>{% trans %}PHP dependencies{% endtrans %} ({{ php_packages|length }})</span></summary>
+        <p>{% trans %}Production packages from composer.lock. See the component inventory for licenses not declared in the lockfile.{% endtrans %}</p>
+        {{ include('static/_dependency_licenses.html.twig', {title: 'PHP dependencies'|trans, packages: php_packages}, with_context=false) }}
+    </details>
+    <details>
+        <summary class="flex min-h-9 cursor-pointer items-center gap-2 pointer-coarse:min-h-11 [[open]>&>i]:rotate-90"><i class="fa fa-fw fa-chevron-right text-xs text-muted transition-transform" aria-hidden="true"></i><span>{% trans %}Frontend dependencies{% endtrans %} ({{ frontend_packages|length }})</span></summary>
+        <p>{% trans %}Packages listed in the frontend build license and notice reports.{% endtrans %}</p>
+        {{ include('static/_dependency_licenses.html.twig', {title: 'Frontend dependencies'|trans, packages: frontend_packages}, with_context=false) }}
+    </details>
+</section>
 
-<div class="panel-heading panel-sub-heading">
-	<h1>{% trans %}Credits{% endtrans %}</h1>
-</div>
-<div class="panel-content">
-	<ul>
-		<li>
-			<strong>{% trans %}Icons{% endtrans %}</strong>
-			<ul>
-				<li>Font Awesome by Dave Gandy - <a class="external" href="http://fontawesome.io/">http://fontawesome.io/</a></li>
-				<li>Forecast Font by Ali Sisk - <a class="external" href="http://forecastfont.iconvau.lt/">http://forecastfont.iconvau.lt/</a></li>
-				<li>Icons8 Font by VisualPharm - <a class="external" href="http://icons8.com">http://icons8.com/</a></li>
-			</ul>
-		</li>
-		<li>
-			<strong>{% trans %}Elevation data from Shuttle Radar Topography Mission{% endtrans %}</strong>
-			<ul>
-				<li>SRTM tiles grabbed via Derek Watkins - <a class="external" href="http://dwtkns.com/srtm/">http://dwtkns.com/srtm/</a></li>
-				<li>SRTM files by International Centre for Tropical  Agriculture (CIAT) - <a class="external" href="http://srtm.csi.cgiar.org/">http://srtm.csi.cgiar.org/</a></li>
-				<li>SRTMGeoTIFFReader by Bob Osola - <a class="external" href="http://www.osola.org.uk/elevations/index.htm">http://www.osola.org.uk/elevations/index.htm</a></li>
-			</ul>
-		</li>
-		<li>
-			<strong>jQuery</strong> by jQuery Foundation, Inc. - <a class="external" href="http://jquery.org/">http://jquery.org/</a>
-			<ul>
-				<li>Bootstrap Tooltip by The Bootstrap Authors - <a class="external" href="https://getbootstrap.com/">https://getbootstrap.com/</a></li>
-				<li>Popper by Federico Zivolo - <a class="external" href="https://popper.js.org/">https://popper.js.org/</a></li>
-				<li>Leaflet by Vladimir Agafonkin - <a class="external" href="http://leafletjs.com/">http://leafletjs.com/</a></li>
-				<li>Uppy by Transloadit <a class="external" href="https://uppy.io/">https://uppy.io/</a></li>
-				<li>Tablesorter by Christian Bach - <a class="external" href="http://tablesorter.com/docs/">http://tablesorter.com/docs/</a></li>
-				<li>Chosen by Patrick Filler for Harvest - <a class="external" href="http://getharvest.com">http://getharvest.com</a></li>
-			</ul>
-		</li>
-		<li>
-			<strong>{% trans %}Miscellaneaous{% endtrans %}</strong>
-			<ul>
-				<li>Apache ECharts by the Apache Software Foundation - <a class="external" href="https://echarts.apache.org/">https://echarts.apache.org/</a></li>
-				<li>D3 - <a class="external" href="https://d3js.org/">https://d3js.org/</a></li>
-				<li>phpFastCache by Khoa Bui - <a class="external" href="https://github.com/khoaofgod/phpfastcache">https://github.com/khoaofgod/phpfastcache</a></li>
-				<li>Garmin Communicator by Garmin Ltd. - <a class="external" href="http://developer.garmin.com/web-device/garmin-communicator-plugin/">http://developer.garmin.com/web-device/garmin-communicator-plugin/</a></li>
-				<li>Weather data from OpenWeatherMap - <a class="external" href="http://openweathermap.org/">http://openweathermap.org</a></li>
-				<li>Weather data from Darksky - <a class="external" href="https://darksky.net/poweredby/">https://darksky.net/poweredby/</a></li>
-				<li>Linux TomTom GPS Watch Utilities - <a class="external" href="https://github.com/ryanbinns/ttwatch">https://github.com/ryanbinns/ttwatch</a></li>
-				<li>GpxTrackPoster by <a href="https://www.florian-pigorsch.de/">Florian Pigorsch</a> (flopp) - <a class="external" href="https://github.com/flopp/GpxTrackPoster">https://github.com/flopp/GpxTrackPoster</a></li>
-			</ul>
-		</li>
-	</ul>
-</div>
+<section class="text-content">
+    <h2>{% trans %}Credits{% endtrans %}</h2>
+    <ul>
+        <li>
+            <strong>{% trans %}Icons{% endtrans %}</strong>
+            <ul>
+                <li>Font Awesome by Fonticons, Inc. - <a href="https://fontawesome.com/license/free">Font Awesome Free license</a></li>
+                <li>Material Symbols Rounded by Google - <a href="https://github.com/google/material-design-icons/blob/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/LICENSE">Apache-2.0</a></li>
+            </ul>
+        </li>
+        <li>FIT decoder: <a href="https://github.com/muktihari/fit">muktihari/fit</a> (BSD-3-Clause); <a href="https://github.com/garmin/fit-sdk-tools/blob/4d9736ccd104e9df508a6af02eee84cb8387497f/LICENSE.txt">Garmin FIT protocol license</a></li>
+        <li>TomTom GPS Watch Utilities - <a href="https://github.com/ryanbinns/ttwatch/tree/f449ce60818454415a4a667b39654f0e5446a6b3">ttwatch / ttbincnv</a> (<a href="https://github.com/lowtower/Runalyze/blob/develop/tools/ttbincnv/LICENSE-ttwatch.txt">MIT</a>)</li>
+        <li lang="en">Disposable email domains: <a href="https://github.com/disposable/disposable-email-domains">disposable-email-domains</a> (<a href="https://github.com/lowtower/Runalyze/blob/develop/data/email/LICENSE-disposable-domains.txt">MIT</a>, <a href="https://github.com/lowtower/Runalyze/blob/develop/data/email/disposable-domains.source.json">source revision</a>)</li>
+        <li>GpxTrackPoster by <a href="https://www.florian-pigorsch.de/">Florian Pigorsch</a> and contributors - <a href="https://github.com/flopp/GpxTrackPoster">GpxTrackPoster</a></li>
+        <li>{% trans %}Weather data{% endtrans %}: <a href="https://openweathermap.org/">OpenWeatherMap</a> (<a href="https://openweathermap.org/guide">ODbL</a>), <a href="https://meteostat.net/">Meteostat</a> (<a href="https://meteostat.net/docs/license">CC BY 4.0</a>), <a href="https://open-meteo.com/">Open-Meteo</a> (<a href="https://open-meteo.com/en/licence">CC BY 4.0</a>); historical data: Dark Sky</li>
+        <li lang="en">Time zones from <a href="https://github.com/evansiroky/timezone-boundary-builder/releases/tag/2026f">Timezone Boundary Builder 2026f</a>,
+            © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+            (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>,
+            <a href="https://github.com/lowtower/Runalyze/tree/develop/tools/timezone">index build instructions</a>)</li>
+        <li lang="en">Places for the titles of imported activities: data from <a href="https://www.geonames.org/">GeoNames</a>, reduced to names and coordinates, districts renamed to their municipality (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)</li>
+        <li><a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> and <a href="https://www.geonames.org/export/credits.html">GeoNames</a></li>
+        <li>
+            <strong>{% trans %}Elevation data{% endtrans %}</strong>: Terrain Tiles by Mapzen - <a href="https://registry.opendata.aws/terrain-tiles/">https://registry.opendata.aws/terrain-tiles/</a>
+            <ul lang="en">
+                <li>ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736</li>
+                <li>Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017</li>
+                <li>Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich</li>
+                <li>Canada terrain data contains information licensed under the Open Government Licence – Canada</li>
+                <li>Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers</li>
+                <li>Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration</li>
+                <li>Mexico terrain data source: INEGI, Continental relief, 2016</li>
+                <li>New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New Zealand and the New Zealand Government (All rights reserved)</li>
+                <li>Norway terrain data © Kartverket</li>
+                <li>United Kingdom terrain data © Environment Agency copyright and/or database right 2015. All rights reserved</li>
+                <li>United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey</li>
+            </ul>
+        </li>
+    </ul>
+</section>
 {% endblock %}

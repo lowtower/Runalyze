@@ -1,5 +1,6 @@
-"""Verify local resources referenced by generated application and installer CSS."""
+"""Verify local resources referenced by the generated CSS."""
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -8,21 +9,16 @@ from urllib.parse import unquote, urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
 APPLICATION_IMAGES = (
-    "public/assets/images/runalyze-header-swoosh.png",
-    "public/assets/v2.x/img/backgrounds/runalyze.jpg",
     "public/assets/v2.x/img/wait.gif",
 )
 LEAFLET_CSS_IMAGES = ("layers.png", "layers-2x.png", "marker-icon.png")
 LEAFLET_MARKER_IMAGES = ("marker-icon.png", "marker-icon-2x.png", "marker-shadow.png")
 LEAFLET_IMAGES = ROOT / "node_modules/leaflet/dist/images"
-APPLICATION_FONTS = (
-    ("public/assets/v2.x/vendor/icons8/Runalyze-sports_af360bca4f539e045596eeaa6580f7c2", "Runalyze-sports", True),
-    ("public/assets/v2.x/vendor/iconvault-forecast/iconvault_forecastfont", "iconvault", False),
-)
 FONT_AWESOME_FONTS = tuple(
     f"node_modules/@fortawesome/fontawesome-free/webfonts/{name}.woff2"
     for name in ("fa-brands-400", "fa-regular-400", "fa-solid-900", "fa-v4compatibility")
 )
+ARCHIVO_FONTS = ROOT / "node_modules/@fontsource-variable/archivo/files"
 CSS_URL = re.compile(
     r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)""",
     re.IGNORECASE,
@@ -75,24 +71,8 @@ def check_css_entry(manifest, name):
     return check_stylesheet(stylesheet)
 
 
-def check_vite_installer(manifest):
-    resources = check_css_entry(manifest, "installer")
-    expected_logo = (PUBLIC / "assets/images/runalyze.png").read_bytes()
-    assert {resource.read_bytes() for resource in resources} == {expected_logo}, (
-        "Vite installer stylesheet does not reference the original logo bytes"
-    )
-    print("Vite installer CSS-only entry and logo verified")
-
-
 def expected_application_resources():
     resources = {path: {""} for path in APPLICATION_IMAGES + FONT_AWESOME_FONTS}
-    for path, svg_fragment, woff2 in APPLICATION_FONTS:
-        resources[path + ".eot"] = {"", "iefix"}
-        resources[path + ".svg"] = {svg_fragment}
-        resources[path + ".ttf"] = {""}
-        resources[path + ".woff"] = {""}
-        if woff2:
-            resources[path + ".woff2"] = {""}
     return resources
 
 
@@ -105,6 +85,39 @@ def check_vite_application(entries, manifest):
         expected[built] = fragments
 
     actual = check_css_entry(entries, "application")
+    icon_css = ROOT / "lib/less/runalyze-icon-masks.css"
+    icon_sources = {
+        (icon_css.parent / next(group for group in match.groups() if group is not None)).resolve()
+        for match in CSS_URL.finditer(icon_css.read_text(encoding="utf-8"))
+    }
+    assert icon_sources, "Expected SVG icon sources"
+    material = ROOT / "lib/material-symbols-rounded"
+    source_metadata = json.loads((material / "source.json").read_text(encoding="utf-8"))
+    material_sources = {source for source in icon_sources if source.is_relative_to(material)}
+    assert material_sources == set(material.glob("*.svg")), "Only selected Material Symbols may be retained"
+    assert material_sources == {material / name for name in source_metadata["sha256"] if name.endswith(".svg")}
+    for name, checksum in source_metadata["sha256"].items():
+        assert hashlib.sha256((material / name).read_bytes()).hexdigest() == checksum, f"Source bytes changed: {name}"
+    for source in icon_sources:
+        assert source.suffix == ".svg" and (
+            source.is_relative_to(material)
+            or source.is_relative_to(ROOT / "node_modules/@fortawesome/fontawesome-free/svgs/solid")
+        ), f"Unexpected icon source: {source}"
+        matches = [resource for resource in actual if resource.read_bytes() == source.read_bytes()]
+        assert len(matches) == 1, f"Expected an unchanged built SVG for {source}: {matches}"
+        expected[matches[0]] = {""}
+
+    mapbox_logo = ROOT / "lib/leaflet/mapbox-attribution-logo.svg"
+    assert hashlib.sha256(mapbox_logo.read_bytes()).hexdigest() == (
+        "5264953cff7019fac1291eb3e2220f8b52f0551ab652a0803484c537ec6eb438"
+    ), "Mapbox attribution logo changed"
+    matches = [
+        resource for resource in actual.keys() - expected.keys()
+        if resource.read_bytes() == mapbox_logo.read_bytes()
+    ]
+    assert len(matches) == 1, "Expected one unchanged built Mapbox logo"
+    expected[matches[0]] = {""}
+
     # npm resources may not have public-source manifest keys. Match the exact
     # installed package bytes against the generated stylesheet's local files.
     for name in LEAFLET_CSS_IMAGES:
@@ -128,15 +141,30 @@ def check_vite_application(entries, manifest):
     print("Vite application CSS-only entry references all expected original resource bytes and URL fragments")
 
 
+def check_vite_ui(entries):
+    resources = check_css_entry(entries, "ui")
+    expected = {path.read_bytes() for path in ARCHIVO_FONTS.glob("archivo-*-wdth-normal.woff2")}
+    assert expected and {resource.read_bytes() for resource in resources} == expected, (
+        "Vite UI stylesheet does not reference the Archivo fonts"
+    )
+    print("Vite UI CSS-only entry and fonts verified")
+
+
 def main():
     for name in ("runalyze-installer.css", "runalyze-style.css"):
         retired = PUBLIC / "assets/css" / name
         assert not retired.exists() and not retired.is_symlink(), f"Retired stylesheet exists: {retired}"
+    for name in ("icons8", "iconvault-forecast"):
+        assert not (PUBLIC / "assets/v2.x/vendor" / name).exists(), f"Retired icon font remains: {name}"
+    assert not any(
+        name in path.name for path in (PUBLIC / "build").iterdir()
+        for name in ("Runalyze-sports", "iconvault_forecastfont")
+    ), "Retired built icon font remains"
     entries = json.loads((PUBLIC / "build/entrypoints.json").read_text(encoding="utf-8"))
     manifest = json.loads((PUBLIC / "build/manifest.json").read_text(encoding="utf-8"))
     assert entries["isProd"] is True, "Expected production entrypoints"
-    check_vite_installer(entries)
     check_vite_application(entries, manifest)
+    check_vite_ui(entries)
 
 
 if __name__ == "__main__":

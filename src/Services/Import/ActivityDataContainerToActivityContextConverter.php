@@ -43,7 +43,8 @@ class ActivityDataContainerToActivityContextConverter
         protected TypeRepository $TypeRepository,
         protected EquipmentRepository $EquipmentRepository,
         protected ConfigurationManager $ConfigurationManager,
-        private readonly ClockInterface $clock
+        private readonly ClockInterface $clock,
+        private readonly PlaceLookup $placeLookup
     ) {}
 
     public function getActivityFor(ActivityDataContainer $container, Account $account): Training
@@ -56,6 +57,7 @@ class ActivityDataContainerToActivityContextConverter
         $this->setSwimdataFor($activity, $container);
         $this->setRouteFor($activity, $container);
         $this->setHrvFor($activity, $container);
+        $this->setTitleFor($activity, $container);
 
         return $activity;
     }
@@ -85,6 +87,31 @@ class ActivityDataContainerToActivityContextConverter
         $activity->setSplits($container->Rounds);
     }
 
+    private function setTitleFor(Training $activity, ActivityDataContainer $container): void
+    {
+        $title = trim($container->Metadata->getDescription());
+
+        if ($title === '') {
+            $title = trim($this->getStartPlace($container) . ' ' . $activity->getSport()->getName());
+        }
+
+        $activity->setTitle($title);
+    }
+
+    private function getStartPlace(ActivityDataContainer $container): ?string
+    {
+        foreach ($container->ContinuousData->Latitude as $index => $latitude) {
+            $longitude = $container->ContinuousData->Longitude[$index] ?? null;
+
+            // Parsers use 0/0 for points without a GPS signal.
+            if ($latitude !== null && $longitude !== null && ((float) $latitude !== 0.0 || (float) $longitude !== 0.0)) {
+                return $this->placeLookup->findNearest((float) $latitude, (float) $longitude);
+            }
+        }
+
+        return null;
+    }
+
     protected function setActivityMetadataFor(Training $activity, Metadata $metadata): void
     {
         $activity->setTime($metadata->getTimestamp() ?? $this->clock->now()->getTimestamp());
@@ -92,8 +119,7 @@ class ActivityDataContainerToActivityContextConverter
         $activity->setCreator($metadata->getCreator());
         $activity->setCreatorDetails($metadata->getCreatorDetails());
 
-        $title = trim($metadata->getDescription());
-        $activity->setTitle($title !== '' ? $title : $metadata->getUploadedFilename());
+        $activity->setFileName($metadata->getUploadedFilename());
         $activity->setNotes($metadata->getNotes());
 
         $this->tryToSetSportFor($activity, $metadata);

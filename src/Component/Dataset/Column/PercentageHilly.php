@@ -32,6 +32,6 @@ final class PercentageHilly extends AbstractDatasetColumn
                 ->percentageHilly();
         }
 
-        return CellTemplate::windowLink('activity/' . $context->activity()->id() . '/climb-score', $context->dataview()->percentageHilly());
+        return CellTemplate::pageLink('activity/' . $context->activity()->id() . '/climb-score', $context->dataview()->percentageHilly());
     }
 }

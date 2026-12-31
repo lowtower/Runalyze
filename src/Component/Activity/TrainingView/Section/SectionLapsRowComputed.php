@@ -7,7 +7,6 @@ namespace App\Component\Activity\TrainingView\Section;
 use App\Component\Activity\ActivityLinker;
 use App\Component\Activity\ActivityPresentationContext;
 use App\Component\Activity\TrainingView\Table\TableLapsComputed;
-use App\Component\Chart\Activity\LapChartFactory;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -24,18 +23,8 @@ class SectionLapsRowComputed extends TrainingViewSectionRow
         parent::__construct($Context);
     }
 
-    protected function setPlot(): void
-    {
-        $this->Plot = new LapChartFactory($this->translator)->createComputed(
-            $this->Context,
-            $this->Context->viewSettings()->distanceUnitSystem(),
-            $this->Context->activityPlotSettings()->startSplitsAtZero()
-        );
-    }
-
     protected function setContent(): void
     {
-        $this->withShadow = true;
         $this->addInfoLink();
         $this->addTable();
     }

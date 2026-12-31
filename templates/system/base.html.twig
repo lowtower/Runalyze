@@ -2,43 +2,32 @@
 <html lang="{{ app.locale }}">
 <head>
     {% block head %}
+        <meta charset="utf-8">
         <meta name="author" content="RUNALYZE">
-        <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
         <title>{{ page_title|default('RUNALYZE') }}</title>
 
-        <link href="{{ asset('favicon.ico') }}" rel="shortcut icon" type="image/x-icon">
+        <link href="{{ asset('favicon.ico') }}" rel="icon" sizes="32x32">
+        <link href="{{ asset('favicon.svg') }}" rel="icon" type="image/svg+xml">
         <link href="{{ asset('assets/appmanifest.json') }}" rel="manifest">
-        {{ reprise_entry_link_tags('installer') }}
-        <link href="http://fonts.googleapis.com/css?family=Lato&subset=latin,latin-ext" rel="stylesheet" type="text/css">
+        {{ reprise_entry_link_tags('ui') }}
     {% endblock head %}
 </head>
 
-<body>
-    <div class="main">
-        <div class="container">
-            <div class="logo"></div>
-
-            {% block content %}
-            {% endblock content %}
-        </div>
-    </div>
-    <div class="footer">
-        <div class="container">
-            {% block footer %}
-                <ul class="footer-links right">
-                    <li><a href="http://blog.runalyze.com/blog/">{% trans %}Blog{% endtrans %}</a></li>
-                </ul>
-
-                <ul class="footer-links">
-                    <li>&copy; {{ "now"|date("Y") }} RUNALYZE</li>
-                    <li><a href="http://help.runalyze.com/">{% trans %}Help{% endtrans %}</a></li>
-                    <li><a href="http://docs.runalyze.com/">{% trans %}Docs{% endtrans %}</a></li>
-                    <li><a href="http://forum.runalyze.com/">{% trans %}Forum{% endtrans %}</a></li>
-                    <li><a href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=97LV7VEAG4KK6">{% trans %}Donate{% endtrans %}</a></li>
-                </ul>
-            {% endblock footer %}
-        </div>
-    </div>
+<body class="ui">
+    <main class="mx-auto flex min-h-dvh max-w-4xl flex-col gap-6 px-3 py-6 wrap-anywhere">
+        <img src="{{ asset('assets/images/runalyze-logo.svg') }}" width="556" height="65" alt="Runalyze Next" class="h-auto w-full max-w-52">
+        <section class="flex min-w-0 flex-col gap-4 rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+            <h1 class="font-display text-xl">{{ page_title|default('RUNALYZE|Update')|replace({'|': ' · '}) }}</h1>
+            {% block content %}{% endblock %}
+        </section>
+        <footer class="flex flex-wrap gap-4 text-sm text-muted">
+            <span>&copy; {{ "now"|date("Y") }} RUNALYZE</span>
+            <a href="https://github.com/lowtower/Runalyze/wiki/Home">{% trans %}Help{% endtrans %}</a>
+            <a href="https://github.com/lowtower/Runalyze/issues">{% trans %}Issues{% endtrans %}</a>
+            <a href="https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md">{% trans %}Changelog{% endtrans %}</a>
+        </footer>
+    </main>
 </body>
 </html>

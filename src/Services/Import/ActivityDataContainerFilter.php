@@ -6,6 +6,7 @@ namespace App\Services\Import;
 
 use App\Services\Import\Data\ActivityDataContainer;
 use App\Services\Import\Exception\InvalidDataException;
+use App\Services\Import\Exception\ParserException;
 use App\Services\Import\Filter\FilterInterface;
 use App\Services\Import\Filter\InvalidRRIntervalFilter;
 use App\Services\Import\Filter\NegativeDistanceStepFilter;
@@ -32,6 +33,13 @@ readonly class ActivityDataContainerFilter
         foreach ($this->filters() as $filter) {
             $filter->filter($container);
         }
+    }
+
+    public function logFailure(string $fileName, ParserException $exception): void
+    {
+        $this->logger->error(sprintf('Activity data of %s cannot be used.', pathinfo($fileName, PATHINFO_BASENAME)), [
+            'exception' => $exception,
+        ]);
     }
 
     /**

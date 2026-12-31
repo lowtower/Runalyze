@@ -36,6 +36,5 @@ class Thb extends AbstractBox
             'g/dL',
             $label
         );
-        $this->defineAsFloatingBlock('w50');
     }
 }

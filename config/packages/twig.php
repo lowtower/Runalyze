@@ -40,18 +40,15 @@ return static function (ContainerConfigurator $containerConfigurator, ContainerB
             'weather_proxy' => '%app.weather_proxy%',
             'openweathermap_api_key' => '%app.openweathermap_api_key%',
             'meteostatnet_api_key' => '%app.meteostatnet_api_key%',
-            'nokia_here_appid' => '%app.nokia_here_appid%',
-            'nokia_here_token' => '%app.nokia_here_token%',
+            'carto_api_key' => '%app.carto_api_key%',
             'thunderforest_api_key' => '%app.thunderforest_api_key%',
             'mapbox_api_key' => '%app.mapbox_api_key%',
             'locales' => '%locales%',
-            'osm_overpass_url' => '%app.osm_overpass_url%',
-            'osm_overpass_proxy' => '%app.osm_overpass_proxy%',
             'sharedView' => true,
             'input_unit' => '',
         ],
         'form_themes' => [
-            'form/fields.html.twig',
+            'form/ui.html.twig',
         ],
     ]);
     if ($containerConfigurator->env() === 'test') {

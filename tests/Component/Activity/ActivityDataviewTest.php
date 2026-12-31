@@ -417,7 +417,7 @@ final class ActivityDataviewTest extends TestCase
             ActivityDetails::FIT_SELF_ELEVATION_FEELING => 5,
         ], [])->dataview();
 
-        $this->assertSame('<span style="color:#f27019;">Threshold</span>', $view->fitTrainingEffectBenefit());
+        $this->assertSame('<span style="color:var(--color-warning);">Threshold</span>', $view->fitTrainingEffectBenefit());
         $this->assertSame('5 Very strong 😀', $view->selfEvaluationFeeling());
     }
 

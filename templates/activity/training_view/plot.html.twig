@@ -5,10 +5,10 @@
     - chart: declarative chart data (null for no data)
     - error: optional chart-specific no-data message
 -#}
-<div id="plot-{{ key }}" class="plot-container">
+<div id="plot-{{ key }}" class="min-w-0">
     {% if chart is not null %}
         {{ include('_include/chart.html.twig', {chart: chart, full_width: true}, with_context=false) }}
     {% else %}
-        <p id="{{ css_id }}" class="text c">{{ error|default('No plot available.'|trans) }}</p>
+        <p id="{{ css_id }}" class="py-2 text-muted">{{ error|default('No plot available.'|trans) }}</p>
     {% endif %}
 </div>

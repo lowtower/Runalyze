@@ -11,17 +11,10 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
             }
 
             const href = $(this).attr('href');
-            const target = $(this).attr('target');
+            // A real target would open a new window where scripts are not available.
+            const target = this.dataset.target ?? $(this).attr('target');
 
             if (href !== '#') {
-                if (this.hasAttribute('data-runalyze-restart-pace')) {
-                    browser.Pace?.restart();
-                }
-
-                if (target === 'statistics-inner') {
-                    runalyze.Statistics.setUrl( href );
-                }
-
                 $('#'+target).loadDiv(href, $(this).attr("data-size"));
             }
 
@@ -50,10 +43,15 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
         });
     }
 
+    function select(link) {
+        $('a.change[target=' + $(link).attr('target') + ']').removeAttr('aria-current').removeClass('triggered').parent().removeClass('triggered');
+        $(link).attr('aria-current', 'true').addClass('triggered').parent().addClass('triggered');
+    }
+
     function initChangeDiv() {
         $("a.change").each(function () {
             if ($("a.change[target="+$(this).attr("target")+"].triggered").length === 0) {
-                $("a.change[target="+$(this).attr("target")+"]:first").addClass('triggered').parent().addClass('triggered');
+                $("a.change[target="+$(this).attr("target")+"]:first").each((index, link) => select(link));
             } else {
                 $("a.change[target="+$(this).attr("target")+"].triggered").parent().addClass('triggered');
             }
@@ -62,8 +60,7 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
 
             $(this).closest("li.with-submenu").find("span.link").text($(this).text());
 
-            $("a.change[target="+$(this).attr("target")+"]").removeClass('triggered').parent().removeClass('triggered');
-            $(this).addClass('triggered').parent().addClass('triggered');
+            select(this);
 
             const target = "#"+$(this).attr("target");
             const $target = $(target);
@@ -91,30 +88,5 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
         });
     }
 
-    function initCalendarLink() {
-        $('#calendar-link').off('click').on('click', function () {
-            const $e = $('#data-browser-calendar');
-
-            $e.toggle();
-
-            if ($e.is(':visible')) {
-                initCalendar();
-            }
-        });
-    }
-
-    function initCalendar() {
-        $('#calendar-submit').off('click').on('click', function () {
-            const days = ['#calendar-start', '#calendar-end'].map((selector) => $(selector)[0].valueAsNumber / 1000);
-
-            if (days.some(Number.isNaN)) {
-                return;
-            }
-
-            const start = Math.min(...days), end = Math.max(...days) + 86399;
-            $("#data-browser-inner").loadDiv('databrowser?start='+start+'&end='+end);
-        });
-    }
-
-    return { initAjaxLinks, initPostButtons, initToggle, initToolbars, initChangeDiv, initCalendarLink };
+    return { initAjaxLinks, initPostButtons, initToggle, initToolbars, initChangeDiv };
 }

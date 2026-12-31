@@ -4,27 +4,31 @@ declare(strict_types=1);
 
 namespace App\Services\Import;
 
+use DateTimeZone;
+use Exception;
 use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use SQLite3;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 class TimezoneLookup
 {
     /**
-     * @var \SQLite3|null|false
+     * Beijing time is the official time in Xinjiang, where the boundary data also contains the local Asia/Urumqi.
      */
-    protected $SQLite;
+    private const array OFFICIAL_ZONES = [
+        'Asia/Shanghai,Asia/Urumqi' => ['Asia/Shanghai'],
+    ];
 
-    /**
-     * @param string $PathToTimeZoneDatabase absolute path to database
-     */
+    private ?PolygonLookup $index = null;
+
+    private ?TimezoneLookupException $failure = null;
+
     public function __construct(
         #[Autowire('%app.data_directory%/timezone.sqlite')]
-        protected string $PathToTimeZoneDatabase,
-        #[Autowire(param: 'app.sqlite_mod_spatialite')]
-        protected string $SpatialiteExtensionName,
-        protected bool $SilentExceptions = false,
+        private readonly string $path,
+        private bool $SilentExceptions = false,
         #[WithMonologChannel('activity_uploads')]
         private readonly LoggerInterface $logger = new NullLogger()
     ) {}
@@ -39,98 +43,66 @@ class TimezoneLookup
      */
     public function isPossible(): bool
     {
-        try {
-            $sqLite = $this->getSQLite();
-
-            if ($sqLite instanceof \SQLite3) {
-                return true;
-            }
-        } catch (TimezoneLookupException $timezoneLookupException) {
+        if ($this->failure instanceof TimezoneLookupException) {
             if (! $this->SilentExceptions) {
-                throw $timezoneLookupException;
+                throw $this->failure;
             }
 
-            $this->logger->warning('Timezone lookup is not available.', [
-                'exception' => $timezoneLookupException,
-            ]);
+            return false;
         }
-
-        return false;
-    }
-
-    public function getTimezoneForCoordinate(float $longitude, float $latitude): ?string
-    {
-        if ($this->isPossible() && $this->SQLite instanceof \SQLite3) {
-            $query = $this->SQLite->query('SELECT `tzid` FROM `tz_world` WHERE ST_Contains(`geometry`, MakePoint(' . $longitude . ', ' . $latitude . '))');
-
-            if (! is_bool($query)) {
-                $result = $query->fetchArray();
-
-                if ($result !== false && $result['tzid']) {
-                    return $result['tzid'];
-                }
-            }
-        }
-
-        return null;
-    }
-
-    protected function getSQLite(): false|\SQLite3|null
-    {
-        if ($this->SQLite === null) {
-            $this->tryToConnectToSQLite();
-            $this->checkSpatialiteExtension();
-        }
-
-        return $this->SQLite;
-    }
-
-    /**
-     * @throws TimezoneLookupException
-     */
-    protected function tryToConnectToSQLite(): void
-    {
-        if (! file_exists($this->PathToTimeZoneDatabase)) {
-            throw new TimezoneLookupException(TimezoneLookupException::TIMEZONE_DB_NOT_AVAILABLE);
-        }
-
-        if (! class_exists('SQLite3')) {
-            throw new TimezoneLookupException(TimezoneLookupException::SQLITE3_NOT_AVAILABLE);
-        }
-
-        $this->SQLite = new \SQLite3($this->PathToTimeZoneDatabase);
 
         try {
-            $loaded = @$this->SQLite->loadExtension($this->SpatialiteExtensionName);
-        } catch (\Exception) {
-            $loaded = false;
+            $this->index ??= new PolygonLookup(new SQLite3($this->path, SQLITE3_OPEN_READONLY));
+        } catch (Exception $exception) {
+            $this->fail($exception);
+
+            return false;
         }
 
-        if (! $loaded) {
-            $this->SQLite->close();
-            $this->SQLite = false;
+        return true;
+    }
 
-            throw new TimezoneLookupException(TimezoneLookupException::SPATIALITE_NOT_AVAILABLE);
+    /**
+     * Returns several timezones where the areas of the boundary data overlap.
+     *
+     * @return list<string>
+     *
+     * @throws TimezoneLookupException
+     */
+    public function getTimezonesForCoordinate(float $longitude, float $latitude): array
+    {
+        if (! $this->isPossible()) {
+            return [];
         }
+
+        try {
+            $zones = $this->index?->zones($longitude, $latitude) ?? [];
+            $zones = self::OFFICIAL_ZONES[implode(',', $zones)] ?? $zones;
+
+            return array_map(static fn (string $zone): string => new DateTimeZone($zone)->getName(), $zones);
+        } catch (Exception $exception) {
+            $this->fail($exception);
+        }
+
+        return [];
     }
 
     /**
      * @throws TimezoneLookupException
      */
-    protected function checkSpatialiteExtension(): void
+    private function fail(Exception $exception): void
     {
-        if (! ($this->SQLite instanceof \SQLite3)) {
-            $this->SQLite = false;
-
-            return;
+        $this->failure = new TimezoneLookupException(
+            is_file($this->path) ? TimezoneLookupException::INVALID_DATABASE : TimezoneLookupException::TIMEZONE_DB_NOT_AVAILABLE,
+            0,
+            $exception
+        );
+        if (! $this->SilentExceptions) {
+            throw $this->failure;
         }
 
-        $query = @$this->SQLite->query('SELECT spatialite_version()');
-
-        if (! $query) {
-            $this->SQLite = false;
-
-            throw new TimezoneLookupException(TimezoneLookupException::SPATIALITE_NOT_AVAILABLE);
-        }
+        $this->logger->warning('Timezone lookup is not available.', [
+            'exception' => $this->failure,
+        ]);
     }
 }

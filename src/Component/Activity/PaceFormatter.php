@@ -51,7 +51,7 @@ final readonly class PaceFormatter
         return ($this->isTimeFormat() ? '' : "\u{A0}") . $this->unit->getAppendix();
     }
 
-    public function compare(int $pace, int $reference): ?SignedDifference
+    public function compare(int $pace, int $reference, bool $withUnit = true): ?SignedDifference
     {
         if ($pace === 0 || $reference === 0) {
             return null;
@@ -62,10 +62,8 @@ final readonly class PaceFormatter
             $difference = $pace * $reference / $difference;
         }
 
-        $value = $difference === 0 && $this->isTimeFormat()
-            ? '0:00' . $this->unit->getAppendix()
-            : $this->format(abs($difference));
+        $value = $difference === 0 && $this->isTimeFormat() ? '0:00' : $this->value(abs($difference));
 
-        return new SignedDifference($difference >= 0, ($difference >= 0 ? '+' : '-') . $value);
+        return new SignedDifference($difference >= 0, ($difference >= 0 ? '+' : '-') . $value . ($withUnit ? $this->appendix() : ''));
     }
 }

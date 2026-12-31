@@ -1,238 +1,116 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'settings/page.html.twig' %}
 
-{% from '_macro/form.html.twig' import dangerZoneDelete, deleteButton, addOrUpdateButton %}
+{% set page_title = (form.vars.data.id is null ? 'Add new sport' : 'Edit sport')|trans %}
+{% set back = {url: url('settings-sports'), label: 'back to list'|trans} %}
 
-{% set config_list = config().activityForm %}
-{# @var config_list \App\Component\Configuration\Category\ActivityForm #}
+{% block settings_content %}
+    {% set sport = form.vars.data %}
+    {% set grid = 'grid grid-cols-1 gap-x-4 gap-y-2 @md:grid-cols-2' %}
 
-{% set general_config = config().general %}
-{# @var config_list \App\Component\Configuration\Category\General #}
+    <div id="SportForm">
+    {{ form_start(form, {attr: {class: settings_form_class ~ 'rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0'}}) }}
+        {{ form_errors(form) }}
 
-{% block content %}
-    <div class="panel-heading">
-        {% if form.vars.data.id is null %}
-            <h1>{{ 'Add new sport'|trans }}</h1>
-        {% else %}
-            <h1>{{ 'Edit sport'|trans }}</h1>
-        {% endif %}
+        <twig:FormSection id="sport_general" title="{{ 'General settings'|trans }}">
+            <div class="{{ grid }}">
+                {{ form_row(form.name) }}
+                {{ form_row(form.img, {attr: {'data-runalyze-sport-icon': ''}}) }}
+                {% if form.internalSportId is defined %}
+                    {{ form_row(form.internalSportId, {help: 'You can define any sport you like, but for synchronization and comparisons you can map your sports to our predefined ones.
+                This mapping will be used to set the correct sport when importing your activities.'|trans, help_tooltip: true}) }}
+                {% endif %}
+                {{ form_row(form.isMain, {help: 'You can group your sports into \'main\' and \'alternative\' ones.
+                For some analyses \'alternative\' types are grouped together whereas \'main\' types are always shown standalone from each other.'|trans, help_tooltip: true}) }}
+                {{ form_row(form.defaultPrivacy, {help: 'Default privacy setting for all new created activities of this sport type.'|trans, help_tooltip: true}) }}
+                {{ form_row(form.seasonStart, {help: 'Statistics per season start with this month. January means that the season is the calendar year.'|trans, help_tooltip: true}) }}
+            </div>
+            <div class="mt-3 {{ grid }}">
+                {% set heart_rate_help %}
+                    {{ 'You can create your own heart-rate zones for this sport and override the default zones.'|trans }}
+                    {{ 'A zone has the format [text:]bpm[:color]. <i>bpm</i> is the mandatory heart rate of the lower bound for this zone.'|trans|raw }}
+                    {{ 'The optional <i>text</i> is limited to 25 characters. Without the optional <i>color</i> the default color is used.'|trans|raw }}
+                    {{ 'You must not create the lowest bound <i>0</i> or a highest one like <i>190</i>.'|trans|raw }}
+                {% endset %}
+                {{ include('settings/sport/zones.html.twig', {
+                    id: 'hrZoneBounds',
+                    zones: form.hrZoneBounds,
+                    label: 'Heart rate zones'|trans,
+                    help: heart_rate_help,
+                    note: 'Examples: %examples%'|trans({'%examples%': '165, 165:#ff0000, Anarob:165:#ff0000, Anarob:165'}),
+                    add_label: 'add new zone'|trans,
+                }, with_context: false) }}
+                {% if form.paceZones is defined %}
+                    {{ include('settings/sport/zones.html.twig', {
+                        id: 'paceZones',
+                        zones: form.paceZones,
+                        label: 'Pace zones'|trans,
+                        note: 'A zone starts at its pace and ends at the next faster zone. Without own zones, the activity view uses fixed steps.'|trans ~ ' ' ~ 'Save a new speed unit before you change the zones.'|trans,
+                        add_label: 'Add pace zone'|trans,
+                    }, with_context: false) }}
+                {% endif %}
+            </div>
+        </twig:FormSection>
+
+        <twig:FormSection id="sport_import" title="{{ 'Activity import'|trans }}">
+            <div class="{{ grid }}">
+                {% if form.defaultType is defined %}
+                    {{ form_row(form.defaultType, {help: 'The default activity type will be selected automatically when importing activities.'|trans, help_tooltip: true, row_attr: {class: '@md:col-span-2'}}) }}
+                {% endif %}
+                {{ form_row(form.kcal, {help: 'Average energy turnover in kilocalories per hour'|trans ~ '. ' ~ (config().activityForm.computingEnergyActivated ? 'Energy turnover will be calculated based on this value when changing sport or duration.' : 'You have deactivated automatic calculation of energy turnover in your settings.')|trans, help_tooltip: true}) }}
+                {{ form_row(form.HFavg, {help: 'Average heart rate will be used as fallback for calculations like TRIMP if no heart rate data is available.'|trans, help_tooltip: true}) }}
+            </div>
+            <div class="mt-1 flex flex-wrap gap-x-6">
+                {{ form_row(form.distances) }}
+                {{ form_row(form.power, {help: 'Power is recorded or calculated.'|trans, help_tooltip: true}) }}
+                {{ form_row(form.outside, {help: 'Sport is performed outdoor: activate route, weather, ...'|trans, help_tooltip: true}) }}
+            </div>
+        </twig:FormSection>
+
+        <twig:FormSection id="sport_display" title="{{ 'Display options'|trans }}">
+            <div class="{{ grid }}">
+                {{ form_row(form.speed) }}
+                {{ form_row(form.short, {help: 'Mode for displaying activities in calendar'|trans, help_tooltip: true}) }}
+                {% if form.mainEquipmenttype is defined %}
+                    {{ form_row(form.mainEquipmenttype, {help: 'Objects of main equipment type can be shown in the activity overview.'|trans, help_tooltip: true}) }}
+                {% endif %}
+            </div>
+        </twig:FormSection>
+
+        {{ form_rest(form) }}
+        <twig:Button type="submit" name="submit" small class="px-6">{{ (sport.id is null ? 'Add' : 'Update')|trans }}</twig:Button>
+    {{ form_end(form) }}
     </div>
 
-    <div id="SportForm" class="panel-content margin-bottom-2x">
-        {% include 'flashmessages.html.twig' %}
-
-        {{ form_start(form, {'attr': {'class': 'ajax no-automatic-reload'}}) }}
-
-        <fieldset>
-            <legend>{% trans %}General settings{% endtrans %}</legend>
-
-            {{ form_row(form.name, {'div_class': 'w100 block with50erLabel'}) }}
-
-            {{ form_row(form.img, {'div_class': 'w100 block with50erLabel', 'attr': {'data-runalyze-sport-icon': ''}}) }}
-
-            {% if form.internalSportId is defined %}
-            {{ form_row(form.internalSportId, {'div_class': 'w100 block with50erLabel'}) }}
-            <p class="info margin-bottom">
-                {% trans %}You can define any sport you like, but for synchronization and comparisons you can map your sports to our predefined ones.
-                This mapping will be used to set the correct sport when importing your activities.{% endtrans %}
-            </p>
-            {% endif %}
-
-            {{ form_row(form.isMain, {'div_class': 'w100 block with50erLabel'}) }}
-            <p class="info margin-bottom">
-                {% trans %}You can group your sports into 'main' and 'alternative' ones.
-                For some analyses 'alternative' types are grouped together whereas 'main' types are always shown standalone from each other.{% endtrans %}
-            </p>
-
-            {{ form_row(form.defaultPrivacy, {'div_class': 'w100 block with50erLabel'}) }}
-            <p class="info margin-bottom">
-                {% trans %}Default privacy setting for all new created activities of this sport type.{% endtrans %}
-            </p>
-
-            {{ form_row(form.seasonStart, {'div_class': 'w100 block with50erLabel'}) }}
-            <p class="info margin-bottom">
-                {% trans %}Statistics per season start with this month. January means that the season is the calendar year.{% endtrans %}
-            </p>
-
-            <div id="hrZoneBounds" class="zonebounds w100 with50erLabel">
-                {{ form_label(form.hrZoneBounds, 'Heart rate zones', {'help': 'You can create your own heart-rate zones for this sport and override the default zones.'|trans}) }}
-
-                <div class="full-size left">
-                    <ol class="bounds">
-                        {% for bpm in form.hrZoneBounds %}
-                            <li>
-                                <div class="inline zonebound-bpm">{{ form_widget(bpm, {'attr': {'class': 'full-size'}}) }}</div>
-                                <span class="link zonebound-remove"><i class="fa fa-fw fa-times"></i></span>
-                                <span class="link zonebound-copy"><i class="fa fa-fw fa-plus"></i></span>
-                            </li>
-                        {% endfor %}
-                    </ol>
-                    <p><span class="link zonebound-add">{% trans %}add new zone{% endtrans %}</span></p>
-                    <div class="hide bound-prototype">
-                        <div class="inline zonebound-bpm">{{ form_widget(form.hrZoneBounds.vars.prototype, {'attr': {'class': 'full-size'}}) }}</div>
-                        <span class="link zonebound-remove"><i class="fa fa-fw fa-times"></i></span>
-                        <span class="link zonebound-copy"><i class="fa fa-fw fa-plus"></i></span>
-                    </div>
-                </div>
-            </div>
-            <p class="info margin-bottom">
-                {{ 'A zone has the format [text:]bpm[:color]. <i>bpm</i> is the mandatory heart rate of the lower bound for this zone.'|trans|raw }}
-                {{ 'The optional <i>text</i> is limited to 25 characters. Without the optional <i>color</i> the default color is used.'|trans|raw }}
-                {{ 'You must not create the lowest bound <i>0</i> or a highest one like <i>190</i>.'|trans|raw }}<br />
-                {{ 'Examples: %examples%'|trans({'%examples%': '<i>165</i>, <i>165:#ff0000</i>, <i>Anarob:165:#ff0000</i>, <i>Anarob:165</i>'})|raw }}
-            </p>
-            {{ form_errors(form.hrZoneBounds) }}
-            {% do form.hrZoneBounds.setRendered() %}
-
-            {% if form.paceZones is defined %}
-                <div id="paceZones" class="zonebounds w100 with50erLabel">
-                    {{ form_label(form.paceZones, 'Pace zones') }}
-
-                    <div class="full-size left">
-                        <ol class="bounds">
-                            {% for zone in form.paceZones %}
-                                <li>{{ _self.pace_zone(zone) }}</li>
-                            {% endfor %}
-                        </ol>
-                        <p><span class="link zonebound-add">{% trans %}Add pace zone{% endtrans %}</span></p>
-                        <div class="hide bound-prototype">{{ _self.pace_zone(form.paceZones.vars.prototype) }}</div>
-                    </div>
-                </div>
-                <p class="info margin-bottom">
-                    {% trans %}A zone starts at its pace and ends at the next faster zone. Without own zones, the activity view uses fixed steps.{% endtrans %}
-                    {% trans %}Save a new speed unit before you change the zones.{% endtrans %}
-                </p>
-                {{ form_errors(form.paceZones) }}
-                {% do form.paceZones.setRendered() %}
-            {% endif %}
-        </fieldset>
-
-        <fieldset>
-            <legend>{% trans %}Activity import{% endtrans %}</legend>
-
-            {% if form.defaultType is defined %}
-                {{ form_row(form.defaultType, {'div_class': 'w100 block with50erLabel'}) }}
-                <p class="info margin-bottom">
-                    {% trans %}The default activity type will be selected automatically when importing activities.{% endtrans %}
-                </p>
-            {% endif %}
-
-            {{ form_row(form.kcal, {'div_class': 'w100 block with50erLabel', 'help': 'Average energy turnover in kilocalories per hour'|trans}) }}
-            {% if config_list.computingEnergyActivated %}
-            <p class="info margin-bottom">
-                {% trans %}Energy turnover will be calculated based on this value when changing sport or duration.{% endtrans %}
-            </p>
-            {% else %}
-                <p class="info margin-bottom">
-                    {% trans %}You have deactivated automatic calculation of energy turnover in your settings.{% endtrans %}
-                </p>
-            {% endif %}
-
-            {{ form_row(form.HFavg, {'div_class': 'w100 block with50erLabel', 'attr': {'class': 'small-size'}}) }}
-            <p class="info margin-bottom">
-                {% trans %}Average heart rate will be used as fallback for calculations like TRIMP if no heart rate data is available.{% endtrans %}
-            </p>
-
-            {{ form_row(form.power, {'div_class': 'w100 block checkbox-first', 'help': 'Power is recorded or calculated.'|trans}) }}
-            {{ form_row(form.outside, {'div_class': 'w100 block checkbox-first', 'help': 'Sport is performed outdoor: activate route, weather, ...'|trans}) }}
-            {{ form_row(form.distances, {'div_class': 'w100 block checkbox-first margin-bottom'}) }}
-        </fieldset>
-
-        <fieldset class="margin-bottom">
-            <legend>{% trans %}Display options{% endtrans %}</legend>
-
-            {{ form_row(form.speed, {'div_class': 'w100 block with50erLabel' ~ (form.vars.data.distances ? '' : ' hide')}) }}
-
-            {{ form_row(form.short, {'div_class': 'w100 block with50erLabel', 'help': 'Mode for displaying activities in calendar'|trans}) }}
-
-            {% if form.mainEquipmenttype is defined %}
-                {{ form_row(form.mainEquipmenttype, {'div_class': 'w100 block with50erLabel', 'help': 'Objects of main equipment type can be shown in the activity overview.'|trans}) }}
-            {% endif %}
-        </fieldset>
-
-        <fieldset class="without-legend">
-            {{ form_rest(form) }}
-
-            <div class="c margin-top">
-                {{ addOrUpdateButton(form.vars.data.id is null) }}
-            </div>
-        </fieldset>
-
-        {{ form_end(form) }}
-
-    </div>
-
-    {% if form.vars.data.id is not null %}
-        <div class="panel-heading panel-sub-heading">
-            <h1>{% trans %}Assigned activity types{% endtrans %}</h1>
-        </div>
-
-        <div class="panel-content">
-            <p class="info margin-bottom">
-                {% trans %}Activity types are useful to separate your activities into different categories. An activity type can only belong to one sport.{% endtrans %}
-            </p>
-
-            {% if types|length > 0 %}
-            <table id="assigned-sport-types" class="fullwidth zebra-style more-padding">
-                <thead>
-                <tr>
-                    <th></th>
-                    <th>{{ 'Name'|trans }}</th>
-                    <th>{{ 'Abbreviation'|trans }}</th>
-                    <th>{{ 'avg. HR'|trans }}</th>
-                    <th>{{ 'Quality'|trans }}</th>
-                    <th>{{ 'Calendar view'|trans }}</th>
-                    <th></th>
-                </tr>
-                </thead>
-                <tbody class="c">
+    {% if sport.id is not null %}
+        <h2 class="mt-3 mb-1 text-[0.9375rem] font-semibold">{{ 'Assigned activity types'|trans }}</h2>
+        <p class="mb-2">{% trans %}Activity types are useful to separate your activities into different categories. An activity type can only belong to one sport.{% endtrans %}</p>
+        {% if types is not empty %}
+            <twig:Section class="mb-2">
+                <ul id="assigned-sport-types" class="zebra">
                     {% for type in types %}
                         {# @var type \App\Entity\Type #}
-                        <tr>
-                            <td>
-                                <a class="window" href="{{ url('sport-type-edit', {'id': type.id}) }}"><i class="fa fa-fw fa-pencil-alt"></i></a>
-                                <a class="window" href="{{ url('my-search') }}?get=true&amp;typeid={{ type.id }}" data-size="big"><i class="fa fa-fw fa-search" title="{% trans %}Search activities{% endtrans %}"></i></a>
-                            </td>
-                            <td>{{ type.name }}</td>
-                            <td>{{ type.abbr }}</td>
-                            <td>{{ type.hrAvg }} <small>bpm</small></td>
-                            <td>{% if type.qualitySession is defined %}<i class="fa fa-fw fa-check"></i>{% endif %}</td>
-                            <td>{{ type.displayMode|trans }}</td>
-                            <td>
-                                {% if hasTrainings[type.id] is not defined %}
-                                    {{ deleteButton(url('sport-type-delete', {'id': type.id}), 'deleteSportType') }}
+                        <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" name="{{ type.name }} ({{ type.abbr }})" :edit="url('sport-type-edit', {id: type.id})" :search="url('search', {get: 'true', typeid: type.id})">
+                            <twig:block name="details">
+                                {% if type.hrAvg %}<span>{{ 'avg. HR'|trans }}: {{ type.hrAvg }} bpm</span>{% endif %}
+                                {% if type.qualitySession %}<span>{{ 'Quality session'|trans }}</span>{% endif %}
+                                {% if type.displayMode.name != 'InheritFromSport' %}<span>{{ 'Calendar view'|trans }}: {{ type.displayMode|trans }}</span>{% endif %}
+                            </twig:block>
+                            <twig:block name="actions">
+                                {% if hasTrainings[type.id] is defined %}
+                                    <twig:LockedDelete reason="{{ 'Activity type cannot be deleted.'|trans }} {{ 'You have activities associated with this type.'|trans }}" />
                                 {% else %}
-                                    <i class="fa fa-fw fa-trash unimportant cursor-not-allowed" rel="tooltip" title="{% trans %}Activity type cannot be deleted.{% endtrans %}<br />{% trans %}You have activities associated with this type.{% endtrans %}"></i>
+                                    <twig:DeleteButton :ajax="app.request.xmlHttpRequest" :action="url('sport-type-delete', {id: type.id})" token="deleteSportType" :name="type.name" />
                                 {% endif %}
-                            </td>
-                        </tr>
+                            </twig:block>
+                        </twig:ListItem>
                     {% endfor %}
-                </tbody>
-            </table>
-            {% endif %}
+                </ul>
+            </twig:Section>
+        {% endif %}
+        <twig:Button variant="outline" small icon="plus" class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ url('sport-type-add', {sportid: sport.id}) }}">{{ 'Add activity type'|trans }}</twig:Button>
 
-            <div class="c blocklist blocklist-width-auto">
-                <a class="window" href="{{ url('sport-type-add', {'sportid': form.vars.data.id}) }}"><strong><i class="fa fa-fw fa-plus"></i> {{ 'Add activity type'|trans }}</strong></a>
-            </div>
-        </div>
+        {% if sport.trainings is empty and config().general.getMainSport != sport.id %}
+            <twig:DangerZone :ajax="app.request.xmlHttpRequest" :action="url('sport-delete', {id: sport.id})" token="deleteSport" />
+        {% endif %}
     {% endif %}
-
-    <div class="panel-content">
-        <p class="text margin-top">
-            <a class="window" href="{{ url('settings-sports') }}">&laquo; {% trans %}back to list{% endtrans %}</a>
-        </p>
-    </div>
-
-    {% if form.vars.data.id is not null and form.vars.data.trainings.count() < 1 and general_config.getMainSport != form.vars.data.id %}
-       {{ dangerZoneDelete(url('sport-delete', {'id': form.vars.data.id}), 'deleteSport') }}
-    {% endif %}
-
 {% endblock %}
-
-{% macro pace_zone(zone) %}
-    {{ form_widget(zone.name, {'attr': {'placeholder': 'Name'|trans, 'aria-label': 'Name'|trans}}) }}
-    {{ form_widget(zone.pace, {'attr': {'placeholder': 'Pace'|trans, 'aria-label': 'Pace'|trans}}) }}
-    <span class="link zonebound-remove"><i class="fa fa-fw fa-times"></i></span>
-    <span class="link zonebound-copy"><i class="fa fa-fw fa-plus"></i></span>
-    {{ form_errors(zone.name) }}
-    {{ form_errors(zone.pace) }}
-{% endmacro %}

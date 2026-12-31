@@ -2,12 +2,14 @@
 
 namespace App\Repository;
 
+use App\Component\Account\BodyValueSorting;
 use App\Entity\Account;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<User>
@@ -29,6 +31,21 @@ class UserRepository extends ServiceEntityRepository
         ], [
             'time' => 'DESC',
         ]);
+    }
+
+    /**
+     * @return list<User>
+     */
+    public function findPageFor(Account $account, BodyValueSorting $sort, SortDirection $direction, int $offset, int $limit): array
+    {
+        return $this->findBy([
+            'account' => $account,
+        ], [
+            $sort->value => $direction === SortDirection::Ascending ? 'ASC' : 'DESC',
+        ] + [
+            'time' => 'DESC',
+            'id' => 'DESC',
+        ], $limit, $offset);
     }
 
     /**

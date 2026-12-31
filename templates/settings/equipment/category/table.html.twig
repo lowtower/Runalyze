@@ -1,0 +1,50 @@
+{% extends 'settings/page.html.twig' %}
+
+{% set page_title = 'Your equipment'|trans ~ ': ' ~ category.name %}
+{% set back = {url: path('equipment-category-edit', {id: category.id}), label: 'back to list'|trans} %}
+
+{% block settings_content %}
+    <twig:Section>
+        {% if statistics.count == 0 %}
+            <p class="text-muted">{% trans %}There are no equipment objects for this category.{% endtrans %}</p>
+        {% else %}
+            <twig:Table :caption="category.name" compact stacked="wide" id="list-of-all-equipment" data-runalyze-tablesorter>
+                <thead>
+                    <tr>
+                        <th>{{ 'Name'|trans }}</th>
+                        <th data-sorter="x">{{ 'x-times'|trans }}</th>
+                        <th data-sorter="germandate">{{ 'since'|trans }}</th>
+                        <th data-sorter="distance-en">Ø {{ unitSystem.distanceUnit.appendix }}</th>
+                        <th>Ø {{ 'Pace'|trans }}</th>
+                        <th data-sorter="distance-en">{{ 'max.'|trans }} {{ unitSystem.distanceUnit.appendix }}</th>
+                        <th>{{ 'max.'|trans }} {{ 'Pace'|trans }}</th>
+                        <th data-sorter="resulttime">{{ 'Time'|trans }}</th>
+                        <th data-sorter="distance-en">{{ 'Distance'|trans }}</th>
+                        <th>{{ 'Notes'|trans }}</th>
+                        <th data-sorter="false"><span class="sr-only">{{ 'Edit equipment'|trans }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in statistics.statistics %}
+                        {# @var row \App\Model\Equipment\EquipmentStatistic #}
+                        {% set equipment = row.equipment %}
+                        {# @var equipment \App\Entity\Equipment #}
+                        <tr{% if not equipment.active %} class="text-muted"{% endif %}>
+                            <td class="font-semibold @max-4xl:min-w-0 @max-4xl:flex-1 @max-4xl:basis-[calc(100%-5rem)]"><a href="{{ url('search', {get: 'true', equipmentid: equipment.id}) }}">{{ equipment.name }}</a></td>
+                            <td class="@max-4xl:order-1">{{ row.numberOfActivities }}x</td>
+                            <td class="whitespace-nowrap @max-4xl:order-1" data-label="{{ 'since'|trans }}">{{ equipment.dateStart ? equipment.dateStart|date('d.m.Y') : '-' }}</td>
+                            <td class="whitespace-nowrap @max-4xl:order-1" data-label="Ø">{{ row.numberOfActivities > 0 ? distance(equipment.distance / row.numberOfActivities, unitSystem.distanceUnit) : '-' }}</td>
+                            <td class="whitespace-nowrap @max-4xl:order-1" data-label="Ø">{{ equipment.distance > 0 ? pace(equipment.pace, unitSystem.paceUnit) : '-' }}</td>
+                            <td class="whitespace-nowrap @max-4xl:order-1" data-label="{{ 'max.'|trans }}">{{ row.maximalDistance > 0 ? distance(row.maximalDistance, unitSystem.distanceUnit) : '-' }}</td>
+                            <td class="whitespace-nowrap @max-4xl:order-1" data-label="{{ 'max.'|trans }}">{{ row.maximalPace > 0 ? pace(row.maximalPace, unitSystem.paceUnit) : '-' }}</td>
+                            <td class="whitespace-nowrap @max-4xl:order-1" data-label="{{ 'Time'|trans }}">{{ equipment.time > 0 ? equipment.time|duration(0) : '-' }}</td>
+                            <td class="whitespace-nowrap @max-4xl:order-1" data-label="{{ 'Distance'|trans }}">{{ equipment.totalDistance > 0 ? distance(equipment.totalDistance, unitSystem.distanceUnit) : '-' }}</td>
+                            <td class="@max-4xl:order-1">{{ equipment.notes }}</td>
+                            <td><a class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ url('equipment-edit', {id: equipment.id}) }}" title="{{ 'Edit equipment'|trans }}" aria-label="{{ 'Edit equipment'|trans }}: {{ equipment.name }}"><i class="fa fa-pencil-alt" aria-hidden="true"></i></a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </twig:Table>
+        {% endif %}
+    </twig:Section>
+{% endblock %}

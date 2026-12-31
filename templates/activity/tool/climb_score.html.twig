@@ -1,13 +1,6 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% import _self as this %}
-
-{% macro valueWithUnitFor(value) -%}
-    {# @var value \App\Twig\DisplayableValue #}
-    {{ value.value }} <small>{{ value.unit }}</small>
-{%- endmacro %}
-
-{% block content %}
+{% block page_content %}
     {% set climb_score_data = {
         distance: context.trackdata.distance,
         time: context.trackdata.time,
@@ -21,84 +14,56 @@
     } %}
     <div data-runalyze-climb-score="{{ climb_score_data|json_encode|e('html_attr') }}"
          data-runalyze-climb-error="{{ climb_score_data.error_message|e('html_attr') }}">
-    <div class="panel-heading">
-        <h1>{{ context.activity.time|date('d.m.Y') }}: {{ decorator.title }}</h1>
-    </div>
-
-    <div class="panel-content margin-bottom-2x">
-        <div id="climb-score-{{ context.activity.id }}" class="clearfix">
-            <div class="left" style="width:120px">
-                <h2 class="c" style="padding-left:0;padding-right:0">
-                    {{ 'Climb Score'|trans }}<sup class="colored-green">beta</sup>
-                </h2>
-
-                <div class="climb-score-badge text-center clearfix margin-bottom">
-                    <div id="hill-score-progress" class="radial-progress">
-                        <div class="circle">
-                            <div class="mask full" style="transform: rotate(18deg);">
-                                <div class="fill" style="transform: rotate(18deg);"></div>
-                            </div>
-                            <div class="mask half">
-                                <div class="fill" style="transform: rotate(18deg);"></div>
-                                <div class="fill fix" style="transform: rotate(36deg);"></div>
-                            </div>
-                        </div>
-                        <div class="inset">1.0</div>
+        <twig:PageHeader title="{{ context.activity.time|date('d.m.Y') }}: {{ decorator.title }}" />
+        <div class="ui grid grid-cols-1 gap-2 bg-transparent pb-2 text-[0.8125rem]">
+            <twig:Section title="{{ 'Climb Score'|trans }}">
+                <noscript><twig:Alert type="warning">{{ 'This analysis requires JavaScript.'|trans }}</twig:Alert></noscript>
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-2 p-1.5 tabular-nums">
+                    <div id="hill-score-progress" class="d-radial-progress font-display text-lg font-semibold text-primary [--d-size:4rem] [--d-thickness:0.375rem]" role="progressbar" aria-label="{{ 'Climb Score'|trans }}" aria-valuemin="0" aria-valuemax="10"></div>
+                    <dl class="flex gap-6">
+                        <twig:Metric compact label="{{ 'Distance'|trans }}" value="{{ distance(context.activity.distance) }}" />
+                        <twig:Metric compact label="{{ 'Elevation'|trans }}" value="{{ elevation(decorator.elevationUp) }}" />
+                    </dl>
+                    <div class="min-w-48 flex-1">
+                        <p class="flex justify-between gap-3">
+                            <span>{{ 'Hilly'|trans }} <strong data-climb-hilly class="font-semibold"></strong></span>
+                            <span>{{ 'Flat'|trans }} <strong data-climb-flat class="font-semibold"></strong></span>
+                        </p>
+                        <progress data-climb-ratio class="d-progress d-progress-primary block" max="100" value="0" aria-label="{{ 'Hilly'|trans }}"></progress>
                     </div>
                 </div>
+                <div id="hill-score-elevation-plot" class="svg-container loading min-h-60"></div>
+            </twig:Section>
 
-                <div class="climb-score-values margin-bottom">
-                    <strong>{{ this.valueWithUnitFor(distance(context.activity.distance)) }}</strong><br />
-                    <strong>{{ this.valueWithUnitFor(elevation(decorator.elevationUp)) }}</strong><br />
-                </div>
-
-                <div id="hill-score-hilly-or-not">
-                    <div class="row">
-                        <div class="left hilly-score-hilly-or-not-score">50%</div>
-                        <div class="right hilly-score-hilly-or-not-score">50%</div>
-                    </div>
-                    <div class="row">
-                        <div class="left hilly-score-hilly-or-not-bar" style="width:49.5%"></div>
-                        <div class="right hilly-score-hilly-or-not-bar" style="width:49.5%"></div>
-                    </div>
-                    <div class="row">
-                        <div class="left hilly-score-hilly-or-not-label">{{ 'Hilly'|trans }}</div>
-                        <div class="right hilly-score-hilly-or-not-label">{{ 'Flat'|trans }}</div>
-                    </div>
-                </div>
-            </div>
-
-            <div id="hill-score-elevation-plot" class="svg-container loading" style="min-height:200px;margin-left:120px">
-
-            </div>
+            <twig:Section title="{{ 'Climbs'|trans }}">
+                <p data-climb-empty class="p-1.5 text-muted">{{ 'No significant climbs could be detected.'|trans }}</p>
+                <ul id="climb-list" class="zebra"></ul>
+                {# The script fills a copy for each climb. The summary opens the profile, also with the keyboard. #}
+                <template data-climb-template>
+                    <li class="rounded-field">
+                        <details>
+                            <summary class="flex cursor-pointer flex-wrap items-baseline gap-x-3 px-1.5 py-1 tabular-nums pointer-coarse:min-h-11 pointer-coarse:content-center">
+                                <i class="fa fa-chevron-right text-xs text-muted in-[details[open]]:rotate-90" aria-hidden="true"></i>
+                                {% for key, label in {
+                                    start: 'Position'|trans,
+                                    elevation: 'Elevation'|trans,
+                                    length: 'Length'|trans,
+                                    gradient: 'Gradient'|trans,
+                                    category: 'Category'|trans,
+                                    fiets: 'FIETS'|trans,
+                                    duration: 'Duration'|trans,
+                                    pace: 'Pace'|trans,
+                                    vertical_pace: 'Vertical pace'|trans,
+                                } %}
+                                    <span class="whitespace-nowrap"><span class="text-xs text-muted">{{ label }}</span> <span class="{{ loop.index <= 2 ? 'font-semibold' }}" data-climb-value="{{ key }}"></span></span>
+                                {% endfor %}
+                            </summary>
+                            <div class="svg-container min-h-60" data-climb-profile></div>
+                        </details>
+                    </li>
+                </template>
+                <p class="p-1.5 text-xs text-muted">{{ 'FIETS'|trans }}: {{ 'Index to categorize climbs by Dutch cycling magazine fiets.'|trans }}</p>
+            </twig:Section>
         </div>
-    </div>
-
-    <div class="panel-heading panel-sub-heading">
-        <h2>{{ 'Climbs'|trans }}</h2>
-    </div>
-
-    <div class="panel-content margin-bottom-2x">
-        <table class="zebra-style more-padding fullwidth">
-            <thead>
-            <tr>
-                <th></th>
-                <th>{{ 'Elevation'|trans }}</th>
-                <th>{{ 'Length'|trans }}</th>
-                <th>{{ 'Gradient'|trans }}</th>
-                <th>{{ 'Category'|trans }}</th>
-                <th>{{ 'FIETS'|trans }} <span rel="tooltip" title="{{ 'Index to categorize climbs by Dutch cycling magazine fiets.'|trans }}"><i class="fa fa-fw fa-info-circle"></i></span></th>
-                <th>{{ 'Duration'|trans }}</th>
-                <th>{{ 'Pace'|trans }}</th>
-                <th>{{ 'Vertical pace'|trans }}</th>
-            </tr>
-            </thead>
-            <tbody id="climb-table" class="top-and-bottom-border r">
-            <tr class="c">
-                <td colspan="9"><em>{{ 'No significant climbs could be detected.'|trans }}</em></td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
     </div>
 {% endblock %}

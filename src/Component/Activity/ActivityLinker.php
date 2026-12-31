@@ -78,6 +78,11 @@ class ActivityLinker
         return $this->navigationLinker->weekLink($name, $this->Activity->timestamp());
     }
 
+    public function weekUrl(): string
+    {
+        return $this->navigationLinker->weekUrl($this->Activity->timestamp());
+    }
+
     public function urlToElevationCorrection(): string
     {
         return 'activity/' . $this->Activity->id() . '/elevation-correction';
@@ -119,9 +124,9 @@ class ActivityLinker
         }
 
         $idAttribute = $linkId === '' ? '' : ' id="' . htmlspecialchars($linkId, ENT_QUOTES) . '"';
-        $classAttribute = $linkClass === '' ? 'window' : 'window ' . htmlspecialchars($linkClass, ENT_QUOTES);
+        $classAttribute = $linkClass === '' ? '' : ' class="' . htmlspecialchars($linkClass, ENT_QUOTES) . '"';
 
-        return '<a data-size="small" class="' . $classAttribute . '"' . $idAttribute
+        return '<a' . $classAttribute . $idAttribute
             . ' href="activity/' . $id . '/edit">' . $text . '</a>';
     }
 

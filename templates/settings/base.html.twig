@@ -1,18 +1,18 @@
+{# Pages with a "dashboard_url" stay a page of their own, the content of the others is moved into the overlay. #}
 {% extends "base_logged_in.twig" %}
 
 {% block content %}
-    <main class="admin-area" data-runalyze-dashboard-url="{{ path('dashboard') }}">
-        {% include 'flashmessages.html.twig' %}
+    <div class="ui @container max-w-4xl p-3 text-[0.8125rem] leading-snug sm:p-4"{% if dashboard_url|default %} data-runalyze-dashboard-url="{{ dashboard_url }}"{% endif %}>
+        <header class="mb-2 flex items-center gap-2{{ dashboard_url|default ? '' : ' pe-8' }}">
+            {% if back is defined %}
+                <a class="{{ dashboard_url|default ? '' : 'window ' }}d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ back.url }}"><i class="fa fa-chevron-left" aria-hidden="true"></i><span class="sr-only">{{ back.label }}</span></a>
+            {% endif %}
+            <h1 class="min-w-0 font-display text-lg leading-tight break-words hyphens-auto">{{ page_title }}</h1>
+            {% block page_action %}{% endblock %}
+        </header>
 
-        <div class="panel">
-            <div class="panel-heading">
-                <h1>{{ page_title }}</h1>
-            </div>
-            <div class="panel-content">
-                {% block settings_content %}{% endblock %}
+        {{ include('_include/flash_messages.html.twig') }}
 
-                <p class="text"><a href="{{ path('dashboard') }}">{% trans %}Back to the dashboard{% endtrans %}</a></p>
-            </div>
-        </div>
-    </main>
+        {% block settings_content %}{% endblock %}
+    </div>
 {% endblock %}

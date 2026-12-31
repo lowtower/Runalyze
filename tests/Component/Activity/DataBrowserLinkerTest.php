@@ -14,23 +14,21 @@ use PHPUnit\Framework\TestCase;
 #[Group('default')]
 final class DataBrowserLinkerTest extends TestCase
 {
-    public function testPrivateLinkOpensTheDataBrowserAndRestartsTheProgress(): void
+    public function testPrivateLinkOpensTheDataBrowserWithRel(): void
     {
         $this->assertSame([
             'href' => 'databrowser?start=100&end=200&sport=42',
             'target' => 'data-browser-inner',
             'rel' => 'week-link',
-            'restarts_pace' => true,
         ], new DataBrowserLinker()->range(100, 200, 42, 'week-link'));
     }
 
-    public function testPublicLinkOpensThePublicListWithoutRelAndProgress(): void
+    public function testPublicLinkOpensThePublicListWithoutRel(): void
     {
         $this->assertSame([
             'href' => '/athlete/example?start=100&end=200',
             'target' => 'publicList',
             'rel' => '',
-            'restarts_pace' => false,
         ], new DataBrowserLinker('/athlete/example')->range(100, 200, rel: 'week-link'));
     }
 
@@ -57,7 +55,7 @@ final class DataBrowserLinkerTest extends TestCase
         $range = 'start=' . LocalTime::fromString('2024-01-01 00:00:00')->getTimestamp() . '&amp;end=' . LocalTime::fromString('2024-01-07 23:59:59')->getTimestamp();
 
         $this->assertSame(
-            '<a class="ajax" href="databrowser?' . $range . '" target="data-browser-inner" rel="week-link" data-runalyze-restart-pace><i></i></a>',
+            '<a href="calendar?' . $range . '" rel="week-link"><i></i></a>',
             new DataBrowserLinker(weekStart: new WeekStart(new FakeTranslator(), WeekStart::MONDAY))->weekLink('<i></i>', $time)
         );
     }

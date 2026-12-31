@@ -127,7 +127,6 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
     protected function setBoxedValues(): void
     {
-        $this->addDateAndTime();
         $this->addRPE();
         $this->addCadenceAndPower();
         $this->addStrokeandSwolf();
@@ -139,38 +138,18 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $this->addTotalCycles();
     }
 
-    protected function addDateAndTime(): void
-    {
-        $Date = new BoxedValue($this->Context->dataview()->date(), '', $this->translator->trans('Date'));
-
-        if ($this->Context->dataview()->daytime() !== '') {
-            $Daytime = new BoxedValue($this->Context->dataview()->daytime(), '', $this->translator->trans('Time of day'));
-            $Daytime->defineAsFloatingBlock('w50');
-            $Date->defineAsFloatingBlock('w50');
-
-            $this->BoxedValues[] = $Date;
-            $this->BoxedValues[] = $Daytime;
-        } else {
-            $Date->defineAsFloatingBlock('w100');
-            $this->BoxedValues[] = $Date;
-        }
-    }
-
     protected function addCadenceAndPower(): void
     {
         if ($this->showCadence && $this->Context->activity()->cadence() > 0) {
             $Cadence = new BoxedValue(BoxedValue::valueOrDash($this->Context->dataview()->cadence()->value()), $this->Context->dataview()->cadence()->unitAsString(), $this->Context->dataview()->cadence()->label());
-            $Cadence->defineAsFloatingBlock('w50');
 
             $TotalCadence = new Box\TotalCadence($this->Context, $this->translator);
-            $TotalCadence->defineAsFloatingBlock('w50');
 
             $this->BoxedValues[] = $Cadence;
             $this->BoxedValues[] = $TotalCadence;
 
             if ($this->Context->activity()->strideLength() > 0) {
                 $StrideLength = new Box\StrideLength($this->Context);
-                $StrideLength->defineAsFloatingBlock('w50');
 
                 $this->BoxedValues[] = $StrideLength;
             }
@@ -180,7 +159,6 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
             $icon = $this->Context->activity()
                 ->isPowerCalculated() ? IconRenderer::render('fa-bolt unimportant atRight', $this->translator->trans('This value has been calculated.')) : '';
             $Power = new BoxedValue((string) $this->Context->activity()->power(), 'W', 'Ø ' . $this->translator->trans('Power'), $icon);
-            $Power->defineAsFloatingBlock('w50');
 
             $this->BoxedValues[] = $Power;
         }
@@ -194,19 +172,16 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         if ($this->Context->hasSwimdata() && ($this->Context->activity()->totalStrokes() > 0 || $this->Context->activity()->swolf() > 0)) {
             if ($this->Context->activity()->totalStrokes() > 0) {
                 $Strokes = new BoxedValue((string) $this->Context->activity()->totalStrokes(), '', $this->translator->trans('Strokes'));
-                $Strokes->defineAsFloatingBlock('w50');
                 $this->BoxedValues[] = $Strokes;
             }
 
             if ($this->Context->activity()->swolf() > 0) {
                 $Swolf = new BoxedValue((string) $this->Context->activity()->swolf(), '', $this->translator->trans('Swolf'));
-                $Swolf->defineAsFloatingBlock('w50');
                 $this->BoxedValues[] = $Swolf;
             }
 
             if ($this->Context->swimdata()->poollength() > 0) {
                 $PoolLength = new Box\PoolLength($this->Context, $this->translator);
-                $PoolLength->defineAsFloatingBlock('w50');
                 $this->BoxedValues[] = $PoolLength;
             }
         }
@@ -216,10 +191,8 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     {
         if ($this->Context->activity()->groundcontact() > 0 || $this->Context->activity()->verticalOscillation() > 0) {
             $Contact = new BoxedValue(BoxedValue::valueOrDash($this->Context->activity()->groundcontact()), 'ms', $this->translator->trans('Ground contact'));
-            $Contact->defineAsFloatingBlock('w50');
 
             $Oscillation = new BoxedValue(BoxedValue::valueOrDash(round($this->Context->activity()->verticalOscillation() / 10, 1)), 'cm', $this->translator->trans('Vertical oscillation'));
-            $Oscillation->defineAsFloatingBlock('w50');
 
             $this->BoxedValues[] = $Contact;
             $this->BoxedValues[] = $Oscillation;
@@ -233,41 +206,34 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         if (! $WeatherObject->isEmpty()) {
             $Temperature = $WeatherObject->temperature();
             $Weather = new BoxedValue($WeatherObject->condition()->trans($this->translator), '', $this->translator->trans('Weather condition'), $WeatherObject->condition()->icon($this->Context->activity()->isNight()));
-            $Weather->defineAsFloatingBlock('w50');
 
             $Temp = new BoxedValue($Temperature->string(false, false), $Temperature->unit(), $this->translator->trans('Temperature'));
-            $Temp->defineAsFloatingBlock('w50');
 
             $this->BoxedValues[] = $Weather;
             $this->BoxedValues[] = $Temp;
 
             if (! $WeatherObject->windSpeed()->isUnknown()) {
                 $WindSpeed = new Box\WeatherWindSpeed($this->Context);
-                $WindSpeed->defineAsFloatingBlock('w50');
                 $this->BoxedValues[] = $WindSpeed;
             }
 
             if (! $WeatherObject->windDegree()->isUnknown()) {
                 $WindDegree = new Box\WeatherWindDegree($this->Context, $this->translator);
-                $WindDegree->defineAsFloatingBlock('w50');
                 $this->BoxedValues[] = $WindDegree;
             }
 
             if (! $WeatherObject->humidity()->isUnknown()) {
                 $Humidity = new Box\WeatherHumidity($this->Context);
-                $Humidity->defineAsFloatingBlock('w50');
                 $this->BoxedValues[] = $Humidity;
             }
 
             if (! $WeatherObject->pressure()->isUnknown()) {
                 $Pressure = new Box\WeatherPressure($this->Context);
-                $Pressure->defineAsFloatingBlock('w50');
                 $this->BoxedValues[] = $Pressure;
             }
 
             if (! $WeatherObject->windSpeed()->isUnknown() && ! $WeatherObject->temperature()->isEmpty() && $this->Context->activity()->distance() > 0 && $this->Context->activity()->duration() > 0) {
                 $WindChill = new Box\WeatherWindChillFactor($this->Context);
-                $WindChill->defineAsFloatingBlock('w50');
                 $this->BoxedValues[] = $WindChill;
             }
 
@@ -276,8 +242,11 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                     ->heatIndex();
                 $heatIndexValue = $heatIndexObject->value();
                 $HeatIndex = new BoxedValue($heatIndexValue === null ? '-' : (string) round($heatIndexValue, 1), $heatIndexObject->unit(), $heatIndexObject->label(), $heatIndexObject->getIcon());
-                $HeatIndex->defineAsFloatingBlock('w50');
                 $this->BoxedValues[] = $HeatIndex;
+            }
+
+            if ($WeatherObject->sourceIsKnown()) {
+                $this->FooterMessages[] = RowMessage::info(new Markup(sprintf($this->translator->trans('Source of weather data: %s'), $WeatherObject->sourceAsString()), 'UTF-8'));
             }
         }
     }
@@ -293,7 +262,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         foreach ($Types as $typeid => $links) {
             $Value = new BoxedValue($links, '', $this->Context->equipmentTypeName($typeid));
-            $Value->defineAsFloatingBlock('w100 flexible-height');
+            $Value->useFullWidth();
 
             $this->BoxedValues[] = $Value;
         }
@@ -310,7 +279,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         if ($Links !== []) {
             $Value = new BoxedValue($Links, '', $this->translator->trans('Tags'));
-            $Value->defineAsFloatingBlock('w100 flexible-height');
+            $Value->useFullWidth();
 
             $this->BoxedValues[] = $Value;
         }
@@ -324,7 +293,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 array_values($this->Context->activity()->partners())
             );
             $TrainingPartner = new BoxedValue($partners, '', $this->translator->trans('Training partner'));
-            $TrainingPartner->defineAsFloatingBlock('w100 flexible-height');
+            $TrainingPartner->useFullWidth();
 
             $this->BoxedValues[] = $TrainingPartner;
         }
@@ -338,25 +307,21 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
 
         if ($this->Context->trackdata()->has(TrackSeries::SMO2_0)) {
             $Smo2_0 = new Box\Smo2($this->Context, $this->translator);
-            $Smo2_0->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $Smo2_0;
         }
 
         if ($this->Context->trackdata()->has(TrackSeries::SMO2_1)) {
             $Smo2_1 = new Box\Smo2($this->Context, $this->translator, 1);
-            $Smo2_1->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $Smo2_1;
         }
 
         if ($this->Context->trackdata()->has(TrackSeries::THB_0)) {
             $Thb_0 = new Box\Thb($this->Context, $this->translator);
-            $Thb_0->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $Thb_0;
         }
 
         if ($this->Context->trackdata()->has(TrackSeries::THB_1)) {
             $Thb_1 = new Box\Thb($this->Context, $this->translator, 1);
-            $Thb_1->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $Thb_1;
         }
     }
@@ -369,16 +334,12 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     protected function notesTemplateData(): array
     {
         $creationAndModification = $this->creationAndModificationTemplateData();
-        $weather = $this->Context->dataview()->weather();
 
         return [
             'template' => 'activity/training_view/notes.html.twig',
             'race_result' => $this->raceResultTemplateData(),
             'notes_label' => $this->translator->trans('Notes') . ':',
             'notes' => $this->Context->activity()->notes(),
-            'weather_source' => $weather->sourceIsKnown()
-                ? new Markup(sprintf($this->translator->trans('Source of weather data: %s'), $weather->sourceAsString()), 'UTF-8')
-                : null,
             'created' => $creationAndModification['created'],
             'modified' => $creationAndModification['modified'],
         ];
@@ -612,6 +573,10 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                     'value' => $activity->creatorDetails() != null ? $activity->creatorDetails() : '-',
                 ],
                 [
+                    'desc' => $this->translator->trans('File name') . ':',
+                    'value' => $activity->fileName() ?? '-',
+                ],
+                [
                     'desc' => $this->translator->trans('Avg / max respiration rate') . ' (brpm):',
                     'value' => $activity->avgRespirationRate() != null
                                         ? $activity->avgRespirationRate() . ' / ' . $activity->maxRespirationRate() : '- / -',
@@ -695,7 +660,6 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
     {
         if ($this->Context->activity()->totalCycles()) {
             $box = new Box\TotalCycles($this->Context);
-            $box->defineAsFloatingBlock('w50');
             $this->BoxedValues[] = $box;
         }
     }

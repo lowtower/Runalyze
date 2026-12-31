@@ -5,6 +5,8 @@ x-app: &app
   # One image for the web server and the worker, built by "docker compose build app".
   image: localhost/runalyze-full:dev
   pull_policy: never
+  # Run the checkout entrypoint even when the image predates a branch change.
+  entrypoint: ["bash", "/var/www/html/deploy/docker/runalyze-entrypoint.sh"]
   volumes:
     - .:/var/www/html
     - vendor:/var/www/html/vendor
@@ -19,7 +21,6 @@ x-environment: &environment
   DATABASE_NAME: ${DATABASE_NAME:-runalyze}
   DATABASE_USER: ${DATABASE_USER:-runalyze}
   DATABASE_PASSWORD: ${DATABASE_PASSWORD:-runalyze}
-  SQLITE_MOD_SPATIALITE: mod_spatialite.so
 
 # The version of Ubuntu 26.04, see docs/lamp-installation.md.
 x-mariadb: &mariadb
@@ -45,6 +46,7 @@ services:
       context: .
       target: full
     container_name: runalyze-app
+    command: ["apache2-foreground"]
     environment:
       <<: *environment
       ENTRYPOINT_ROLE: app
@@ -83,6 +85,8 @@ services:
       ENTRYPOINT_ROLE: worker
     depends_on:
       db:
+        condition: service_healthy
+      app:
         condition: service_healthy
 
   db:

@@ -410,14 +410,14 @@ function checkStackedCategories() {
             { name: 'Run', type: 'bar', stack: 'hours', data: [[0, 2], [1, 0]] },
             { name: 'Ride & <Hill>', type: 'bar', stack: 'hours', data: [[0, 1], [1, 2]] }
         ]
-    }));
+    }, color => color === 'chart-1' ? '#2247d1' : color));
     try {
         chart.getZr().flush();
         const first = chart.convertToPixel({ xAxisIndex: 0 }, 0);
         const second = chart.convertToPixel({ xAxisIndex: 0 }, 1);
         assert(Number.isFinite(first) && second > first, 'Invalid category coordinates');
         equal(chart.getOption().series[0].stack, chart.getOption().series[1].stack);
-        equal(chart.getModel().getSeriesByIndex(0).getData().getVisual('style').fill, '#C61D17');
+        equal(chart.getModel().getSeriesByIndex(0).getData().getVisual('style').fill, '#2247d1');
         equal(chart.getOption().series[1].name, 'Ride & <Hill>');
     } finally {
         chart.dispose();
@@ -589,8 +589,8 @@ function checkAnalysisCharts() {
         const boxData = boxChart.getModel().getSeriesByIndex(0).getData();
         assert(boxData.getItemGraphicEl(0), 'First box was not rendered');
         assert(boxData.getItemGraphicEl(1), 'Last box was not rendered');
-        equal(boxData.getVisual('style').fill, '#59B144');
-        equal(boxChart.getOption().series[0].emphasis.itemStyle.color, '#328593');
+        equal(boxData.getVisual('style').fill, 'zone-2');
+        equal(boxChart.getOption().series[0].emphasis.itemStyle.color, 'zone-3');
         const [minimum, maximum] = boxChart.getModel().getComponent('xAxis', 0).axis.scale.getExtent();
         assert(minimum > 0 && minimum < 5 && maximum > 15, 'Boxplot axis lost its measured extent or an outlier');
         const plotLeft = boxChart.convertToPixel({ xAxisIndex: 0 }, minimum);
@@ -619,10 +619,14 @@ function checkAnalysisCharts() {
 }
 
 
-function checkClimbProfile() {
+async function checkClimbProfile() {
     const element = document.createElement('div');
-    element.innerHTML = '<div id="hill-score-elevation-plot"></div><div id="hill-score-progress"><span class="inset"></span></div>'
-        + '<div id="hill-score-hilly-or-not"></div><table><tbody id="climb-table"></tbody></table>';
+    element.innerHTML = '<div id="hill-score-elevation-plot"></div><div id="hill-score-progress"></div>'
+        + '<span data-climb-hilly></span><span data-climb-flat></span><progress data-climb-ratio max="100"></progress>'
+        + '<p data-climb-empty></p><ul id="climb-list"></ul><template data-climb-template><li><details><summary>'
+        + ['start', 'elevation', 'length', 'gradient', 'category', 'fiets', 'duration', 'pace', 'vertical_pace']
+            .map(key => '<span data-climb-value="' + key + '"></span>').join('')
+        + '</summary><div data-climb-profile></div></details></li></template>';
     document.body.append(element);
     try {
         element.setAttribute('data-runalyze-climb-score', JSON.stringify({
@@ -640,20 +644,28 @@ function checkClimbProfile() {
         initialize();
         initialize();
         equal(element.querySelectorAll('#hill-score-elevation-plot svg').length, 1);
-        const row = element.querySelector('tr.climb-details');
+        const row = element.querySelector('#climb-list > li');
         assert(row, 'Missing climb details');
-        equal(row.cells[0].textContent, '0.08 mi');
-        equal(row.cells[1].textContent, '246.06 ft');
-        equal(row.cells[2].textContent, '0.23 mi');
-        equal(row.cells[6].textContent, '1:00');
-        equal(row.cells[8].textContent, '14763.78 ft/h');
-        assert(element.querySelector('#hill-score-elevation-plot svg .climb'), 'Missing climb overlay');
-        window.jQuery(row).trigger('mouseover');
-        assert(element.querySelector('#hill-score-elevation-plot svg .climb.hover'), 'Missing climb hover');
-        window.jQuery(row).trigger('mouseout');
-        window.jQuery(row).trigger('click');
-        assert(element.querySelector('tr.climb-profile svg'), 'Missing expanded climb profile');
-        assert(element.querySelector('tr.climb-profile svg path.area'), 'Missing colored gradient segment');
+        const climbValue = name => row.querySelector('[data-climb-value="' + name + '"]').textContent;
+        equal(climbValue('start'), '0.08 mi');
+        equal(climbValue('elevation'), '246.06 ft');
+        equal(climbValue('length'), '0.23 mi');
+        equal(climbValue('duration'), '1:00');
+        equal(climbValue('vertical_pace'), '14763.78 ft/h');
+        equal(element.querySelector('[data-climb-empty]').hidden, true);
+        const climbMark = element.querySelector('#hill-score-elevation-plot svg .climb');
+        assert(climbMark, 'Missing climb overlay');
+        row.dispatchEvent(new MouseEvent('mouseenter'));
+        assert(climbMark.classList.contains('hover'), 'Missing climb hover');
+        row.dispatchEvent(new MouseEvent('mouseleave'));
+        const toggle = async () => {
+            const toggled = new Promise(resolve => row.querySelector('details').addEventListener('toggle', resolve, { once: true }));
+            row.querySelector('summary').click();
+            await toggled;
+        };
+        await toggle();
+        assert(climbMark.classList.contains('clicked'), 'Opened climb is not marked');
+        assert(row.querySelector('[data-climb-profile] svg path.area'), 'Missing colored gradient segment');
         const clips = [...document.querySelectorAll('svg clipPath[id^="clip-runalyze-d3-"]')];
         assert(clips.length >= 3, 'Expected race, climb and detail plot clip paths');
         const ids = clips.map(clip => clip.id);
@@ -662,7 +674,7 @@ function checkClimbProfile() {
             const svg = clip.closest('svg');
             equal(svg.querySelectorAll('[clip-path="url(#' + clip.id + ')"]').length, 2);
         }
-        window.jQuery(row).trigger('click');
+        await toggle();
         assert(!element.querySelector('#hill-score-elevation-plot svg .climb.clicked'), 'Climb selection did not close');
     } finally {
         element.remove();
@@ -700,10 +712,11 @@ function checkNativeAnnotation() {
     }
 }
 
-function checkRacePerformance() {
+async function checkRacePerformance() {
     const element = document.createElement('div');
     element.innerHTML = '<input type="checkbox" data-runalyze-race-pb>'
         + '<input type="checkbox" data-runalyze-race-standard checked>'
+        + '<select data-runalyze-race-value><option value="agegrade">Age grade</option><option value="vo2max">VO2max</option><option value="pace">Pace</option></select>'
         + '<select data-runalyze-race-year><option value="all">All</option><option value="2025">2025</option></select>'
         + '<div data-runalyze-race-plot></div>';
     document.body.append(element);
@@ -715,7 +728,8 @@ function checkRacePerformance() {
             race(5, 1300, '2024-01-01T12:00:00Z'), race(10, 2500, '2024-01-01T12:00:00Z')
         ], { sportId: 1, mainDistances: [0.4, 5, 10], mainDistanceTicks: [0.4, 5, 10],
             ageStandardTimes: [60, 1200, 2500], ageStandardVO2max: [null, 50, 48],
-            ageStandardLabel: 'Age standard', noDataMessage: 'No races', errorMessage: 'Error' });
+            ageStandardLabel: 'Age standard', labels: { ageGrade: 'Age grade', bestResult: 'Best result', date: 'Date', pace: 'Pace', result: 'Result' },
+            noDataMessage: 'No races', errorMessage: 'Error' });
         const plot = element.querySelector('[data-runalyze-race-plot]');
         assert(plot.querySelector('svg'), 'Missing race SVG');
         equal(plot.querySelectorAll('.race circle').length, 4);
@@ -732,15 +746,19 @@ function checkRacePerformance() {
         equal(plot.querySelectorAll('.race circle').length, 3);
         const year = element.querySelector('[data-runalyze-race-year]');
         year.value = '2025';
-        window.jQuery(year).trigger('change');
+        year.dispatchEvent(new Event('change'));
         equal(plot.querySelectorAll('.race circle.current-year').length, 2);
-        const switchMode = () => plot.querySelector('.y-axis-labels rect').dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        switchMode();
+        const showValue = value => {
+            const select = element.querySelector('[data-runalyze-race-value]');
+            select.value = value;
+            select.dispatchEvent(new Event('change'));
+        };
+        showValue('vo2max');
         equal(plot.querySelectorAll('.race circle').length, 2);
         equal(plot.querySelectorAll('.age-standards circle').length, 2);
         equal(plot.querySelector('.annotation-note-title').textContent, 'Best result: 42.0');
         equal(plot.querySelectorAll('.annotation-group').length, 1);
-        switchMode();
+        showValue('pace');
         equal(plot.querySelectorAll('.race circle').length, 3);
         equal(plot.querySelectorAll('.age-standards circle').length, 3);
         equal(plot.querySelectorAll('.annotation-group').length, 0);
@@ -751,7 +769,7 @@ function checkRacePerformance() {
         assert(plot.querySelector('#crossbar-info').style.display !== 'none', 'Pinned race tooltip is hidden');
         plot.querySelector('svg').querySelector('g').dispatchEvent(new MouseEvent('click', { bubbles: true }));
         assert(!point.classList.contains('clicked'), 'Pinned result was not cleared');
-        checkClimbProfile();
+        await checkClimbProfile();
     } finally {
         element.remove();
     }
@@ -765,7 +783,7 @@ try {
     equal(typeof window.Runalyze.ClimbScoreView, 'undefined');
     equal(typeof window.Runalyze.RacePerformanceChartView, 'undefined');
     checkNativeAnnotation();
-    checkRacePerformance();
+    await checkRacePerformance();
     checkAnalysisCharts();
     checkCompositePaceChart();
     checkExplicitPaceTicks();

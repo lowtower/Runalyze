@@ -52,6 +52,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Setup PHP
+        if: matrix.check == 'qa'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ctype, iconv, pdo_mysql, pdo_sqlite, sqlite3
+          coverage: none
+
       # Static analysis and standalone checks (no database services).
       - name: Validate development Compose configuration
         if: matrix.check == 'qa'
@@ -69,26 +77,17 @@ jobs:
         if: matrix.check == 'qa'
         run: bash tests/shell/entrypoint-test.sh
 
+      - name: Test backup publication and checksums
+        if: matrix.check == 'qa'
+        run: bash tests/shell/lamp-backup-test.sh
+
       - name: Test Docker build context exclusions
         if: matrix.check == 'qa'
         run: bash tests/shell/docker-build-context-test.sh
 
-      - name: Test atomic data downloads
+      - name: Test Docker inventory validation and license collection
         if: matrix.check == 'qa'
-        run: |
-          if ! command -v sqlite3 >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends sqlite3
-          fi
-          bash tests/shell/download-data-test.sh
-
-      - name: Setup PHP
-        if: matrix.check == 'qa'
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ env.PHP_VERSION }}
-          extensions: ctype, iconv, pdo_mysql, pdo_sqlite, sqlite3
-          coverage: none
+        run: python3 tests/shell/docker-inventory-test.py
 
       - name: Test PHP environment configuration
         if: matrix.check == 'qa'
@@ -164,6 +163,7 @@ jobs:
           test -z "$(gofmt -l .)"
           go vet ./...
           go test ./...
+          cmp "$(go list -m -f '{{.Dir}}' github.com/muktihari/fit)/LICENSE" LICENSE-muktihari-fit.txt
 
       - name: PHPStan tests (level 8)
         if: ${{ matrix.check == 'qa' && !cancelled() && steps.phpstan-warmup.outcome == 'success' }}
@@ -194,7 +194,6 @@ jobs:
           DB_TEST_PASSWORD=root
           DB_UNITTEST_NAME=runalyze_unittest
           DB_TEST_EMPTY_NAME=runalyze_test_empty
-          SQLITE_MOD_SPATIALITE=mod_spatialite.so
           MAILER_DSN=null://null
           EOF
 
@@ -223,32 +222,6 @@ jobs:
           [[ "$fingerprint" =~ ^[0-9a-f]{64}$ ]]
           echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
           echo "Coverage runtime fingerprint: $fingerprint"
-
-      # Not committed because their license does not allow redistribution.
-      - name: Restore SRTM test tiles
-        if: matrix.check == 'phpunit'
-        id: srtm-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: data/srtm/*.tif
-          key: srtm-tiles-${{ hashFiles('bin/download-tif-testfiles.sh') }}
-
-      - name: Download SRTM test tiles
-        if: ${{ matrix.check == 'phpunit' && steps.srtm-cache.outputs.cache-hit != 'true' }}
-        id: srtm-download
-        continue-on-error: true
-        run: |
-          bash bin/download-tif-testfiles.sh || {
-            echo '::warning::SRTM tiles could not be downloaded; the tests that need them are skipped.'
-            exit 1
-          }
-
-      - name: Store SRTM test tiles
-        if: ${{ matrix.check == 'phpunit' && steps.srtm-download.outcome == 'success' }}
-        uses: actions/cache/save@v6
-        with:
-          path: data/srtm/*.tif
-          key: srtm-tiles-${{ hashFiles('bin/download-tif-testfiles.sh') }}
 
       - name: Run PHPUnit with coverage
         if: matrix.check == 'phpunit'
@@ -314,9 +287,17 @@ jobs:
           # Older base revisions use different prefixes in .env.test and .env.test_empty.
           DATABASE_PREFIX: runalyze_
         run: |
-          # Same tiles in both runs, so that the coverage stays comparable.
-          find data/srtm -name '*.tif' -exec cp -n -t coverage-baseline/data/srtm {} +
-          bash tests/shell/run-ci-phpunit.sh runalyze-ci-phpunit:dev coverage-baseline
+          image=runalyze-ci-phpunit:dev
+          # Only older baselines need the extension removed by the timezone migration.
+          if grep -q 'loadExtension' coverage-baseline/src/Services/Import/TimezoneLookup.php; then
+            docker build -t runalyze-ci-phpunit:legacy - <<'EOF'
+          FROM runalyze-ci-phpunit:dev
+          RUN apt-get update && apt-get install -y --no-install-recommends libsqlite3-mod-spatialite && \
+              echo "sqlite3.extension_dir=$(dirname "$(dpkg -L libsqlite3-mod-spatialite | grep '/mod_spatialite.so$')")" > /usr/local/etc/php/conf.d/legacy.ini
+          EOF
+            image=runalyze-ci-phpunit:legacy
+          fi
+          bash tests/shell/run-ci-phpunit.sh "$image" coverage-baseline
 
       - name: Compare code coverage
         if: ${{ matrix.check == 'phpunit' && (github.event_name == 'pull_request') }}
@@ -484,7 +465,7 @@ jobs:
           const notices = require('./public/build/third-party-notices.json');
           const lock = require('./package-lock.json');
           for (const [path, metadata] of Object.entries(lock.packages)) {
-              if (!/^node_modules\/(d3-[^/]+|echarts|zrender|tslib|internmap|jquery|luxon|pace-js|ml-regression-polynomial|ifvisible\.js|@github\/relative-time-element|@uppy\/[^/]+|@transloadit\/prettier-bytes|lodash)$/.test(path)) {
+              if (!/^node_modules\/(d3-[^/]+|echarts|zrender|tslib|internmap|jquery|ml-regression-polynomial|@github\/relative-time-element|@uppy\/[^/]+|@transloadit\/prettier-bytes|lodash)$/.test(path)) {
                   continue;
               }
               const name = path.slice('node_modules/'.length);
@@ -502,6 +483,10 @@ jobs:
               ['d3-time-format', 'LICENSE'],
               ['internmap', 'LICENSE'],
               ['leaflet', 'LICENSE'],
+              ['tailwindcss', 'LICENSE'],
+              ['daisyui', 'LICENSE'],
+              ['@fontsource-variable/archivo', 'LICENSE'],
+              ['@orchidjs/sifter', 'README.md'],
               ['mime-match', 'README.md'],
               ['wildcard', 'README.md']
           ]) {
@@ -510,6 +495,23 @@ jobs:
               assert.ok(entry?.text?.trim(), 'Missing supplemental notice: ' + name + '/' + path);
               assert.equal(entry.text, readFileSync('node_modules/' + name + '/' + path, 'utf8'));
           }
+          const material = require('./lib/material-symbols-rounded/source.json');
+          const materialNotice = notices.find(entry => entry.name === material.name
+              && entry.version === material.version && entry.path === 'LICENSE');
+          assert.equal(materialNotice?.identifier, 'Apache-2.0');
+          assert.equal(materialNotice?.source, material.source);
+          assert.equal(materialNotice.text, readFileSync('lib/material-symbols-rounded/LICENSE', 'utf8'));
+          assert.ok(!lock.packages['node_modules/@tabler/icons'], 'Unused Tabler Icons dependency remains');
+          for (const name of ['luxon', 'ifvisible.js', 'pace-js']) {
+              assert.ok(!lock.packages['node_modules/' + name], 'Unused dependency remains: ' + name);
+              assert.ok(!licenses.some(entry => entry.name === name), 'Retired package in browser license inventory: ' + name);
+          }
+          const fontAwesome = notices.find(entry => entry.name === '@fortawesome/fontawesome-free'
+              && entry.version === lock.packages['node_modules/@fortawesome/fontawesome-free'].version
+              && entry.path === 'LICENSE.txt');
+          assert.equal(fontAwesome?.identifier, lock.packages['node_modules/@fortawesome/fontawesome-free'].license);
+          assert.ok(fontAwesome?.text?.trim(), 'Missing Font Awesome license');
+          assert.equal(fontAwesome.text, readFileSync('assets/licenses/fontawesome-free-' + fontAwesome.version + '.txt', 'utf8'));
           const tablesorter = notices.find(entry => entry.name === 'tablesorter'
               && entry.version === lock.packages['node_modules/tablesorter'].version && entry.path === 'MIT');
           assert.ok(tablesorter?.text?.trim(), 'Missing Tablesorter MIT license');
@@ -520,7 +522,6 @@ jobs:
             exit 1
           fi
           browser="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          python3 tests/shell/installer-stylesheet-browser-test.py "$browser"
           python3 tests/shell/application-stylesheet-browser-test.py "$browser"
           python3 tests/shell/registration-browser-test.py "$browser"
           python3 tests/shell/activity-form-browser-test.py "$browser"
@@ -563,7 +564,7 @@ jobs:
             echo 'Direct references to the retired classic Feature source remain.' >&2
             exit 1
           fi
-          if git grep -InE '(Runalyze\.Feature\.|datasetMove\(|pluginMove\(|\.chosen\(\))' -- inc src plugins templates assets/js; then
+          if git grep -InE '(Runalyze\.Feature\.|datasetMove\(|pluginMove\()' -- inc src plugins templates assets/js; then
             echo 'Direct calls to migrated Feature UI consumers remain.' >&2
             exit 1
           fi
@@ -612,9 +613,13 @@ jobs:
         run: bash tests/shell/lamp-installation-test.sh
 
   development-setup:
-    name: Development setup
+    name: Development setup (${{ matrix.browser }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox, webkit]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -622,22 +627,69 @@ jobs:
           persist-credentials: false
 
       - name: Build the development image
+        id: development-image
         run: docker compose build app
 
       - name: Install the browser test runner
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          if [[ '${{ matrix.browser }}' != chrome ]]; then
+            version="$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")"
+            image="mcr.microsoft.com/playwright:v${version}-noble"
+            docker pull "$image"
+            echo "RUNALYZE_PLAYWRIGHT_IMAGE=$image" >> "$GITHUB_ENV"
+          fi
+
 
       - name: Start the development setup and test it in the browser
-        run: bash tests/shell/development-startup-test.sh
+        run: bash tests/shell/development-startup-test.sh --project='${{ matrix.browser }}'
 
       - name: Upload screenshots of failed browser tests
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
-          name: browser-test-screenshots
+          name: browser-test-screenshots-${{ matrix.browser }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+      # The image is not published, so pull requests do not need an inventory of it.
+      - name: Install Syft
+        if: ${{ github.event_name != 'pull_request' && matrix.browser == 'chrome' && !cancelled() && steps.development-image.outcome == 'success' }}
+        id: syft
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          syft-version: v1.57.2
+
+      - name: Inventory the built development image
+        if: ${{ matrix.browser == 'chrome' && !cancelled() && steps.syft.outcome == 'success' }}
+        id: docker-inventory
+        env:
+          SYFT_CMD: ${{ steps.syft.outputs.cmd }}
+          SYFT_CHECK_FOR_APP_UPDATE: 'false'
+        run: |
+          image_id="$(docker image inspect --format '{{.Id}}' localhost/runalyze-full:dev)"
+          output="$RUNNER_TEMP/docker-inventory"
+          mkdir -p "$output"
+          "$SYFT_CMD" scan "docker:$image_id" --scope squashed \
+            -o "syft-json=$output/sbom.syft.json" -o "spdx-json=$output/sbom.spdx.json"
+          python3 .github/scripts/docker-sbom-review.py "$output" "$image_id"
+          docker run --rm --pull never --network none --read-only --entrypoint /usr/bin/python3 -i "$image_id" - \
+            < .github/scripts/docker-license-evidence.py > "$output/license-evidence.zip"
+          docker run --rm --pull never --network none --read-only -e XDEBUG_MODE=off --entrypoint php "$image_id" -r '
+            $extensions = get_loaded_extensions();
+            sort($extensions);
+            echo json_encode(["php" => PHP_VERSION, "extensions" => array_combine($extensions, array_map("phpversion", $extensions))], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR), PHP_EOL;
+          ' > "$output/php-runtime.json"
+
+      - name: Upload Docker inventory
+        if: ${{ matrix.browser == 'chrome' && !cancelled() && steps.docker-inventory.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: docker-image-inventory
+          path: ${{ runner.temp }}/docker-inventory/
+          if-no-files-found: error
+          retention-days: 30
 
   coverage-comment:
     name: Publish coverage report

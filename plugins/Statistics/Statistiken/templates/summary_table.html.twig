@@ -1,39 +1,74 @@
-<table class="r fullwidth zebra-style summary-table summary-{{ table.period }}">
-    <thead>
-        <tr><th colspan="{{ table.colspan }}">{{ table.title }}</th></tr>
-    </thead>
-    <tbody>
-        {% for row in table.rows %}
-            {% set parameters = {start: row.start, end: row.end} %}
-            {% if table.sport is not null %}
-                {% set parameters = parameters|merge({sport: table.sport}) %}
-            {% endif %}
-            <tr>
-                <td class="l">
-                    {% if table.publicUsername is not null %}
-                        <a class="ajax b" target="publicList" href="{{ path('shared-athlete', parameters|merge({username: table.publicUsername})) }}">{{ row.label }}</a>
-                    {% else %}
-                        <a class="ajax b" target="data-browser-inner" rel="{{ table.period }}-link" href="{{ path('databrowser', parameters) }}" data-runalyze-restart-pace>
-                            {% if table.period == 'week' %}<i class="fa fa-calendar" aria-hidden="true"></i> {% endif %}{{ row.label }}
-                        </a>
-                    {% endif %}
-                    {% if row.range is not empty %}&nbsp;&nbsp;<span class="small">{{ row.range }}</span>{% endif %}
-                </td>
-                {% if row.count > 0 %}
-                    <td class="small">{{ row.count }}x</td>
-                    {% if table.hasRunningAverages %}
-                        <td class="small">
-                            {% if row.averages.weekly > 0 %}
-                                {{ distance(row.averages.weekly, table.distanceUnit, 0).getWithUnit }}{{ '/week'|trans }}<br>
-                                {{ distance(row.averages.monthly, table.distanceUnit, 0).getWithUnit }}{{ '/month'|trans }}
-                            {% endif %}
-                        </td>
-                    {% endif %}
-                    {{ include('dataset/cells.html.twig', {cells: row.cells}, with_context=false) }}
-                {% else %}
-                    <td colspan="{{ table.colspan - 1 }}" class="c small"><em>{{ 'No activities'|trans }}</em></td>
-                {% endif %}
+{% set cell = 'px-1.5 py-0.5 pointer-coarse:py-1.5' %}
+{% set wrapped = '@max-4xl:w-auto! @max-4xl:p-0! @max-4xl:empty:hidden' %}
+{# Columns without any value and years without activities are left out. #}
+{% set rows, used = [], [] %}
+{% for row in table.rows|filter(row => row.count > 0 or table.period != 'year') %}
+    {% set cells = [] %}
+    {% for value in row.cells %}
+        {%- set content %}{{ include('dataset/cell_content.html.twig', {content: value.content}, with_context=false) }}{% endset -%}
+        {% set filled = content|striptags|trim is not empty or '<i' in content %}
+        {% if filled and loop.index0 not in used %}{% set used = used|merge([loop.index0]) %}{% endif %}
+        {% set cells = cells|merge([value|merge({content: filled ? content : ''})]) %}
+    {% endfor %}
+    {% set rows = rows|merge([row|merge({cells})]) %}
+{% endfor %}
+{% set columns = table.columns|filter((column, index) => index in used) %}
+{# A narrow container keeps the wrapped rows if there are too many columns for a table. #}
+<div class="ui bg-transparent text-[0.8125rem]{{ columns|length > 13 ? ' max-w-4xl' }}">
+<twig:Section :title="table.title" class="summary-{{ table.period }}">
+    {# Without enough space the values of a row wrap instead of a scrollbar. #}
+    <table class="zebra w-full tabular-nums @max-4xl:block [&_:is(thead,tbody)]:@max-4xl:block">
+        <caption class="sr-only">{{ table.title }}</caption>
+        <thead class="@max-4xl:sr-only!">
+            <tr class="text-xs text-muted">
+                <th scope="col" class="{{ cell }}"><span class="sr-only">{{ {year: 'Year'|trans, month: 'Month'|trans, week: 'Week'|trans}[table.period] }}</span></th>
+                <th scope="col" class="{{ cell }} text-end" title="{{ 'Activities'|trans }}"><span aria-hidden="true">#</span><span class="sr-only">{{ 'Activities'|trans }}</span></th>
+                {% if table.hasRunningAverages %}<th scope="col" class="{{ cell }} text-end">{{ 'Average'|trans }}</th>{% endif %}
+                {% for column in columns %}
+                    <th scope="col" class="{{ cell }} text-end" title="{{ column.label }}">{{ column.short_label ?: column.label }}</th>
+                {% endfor %}
             </tr>
-        {% endfor %}
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+                {% set parameters = {start: row.start, end: row.end} %}
+                {% if table.sport is not null %}
+                    {% set parameters = parameters|merge({sport: table.sport}) %}
+                {% endif %}
+                <tr class="@max-4xl:flex @max-4xl:flex-wrap @max-4xl:items-center @max-4xl:gap-x-3 @max-4xl:rounded-field @max-4xl:px-2 @max-4xl:py-1">
+                    <th scope="row" class="{{ cell }} text-start font-normal whitespace-nowrap @max-4xl:p-0!">
+                        {% if table.publicUsername is not null %}
+                            <a class="ajax font-semibold pointer-coarse:inline-flex pointer-coarse:min-h-8 pointer-coarse:items-center" data-target="publicList" href="{{ path('shared-athlete', parameters|merge({username: table.publicUsername})) }}">{{ row.label }}</a>
+                        {% else %}
+                            <a class="font-semibold pointer-coarse:inline-flex pointer-coarse:min-h-8 pointer-coarse:items-center" rel="{{ table.period }}-link" href="{{ path('calendar', parameters) }}">{{ row.label }}</a>
+                        {% endif %}
+                        {% if row.range is not empty %} <span class="text-xs text-muted">{{ row.range }}</span>{% endif %}
+                    </th>
+                    {% if row.count > 0 %}
+                        <td class="{{ cell }} {{ wrapped }} text-end text-muted">{{ row.count }}x</td>
+                        {% if table.hasRunningAverages %}
+                            <td class="{{ cell }} {{ wrapped }} text-end text-xs">
+                                {%- if row.averages.weekly > 0 -%}
+                                    {{ distance(row.averages.weekly, table.distanceUnit, 0).getWithUnit }}{{ '/week'|trans }}<br class="@max-4xl:hidden">
+                                    {{ distance(row.averages.monthly, table.distanceUnit, 0).getWithUnit }}{{ '/month'|trans }}
+                                {%- endif -%}
+                            </td>
+                        {% endif %}
+                        {% for index, column in columns %}
+                            {% set value = row.cells[index] %}
+                            <td class="{{ cell }} {{ wrapped }} text-end {{ value.class }}"{% if value.style %} style="{{ value.style }}"{% endif %}>
+                                {%- if value.content is not empty -%}
+                                    {%- if column.short_label %}<span class="me-1 text-xs text-muted @4xl:hidden">{{ column.short_label }}</span>{% endif -%}
+                                    {{ value.content }}
+                                {%- endif -%}
+                            </td>
+                        {% endfor %}
+                    {% else %}
+                        <td colspan="{{ columns|length + 1 + (table.hasRunningAverages ? 1 : 0) }}" class="{{ cell }} @max-4xl:p-0! text-muted">{{ 'No activities'|trans }}</td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</twig:Section>
+</div>

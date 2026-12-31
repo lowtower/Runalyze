@@ -118,7 +118,7 @@ final class ActivityListenerTest extends TestCase
     {
         $timezoneLookup = $this->createStub(TimezoneLookup::class);
         $timezoneLookup->method('isPossible')->willReturn(true);
-        $timezoneLookup->method('getTimezoneForCoordinate')->willReturn('America/New_York');
+        $timezoneLookup->method('getTimezonesForCoordinate')->willReturn(['America/New_York']);
         $activity = $this->newActivityInNewYork('2026-06-15 23:00');
 
         $this->listener($this->createStub(RecalculationManager::class), timezoneLookup: $timezoneLookup)

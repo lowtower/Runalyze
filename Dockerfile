@@ -21,7 +21,7 @@ RUN set -eux; \
       libusb-1.0-0-dev \
     ; \
     rm -rf /var/lib/apt/lists/*
-COPY tools/ttbincnv/build.sh /tmp/
+COPY tools/ttbincnv/build.sh tools/ttbincnv/LICENSE-ttwatch.txt /tmp/
 RUN bash /tmp/build.sh /ttbincnv
 
 ###############################################################################
@@ -58,8 +58,6 @@ RUN set -eux; \
       curl \
       mariadb-client \
       sqlite3 \
-      libsqlite3-mod-spatialite \
-      spatialite-bin \
       python3 \
       librsvg2-bin \
       libprotobuf-c1 \
@@ -105,7 +103,15 @@ WORKDIR /var/www/html
 
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 COPY --from=fit-decoder /fit-decoder /usr/local/bin/fit-decoder
+COPY --from=fit-decoder /src/LICENSE-muktihari-fit.txt /usr/local/share/doc/runalyze/fit-decoder/
+COPY --from=fit-decoder /usr/local/go/LICENSE /usr/local/go/PATENTS /usr/local/share/doc/runalyze/fit-decoder/
 COPY --from=ttbincnv /ttbincnv /usr/local/bin/ttbincnv
+COPY --from=ttbincnv /tmp/LICENSE-ttwatch.txt /usr/local/share/doc/runalyze/ttbincnv/
+RUN set -eux; \
+    dpkg-query -W libc6 libcurl4t64 libprotobuf-c1 > /usr/local/share/doc/runalyze/ttbincnv/runtime-packages.txt; \
+    test -s /usr/share/doc/libc6/copyright; \
+    test -s /usr/share/doc/libcurl4t64/copyright; \
+    test -s /usr/share/doc/libprotobuf-c1/copyright
 
 COPY deploy/docker/php/runalyze.ini /usr/local/etc/php/conf.d/98-runalyze.ini
 
@@ -123,14 +129,16 @@ RUN set -eux; \
     composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader
 
 # Poster tools
-COPY deploy/docker/python/poster.lock /tmp/runalyze-poster.lock
+COPY deploy/docker/python/*.lock /tmp/runalyze-poster/
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends python3-venv; \
     rm -rf /var/lib/apt/lists/*; \
     python3 -m venv /opt/venv; \
-    /opt/venv/bin/python3 -m pip install --no-cache-dir --upgrade "pip==26.3"; \
-    /opt/venv/bin/python3 -m pip install --no-cache-dir --no-deps -r /tmp/runalyze-poster.lock vendor/runalyze/gpxtrackposter/.; \
+    /opt/venv/bin/python3 -m pip install --no-cache-dir --no-deps --require-hashes --only-binary=:all: --force-reinstall -r /tmp/runalyze-poster/poster-bootstrap.lock; \
+    /opt/venv/bin/python3 -m pip install --no-cache-dir --no-deps --require-hashes --prefer-binary --no-build-isolation --check-build-dependencies -r /tmp/runalyze-poster/poster.lock; \
+    /opt/venv/bin/python3 -m pip install --no-cache-dir --no-deps --no-index --no-build-isolation --check-build-dependencies -r /tmp/runalyze-poster/poster-sources.lock vendor/runalyze/gpxtrackposter/.; \
+    /opt/venv/bin/python3 -m pip uninstall -y setuptools wheel packaging; \
     /opt/venv/bin/python3 -m pip check; \
     /opt/venv/bin/python3 -c "import gpxtrackposter.cli"
 ENV PATH="/opt/venv/bin:$PATH"

@@ -49,7 +49,6 @@ abstract class TrainingViewSectionTabbedPlot extends TrainingViewSection
         }
 
         return [
-            'is_first' => $this->isFirst,
             'header' => $this->Header,
             'help_url' => $this->HelpUrl,
             'change_menu' => $this->changeMenu($this->cssId(), $this->Links, true),

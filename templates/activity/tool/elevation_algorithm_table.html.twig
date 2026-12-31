@@ -1,20 +1,20 @@
-<table class="fullwidth zebra-style small">
+<twig:Table dense :caption="caption">
     <thead>
         <tr>
-            <th class="r">{{ 'Threshold'|trans }}:</th>
+            <th scope="col" class="text-start!">{{ 'Threshold'|trans }}</th>
             {% for threshold in thresholds %}
-                <th>{{ threshold }}</th>
+                <th scope="col">{{ threshold }}</th>
             {% endfor %}
         </tr>
     </thead>
     <tbody>
         {% for algorithm in algorithms %}
             <tr>
-                <td class="b">{{ algorithm.label }}</td>
+                <th scope="row" class="text-start! font-semibold text-base-content!">{{ algorithm.label }}</th>
                 {% for cell in algorithm.cells %}
-                    <td class="{{ cell.colspan > 1 ? 'c' : 'r' }}{{ cell.selected ? ' highlight' : '' }}"{% if cell.colspan > 1 %} colspan="{{ cell.colspan }}"{% endif %}>{{ cell.value }}</td>
+                    <td{% if cell.selected %} aria-current="true"{% endif %}{% if cell.colspan > 1 %} colspan="{{ cell.colspan }}"{% endif %} class="aria-[current=true]:bg-primary aria-[current=true]:font-semibold aria-[current=true]:text-primary-content">{{ cell.value }}</td>
                 {% endfor %}
             </tr>
         {% endfor %}
     </tbody>
-</table>
+</twig:Table>

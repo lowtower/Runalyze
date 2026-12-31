@@ -42,7 +42,7 @@ final readonly class SettingsField
     }
 
     /**
-     * @return list<array{value: string, label: string, selected: bool}>
+     * @return list<array{value: string, label: string}>
      */
     public function getChoices(): array
     {
@@ -55,7 +55,6 @@ final readonly class SettingsField
             $choices[] = [
                 'value' => (string) $key,
                 'label' => $label,
-                'selected' => (string) $key === $this->getValue(),
             ];
         }
 

@@ -343,24 +343,25 @@ class ActivityAdapter
                 /** @var Geohash $geohashObj */
                 $geohashObj = new Geohash()->decode($startPoint);
                 $coordinate = $geohashObj->getCoordinate();
-                $timezone = $timezoneLookup->getTimezoneForCoordinate((float) $coordinate->getLongitude(), (float) $coordinate->getLatitude());
-                $this->updateTimezoneForActivity($timezone);
+                $timezones = $timezoneLookup->getTimezonesForCoordinate((float) $coordinate->getLongitude(), (float) $coordinate->getLatitude());
+                $this->Activity->setTimezoneOffset($this->getCommonTimezoneOffset($timezones));
             }
         }
     }
 
-    protected function updateTimezoneForActivity(?string $timezone): void
+    /**
+     * @param list<string> $timezones
+     *
+     * @return int|null offset in minutes, null if the timezones differ at the time of the activity
+     */
+    private function getCommonTimezoneOffset(array $timezones): ?int
     {
-        if ($timezone === null) {
-            return;
-        }
+        $time = new LocalTime($this->Activity->getTime());
+        $offsets = array_unique(array_map(
+            static fn (string $timezone): int => intdiv($time->toInstant(null, new DateTimeZone($timezone))->getOffset(), 60),
+            $timezones
+        ));
 
-        $newOffset = intdiv(new LocalTime($this->Activity->getTime())->toInstant(null, new DateTimeZone($timezone))->getOffset(), 60);
-
-        if ($this->Activity->getTimezoneOffset() !== null) {
-            $this->Activity->setTime($this->Activity->getTime() + 60 * ($newOffset - $this->Activity->getTimezoneOffset()));
-        }
-
-        $this->Activity->setTimezoneOffset($newOffset);
+        return count($offsets) === 1 ? $offsets[0] : null;
     }
 }

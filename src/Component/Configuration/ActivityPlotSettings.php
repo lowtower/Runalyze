@@ -29,8 +29,4 @@ interface ActivityPlotSettings
     public function getPaceAxisType(): PaceAxisType;
 
     public function ignorePaceOutliers(): bool;
-
-    public function startSplitsAtZero(): bool;
-
-    public function showSectionsFullheight(): bool;
 }

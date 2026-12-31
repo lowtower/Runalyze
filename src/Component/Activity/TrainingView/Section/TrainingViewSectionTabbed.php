@@ -44,7 +44,6 @@ abstract class TrainingViewSectionTabbed extends TrainingViewSection
         }
 
         return [
-            'is_first' => $this->isFirst,
             'header' => $this->Header,
             'help_url' => $this->HelpUrl,
             'change_menu' => $this->changeMenu($this->cssId(), $this->RowsTabbedTitle, false),
@@ -63,7 +62,8 @@ abstract class TrainingViewSectionTabbed extends TrainingViewSection
         foreach ($this->RowsTabbed as $i => $Row) {
             $data[] = [
                 'tab_id' => 'training-view-tabbed-' . $this->cssId() . '-' . $i,
-                'hidden' => $i != 0,
+                'title' => $this->RowsTabbedTitle[$i],
+                'hidden' => $i !== 0,
                 'data' => $Row->templateData(),
             ];
         }

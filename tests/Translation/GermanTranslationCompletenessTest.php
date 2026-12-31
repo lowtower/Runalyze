@@ -34,6 +34,12 @@ final class GermanTranslationCompletenessTest extends KernelTestCase
     #[TestWith(['Rest days', 'messages', 'Ruhetage'])]
     #[TestWith(['This username is already in use', 'validators', 'Dieser Nutzername wird bereits verwendet.'])]
     #[TestWith(['Running Effectiveness', 'messages', 'Laufeffektivität'])]
+    #[TestWith(['Terrain Tiles', 'messages', 'Geländedaten (Terrain Tiles)'])]
+    #[TestWith(['Licensing', 'messages', 'Lizenzierung'])]
+    #[TestWith(['Plain text', 'messages', 'Klartext'])]
+    #[TestWith(['Privacy policy', 'messages', 'Datenschutzerklärung'])]
+    #[TestWith(['Loading', 'messages', 'Wird geladen'])]
+    #[TestWith(['The terms of use have changed. Reload the page to review them.', 'validators', 'Die Nutzungsbedingungen wurden geändert. Lade die Seite neu, um sie zu prüfen.'])]
     public function testMessageIsTranslatedIntoGerman(string $message, string $domain, string $expected): void
     {
         $translator = self::getContainer()->get('translator');

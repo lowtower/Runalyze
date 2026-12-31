@@ -1,0 +1,13 @@
+{% props title = null, level = 2 %}
+<section {{ attributes.defaults({class: 'd-card border border-base-300 bg-base-100'}) }}>
+    <div class="d-card-body min-w-0 gap-4 p-4 text-base sm:p-6">
+        {% set actions = block('actions') is defined ? block('actions')|trim : '' %}
+        {% if title or actions %}
+            <header class="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                {% if title %}<h{{ level }} class="font-display text-xl">{{ title }}</h{{ level }}>{% endif %}
+                {% if actions %}<div class="flex flex-wrap items-center gap-2">{{ actions|raw }}</div>{% endif %}
+            </header>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </div>
+</section>

@@ -38,7 +38,7 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
     private const string ESCAPED_MARKUP = '&lt;zz&quot;&gt;';
 
     private const array DISPLAYED_TEXTS = [
-        'account', 'background', 'city', 'creator', 'details', 'equipment', 'equipmentNotes', 'equipmentType',
+        'account', 'city', 'creator', 'details', 'equipment', 'equipmentNotes', 'equipmentType',
         'notes', 'partner', 'race', 'sport', 'style', 'tag', 'title', 'type',
     ];
 
@@ -133,16 +133,17 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
         }
 
         yield from [$sharedUrl, $sharedUrl . '?mode=iframe', $athleteUrl, $athleteUrl . '/feed'];
-        yield from ['/my/activity-sum?type=month', '/my/activity-sum?type=month&group=types&sport=' . $sportId];
-        yield from ['/my/search?get=true', '/my/tools/anova', '/my/tools/trend-analysis', '/my/tools/vo2max-analysis', '/my/tools/poster'];
-        yield from ['/my/raceresult/' . $this->activity->getId(), '/my/raceresult/performance-chart'];
+        yield from ['/activity-sum?type=month', '/activity-sum?type=month&group=types&sport=' . $sportId];
+        yield from ['/search?get=true', '/tools/anova', '/tools/trend-analysis', '/tools/vo2max-analysis', '/tools/poster'];
+        yield from ['/race-results/' . $this->activity->getId(), '/race-results/performance-chart'];
 
-        yield '/my/equipment/overview';
-        yield '/my/equipment/' . $this->equipment->getId() . '/edit';
-        yield '/my/equipment/category/' . $this->equipmentType->getId() . '/table';
-        yield '/my/equipment/category/' . $this->equipmentType->getId() . '/edit';
+        yield '/settings/equipment';
+        yield '/settings/equipment';
+        yield '/settings/equipment/' . $this->equipment->getId() . '/edit';
+        yield '/settings/equipment/category/' . $this->equipmentType->getId() . '/table';
+        yield '/settings/equipment/category/' . $this->equipmentType->getId() . '/edit';
 
-        yield from ['/settings', '/settings/account', '/settings/dataset', '/settings/sport', '/settings/tags'];
+        yield from ['/settings/general', '/settings/account', '/settings/dataset', '/settings/sport', '/settings/tags'];
         yield '/settings/sport/' . $sportId . '/edit';
         yield '/settings/sport/type/' . $this->type->getId() . '/edit';
         yield '/settings/tags/' . $this->tag->getId() . '/edit';
@@ -152,8 +153,8 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
         foreach ($this->getEntityManager()->getRepository(Plugin::class)->findBy([
             'account' => $this->account,
         ]) as $plugin) {
-            yield '/my/plugin/' . $plugin->getId();
-            yield '/my/plugin/' . $plugin->getId() . '?sport=' . $sportId . '&jahr=' . date('Y');
+            yield '/plugin/' . $plugin->getId();
+            yield '/plugin/' . $plugin->getId() . '?sport=' . $sportId . '&jahr=' . date('Y');
             yield '/settings/plugins/config?id=' . $plugin->getId();
         }
     }
@@ -203,7 +204,8 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
             ->setPartner(self::MARKUP . 'partner')
             ->setRouteName(self::MARKUP . 'city')
             ->setCreator(self::MARKUP . 'creator')
-            ->setCreatorDetails(self::MARKUP . 'details');
+            ->setCreatorDetails(self::MARKUP . 'details')
+            ->setFileName(self::MARKUP . 'file.fit');
         $this->activity->setRoute($route);
         $this->activity->addEquipment($this->equipment);
         $this->activity->addTag($this->tag);
@@ -275,7 +277,6 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
         $repository = $this->getEntityManager()
             ->getRepository(Conf::class);
         $this->assertInstanceOf(ConfRepository::class, $repository);
-        $repository->updateOrInsert($this->account, 'design', 'DESIGN_BG_FILE', self::MARKUP . 'background');
         $repository->updateOrInsert($this->account, 'privacy', 'TRAINING_LIST_PUBLIC', 'true');
     }
 

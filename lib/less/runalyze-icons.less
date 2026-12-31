@@ -1,14 +1,12 @@
-@icon-color-grey:				#999;
-@icon-color-green:				#8ab856;
+@icon-color-grey:				var(--color-muted);
 
-@icon-vo2max-color-up:			#009500;
-@icon-vo2max-color-up-half:		desaturate(@icon-vo2max-color-up, 50%);
-@icon-vo2max-color-half:		desaturate(@icon-vo2max-color-up, 100%);
-@icon-vo2max-color-down:		#ba0000;
-@icon-vo2max-color-down-half:	desaturate(@icon-vo2max-color-down, 50%);
+@icon-vo2max-color-up:			var(--color-success);
+@icon-vo2max-color-up-half:		color-mix(in oklab, var(--color-success), var(--color-muted));
+@icon-vo2max-color-half:		var(--color-muted);
+@icon-vo2max-color-down:		var(--color-error);
+@icon-vo2max-color-down-half:	color-mix(in oklab, var(--color-error), var(--color-muted));
 
 .fa-grey { color: @icon-color-grey; }
-.fa-green { color: @icon-color-green; }
 
 .vo2max-icon {
 	&.fa-arrow-up { color: @icon-vo2max-color-up; }

@@ -25,6 +25,7 @@ trait RendersTemplatesTrait
         $twig = new Environment(new ChainLoader([
             new ArrayLoader([
                 'base_logged_in.twig' => '{% block content %}{% endblock %}',
+                'dashboard/page.html.twig' => '{% block page_content %}{% endblock %}',
             ]),
             new FilesystemLoader(dirname(__DIR__, 3) . '/templates'),
         ]), [
@@ -35,6 +36,11 @@ trait RendersTemplatesTrait
         $twig->addRuntimeLoader(new FactoryRuntimeLoader([
             HtmlExtension::class => static fn (): HtmlExtension => new HtmlExtension(),
         ]));
+        $twig->addGlobal('app', [
+            'request' => [
+                'xmlHttpRequest' => true,
+            ],
+        ]);
         $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
 
         return $twig->render($template, $data);

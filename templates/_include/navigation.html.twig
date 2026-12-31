@@ -1,0 +1,88 @@
+<aside id="navigation" tabindex="-1" aria-label="{{ 'Menu'|trans }}" class="ui flex w-60 shrink-0 flex-col gap-6 overflow-y-auto bg-neutral px-3 py-6 text-neutral-content xl:sticky xl:top-0 xl:h-dvh">
+    <div class="flex items-center justify-between gap-2 xl:justify-center">
+        {{ include('_include/logo.html.twig', {dark: true}, with_context: false) }}
+        <button type="button" hidden data-runalyze-navigation-close class="grid size-11 cursor-pointer place-items-center rounded-field hover:bg-white/10 xl:hidden">
+            <i class="fa fa-times" aria-hidden="true"></i><span class="sr-only">{{ 'Close menu'|trans }}</span>
+        </button>
+        <noscript>
+            <a href="{{ app.request.uri }}#page" class="grid size-11 place-items-center rounded-field text-neutral-content no-underline hover:bg-white/10 xl:hidden">
+                <i class="fa fa-times" aria-hidden="true"></i><span class="sr-only">{{ 'Close menu'|trans }}</span>
+            </a>
+        </noscript>
+    </div>
+
+    <nav aria-label="{{ 'Main navigation'|trans }}" class="flex grow flex-col gap-1 pointer-fine:text-sm">
+        <twig:Navigation:Item href="{{ path('dashboard') }}" icon="house" :active="app.current_route in ['dashboard', 'base_url']">{{ 'Overview'|trans }}</twig:Navigation:Item>
+        <twig:Navigation:Item href="{{ path('calendar') }}" icon="calendar" :active="app.current_route == 'calendar'">{{ 'Calendar'|trans }}</twig:Navigation:Item>
+        <twig:Navigation:Item href="{{ path('activities') }}" icon="list" :active="app.current_route == 'activities'">{{ 'Activities'|trans }}</twig:Navigation:Item>
+        <twig:Navigation:Item href="{{ path('analysis') }}" icon="chart-simple" :active="app.current_route in ['analysis', 'plugin-display']">{{ 'Analysis'|trans }}</twig:Navigation:Item>
+        <twig:Navigation:Item href="{{ path('search') }}" icon="search" :active="app.current_route == 'search'">{{ 'Search'|trans }}</twig:Navigation:Item>
+
+        {% set tool_route = app.current_route|default('') %}
+        {% if tool_route starts with 'tools-tables' %}
+            {% set tool_route = 'tools-tables' %}
+        {% elseif tool_route starts with 'tools-backup' or tool_route == 'tools-cleanup' %}
+            {% set tool_route = 'tools' %}
+        {% endif %}
+        <twig:Navigation:Group label="{{ 'Tools'|trans }}" icon="tachometer-alt" :open="tool_route in ['tools-trend-analysis', 'tools-anova', 'tools-vo2max-analysis', 'tools-tables', 'poster', 'tools']">
+            <twig:Navigation:Item href="{{ path('tools-trend-analysis') }}" icon="chart-line" :active="tool_route == 'tools-trend-analysis'">{{ 'Trend analysis'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('tools-anova') }}" icon="chart-column" :active="tool_route == 'tools-anova'">{{ 'ANOVA'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('tools-vo2max-analysis') }}" icon="heart-pulse" :active="tool_route == 'tools-vo2max-analysis'">{{ 'Analyze your VO2max'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('tools-tables') }}" icon="table" :active="tool_route == 'tools-tables'">{{ 'Running tables'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('poster') }}" icon="image" :active="tool_route == 'poster'">{{ 'Poster generator'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('tools') }}" icon="ellipsis" :active="tool_route == 'tools'">{{ 'More'|trans }}</twig:Navigation:Item>
+        </twig:Navigation:Group>
+
+        {% set configuration_route = app.current_route %}
+        {% if configuration_route starts with 'sport-' %}
+            {% set configuration_route = 'settings-sports' %}
+        {% elseif configuration_route starts with 'equipment-' %}
+            {% set configuration_route = 'equipment-overview' %}
+        {% elseif configuration_route starts with 'settings-tags-' %}
+            {% set configuration_route = 'settings-tags' %}
+        {% elseif configuration_route in ['plugin-config', 'plugin-install'] %}
+            {% set configuration_route = 'settings-plugins' %}
+        {% endif %}
+        <twig:Navigation:Group label="{{ 'Configuration'|trans }}" icon="cog" :open="configuration_route in ['settings-general', 'settings-plugins', 'settings-dataset', 'settings-sports', 'settings-tags', 'equipment-overview']">
+            <twig:Navigation:Item href="{{ path('settings-general') }}" icon="sliders" :active="configuration_route == 'settings-general'">{{ 'General settings'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-plugins') }}" icon="puzzle-piece" :active="configuration_route == 'settings-plugins'">{{ 'Plugins'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-dataset') }}" icon="list-check" :active="configuration_route == 'settings-dataset'">{{ 'Dataset'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-sports') }}" icon="person-running" :active="configuration_route == 'settings-sports'">{{ 'Sport types'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('equipment-overview') }}" icon="shoe-prints" :active="configuration_route == 'equipment-overview'">{{ 'Equipment'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-tags') }}" icon="tags" :active="configuration_route == 'settings-tags'">{{ 'Activity tags'|trans }}</twig:Navigation:Item>
+        </twig:Navigation:Group>
+
+        <twig:Navigation:Group label="{{ 'Help'|trans }}" icon="question-circle">
+            <twig:Navigation:Item href="{{ path('glossary-index') }}" icon="book">{{ 'Glossary'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="https://github.com/lowtower/Runalyze/wiki/Home" icon="book-open">{{ 'Documentation'|trans }}</twig:Navigation:Item>
+            {% if feedback_mail is not empty %}
+                <twig:Navigation:Item href="{{ path('feedback') }}" icon="envelope">{{ 'Feedback'|trans }}</twig:Navigation:Item>
+            {% endif %}
+            <twig:Navigation:Item href="https://github.com/lowtower/Runalyze/issues" icon="comments">{{ 'Issues'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md" icon="rss">{{ 'Changelog'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('help') }}" icon="circle-info">{{ 'About us'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('terms_of_use', {_locale: app.request.locale}) }}" icon="file-lines">{{ 'Terms of use'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('privacy_policy', {_locale: app.request.locale}) }}" icon="shield">{{ 'Privacy policy'|trans }}</twig:Navigation:Item>
+        </twig:Navigation:Group>
+
+        {% set account_settings_active = app.current_route in ['settings-account', 'settings-password', 'settings-mail', 'settings-account-delete'] or app.current_route starts with 'settings-api-tokens' or app.current_route starts with 'settings-two-factor' %}
+        {% set privacy_settings_active = app.current_route == 'settings-privacy' %}
+        <twig:Navigation:Group label="{{ app.user.username }}" icon="user" class="mt-auto" :open="account_settings_active or privacy_settings_active">
+            {% if 'true' == configVar('privacy.TRAINING_LIST_PUBLIC') %}
+                <twig:Navigation:Item href="{{ path('shared-athlete', {username: app.user.username}) }}" icon="address-card" target="_blank">{{ 'Public athlete page'|trans }}</twig:Navigation:Item>
+            {% else %}
+                <p class="px-4 py-2">{{ 'Your public athlete page is deactivated'|trans }}</p>
+            {% endif %}
+            <twig:Navigation:Item href="{{ path('settings-account') }}" icon="user-cog" :active="account_settings_active">{{ 'Account settings'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('settings-privacy') }}" icon="unlock-alt" :active="privacy_settings_active">{{ 'Privacy settings'|trans }}</twig:Navigation:Item>
+            {% if is_granted('ROLE_ADMIN') and not is_granted('IS_IMPERSONATOR') %}
+                <twig:Navigation:Item href="{{ path('admin_overview') }}" icon="screwdriver-wrench">{{ 'Administration'|trans }}</twig:Navigation:Item>
+            {% endif %}
+        </twig:Navigation:Group>
+        <twig:Navigation:Item href="{{ path('logout') }}" icon="sign-out-alt">{{ 'Logout'|trans }}</twig:Navigation:Item>
+    </nav>
+
+    <p class="ps-4 text-xs">v{{ RUNALYZE_VERSION }}#{{ RUNALYZE_DATE }}</p>
+</aside>
+
+<dialog id="navigation-dialog" aria-label="{{ 'Menu'|trans }}" class="ui bg-neutral text-neutral-content"></dialog>

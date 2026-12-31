@@ -11,6 +11,7 @@ INDEPENDENT_PACKAGES = {
     "symfony/flex",
     "symfony/monolog-bundle",
     "symfony/reprise",
+    "symfony/ux-twig-component",
 }
 PHPUNIT_BRIDGE = "symfony/phpunit-bridge"
 

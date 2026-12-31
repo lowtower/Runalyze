@@ -73,7 +73,7 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         ], $this->valuesOf($data['overview'], $running));
     }
 
-    public function testChartCrossesTheNeededDaysAtTheNumber(): void
+    public function testChartMarksTheLastBarThatReachesTheNeededDays(): void
     {
         $running = $this->sport(InternalSport::Running);
         foreach ([1.0, 2.0, 3.0] as $index => $distance) {
@@ -82,31 +82,46 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
 
         $chart = $this->chart($running);
 
-        $this->assertSame([[1, 3], [2, 2], [3, 1], [4, 0]], $chart['series'][0]['data']);
-        $this->assertSame([[1, 1], [2, 2], [3, 3], [4, 4]], $chart['series'][1]['data']);
+        $this->assertSame(['1 km', '2 km', '3 km', '4 km'], $chart['xAxis']['categories']);
+        $this->assertSame([[0, 3], [1, 2], [2, 1], [3, 0]], $chart['series'][0]['data']);
+        $this->assertSame([[0, 1], [1, 2], [2, 3], [3, 4]], $chart['series'][1]['data']);
+        $this->assertSame(1, $chart['series'][0]['highlightUntil']);
         $this->assertSame([[
-            'x' => 2,
+            'x' => 1,
             'y' => 2,
             'text' => '2',
         ]], $chart['series'][0]['annotations']);
-        $this->assertSame(8, $chart['yAxes'][0]['max']);
+        $this->assertArrayNotHasKey('max', $chart['yAxes'][0]);
     }
 
-    public function testChartIsLimitedToTheAreaAroundTheNumber(): void
+    public function testChartCutsOffBarsThatAreMuchHigherThanTheNumber(): void
     {
         $running = $this->sport(InternalSport::Running);
-        for ($day = 1; $day <= 60; ++$day) {
-            $this->addActivity($running, gmdate('Y-m-d H:i:s', $day * 86400), $day <= 12 ? 12.0 : 1.0);
+        for ($day = 1; $day <= 70; ++$day) {
+            $this->addActivity($running, gmdate('Y-m-d H:i:s', $day * 86400), $day <= 10 ? 10.0 : 1.0);
         }
 
         $chart = $this->chart($running);
 
-        $this->assertSame([1, 60], $chart['series'][0]['data'][0]);
-        $this->assertSame(40, $chart['yAxes'][0]['max']);
-        $this->assertSame(10, $chart['yAxes'][0]['interval']);
+        $this->assertSame([0, 70], $chart['series'][0]['data'][0]);
+        $this->assertSame(60, $chart['yAxes'][0]['max']);
+        $this->assertSame(15, $chart['yAxes'][0]['interval']);
+        $this->assertTrue($this->present()['charts'][$running->getId()]['cut']);
     }
 
-    public function testChartMarksNoCrossingWithoutANumber(): void
+    public function testMarkOfTheNumberStaysInsideOfTheChart(): void
+    {
+        $running = $this->sport(InternalSport::Running);
+        for ($day = 1; $day <= 30; ++$day) {
+            $this->addActivity($running, gmdate('Y-m-d H:i:s', $day * 86400), 1.0);
+        }
+
+        $chart = $this->chart($running);
+
+        $this->assertLessThan($chart['yAxes'][0]['max'], $chart['series'][0]['annotations'][0]['y']);
+    }
+
+    public function testChartMarksNoBarWithoutANumber(): void
     {
         $running = $this->sport(InternalSport::Running);
         $this->addActivity($running, '2025-03-01 08:00:00', 0.5);
@@ -217,16 +232,16 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         $this->addActivity($running, '2025-03-01 08:00:00', 5.0);
         $this->loginClient($this->Client, $this->account, 'default');
 
-        $page = $this->Client->request('GET', '/my/plugin/' . $this->installation->getId());
+        $page = $this->Client->request('GET', '/plugin/' . $this->installation->getId());
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('Eddington number', $page->filter('.panel-heading h1')->text());
-        $overview = $page->filter('#eddington-overview tbody tr td');
+        $this->assertSame('Eddington number', $page->filter('#statistic h1')->text());
+        $overview = $page->filter('#eddington-overview tbody :is(th, td)');
         $this->assertStringContainsString($running->getName(), $overview->eq(0)->text());
         $this->assertSame('1 1 more day for 2', $overview->eq(1)->text());
         $this->assertSame('2025/26 –', $overview->eq(3)->text());
-        $this->assertSame(['2025', '1'], $page->filter('#eddington-years tbody td')->each(static fn ($cell): string => $cell->text()));
+        $this->assertSame(['2025', '1'], $page->filter('#eddington-years tbody :is(th, td)')->each(static fn ($cell): string => $cell->text()));
         $this->assertCount(1, $page->filter('#eddington-charts [data-runalyze-chart]'));
-        $this->assertSame(['2024/25', '1'], $page->filter('#eddington-seasons tbody td')->each(static fn ($cell): string => $cell->text()));
+        $this->assertSame(['2024/25', '1'], $page->filter('#eddington-seasons tbody :is(th, td)')->each(static fn ($cell): string => $cell->text()));
     }
 
     public function testExplainsWhereToChooseTheSeason(): void
@@ -234,20 +249,20 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         $this->addActivity($this->sport(InternalSport::Running), '2025-03-01 08:00:00', 5.0);
         $this->loginClient($this->Client, $this->account, 'default');
 
-        $page = $this->Client->request('GET', '/my/plugin/' . $this->installation->getId());
+        $page = $this->Client->request('GET', '/plugin/' . $this->installation->getId());
 
         $this->assertCount(0, $page->filter('#eddington-seasons'));
-        $this->assertStringContainsString('first month of the season', $page->filter('.statistics-container p.info')->text());
+        $this->assertStringContainsString('first month of the season', $page->filter('#eddington-season-hint')->text());
     }
 
     public function testRendersAnEmptyState(): void
     {
         $this->loginClient($this->Client, $this->account, 'default');
 
-        $page = $this->Client->request('GET', '/my/plugin/' . $this->installation->getId());
+        $page = $this->Client->request('GET', '/plugin/' . $this->installation->getId());
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('No activities found.', $page->filter('.statistics-container em')->text());
+        $this->assertSame('No activities found.', $page->filter('.statistics-container section')->text());
         $this->assertCount(0, $page->filter('.statistics-container table'));
     }
 

@@ -4,32 +4,12 @@ import subprocess
 import sys
 import tempfile
 from functools import partial
-from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Event, Thread
 from time import monotonic
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-class ResultParser(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.active = False
-        self.result = ""
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "pre" and dict(attrs).get("id") == "result":
-            self.active = True
-
-    def handle_endtag(self, tag):
-        if tag == "pre":
-            self.active = False
-
-    def handle_data(self, data):
-        if self.active:
-            self.result += data
 
 
 PRODUCTION_SETUP = r"""
@@ -138,9 +118,12 @@ try {
     assert(marker.ok, 'Fixture marker request failed');
 
     const climb = document.createElement('section');
-    climb.innerHTML = '<div id="hill-score-elevation-plot"></div>'
-        + '<div id="hill-score-progress"><span class="inset"></span></div>'
-        + '<div id="hill-score-hilly-or-not"></div><table><tbody id="climb-table"></tbody></table>';
+    climb.innerHTML = '<div id="hill-score-elevation-plot"></div><div id="hill-score-progress"></div>'
+        + '<span data-climb-hilly></span><span data-climb-flat></span><progress data-climb-ratio max="100"></progress>'
+        + '<p data-climb-empty></p><ul id="climb-list"></ul><template data-climb-template><li><details><summary>'
+        + ['start', 'elevation', 'length', 'gradient', 'category', 'fiets', 'duration', 'pace', 'vertical_pace']
+            .map(key => '<span data-climb-value="' + key + '"></span>').join('')
+        + '</summary><div data-climb-profile></div></details></li></template>';
     climb.setAttribute('data-runalyze-climb-score', JSON.stringify({
         distance: [0, 0.125, 0.25, 0.375, 0.5, 0.625],
         elevation: [100, 100, 125, 150, 175, 200],
@@ -156,27 +139,29 @@ try {
     Runalyze.reinit();
     Runalyze.reinit();
     await waitFor(() => climb.querySelector('#hill-score-elevation-plot svg'), 'Climb Score did not mount');
-    const row = climb.querySelector('tr.climb-details');
-    assert(row?.cells[0].textContent === '0.08 mi', 'Climb distance changed');
-    assert(row.cells[1].textContent === '246.06 ft', 'Climb elevation changed');
-    row.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    const row = climb.querySelector('#climb-list > li');
+    assert(row?.querySelector('[data-climb-value=start]').textContent === '0.08 mi', 'Climb distance changed');
+    assert(row.querySelector('[data-climb-value=elevation]').textContent === '246.06 ft', 'Climb elevation changed');
+    row.dispatchEvent(new MouseEvent('mouseenter'));
     assert(climb.querySelector('svg .climb.hover'), 'Climb hover not synchronized');
-    row.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
-    row.click();
-    assert(climb.querySelector('tr.climb-profile svg path.area'), 'Missing expanded climb gradient');
+    row.dispatchEvent(new MouseEvent('mouseleave'));
+    row.querySelector('summary').click();
+    await waitFor(() => row.querySelector('[data-climb-profile] svg path.area'), 'Missing expanded climb gradient');
 
     const next = await fetch('before-race.txt');
     assert(next.ok, 'Race marker request failed');
     const race = document.createElement('section');
     race.innerHTML = '<input type="checkbox" data-runalyze-race-pb>'
         + '<input type="checkbox" data-runalyze-race-standard checked>'
+        + '<select data-runalyze-race-value><option value="agegrade">Age grade</option></select>'
         + '<select data-runalyze-race-year><option value="all">All</option><option value="2025">2025</option></select>'
         + '<div data-runalyze-race-plot class="loading"></div>';
     race.setAttribute('data-runalyze-race-performance', JSON.stringify({
         url: 'races.json', sportId: 1,
         mainDistances: [0.4, 5, 10], mainDistanceTicks: [0.4, 5, 10],
         ageStandardTimes: [60, 1200, 2500], ageStandardVO2max: [null, 50, 48],
-        ageStandardLabel: 'Age standard', noDataMessage: 'No races', errorMessage: 'Error'
+        ageStandardLabel: 'Age standard', labels: { ageGrade: 'Age grade', bestResult: 'Best result', date: 'Date', pace: 'Pace', result: 'Result' },
+        noDataMessage: 'No races', errorMessage: 'Error'
     }));
     document.body.append(race);
     Runalyze.reinit();
@@ -401,18 +386,34 @@ def main():
             encoding="utf-8",
         )
         completed = subprocess.run(
-            [browser, "--headless", "--disable-gpu", "--no-sandbox",
-             "--allow-file-access-from-files", "--user-data-dir=" + str(directory / "profile"),
-             "--dump-dom", page.as_uri()],
-            capture_output=True, text=True, timeout=120, check=True,
+            ["node", "--input-type=module", "-e", """
+                import { chromium } from '@playwright/test';
+                const browser = await chromium.launch({
+                    executablePath: process.argv[1],
+                    args: ['--disable-gpu', '--no-sandbox', '--allow-file-access-from-files'],
+                });
+                try {
+                    const page = await browser.newPage();
+                    page.on('pageerror', error => console.error(error));
+                    await page.goto(process.argv[2]);
+                    await page.waitForFunction(() => {
+                        const result = document.getElementById('result');
+                        return result && result.textContent !== 'pending';
+                    }, undefined, { timeout: 60000 });
+                    console.log(await page.locator('#result').textContent());
+                } finally {
+                    await browser.close();
+                }
+            """, browser, page.as_uri()],
+            cwd=ROOT, capture_output=True, text=True, timeout=120,
         )
-        parser = ResultParser()
-        parser.feed(completed.stdout)
+        if completed.returncode:
+            raise AssertionError(f"Prototype browser failed:\n{completed.stdout}\n{completed.stderr}")
         try:
-            result = json.loads(parser.result)
+            result = json.loads(completed.stdout)
         except json.JSONDecodeError as error:
             raise AssertionError(
-                f"Invalid prototype result: {parser.result!r}\n{completed.stdout}\n{completed.stderr}"
+                f"Invalid prototype result: {completed.stdout!r}\n{completed.stderr}"
             ) from error
         if "error" in result:
             raise AssertionError(result["error"] + "\n" + completed.stderr)

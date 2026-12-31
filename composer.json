@@ -1,7 +1,7 @@
 {
     "name": "runalyze/runalyze",
     "description": "RUNALYZE - training analysis for athletes",
-    "homepage": "https://runalyze.com",
+    "homepage": "https://github.com/lowtower/Runalyze",
     "version": "5.0.0",
     "minimum-stability": "dev",
     "prefer-stable": true,
@@ -30,7 +30,6 @@
         "psr/cache": "^3.0",
         "runalyze/age-grade": "v2.2.0",
         "runalyze/common": "v4.4.0",
-        "runalyze/dem-reader": "v2.0.0",
         "runalyze/devices": "v0.5.31",
         "runalyze/glossary": "dev-main",
         "runalyze/gpxtrackposter": "dev-runalyze",
@@ -49,6 +48,7 @@
         "symfony/flex": "^2.12",
         "symfony/form": "8.2.*",
         "symfony/framework-bundle": "8.2.*",
+        "symfony/html-sanitizer": "8.2.*",
         "symfony/http-client": "8.2.*",
         "symfony/lock": "8.2.*",
         "symfony/mailer": "8.2.*",
@@ -65,8 +65,10 @@
         "symfony/translation": "8.2.*",
         "symfony/twig-bridge": "8.2.*",
         "symfony/twig-bundle": "8.2.*",
+        "symfony/ux-twig-component": "^3.9",
         "symfony/validator": "8.2.*",
         "symfony/yaml": "8.2.*",
+        "tito10047/hgtreader": "^2.0",
         "twig/twig": "^3.32"
     },
     "require-dev": {
@@ -87,7 +89,7 @@
         "symfony/phpunit-bridge": "8.2.*",
         "symfony/stopwatch": "8.2.*",
         "symfony/web-profiler-bundle": "8.2.*",
-        "symplify/easy-coding-standard": "^13.3"
+        "symplify/easy-coding-standard": "^13.4"
     },
     "suggest": {
         "ext-zip": "Imports activities from ZIP archives"
@@ -98,7 +100,6 @@
             "Runalyze\\Bundle\\GlossaryBundle\\": "vendor/runalyze/glossary/",
             "Runalyze\\AgeGrade\\": "vendor/runalyze/age-grade/src/",
             "Runalyze\\Common\\": "vendor/runalyze/common/src/",
-            "Runalyze\\DEM\\": "vendor/runalyze/dem-reader/src/",
             "Runalyze\\Devices\\": "vendor/runalyze/devices/src/",
             "Runalyze\\Migrations\\": "migrations/",
             "Runalyze\\Plugins\\": "plugins/"
@@ -133,6 +134,7 @@
             "package": {
                 "name": "runalyze/age-grade",
                 "version": "v2.2.0",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_age-grade.git",
                     "type": "git",
@@ -145,6 +147,7 @@
             "package": {
                 "name": "runalyze/common",
                 "version": "v4.4.0",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_common.git",
                     "type": "git",
@@ -155,20 +158,9 @@
         {
             "type": "package",
             "package": {
-                "name": "runalyze/dem-reader",
-                "version": "v2.0.0",
-                "source": {
-                    "url": "https://github.com/lowtower/Runalyze_dem-reader.git",
-                    "type": "git",
-                    "reference": "50cd2229c89579549d89832cc062b4306c3cbe2f"
-                }
-            }
-        },
-        {
-            "type": "package",
-            "package": {
                 "name": "runalyze/devices",
                 "version": "v0.5.31",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_devices.git",
                     "type": "git",
@@ -181,6 +173,7 @@
             "package": {
                 "name": "runalyze/glossary",
                 "version": "dev-main",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_glossary.git",
                     "type": "git",
@@ -193,6 +186,7 @@
             "package": {
                 "name": "runalyze/gpxtrackposter",
                 "version": "dev-runalyze",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/GpxTrackPoster.git",
                     "type": "git",
@@ -205,10 +199,11 @@
             "package": {
                 "name": "runalyze/translations",
                 "version": "dev-main",
+                "license": "MIT",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_translations.git",
                     "type": "git",
-                    "reference": "26f59b6ea8cf0e1ae11028b1ac03404e4bf2df4b"
+                    "reference": "944bc615da091a9564415f22f15c990fc958d373"
                 }
             }
         }],
@@ -282,7 +277,7 @@
         "test:unit": "XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.unit.xml.dist --display-all",
         "test": "XDEBUG_MODE=off php vendor/bin/phpunit -c phpunit.xml.dist --display-warnings",
         "test:parallel": "XDEBUG_MODE=off php vendor/bin/paratest -c phpunit.xml.dist --cache-directory var/cache/paratest",
-        "test:dev": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --exclude-group dependsOnSRTM --exclude-group dependsOnTimezoneDatabase",
+        "test:dev": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --exclude-group dependsOnTimezoneDatabase",
         "test:import": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group import",
         "test:plugin": "XDEBUG_MODE=off php vendor/bin/phpunit --colors -c phpunit.xml.dist --group plugin",
         "test:sqlite": [
@@ -315,9 +310,9 @@
             "@test:setup",
             "@test:coverage-html"
         ],
-        "download:tif-testfiles": "bash bin/download-tif-testfiles.sh",
-        "download:timezone-database": "bash bin/download-timezone-sqlite.sh",
-        "download:disposable-domains-list": "bash bin/download-disposable-email-domains.sh",
+        "download:timezone-database": "php bin/download-data.php timezone",
+        "download:place-database": "php bin/download-data.php places",
+        "download:disposable-domains-list": "php bin/download-data.php disposable-domains",
         "auto-scripts": {
             "cache:clear": "symfony-cmd",
             "assets:install %PUBLIC_DIR%": "symfony-cmd"

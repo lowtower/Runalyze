@@ -1,52 +1,45 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'settings/page.html.twig' %}
+
+{% set page_title = 'General settings'|trans %}
 
 {% block content %}
-    {% if submitted %}
-        {% if background is not null %}
-            <template data-runalyze-command="set-background-image" data-runalyze-background="{{ background }}"></template>
-        {% endif %}
+    {{ parent() }}
+    {% if app.request.xmlHttpRequest and submitted %}
         {% if calendar_range is not null %}
             <template data-runalyze-command="change-data-browser-range" data-runalyze-range="{{ calendar_range }}"></template>
         {% endif %}
-        <div class="panel-heading" id="submit-info">
-            <p class="okay"><em>{% trans %}The settings have been saved.{% endtrans %}</em></p>
-            {% for message in messages %}
-                {% if message.type == 'sports' %}
-                    {% set sports_link %}<a class="window" href="settings?key=config_tab_sports">{{ 'sports configuration'|trans }}</a>{% endset %}
-                    <p class="warning">{{ 'You may want to adjust pace units in %s. They are not changed automatically.'|trans|format(sports_link)|raw }}</p>
-                {% elseif message.type == 'cleanup' %}
-                    {% set cleanup_label %}<em>{{ 'Database cleanup'|trans }}</em>{% endset %}
-                    <p class="warning">{{ 'You can now use the %s to recalculate the concerning values.'|trans|format(cleanup_label)|raw }}</p>
-                {% elseif message.type == 'recalculated' %}
-                    {% set recalculated_label %}{{ message.label }}{% endset %}
-                    <p class="info">{{ '%s has been recalculated. New value: <strong>%s</strong> (old value: %s)'|trans|format(recalculated_label, message.new_value|e, message.old_value|e)|raw }}</p>
-                {% endif %}
-            {% endfor %}
-        </div>
         {{ reload_command }}
     {% endif %}
-    {% if show_container %}
-        <div id="config-tabs">
+    {% if app.request.xmlHttpRequest %}
+        <template data-runalyze-command="reset-overlay-classes"></template>
     {% endif %}
-    {% if has_tab %}
-        <div class="panel-heading">
-            <h1>{% trans %}General settings{% endtrans %}</h1>
-        </div>
-        <div class="panel-content">
-            <div class="panel-content">
-                <form action="settings?key=config_tab_general&amp;form=true" method="post" id="config_tab_general" class="ajax no-automatic-reload">
-                    <input type="hidden" name="configTabKey" value="config_tab_general">
-                    <input type="hidden" name="_token" value="{{ csrf_token }}">
-                    {% for fieldset in fieldsets %}
-                        {{ include('settings/general/fieldset.html.twig', {fieldset: fieldset, index: loop.index0}, with_context: false) }}
-                    {% endfor %}
-                    <input type="submit" name="submit" value="{{ 'Save'|trans }}">
-                </form>
-            </div>
+{% endblock %}
+
+{% block settings_content %}
+    {% if submitted %}
+        {# In the legacy overlay only, the script fades out the success message. #}
+        <twig:Alert type="success" id="submit-info" class="mb-2">{{ 'The settings have been saved.'|trans }}</twig:Alert>
+        <div id="settings-messages" class="flex flex-col gap-1 not-empty:mb-2">
+            {%- for message in messages -%}
+                {%- if message.type == 'sports' -%}
+                    {%- set sports_link %}<a class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}text-inherit" href="{{ path('settings-sports') }}">{{ 'sports configuration'|trans }}</a>{% endset -%}
+                    <twig:Alert type="warning">{{ 'You may want to adjust pace units in %s. They are not changed automatically.'|trans|format(sports_link)|raw }}</twig:Alert>
+                {%- elseif message.type == 'cleanup' -%}
+                    {%- set cleanup_label %}<em>{{ 'Database cleanup'|trans }}</em>{% endset -%}
+                    <twig:Alert type="warning">{{ 'You can now use the %s to recalculate the concerning values.'|trans|format(cleanup_label)|raw }}</twig:Alert>
+                {%- elseif message.type == 'recalculated' -%}
+                    {%- set recalculated_label %}{{ message.label }}{% endset -%}
+                    <twig:Alert>{{ '%s has been recalculated. New value: <strong>%s</strong> (old value: %s)'|trans|format(recalculated_label, message.new_value|e, message.old_value|e)|raw }}</twig:Alert>
+                {%- endif -%}
+            {%- endfor -%}
         </div>
     {% endif %}
-    {% if show_container %}
-        </div>
-    {% endif %}
-    <template data-runalyze-command="reset-overlay-classes"></template>
+    <form action="{{ path('settings-general') }}" method="post" id="config_tab_general" class="{{ settings_form_class }}rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0">
+        <input type="hidden" name="configTabKey" value="config_tab_general">
+        <input type="hidden" name="_token" value="{{ csrf_token('general_settings') }}">
+        {% for fieldset in fieldsets %}
+            {{ include('settings/general/fieldset.html.twig', {fieldset: fieldset, index: loop.index0}, with_context: false) }}
+        {% endfor %}
+        <twig:Button type="submit" name="submit" small class="mt-2 px-6">{{ 'Save'|trans }}</twig:Button>
+    </form>
 {% endblock %}

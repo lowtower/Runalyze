@@ -1,0 +1,11 @@
+{% props icon = null %}
+{% set tag = attributes.has('href') ? 'a' : 'button' %}
+<li>
+    <{{ tag }} {{ attributes.defaults({
+        type: tag == 'button' ? 'button' : null,
+        class: 'dropdown-item min-h-11 text-base-content no-underline',
+    }) }}>
+        {%- if icon %}<i class="fa fa-fw fa-{{ icon }}" aria-hidden="true"></i> {% endif -%}
+        {%- block content %}{% endblock -%}
+    </{{ tag }}>
+</li>

@@ -1,88 +1,63 @@
-{% extends 'my/statistics/base.html.twig' %}
-
-{% from '_macro/utilities.html.twig' import tableHeadMonths %}
+{% extends 'plugins/statistics/base.html.twig' %}
 
 {% block pluginTitle %}
     {{ title }}
 {% endblock %}
 
-{% block panelHeadingMenu %}
-    {% include 'my/statistics/_sport_and_year_menu.html.twig' with {pluginId: pluginId, filter: filter, yearLabel: yearLabel} only %}
+{% block filters %}
+    {% set parameters = {id: pluginId, sport: filter.sport, jahr: filter.year, dat: ranking} %}
+    {{ include('plugins/statistics/filter.html.twig', {label: 'Value'|trans, key: 'dat', options: rankings, parameters}, with_context: false) }}
+    {{ include('plugins/statistics/sport_and_period_filters.html.twig', {pluginId, filter, yearLabel, parameters}, with_context: false) }}
 {% endblock %}
 
-{% block panelContent %}
-    {% if showMonthlyTotals %}
-        <table class="fullwidth zebra-style r">
-            <thead>{{ tableHeadMonths(8, 1, 'td', true) }}</thead>
-            <tbody>
-                {% for year, row in monthlyTotals %}
-                    <tr>
-                        <td class="b l">{{ year }}</td>
-                        {% for month in 1..12 %}
-                            <td>
-                                {% if row.months[month] is defined %}
-                                    {% set total = row.months[month] %}
-                                    <a data-size="big" class="window" href="{{ path('my-search', {get: 'true', 'date-from': total.from, 'date-to': total.until, 'search-sort-by': 'elevation', 'search-sort-order': 'DESC'}) }}">{{ total.value }}</a>
-                                {% else %}
-                                    &nbsp;
-                                {% endif %}
-                            </td>
-                        {% endfor %}
-                        <td>{{ row.total }}</td>
-                    </tr>
-                {% else %}
-                    <tr><td colspan="14" class="l"><em>{{ emptyMessage }}</em></td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+{% block statistic_content %}
+    {% if monthlyTotals is not empty %}
+        <twig:Section id="elevation-months">
+            {{ include('plugins/statistics/period_table.html.twig', {
+                caption: title,
+                row_name: 'Year'|trans,
+                rows: monthlyTotals|map((row, year) => {
+                    label: year,
+                    cells: row.months|map(month => {
+                        text: month.value,
+                        href: path('search', {get: 'true', 'date-from': month.from, 'date-to': month.until, 'search-sort-by': 'elevation', 'search-sort-order': 'DESC'}),
+                    }),
+                    total: {text: row.total},
+                }),
+            }, with_context: false) }}
+        </twig:Section>
     {% endif %}
 
-    {% set icons = {elevation: 'fa fa-fw fa-chart-area', grade: 'fa fa-fw fa-chart-line', cs: 'fa fa-fw fa-trophy'} %}
-    <div class="c blocklist blocklist-change-menu blocklist-width-auto margin-top-4x">
-        {% for key, label in rankingLabels %}
-            <a class="change{% if loop.first %} triggered{% endif %}" href="#elevation-ranking-{{ key }}" target="elevation-rankings"><strong><i class="{{ icons[key] }}"></i> {{ label }}</strong></a>
-        {% endfor %}
-    </div>
-
-    <div id="elevation-rankings">
-        {% for key, label in rankingLabels %}
-            <table class="fullwidth zebra-style more-padding change" id="elevation-ranking-{{ key }}"{% if not loop.first %} style="display:none;"{% endif %}>
-                <thead><tr class="b c"><th colspan="4">{{ label }}</th><th><abbr title="{{ climbScoreLabel }}">CS</abbr></th></tr></thead>
+    <twig:Section :title="rankings[ranking]" id="elevation-ranking">
+        {% if activities is empty %}
+            <p class="p-1.5 text-muted">{{ emptyMessage }}</p>
+        {% else %}
+            <twig:Table compact stacked :caption="rankings[ranking]">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'Activity'|trans }}</th>
+                        <th scope="col">{{ 'Date'|trans }}</th>
+                        {% for label in ['Elevation'|trans, 'Gradient'|trans, 'Distance'|trans, climbScoreLabel] %}<th scope="col" class="text-end">{{ label }}</th>{% endfor %}
+                    </tr>
+                </thead>
                 <tbody>
-                    {% for row in rankings[key] %}
+                    {% for row in activities %}
                         <tr>
-                            <td class="small"><a class="ajax" target="data-browser-inner" rel="week-link" href="{{ path('databrowser', {start: row.weekStart, end: row.weekEnd}) }}" data-runalyze-restart-pace>{{ row.date }}</a></td>
-                            <td>
-                                <a class="training" rel="{{ row.id }}" href="{{ path('ActivityShow', {id: row.id}) }}">
-                                    <span rel="tooltip" title="{{ row.sportName }}{% if row.duration > 0 %}: {{ row.duration|duration }}{% endif %}"><i class="{{ row.sportIcon }}"></i></span>
-                                </a>
+                            <td class="whitespace-normal @max-2xl:basis-full">
+                                <a class="training font-semibold wrap-anywhere" rel="{{ row.id }}" href="{{ path('ActivityShow', {id: row.id}) }}"><i class="{{ row.sportIcon }}" title="{{ row.sportName }}" aria-hidden="true"></i> {{ row.route ?: row.title ?: unlabeled }}</a>
+                                {% if row.route and row.title %}<span class="text-muted">{{ row.title }}</span>{% endif %}
                             </td>
-                            <td>
-                                {%- if row.route is not empty -%}
-                                    {{ row.route }}{% if row.title is not empty %} (<em>{{ row.title }}</em>){% endif %}
-                                {%- else -%}
-                                    <em>{{ row.title is not empty ? row.title : unlabeled }}</em>
-                                {%- endif -%}
+                            <td><a rel="week-link" title="{{ 'Show week'|trans }}" href="{{ path('calendar', {start: row.weekStart, end: row.weekEnd}) }}">{{ row.date }}</a></td>
+                            <td class="text-end whitespace-nowrap{{ ranking == 'elevation' ? ' font-semibold' }}">{{ row.elevation }}</td>
+                            <td class="text-end whitespace-nowrap{{ ranking == 'grade' ? ' font-semibold' }}">{% if row.elevation is not null %}{{ row.grade }}&nbsp;%{% endif %}</td>
+                            <td class="text-end whitespace-nowrap">{{ row.distance }}</td>
+                            <td class="text-end whitespace-nowrap{{ ranking == 'cs' ? ' font-semibold' }}"{% if row.climbScore is not null %} data-label="{{ climbScoreLabel }}"{% endif %}>
+                                {%- if row.climbScore is not null %}<a href="{{ path('activity-tool-climb-score', {id: row.id}) }}">{{ row.climbScore }}</a>{% endif -%}
                             </td>
-                            <td class="r">
-                                {% if row.elevation is null %}
-                                    &ndash;
-                                {% elseif key == 'elevation' %}
-                                    {{ row.elevation }}<br><small>{{ row.grade }}&nbsp;%,&nbsp;{{ row.distance }}</small>
-                                {% elseif key == 'grade' %}
-                                    {{ row.grade }}&nbsp;%<br><small>{{ row.elevation }},&nbsp;{{ row.distance }}</small>
-                                {% else %}
-                                    <small>{{ row.grade }}&nbsp;%<br>{{ row.elevation }},&nbsp;{{ row.distance }}</small>
-                                {% endif %}
-                            </td>
-                            <td class="r vc"><a class="window" href="{{ path('activity-tool-climb-score', {id: row.id}) }}">{{ row.climbScore }}</a></td>
                         </tr>
-                    {% else %}
-                        <tr><td colspan="5"><em>{{ emptyMessage }}</em></td></tr>
                     {% endfor %}
                 </tbody>
-            </table>
-        {% endfor %}
-    </div>
-    <br class="clear">
+            </twig:Table>
+        {% endif %}
+    </twig:Section>
 {% endblock %}

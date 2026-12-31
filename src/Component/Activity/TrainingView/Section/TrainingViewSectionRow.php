@@ -39,10 +39,6 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
      */
     protected array $FooterMessages = [];
 
-    protected bool $withShadow = false;
-
-    protected bool $big = false;
-
     public function __construct(ActivityPresentationContext $Context)
     {
         parent::__construct($Context);
@@ -50,7 +46,7 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
         $this->setPlot();
     }
 
-    abstract protected function setPlot(): void;
+    protected function setPlot(): void {}
 
     /**
      * Data for the twig template `activity/training_view/row.html.twig`
@@ -59,14 +55,8 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
      */
     final public function templateData(): array
     {
-        if ($this->Context->activityPlotSettings()->showSectionsFullheight()) {
-            $this->big = true;
-            $this->withShadow = false;
-        }
-
         return [
             'kind' => 'row',
-            'with_shadow' => $this->withShadow,
             'info' => $this->infoTemplateData(),
             'plot' => $this->plotTemplateData(),
         ];
@@ -80,7 +70,6 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
     protected function infoTemplateData(): array
     {
         return [
-            'class' => $this->big ? 'fullheight' : ($this->withShadow ? 'with-shadow' : ''),
             'boxed_values' => $this->boxedValuesTemplateData(),
             'header_messages' => $this->HeaderMessages,
             'table' => $this->TableData,
@@ -95,16 +84,9 @@ abstract class TrainingViewSectionRow extends TrainingViewSectionRowAbstract
      */
     protected function plotTemplateData(): array
     {
-        if (! $this->Plot instanceof ActivityChart) {
-            return [
-                'kind' => 'plot',
-                'plot' => null,
-            ];
-        }
-
         return [
             'kind' => 'plot',
-            'plot' => $this->Plot->templateData(),
+            'plot' => $this->Plot?->templateData(),
         ];
     }
 

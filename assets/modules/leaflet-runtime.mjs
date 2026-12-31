@@ -8,10 +8,6 @@ export function registerLeafletRuntime({ browser, leaflet }) {
         runalyze: browser.Runalyze
     });
     browser.RunalyzeLeaflet = runtime;
-    browser.Runalyze.addLoadHook('init-maps', createMapLifecycle({
-        $: browser.jQuery,
-        browser,
-        leaflet,
-        runtime
-    }));
+    const initializeMaps = createMapLifecycle({ browser, leaflet, runtime });
+    return initializeMaps;
 }

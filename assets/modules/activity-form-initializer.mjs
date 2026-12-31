@@ -1,12 +1,21 @@
 import { postConfigurationPreference } from './config-preferences.mjs';
 import { setFieldsetExpanded } from './fieldset-controls.mjs';
 
+export function markCurrentActivity(navigation, current) {
+    navigation.find('.highlight').removeClass('highlight').addClass('edited').find('[aria-current]').removeAttr('aria-current');
+    current.removeClass('edited').addClass('highlight').find('.multi-edit-open').attr('aria-current', 'true');
+}
+
 export function updateMultiEditorContinuation(form, navigation, continueLabel) {
+    const activities = navigation.find('[data-activity]');
+    const position = activities.index(activities.filter('.highlight')) + 1;
+    navigation.find('.multi-edit-position').text(position > 0 ? `${position} / ${activities.length}` : String(activities.length));
+
     if (!form.length) {
         return;
     }
 
-    const next = navigation.find('tr.link.highlight').next('tr[data-activity]');
+    const next = activities.filter('.highlight').next('[data-activity]');
     form.find('#activity_next-multi-editor').val(next.length ? next.data('activity') : '');
     form.find('input[type=submit]').val(next.length ? continueLabel : form[0].dataset.activityFormSaveLabel);
 }
@@ -18,21 +27,21 @@ export function initializeActivityForm({ $, activityForm }) {
         return;
     }
 
-    const { activityFormIsNew, activityFormCalculateCalories, activityFormHeartRateEnergyModel, activityFormLoadWeather, activityFormMultiId, activityFormContinueLabel } = form[0].dataset;
+    const { activityFormIsNew, activityFormCalculateCalories, activityFormHeartRateEnergyModel, activityFormLoadWeather, activityFormWeatherReasons, activityFormMultiId, activityFormContinueLabel } = form[0].dataset;
 
     activityForm.init(form, {
         isNew: activityFormIsNew === 'true',
         calculateCalories: activityFormCalculateCalories === 'true',
         heartRateEnergyModel: activityFormHeartRateEnergyModel ? JSON.parse(activityFormHeartRateEnergyModel) : null,
-        loadWeather: activityFormLoadWeather === 'true'
+        loadWeather: activityFormLoadWeather === 'true',
+        weatherReasons: activityFormWeatherReasons ? JSON.parse(activityFormWeatherReasons) : {}
     });
 
     if (activityFormMultiId) {
-        const navigation = $('#ajax-navigation');
-        navigation.find('tr.link.highlight').removeClass('highlight').addClass('edited');
-        navigation.find('tr[data-activity]').filter(function () {
+        const navigation = $('#ajax-navigation, #multi-editor-navigation');
+        markCurrentActivity(navigation, navigation.find('[data-activity]').filter(function () {
             return this.dataset.activity === activityFormMultiId;
-        }).removeClass('edited').addClass('highlight');
+        }));
 
         updateMultiEditorContinuation(form, navigation, activityFormContinueLabel);
     }
@@ -40,6 +49,7 @@ export function initializeActivityForm({ $, activityForm }) {
 
 export function registerActivityFormLifecycle() {
     let initializedForm = null;
+    let loading;
 
     const initialize = () => {
         const form = document.querySelector('#activity[data-activity-form]');
@@ -49,7 +59,11 @@ export function registerActivityFormLifecycle() {
 
         const $ = globalThis.jQuery;
         const activityForm = globalThis.Runalyze?.ActivityForm;
-        if (typeof $?.fn?.jquery !== 'string' || typeof activityForm?.init !== 'function') {
+        if (typeof $?.fn?.jquery !== 'string') {
+            return;
+        }
+        if (!activityForm) {
+            loading ??= import('../legacy/activity-form.js').then(initialize).catch(error => console.error(error));
             return;
         }
 

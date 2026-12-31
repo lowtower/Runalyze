@@ -54,7 +54,6 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
             );
 
             $this->Map = new Markup($map->code(), 'UTF-8');
-            $this->big = true;
         }
     }
 
@@ -108,11 +107,6 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     {
         $showElevation = $this->Context->activityPlotSettings()->getPlotMode()->showCollection();
 
-        if ($this->Context->activityPlotSettings()->getPlotMode()->showCollection() && $this->Context->activityPlotSettings()->showMapFirst()) {
-            $this->BoxedValues[] = new Box\Distance($this->Context, $this->translator);
-            $this->BoxedValues[] = new BoxedValue($this->Context->dataview()->duration()->string(), '', $this->translator->trans('Time'));
-        }
-
         $this->addAveragePace();
         $this->addCalculations();
 
@@ -126,17 +120,6 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
 
         if ($showElevation) {
             $this->addElevation();
-        }
-
-        if ($this->Context->activityPlotSettings()->getPlotMode()->showCollection() && $this->Context->activityPlotSettings()->showMapFirst()) {
-            $this->BoxedValues[] = new BoxedValue($this->Context->dataview()->elapsedTime(), '', $this->translator->trans('Elapsed time'));
-        }
-
-        foreach ($this->BoxedValues as &$Value) {
-            $Value->defineAsFloatingBlock('w50');
-        }
-
-        if ($showElevation) {
             $this->addCourse();
         }
 
@@ -244,7 +227,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
     protected function addElevation(): void
     {
         if ($this->Context->activity()->distance() > 0 || $this->Context->activity()->elevation() > 0) {
-            if ($this->Context->activity()->distance() > 0 && (! $this->Context->activityPlotSettings()->getPlotMode()->showCollection() || ! $this->Context->activityPlotSettings()->showMapFirst())) {
+            if ($this->Context->activity()->distance() > 0) {
                 $this->BoxedValues[] = new Box\Distance($this->Context, $this->translator);
             }
 
@@ -272,7 +255,7 @@ class SectionCompositeRow extends TrainingViewSectionRowTabbedPlot
 
         if ($routeName !== '') {
             $PathBox = new BoxedValue($routeName, '', $this->translator->trans('Course'));
-            $PathBox->defineAsFloatingBlock('w100 flexible-height');
+            $PathBox->useFullWidth();
 
             $this->BoxedValues[] = $PathBox;
         }

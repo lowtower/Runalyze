@@ -1,52 +1,38 @@
-{% extends 'my/statistics/base.html.twig' %}
+{% extends 'plugins/statistics/base.html.twig' %}
 
 {% block pluginTitle %}
     {{ title }}
 {% endblock %}
 
-{% block panelHeadingMenu %}
-    {% include 'my/statistics/_sport_and_year_menu.html.twig' with {pluginId: pluginId, filter: filter, yearLabel: yearLabel} only %}
+{% block filters %}
+    {{ include('plugins/statistics/sport_and_period_filters.html.twig', {pluginId, filter, yearLabel}, with_context: false) }}
 {% endblock %}
 
-{% block panelContent %}
-    <div style="max-width:750px;margin:0 auto;">
-        <div class="right" style="width:350px;max-width:100%;">
-            {% if weekday is not null %}
-                {{ include('_include/chart.html.twig', {chart: weekday}, with_context=false) }}
-            {% else %}
-                <p class="text c">{{ 'No data available.'|trans }}</p>
-            {% endif %}
-        </div>
-        <div class="left" style="width:350px;max-width:100%;">
-            {% if daytime is not null %}
-                {{ include('_include/chart.html.twig', {chart: daytime}, with_context=false) }}
-            {% else %}
-                <p class="text c">{{ 'No data available.'|trans }}</p>
-            {% endif %}
-        </div>
-        <br class="clear">
+{% block statistic_content %}
+    <div class="grid gap-2 md:grid-cols-2">
+        {% for label, chart in {('Daytime'|trans): daytime, ('Weekday'|trans): weekday} %}
+            <twig:Section :title="label">
+                {% if chart is not null %}
+                    {{ include('_include/chart.html.twig', {chart, full_width: true}, with_context: false) }}
+                {% else %}
+                    <p class="p-1.5 text-muted">{{ 'No data available.'|trans }}</p>
+                {% endif %}
+            </twig:Section>
+        {% endfor %}
     </div>
 
     {% if nights is not empty %}
-        <table class="fullwidth zebra-style">
-            <thead><tr class="b c"><th colspan="8">{{ nightTitle }}</th></tr></thead>
-            <tbody>
-                {% for pair in nights|batch(2) %}
-                    <tr>
-                        {% for row in pair %}
-                            <td class="b">{{ row.time }}</td>
-                            <td>
-                                <a class="training" rel="{{ row.id }}" href="{{ path('ActivityShow', {id: row.id}) }}">
-                                    <span rel="tooltip" title="{{ row.sportName }}{% if row.duration > 0 %}: {{ row.duration|duration }}{% endif %}"><i class="{{ row.sportIcon }}"></i></span>
-                                </a>
-                            </td>
-                            <td>{{ row.value }} {{ row.sportName }}</td>
-                            <td><a class="ajax" target="data-browser-inner" rel="week-link" href="{{ path('databrowser', {start: row.weekStart, end: row.weekEnd}) }}" data-runalyze-restart-pace>{{ row.date }}</a></td>
-                        {% endfor %}
-                    </tr>
+        <twig:Section :title="nightTitle">
+            <ul id="nightly-activities" class="zebra gap-x-4 tabular-nums @3xl:columns-2">
+                {% for row in nights %}
+                    <li class="flex break-inside-avoid flex-wrap items-center gap-x-3 rounded-field px-1.5 py-0.5 pointer-coarse:min-h-11">
+                        <strong class="font-semibold">{{ row.time }}</strong>
+                        <a class="training min-w-0 flex-1 wrap-anywhere" rel="{{ row.id }}" href="{{ path('ActivityShow', {id: row.id}) }}"><i class="{{ row.sportIcon }}" aria-hidden="true"></i> {{ row.value }} {{ row.sportName }}</a>
+                        <a rel="week-link" title="{{ 'Show week'|trans }}" href="{{ path('calendar', {start: row.weekStart, end: row.weekEnd}) }}">{{ row.date }}</a>
+                    </li>
                 {% endfor %}
-            </tbody>
-        </table>
-        <p class="text">{{ '2 a.m. is considered as <em>most extreme</em> time for a training.'|trans|raw }} {{ 'The 20 trainings being nearest to that time are listed.'|trans }}</p>
+            </ul>
+        </twig:Section>
+        <p class="px-1.5 text-xs text-muted">{{ '2 a.m. is considered as <em>most extreme</em> time for a training.'|trans|raw }} {{ 'The 20 trainings being nearest to that time are listed.'|trans }}</p>
     {% endif %}
 {% endblock %}

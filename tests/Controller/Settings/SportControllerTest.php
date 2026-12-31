@@ -29,11 +29,11 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * @throws RuntimeException if the page does not contain exactly one form
+     * @throws RuntimeException if the page does not contain exactly one form to edit
      */
     private function getSingleForm(Crawler $crawler): Form
     {
-        $forms = $crawler->filter('form');
+        $forms = $crawler->filter('form:not([action$="/delete"])');
 
         if ($forms->count() !== 1) {
             throw new RuntimeException(sprintf('Expected exactly one form on the page, found %d.', $forms->count()));
@@ -47,7 +47,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
      */
     private function getFormByName(Crawler $crawler, string $partialFormName): Form
     {
-        $forms = $crawler->filter('form');
+        $forms = $crawler->filter('form:not([action$="/delete"])');
 
         for ($i = 0; $i < $forms->count(); $i++) {
             $formNode = $forms->eq($i);
@@ -174,7 +174,9 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $crawler->filter('#sports'));
-        $this->assertGreaterThan(0, $crawler->filter('button[data-runalyze-post-url*="/settings/sport/add/"][data-target="ajax"]')->count());
+        $this->assertGreaterThan(0, $crawler->filter('main#page form[action*="/settings/sport/add/"]:not(.ajax) input[name="_token"]')->count());
+        $fragment = $this->Client->xmlHttpRequest('GET', '/settings/sport');
+        $this->assertGreaterThan(0, $fragment->filter('button[data-runalyze-post-url*="/settings/sport/add/"][data-target="ajax"]')->count());
     }
 
     public function testTypeAddActionRequiresAuthentication(): void
@@ -295,7 +297,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(CalendarView::OnlyIcon, $reloaded->getDisplayMode());
 
         $crawler = $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/edit');
-        $this->assertStringContainsString('only icon', $crawler->filter('tr:contains("Updated Name")')->text());
+        $this->assertStringContainsString('only icon', $crawler->filter('#assigned-sport-types li:contains("Updated Name")')->text());
     }
 
     public function testSubmittingTypeFormWithBlankAbbrShowsValidationErrorInsteadOfCrashing(): void
@@ -427,11 +429,9 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $freeInternalTypeId = array_key_first($freeInternalTypes);
 
         $this->loginClient($this->Client, $this->Account, 'default');
-        $button = $this->Client->request('GET', '/settings/sport')
-            ->filter('button[data-runalyze-post-url$="/settings/sport/add/' . $freeInternalTypeId . '"]');
-        $this->Client->request('POST', (string) $button->attr('data-runalyze-post-url'), [
-            '_token' => (string) $button->attr('data-csrf-token'),
-        ]);
+        $form = $this->Client->request('GET', '/settings/sport')
+            ->filter('form[action$="/settings/sport/add/' . $freeInternalTypeId . '"]');
+        $this->Client->submit($form->form());
 
         $this->assertStatusCode(302, $this->Client);
         $this->assertStringContainsString('/settings/sport/', (string) $this->Client->getResponse()->headers->get('Location'));
@@ -449,8 +449,8 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $this->loginClient($this->Client, $this->Account, 'default');
         $token = $this->Client->request('GET', '/settings/sport')
-            ->filter('button[data-runalyze-post-url*="/settings/sport/add/"]')
-            ->attr('data-csrf-token');
+            ->filter('form[action*="/settings/sport/add/"] input[name="_token"]')
+            ->first()->attr('value');
         $this->Client->request('POST', '/settings/sport/add/' . InternalSport::Cycling->value, [
             '_token' => (string) $token,
         ]);
@@ -584,7 +584,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(11, $reloaded->getSeasonStart());
 
         $crawler = $this->Client->request('GET', '/settings/sport');
-        $this->assertStringContainsString('only icon', $crawler->filter('tr:contains("Updated Sport Name")')->text());
+        $this->assertStringContainsString('only icon', $crawler->filter('#sports li:contains("Updated Sport Name")')->text());
     }
 
     public function testPaceZonesAreSavedInSecondsPerKilometerAndShownInTheUnitOfTheSport(): void

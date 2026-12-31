@@ -1,38 +1,45 @@
 {% extends "login/base.html.twig" %}
 
+{% block html_head_scripts %}
+    {{ reprise_entry_script_tags('registration') }}
+{% endblock %}
+
 {% block form %}
-<style>.input-with-unit input { padding-right: 2px; } .input-with-unit .input-unit:hover { color: inherit; } .input-unit { cursor: pointer; }</style>
-
     {{ form_start(form) }}
-<fieldset>
-    <legend>{% trans %}Sign up{% endtrans %}</legend>
-    {{ form_row(form.username) }}
-    {{ form_row(form.mail) }}
+    {{ form_errors(form) }}
+    <fieldset>
+        <legend>{% trans %}Sign up{% endtrans %}</legend>
+        {{ form_row(form.username) }}
+        {{ form_row(form.mail) }}
 
-    <div class="w100 clear">
-        {{ form_label(form.plainPassword) }}
-        <span class="input-with-unit">
-            {{ form_widget(form.plainPassword) }}
-            <span class="input-unit" role="button" tabindex="0" aria-label="{{ 'Show password'|trans }}" data-password-reveal="{{ form.plainPassword.vars.id }}"><i class="fa fa-fw fa-eye" aria-hidden="true"></i></span>
-        </span>
-        {{ form_errors(form.plainPassword) }}
-    </div>
+        <div class="flex flex-col gap-1">
+            {{ form_label(form.plainPassword) }}
+            <span class="flex items-center gap-2">
+                {{ form_widget(form.plainPassword, {attr: {autocomplete: 'new-password'}}) }}
+                <button type="button" hidden class="d-btn d-btn-ghost d-btn-square" aria-label="{{ 'Show password'|trans }}" data-password-reveal="{{ form.plainPassword.vars.id }}"><i class="fa fa-fw fa-eye" aria-hidden="true"></i></button>
+            </span>
+            {{ form_errors(form.plainPassword) }}
+        </div>
 
-    <div class="w100 checkbox-first small">
-        <label for="registration_termsAccepted">
-            {% trans with {'%a%': '<a href="https://blog.runalyze.com/de/nutzungsbedingungen/" target="_blank">', '%b%': '</a>'} %}Accept our %a% terms of use %b%{% endtrans %}
-        </label>
-        {{ form_widget(form.termsAccepted) }}
-        {{ form_errors(form.termsAccepted) }}
-        {% do form.plainPassword.setRendered %}
-    </div>
+        {% if form.termsAccepted is defined %}
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+                {{ form_widget(form.termsAccepted) }}
+                <label class="min-w-0 flex-1" for="{{ form.termsAccepted.vars.id }}">
+                    {% trans with {'%a%': '<a href="' ~ path('terms_of_use')|e('html_attr') ~ '" target="_blank" rel="noopener noreferrer">', '%b%': '</a>'} %}Accept our %a% terms of use %b%{% endtrans %}
+                </label>
+                {{ form_errors(form.termsAccepted) }}
+                {{ form_widget(form.termsRevision) }}
+                {{ form_errors(form.termsRevision) }}
+            </div>
+        {% endif %}
+        <p class="text-sm"><a href="{{ path('privacy_policy', {_locale: app.request.locale}) }}" target="_blank" rel="noopener noreferrer">{% trans %}Privacy policy{% endtrans %}</a></p>
 
-    {{ form_widget(form.textTimezone, {'attr': {'data-registration-timezone': ''}}) }}
-    {{ form_rest(form) }}
+        {{ form_widget(form.textTimezone, {'attr': {'data-registration-timezone': ''}}) }}
+        {{ form_rest(form) }}
 
-    <div class="c">
-        <input type="submit" value="{% trans %}Register{% endtrans %}" name="submit">
-    </div>
-</fieldset>
+        <div class="c">
+            <input class="d-btn d-btn-primary w-full rounded-full" type="submit" value="{% trans %}Register{% endtrans %}" name="submit">
+        </div>
+    </fieldset>
     {{ form_end(form) }}
 {% endblock %}

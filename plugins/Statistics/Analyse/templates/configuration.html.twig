@@ -1,24 +1,11 @@
-{% extends 'my/statistics/configuration.html.twig' %}
+{% extends 'settings/plugins/configuration.html.twig' %}
 
-{% block pluginConfiguration %}
-    <form class="ajax no-automatic-reload" action="{{ path('plugin-config', {id: plugin_id}) }}" method="post">
-        <input type="hidden" name="edit" value="true">
-        <input type="hidden" name="_token" value="{{ csrf_token('panel-write') }}">
-        <fieldset>
-            <legend>{{ 'Configuration'|trans }}</legend>
-            {% for key, setting in config_data.settings %}
-                <div class="w100 block">
-                    <label for="analysis-{{ key }}">{{ setting.label }}</label>
-                    {% if setting.default is same as(true) %}
-                        <input type="checkbox" id="analysis-{{ key }}" name="{{ key }}" value="1"{% if setting.value %} checked{% endif %}>
-                    {% else %}
-                        <input type="number" id="analysis-{{ key }}" name="{{ key }}" value="{{ setting.value }}"> {{ setting.unit }}
-                    {% endif %}
-                </div>
-            {% endfor %}
-            <div class="w100 block">
-                <input type="submit" value="{{ 'Save'|trans }}">
-            </div>
-        </fieldset>
-    </form>
+{% block configurationFields %}
+    {% for key, setting in config_data.settings %}
+        {% if setting.default is same as(true) %}
+            <twig:Field type="checkbox" name="{{ key }}" id="analysis-{{ key }}" label="{{ setting.label }}" value="1" :checked="setting.value" />
+        {% else %}
+            <twig:Field type="number" name="{{ key }}" id="analysis-{{ key }}" label="{{ setting.label }}" :value="setting.value" unit="{{ setting.unit|trim('[]') }}" />
+        {% endif %}
+    {% endfor %}
 {% endblock %}

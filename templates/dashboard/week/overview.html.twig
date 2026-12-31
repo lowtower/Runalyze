@@ -1,0 +1,25 @@
+{% set range = {start: week.start.timestamp, end: week.end.timestamp} %}
+<div class="ui mb-3 px-2 sm:px-3 flex flex-col gap-3 text-[0.8125rem] leading-snug">
+    <header class="flex flex-wrap items-center gap-x-1 gap-y-1 xl:-mb-3 xl:min-h-16">
+        <div class="me-2 min-w-0">
+            <h1 class="font-display text-xl leading-tight">{{ week.current ? 'This week'|trans : 'Week'|trans ~ ' ' ~ week.number }}</h1>
+            <p class="text-muted">{{ '%s to %s'|trans|format(week.start|local_date('MMMd'), week.end|local_date('yMMMd')) }}</p>
+        </div>
+        {{ _self.week_link(week.previous, 'chevron-left', 'Previous week'|trans) }}
+        {{ _self.week_link(week.next, 'chevron-right', 'Next week'|trans) }}
+        {% if not week.current %}
+            <twig:Button href="{{ path('dashboard-week') }}" data-target="data-browser-inner" variant="ghost" small class="ajax">{{ 'This week'|trans }}</twig:Button>
+        {% endif %}
+        {# assets/modules/databrowser.mjs clicks this link after changes and reads the time range from it. #}
+        <a id="refreshDataBrowser" class="ajax" href="{{ path('dashboard-week', range) }}" data-target="data-browser-inner" hidden>{{ 'Update'|trans }}</a>
+    </header>
+
+    {{ include('dashboard/week/summary.html.twig', {week: week}, with_context: false) }}
+    {{ include('dashboard/week/days.html.twig', {days: week.days}, with_context: false) }}
+    {{ include('dashboard/week/month.html.twig', {month: month}, with_context: false) }}
+    {{ include('dashboard/week/latest_activities.html.twig', {activities: latest_activities}, with_context: false) }}
+</div>
+
+{% macro week_link(start, icon, label) %}
+    <twig:Button href="{{ path('dashboard-week', {start: start.timestamp}) }}" data-target="data-browser-inner" variant="ghost" :icon="icon" small class="ajax d-btn-square"><span class="sr-only">{{ label }}</span></twig:Button>
+{% endmacro %}

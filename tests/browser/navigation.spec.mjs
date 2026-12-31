@@ -1,0 +1,471 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, signIn, test, waitForApplication } from './support.mjs';
+
+const phone = { width: 320, height: 640 };
+const navigation = (page) => page.locator('#navigation');
+
+const expectNoAccessibilityProblems = async (page, selector) => {
+    const { violations } = await new AxeBuilder({ page }).include(selector).analyze();
+
+    expect(violations).toEqual([]);
+};
+
+test.beforeEach(async ({ page }) => {
+    await signIn(page);
+    await page.waitForURL('**/dashboard');
+    await waitForApplication(page);
+});
+
+test('the logo has the same size on the login page and in the sidebar', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const sizeOf = async (logo) => {
+        await expect(logo).toBeVisible();
+        const { width, height } = await logo.boundingBox();
+
+        return { width, height };
+    };
+    const sidebarLogo = await sizeOf(navigation(page).getByAltText('Runalyze Next'));
+
+    await page.context().clearCookies();
+    await page.goto('/en/login');
+
+    expect(await sizeOf(page.getByAltText('Runalyze Next'))).toEqual(sidebarLogo);
+});
+
+test('the sidebar opens search as a page beside the panels', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await navigation(page).getByText('Configuration').click();
+    await expectNoAccessibilityProblems(page, '#navigation');
+    await expectNoAccessibilityProblems(page, '#headline');
+    await navigation(page).getByRole('link', { name: 'Search', exact: true }).click();
+    await expect(page).toHaveURL(/\/search$/);
+    await expect(page.locator('#main')).toContainText('Search for activities');
+    await expect(page.locator('#overlay')).toBeHidden();
+
+    await waitForApplication(page);
+    await expect(page.locator('#panels > .panel').first()).toBeVisible();
+    const [mainBox, panelsBox] = await Promise.all([page.locator('#main').boundingBox(), page.locator('#panels').boundingBox()]);
+    expect(panelsBox.x).toBeGreaterThanOrEqual(mainBox.x + mainBox.width - 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1280);
+    await page.goBack();
+    await expect(page.locator('#data-browser')).toBeVisible();
+});
+
+const configurationPages = [
+    ['/settings/general', 'General settings'],
+    ['/settings/plugins', 'Plugins'],
+    ['/settings/dataset', 'Dataset'],
+    ['/settings/sport', 'Sport types'],
+    ['/settings/tags', 'Activity tags'],
+    ['/settings/equipment', 'Equipment'],
+];
+
+for (const [device, size] of [['phones', phone], ['wide screens', { width: 1280, height: 800 }]]) {
+    for (const [path, name] of configurationPages) {
+        test(`${name} opens in main on ${device}`, async ({ page }) => {
+            await page.setViewportSize(size);
+            const panelIds = await page.locator('#panels > .panel').evaluateAll(panels => panels.map(panel => panel.id));
+            expect(panelIds.length).toBeGreaterThan(0);
+            if (device === 'phones') {
+                await page.getByRole('button', { name: 'Menu', exact: true }).click();
+            }
+            await navigation(page).getByText('Configuration').click();
+            await navigation(page).getByRole('link', { name, exact: true }).click();
+            await expect(page).toHaveURL(new RegExp(`${path}$`));
+            await expect(page.locator('main#page #main [data-runalyze-dashboard-url] > header h1')).toBeVisible();
+            await waitForApplication(page);
+            await expect(page.locator('#panels > .panel')).toHaveCount(panelIds.length);
+            await expect(page.locator('#panels')).toBeVisible();
+            expect(await page.locator('#panels > .panel').evaluateAll(panels => panels.map(panel => panel.id))).toEqual(panelIds);
+            const [mainBox, panelsBox] = await Promise.all([page.locator('#main').boundingBox(), page.locator('#panels').boundingBox()]);
+            if (device === 'phones') {
+                expect(panelsBox.y).toBeGreaterThanOrEqual(mainBox.y + mainBox.height - 1);
+            } else {
+                expect(panelsBox.x).toBeGreaterThanOrEqual(mainBox.x + mainBox.width - 1);
+            }
+            await expect(page.locator('#ajax')).toBeHidden();
+            await expect(page.locator('#overlay')).toBeHidden();
+            await expect(navigation(page).locator('[aria-current="page"]')).toHaveAttribute('href', path);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
+            await page.goBack();
+            await expect(page).toHaveURL(/\/dashboard$/);
+        });
+    }
+}
+
+test('the sidebar works with the keyboard', async ({ page }) => {
+    await navigation(page).locator('summary', { hasText: 'Tools' }).press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Trend analysis' })).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(page).toHaveURL(/\/tools\/trend-analysis$/);
+    await expect(page.locator('#main #trend-analysis-form')).toBeVisible();
+    await expect(page.locator('#overlay')).toBeHidden();
+});
+
+test('the tools URL opens the main page and keeps navigation', async ({ page }) => {
+    await page.goto('/tools');
+
+    await expect(page.locator('#page')).toContainText('Trend analysis');
+    await expect(navigation(page)).toBeVisible();
+
+    await navigation(page).getByRole('link', { name: 'Search' }).click();
+    await expect(page.locator('#page')).toContainText('Search for activities');
+});
+
+const toolPaths = [
+    '/tools',
+    '/tools/anova',
+    '/tools/trend-analysis',
+    '/tools/vo2max-analysis',
+    '/tools/tables',
+    '/tools/tables/vo2max-pace',
+    '/tools/tables/general-pace',
+    '/tools/poster',
+    '/tools/backup',
+    '/tools/backup-import',
+    '/tools/cleanup',
+];
+
+for (const [device, size] of [['phones', phone], ['wide screens', { width: 1280, height: 800 }]]) {
+    test('tools pages fit in main on ' + device, async ({ page }) => {
+        test.setTimeout(120_000);
+        await page.setViewportSize(size);
+        const panelIds = await page.locator('#panels > .panel').evaluateAll(panels => panels.map(panel => panel.id));
+        expect(panelIds.length).toBeGreaterThan(0);
+        for (const path of toolPaths) {
+            await page.goto(path);
+            await waitForApplication(page);
+            await expect(page.locator('#main #tools-page'), path).toBeVisible();
+            await expect(page.locator('#panels > .panel'), path).toHaveCount(panelIds.length);
+            await expect(page.locator('#overlay'), path).toBeHidden();
+            const [mainBox, panelsBox] = await Promise.all([page.locator('#main').boundingBox(), page.locator('#panels').boundingBox()]);
+            if (device === 'phones') {
+                expect(panelsBox.y, path).toBeGreaterThanOrEqual(mainBox.y + mainBox.height - 1);
+            } else {
+                expect(panelsBox.x, path).toBeGreaterThanOrEqual(mainBox.x + mainBox.width - 1);
+            }
+            expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(size.width);
+        }
+    });
+}
+
+test('running table links navigate between full tools pages', async ({ page }) => {
+    await page.goto('/tools');
+    await waitForApplication(page);
+    await page.locator('#main').getByRole('link', { name: /Running tables/ }).click();
+    await expect(page).toHaveURL(/\/tools\/tables$/);
+    await waitForApplication(page);
+    await page.locator('#main').getByRole('link', { name: /General pace table/ }).click();
+    await expect(page).toHaveURL(/\/tools\/tables\/general-pace$/);
+    await expect(page.locator('#main table')).toBeVisible();
+    await waitForApplication(page);
+    await expect(page.locator('#overlay')).toBeHidden();
+});
+
+test('account and privacy settings keep the dashboard sidebar', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const panelIds = await page.locator('#panels > .panel').evaluateAll(panels => panels.map(panel => panel.id));
+    expect(panelIds.length).toBeGreaterThan(0);
+    for (const [path, title] of [['/settings/account', 'Account settings'], ['/settings/privacy', 'Privacy settings']]) {
+        await page.goto(path);
+        await waitForApplication(page);
+        await expect(page.locator('#panels > .panel')).toHaveCount(panelIds.length);
+        await expect(page.locator('#panels')).toBeVisible();
+        await expect(page.locator('main#page #main').getByRole('heading', { name: title, exact: true })).toBeVisible();
+        expect(await page.locator('#panels > .panel').evaluateAll(panels => panels.map(panel => panel.id))).toEqual(panelIds);
+        const [mainBox, panelsBox] = await Promise.all([page.locator('#main').boundingBox(), page.locator('#panels').boundingBox()]);
+        expect(panelsBox.x).toBeGreaterThanOrEqual(mainBox.x + mainBox.width - 1);
+    }
+});
+
+test('the menu opens and closes on a small screen', async ({ page }) => {
+    await page.setViewportSize(phone);
+    const button = page.getByRole('button', { name: 'Menu', exact: true });
+    const dialog = page.locator('#navigation-dialog');
+    await expect(navigation(page)).toBeHidden();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expectNoAccessibilityProblems(page, 'nav.fixed');
+
+    await button.press('Enter');
+    await expect(dialog).toHaveJSProperty('open', true);
+    await expect(dialog).toHaveAccessibleName('Menu');
+    await expect(dialog.locator('#navigation')).toBeVisible();
+    await expect(page.locator('[data-runalyze-navigation-open]')).toHaveAttribute('aria-expanded', 'true');
+    await expect(dialog.getByRole('button', { name: 'Close menu' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect.poll(() => dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
+    await page.locator('[data-runalyze-navigation-open]').evaluate(element => element.focus());
+    await expect.poll(() => dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
+    await expectNoAccessibilityProblems(page, '#navigation-dialog');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveJSProperty('open', false);
+    await expect(navigation(page)).toBeHidden();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(button).toBeFocused();
+
+    await button.click();
+    await page.mouse.click(phone.width - 5, 100);
+    await expect(dialog).toHaveJSProperty('open', false);
+    await expect(button).toBeFocused();
+    await button.click();
+    await dialog.getByRole('button', { name: 'Close menu' }).click();
+    await expect(dialog).toHaveJSProperty('open', false);
+    await expect(button).toBeFocused();
+
+    await button.click();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(dialog).toHaveJSProperty('open', false);
+    await expect(navigation(page)).toBeVisible();
+    await expect(dialog.locator('#navigation')).toHaveCount(0);
+    await expect(navigation(page)).toHaveCount(1);
+    await page.setViewportSize(phone);
+    await expect(navigation(page)).toBeHidden();
+
+    await button.click();
+    await navigation(page).getByRole('link', { name: 'Search' }).click();
+    await expect(navigation(page)).toBeHidden();
+    await expect(page).toHaveURL(/\/search$/);
+    await expect(page.locator('#main')).toContainText('Search for activities');
+    await expect(page.locator('#overlay')).toBeHidden();
+});
+
+test('mobile navigation links work without JavaScript', async ({ page, browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin, viewport: phone });
+    try {
+        const plain = await context.newPage();
+        await plain.goto('/dashboard');
+        await expect(navigation(plain)).toBeHidden();
+        await plain.getByRole('link', { name: 'Menu', exact: true }).press('Enter');
+        await expect(navigation(plain)).toBeVisible();
+        await navigation(plain).getByRole('link', { name: 'Close menu' }).click();
+        await expect(navigation(plain)).toBeHidden();
+        await plain.getByRole('link', { name: 'Menu', exact: true }).press('Enter');
+        await navigation(plain).getByRole('link', { name: 'Search', exact: true }).click();
+        await expect(plain).toHaveURL(/\/search$/);
+        await expect(plain.locator('#main')).toContainText('Search for activities');
+    } finally {
+        await context.close();
+    }
+});
+
+test('new equipment opens as a page from the mobile add menu', async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.getByRole('button', { name: 'Add' }).click();
+    await page.getByRole('link', { name: 'New equipment' }).click();
+    await expect(page).toHaveURL(/\/settings\/equipment$/);
+    await expect(page.locator('main#page').getByRole('heading', { name: 'Your equipment categories' })).toBeVisible();
+    await expect(page.locator('#overlay')).toBeHidden();
+});
+
+test('an activity can be uploaded on a small screen', async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.getByRole('button', { name: 'Add' }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);
+    await page.getByRole('link', { name: 'Activity upload' }).click();
+
+    await expect(page).toHaveURL(/\/activity\/upload$/);
+    await waitForApplication(page);
+    await expect(page.locator('#main input[type=file]')).toBeAttached();
+    await expect(page.locator('#overlay')).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Activity upload' })).toBeHidden();
+});
+
+for (const [path, name] of [['/calendar', 'Calendar'], ['/activities', 'Activities']]) {
+    test(`${name} opens an activity below the list on a small screen`, async ({ page }) => {
+        await page.setViewportSize(phone);
+        await page.getByRole('navigation', { name: 'Quick navigation' }).getByRole('link', { name }).click();
+        // A click has no effect before the scripts are loaded.
+        await page.waitForURL(new RegExp(`${path}$`));
+        await expect(page.getByText('Select an activity to see its details.')).toBeAttached();
+
+        await page.locator('#data-browser .training[id]').first().locator('a.training').first().click();
+
+        await expect(page.locator('#statistics-inner h1')).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);
+    });
+}
+
+test('the analysis switches between the statistics', async ({ page }) => {
+    await navigation(page).getByRole('link', { name: 'Analysis', exact: true }).click();
+    await page.waitForURL('**/analysis');
+    const statistics = page.locator('#statistics-nav');
+    await statistics.getByRole('link', { name: 'Race results' }).click();
+
+    await expect(page).toHaveURL(/\/plugin\/\d+$/);
+    await expect(statistics.getByRole('link', { name: 'Race results' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#statistic header h1')).toHaveText('Race results');
+    await expect(navigation(page).getByRole('link', { name: 'Analysis', exact: true })).toHaveAttribute('aria-current', 'page');
+
+    await page.goBack();
+    await expect(statistics.getByRole('link', { name: 'Statistics' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('a week of the analysis opens the calendar', async ({ page }) => {
+    await page.goto('/analysis');
+    await page.locator('#statistic a[rel="week-link"]').first().click();
+
+    await expect(page).toHaveURL(/\/calendar\?/);
+    await expect(page.locator('#data-browser-container')).toBeVisible();
+});
+
+test('the statistics fit on phones and their filters open with the keyboard', async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.goto('/analysis');
+    const period = page.locator('[data-filter="jahr"]');
+    const sport = page.locator('[data-filter="sport"]');
+
+    await period.locator('summary').press('Enter');
+    await expect(period.getByRole('link', { name: 'Year on year' })).toBeVisible();
+    await sport.locator('summary').press('Enter');
+    await expect(sport.getByRole('link', { name: 'All', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);
+    await expectNoAccessibilityProblems(page, '#main');
+
+    await sport.getByRole('link', { name: 'All', exact: true }).press('Enter');
+    await expect(sport.locator('summary')).toContainText('All');
+    await expect(page.locator('#statistic header h1')).toHaveText('Statistics: Last 6 months');
+});
+
+test('every statistic is accessible and fits on phones', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(phone);
+    await page.goto('/analysis');
+    const paths = new Set(await page.locator('#statistics-nav a').evaluateAll((links) => links.map((link) => link.pathname)));
+    expect(paths.size).toBeGreaterThan(9);
+
+    for (const path of paths) {
+        await page.goto(path);
+        await waitForApplication(page);
+        await expect(page.locator('#statistic .statistics-container > *').first(), path).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(phone.width);
+        await expectNoAccessibilityProblems(page, '#statistic');
+    }
+});
+
+test('the statistics work without JavaScript', async ({ page, browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
+    const plain = await context.newPage();
+
+    await plain.goto('/analysis');
+    await plain.locator('#statistics-nav').getByRole('link', { name: 'Race results' }).click();
+    await plain.locator('[data-filter="view"] summary').click();
+    await plain.getByRole('link', { name: 'All race results' }).click();
+
+    await expect(plain).toHaveURL(/view=all/);
+    await expect(plain.locator('#all-competitions-table')).toBeVisible();
+
+    await plain.locator('#statistics-nav summary:visible').click();
+    await plain.locator('#statistics-nav').getByRole('link', { name: 'Elevation', exact: true }).click();
+    await plain.locator('[data-filter="dat"] summary').click();
+    await plain.getByRole('link', { name: 'Steepest routes' }).click();
+    await expect(plain).toHaveURL(/dat=grade/);
+    await expect(plain.locator('#elevation-ranking h2')).toHaveText('Steepest routes');
+    await context.close();
+});
+
+test('panel analysis pages use the dashboard layout', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(phone);
+    for (const path of ['/plugin/prognosis/calculator', '/plugin/prognosis/trend', '/plugin/rechenspiele/shape', '/plugin/rechenspiele/explanation', '/plugin/weather/temperatures', '/plugin/routes/network', '/activity-sum?type=month', '/race-results/performance-chart']) {
+        await page.goto(path);
+        await waitForApplication(page);
+        await expect(page.locator('#main h1').first(), path).toBeVisible();
+        await expect(page.locator('#panels > .panel').first(), path).toBeVisible();
+        await expect(page.locator('#overlay'), path).toBeHidden();
+        await expect(page.locator('#main .loading')).toHaveCount(0);
+        await expect(page.locator('#main [data-runalyze-chart]:visible').filter({ hasNot: page.locator('canvas') })).toHaveCount(0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(phone.width);
+    }
+});
+
+
+test('help and notifications open as native pages on a phone', async ({ page }) => {
+    await page.setViewportSize(phone);
+    for (const path of ['/glossary/', '/glossary/training-effect', '/dashboard/help', '/dashboard/help-calculations', '/notifications']) {
+        await page.goto(path);
+        await waitForApplication(page);
+        await expect(page.locator('#main h1').first(), path).toBeVisible();
+        await expect(page.locator('#panels > .panel').first(), path).toBeVisible();
+        await expect(page.locator('#overlay'), path).toBeHidden();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(phone.width);
+    }
+});
+
+test('request progress follows concurrent requests and ignores background polling', async ({ page }) => {
+    const progress = page.locator('[data-runalyze-request-progress]');
+    await expect(progress).toHaveCount(1);
+    await page.waitForFunction(() => window.jQuery.active === 0);
+    await expect(progress).toBeHidden();
+    expect(await progress.getAttribute('value')).toBeNull();
+
+    const pending = new Map();
+    await page.route('**/progress-fixture/*', route => {
+        pending.set(new URL(route.request().url()).pathname.split('/').pop(), route);
+    });
+    await page.evaluate(() => {
+        window.progressRequests = [
+            window.jQuery.get('progress-fixture/success'),
+            window.jQuery.getJSON('progress-fixture/failure').fail((_xhr, status) => { window.progressFailureStatus = status; }),
+            window.jQuery.get('progress-fixture/cancel')
+        ];
+    });
+    await expect.poll(() => pending.size).toBe(3);
+    const indicator = page.getByRole('progressbar', { name: 'Loading', exact: true });
+    await expect(indicator).toBeVisible();
+
+    await pending.get('success').fulfill({ body: 'OK' });
+    await page.waitForFunction(() => window.progressRequests[0].readyState === 4);
+    await expect(indicator).toBeVisible();
+    await page.evaluate(() => { window.progressRequests[2].abort(); });
+    await expect(indicator).toBeVisible();
+    await pending.get('cancel').abort().catch(() => {});
+    await pending.get('failure').fulfill({ body: 'Not JSON' });
+    await page.waitForFunction(() => window.progressFailureStatus === 'parsererror');
+    await expect(progress).toBeHidden();
+
+    let poll;
+    await page.route('**/_internal/notifications?progress_fixture=1', route => { poll = route; });
+    await page.evaluate(() => { window.jQuery.get('_internal/notifications?progress_fixture=1'); });
+    await expect.poll(() => Boolean(poll)).toBe(true);
+    await page.waitForTimeout(300);
+    await expect(progress).toBeHidden();
+    await poll.fulfill({ json: [] });
+    await page.waitForFunction(() => window.jQuery.active === 0);
+    await expect(progress).toBeHidden();
+});
+
+test('the calendar works without JavaScript', async ({ page, browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
+    const plain = await context.newPage();
+
+    await plain.goto('/calendar');
+    await plain.locator('#data-browser-calendar summary').click();
+    await plain.getByLabel('Start', { exact: true }).fill('2024-03-01');
+    await plain.getByLabel('End', { exact: true }).fill('2024-03-31');
+    await plain.getByRole('button', { name: 'Show selection' }).click();
+
+    await expect(plain.locator('#data-browser-calendar')).toBeVisible();
+    await expect(plain.locator('#calendar-start')).toHaveValue('2024-03-01');
+    await expect(plain.locator('#calendar-end')).toHaveValue('2024-03-31');
+
+    await plain.getByRole('navigation', { name: 'Time range' }).getByRole('link', { name: 'next' }).click();
+    await expect(plain.locator('#calendar-start')).toHaveValue('2024-04-01');
+    await context.close();
+});
+
+for (const width of [320, 1280]) {
+    test(`the calendar menus are accessible at ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/calendar');
+
+        for (const summary of [page.locator('#data-browser-calendar > summary'), page.locator('#main summary', { hasText: 'More' })]) {
+            await summary.focus();
+            await page.keyboard.press('Enter');
+            await expect(summary.locator('..')).toHaveAttribute('open', '');
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+            await expectNoAccessibilityProblems(page, '#main');
+        }
+    });
+}

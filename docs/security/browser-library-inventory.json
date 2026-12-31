@@ -1,23 +1,4 @@
 {
   "scope": "Legacy third-party JavaScript in lib; version evidence is not upstream integrity or advisory coverage.",
-  "components": [
-    {
-      "name": "geohash",
-      "version": null,
-      "path": "lib/geohash.js",
-      "evidence": "lib/geohash.js",
-      "versionEvidence": "unresolved",
-      "advisoryStatus": "unresolved-identity-or-version",
-      "npmPackage": null
-    },
-    {
-      "name": "chosen",
-      "version": null,
-      "path": "lib/jquery.chosen.min.js",
-      "evidence": "lib/jquery.chosen.min.js",
-      "versionEvidence": "unresolved",
-      "advisoryStatus": "unresolved-identity-or-version",
-      "npmPackage": null
-    }
-  ]
+  "components": []
 }

@@ -23,7 +23,8 @@ class SectionRouteOnlyMap extends SectionRoute
      */
     protected function hasRequiredData(): bool
     {
-        return $this->Context->hasRoute() && $this->Context->route()
-            ->hasPositionData();
+        return $this->Context->hasRoute()
+            && $this->Context->route()->hasPositionData()
+            && ! $this->Context->hideMap();
     }
 }

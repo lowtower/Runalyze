@@ -1,0 +1,16 @@
+{% set links = {
+    back: {page: results.showBack ? results.page - 1 : null, icon: 'chevron-left', label: 'back'|trans},
+    refresh: {page: results.page, icon: 'redo', label: 'Reload current datasheet'|trans},
+    next: {page: results.showNext ? results.page + 1 : null, icon: 'chevron-right', label: 'next'|trans},
+}|filter(link => link.page is not null) %}
+<twig:PageHeader title="{{ 'Activities'|trans }}">
+    <span class="text-[0.8125rem] text-muted">{{ results.foundText }}</span>
+    <nav aria-label="{{ 'Activities'|trans }}" class="flex">
+        {% for key, link in links %}
+            <a class="ajax inline-flex size-8 items-center justify-center rounded-full text-base-content hover:bg-base-300 pointer-coarse:size-11"{% if key == 'refresh' %} id="refreshDataBrowser"{% endif %} href="{{ path('activities-list', {page: link.page}) }}" data-target="data-browser-inner"><i class="fa fa-{{ link.icon }}" aria-hidden="true"></i><span class="sr-only">{{ link.label }}</span></a>
+        {% endfor %}
+    </nav>
+</twig:PageHeader>
+<div id="data-browser-container" class="pb-2">
+    {{ include('search/results_list.html.twig', {results: results, highlightable: true}, with_context: false) }}
+</div>

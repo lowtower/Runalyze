@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Component\Account\AccountLocalDate;
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Chart\Sum\MonthlySumChartData;
 use App\Component\Chart\Sum\SumChartQuery;
@@ -71,13 +72,16 @@ final readonly class SumPlotFactory
             $markings[] = [
                 'axis' => 'y',
                 'from' => $line['value'],
-                'color' => '#999',
+                'color' => ChartColor::Outline->value,
             ];
             $annotations[] = [
                 'x' => $line['index'],
                 'y' => $line['value'],
                 'text' => html_entity_decode($line['label'], ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                 'offsetY' => -10,
+                ...($line['index'] === count($data['categories']) - 1 ? [
+                    'align' => 'right',
+                ] : []),
             ];
         }
 

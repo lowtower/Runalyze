@@ -11,6 +11,7 @@ import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../
 import { createClimbUnitSystem, convertClimbUnit, createClimbScoreInitializer, registerClimbScoreLifecycle } from '../../assets/modules/charts/climb-score-lifecycle.mjs';
 import { prepareRaceResults, prepareAgeStandards, filterRaceResults, bestRacePerDistance, closestRaceDistance } from '../../assets/modules/charts/race-performance-data.mjs';
 import { createRacePerformanceInitializer, registerRacePerformanceLifecycle } from '../../assets/modules/charts/race-performance-lifecycle.mjs';
+import { themeColor } from '../../assets/modules/charts/theme.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { summarizeChartRange, distanceAtTime } from '../../assets/modules/charts/activity-data.mjs';
 
@@ -54,16 +55,42 @@ test('uses a single-row top legend and the Runalyze palette without overriding e
             { name: 'Pace', color: '#000088', visible: false, data: [[0, 20]] }
         ]
     });
-    assert.deepEqual(options.color, ['#C61D17', '#E68617', '#8A1196', '#E6BE17', '#38219F']);
+    assert.deepEqual(options.color, ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'warning', 'outline']);
     assert.equal(options.series[0].itemStyle, undefined);
     assert.equal(options.series[1].itemStyle.color, '#000088');
     assert.equal(options.legend.type, 'scroll');
     assert.equal(options.legend.orient, 'horizontal');
     assert.equal(options.legend.top, 0);
     assert.equal(options.legend.left, 8);
-    assert.equal(options.legend.inactiveColor, '#777');
     assert.equal(options.legend.selected.Pace, false);
     assert.equal(options.grid.top, 26);
+});
+
+test('replaces the names of theme colors by their values', () => {
+    const element = {
+        ownerDocument: { defaultView: { getComputedStyle: () => ({ getPropertyValue: name => name === '--color-zone-5' ? ' #10277f' : '' }) } }
+    };
+    const options = buildChartOptions({
+        xAxis: {}, yAxes: [{}],
+        series: [
+            { name: 'Zone', color: 'zone-5', data: [[0, 10]],
+                markings: [{ axis: 'y', from: 5, to: 10, color: 'zone-5', opacity: 0.2 }] },
+            { name: 'Other', color: 'rgb(1,2,3)', data: [[0, 20]] }
+        ]
+    }, color => themeColor(element, color));
+
+    assert.equal(options.series[0].itemStyle.color, '#10277f');
+    assert.deepEqual(options.series[0].markArea.data[0][0].itemStyle, { color: '#10277f', opacity: 0.2 });
+    assert.equal(options.series[1].itemStyle.color, 'rgb(1,2,3)');
+});
+
+test('activity axes end with the last measurement', () => {
+    const { xAxis } = buildChartOptions({
+        xAxis: { endsWithData: true }, yAxes: [{}], series: [{ name: 'Pace', data: [[0, 10], [25.6, 12]] }]
+    });
+
+    assert.equal(xAxis.max, 'dataMax');
+    assert.equal(xAxis.axisLabel.hideOverlap, true);
 });
 
 test('formats localized activity tooltips from raw samples including hidden pace series', () => {
@@ -136,6 +163,16 @@ test('uses readable calendar labels and independent body-value axes', () => {
     assert.equal(formatChartValue(71.54, { unit: 'kg', decimals: 1, trimTrailingZeros: true }), '71.5 kg');
 });
 
+test('draws marked areas in a visible theme color', () => {
+    const options = buildChartOptions({
+        xAxis: { type: 'time' },
+        yAxes: [{}],
+        series: [{ name: 'CTL', data: [[0, 1]], markings: [{ axis: 'x', from: 1, to: 2 }] }]
+    }, color => color === 'outline' ? '#6f7da3' : color);
+
+    assert.deepEqual(options.series[0].markArea.data[0][0].itemStyle, { color: '#6f7da3', opacity: 0.15 });
+});
+
 test('maps body-value target markings and calendar labels', () => {
     const options = buildChartOptions({
         xAxis: { type: 'time', formatter: { kind: 'month-year', locale: 'en-US', timeZone: 'UTC' } },
@@ -187,13 +224,15 @@ test('registry waits for visibility, reuses instances and disposes detached elem
             return chart;
         }
     });
-    const first = { id: 'plot', clientWidth: 0, clientHeight: 200, isConnected: true };
+    const ownerDocument = { defaultView: { getComputedStyle: () => ({ getPropertyValue: name => 'value of ' + name }) } };
+    const first = { id: 'plot', clientWidth: 0, clientHeight: 200, isConnected: true, ownerDocument };
     assert.equal(registry.mount(first, specification), null);
     assert.equal(created.length, 0);
     first.clientWidth = 400;
     notify([{ target: first }]);
     const chart = registry.get(first);
     assert.equal(created.length, 1);
+    assert.equal(chart.options.color[0], 'value of --color-chart-1');
     assert.equal(registry.mount(first, specification), chart);
     assert.equal(chart.resizes, 1);
     first.isConnected = false;
@@ -262,6 +301,15 @@ test('maps filled lines and lets ECharts reserve the space for multiple right ax
     assert.equal(options.series[1].z, 4);
     assert.equal(options.series[2].symbolSize, 4);
     assert.equal(options.series[2].z, 5);
+});
+
+test('draws bars after the highlighted ones in the color of outlines', () => {
+    const options = buildChartOptions({
+        xAxis: { type: 'category', categories: ['1 km', '2 km'] }, yAxes: [{}],
+        series: [{ name: 'Days', type: 'bar', color: 'chart-1', highlightUntil: 0, data: [[0, 3], [1, 1]] }]
+    }, color => 'theme ' + color);
+    assert.deepEqual(options.series[0].data, [[0, 3], { value: [1, 1], itemStyle: { color: 'theme outline' } }]);
+    assert.equal(options.series[0].itemStyle.color, 'theme chart-1');
 });
 
 test('supports readable calendar labels and explicit clock-duration intervals', () => {
@@ -544,9 +592,9 @@ test('native horizontal boxplots preserve group order, empty rows and duplicate 
     assert.deepEqual(options.series[1].data, [[-4, 0], [-4, 0], [6, 0], [6, 0]]);
     assert.ok(options.xAxis.min < -4);
     assert.ok(options.xAxis.max > 6);
-    assert.equal(options.series[0].itemStyle.color, '#59B144');
-    assert.equal(options.series[0].itemStyle.borderColor, '#333');
-    assert.equal(options.series[0].emphasis.itemStyle.color, '#328593');
+    assert.equal(options.series[0].itemStyle.color, 'zone-2');
+    assert.equal(options.series[0].itemStyle.borderColor, 'base-content');
+    assert.equal(options.series[0].emphasis.itemStyle.color, 'zone-3');
     assert.equal(options.series[0].emphasis.itemStyle.borderWidth, 1);
     assert.equal(options.series[0].emphasis.itemStyle.shadowBlur, 0);
     assert.equal(options.series[1].symbol, 'emptyCircle');
@@ -1008,15 +1056,4 @@ test('race lifecycle aborts a pending renderer after removal and handles import 
     await initialize();
     assert.equal(imports.length, 3);
     assert.equal(requests.length, 3);
-});
-
-test('draws steps before or after the change of a value', () => {
-    const stepOf = step => buildChartOptions({
-        xAxis: {}, yAxes: [{}], series: [{ name: 'Days', data: [[1, 3], [2, 1]], step }]
-    }).series[0].step;
-
-    assert.equal(stepOf(true), 'end');
-    assert.equal(stepOf('start'), 'start');
-    assert.equal(stepOf(false), false);
-    assert.equal(stepOf(undefined), false);
 });

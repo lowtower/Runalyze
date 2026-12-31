@@ -1,63 +1,45 @@
 .race-performance-chart {
-  .y-axis-labels.y-axis-agegrade .y-axis-label-pace,
-  .y-axis-labels.y-axis-agegrade .y-axis-label-vo2max,
-  .y-axis-labels.y-axis-pace .y-axis-label-agegrade,
-  .y-axis-labels.y-axis-pace .y-axis-label-vo2max,
-  .y-axis-labels.y-axis-vo2max .y-axis-label-pace,
-  .y-axis-labels.y-axis-vo2max .y-axis-label-agegrade {
-    fill: #999;
+  svg {
+    font-size: 11px;
   }
 
-  .pb-main-distances circle {
-    fill: #59B144;
+  .axis {
+    font-size: 11px;
   }
+
   .other-races circle {
-    stroke: none;
-    fill: #59B144;
-    fill-opacity: .25;
+    fill-opacity: .35;
   }
   .age-standards circle {
-    fill: #999;
-    stroke: none;
+    fill: var(--color-outline);
   }
   .with-year-selection .race circle {
-    fill: #59B144;
     fill-opacity: .125;
-    stroke: none;
   }
   .with-year-selection .race circle.current-year {
-    fill: #59B144;
     fill-opacity: 1;
-    stroke: rgba(0,0,0,.5);
-    stroke-width: .5px;
   }
 
-  .d3js circle.clicked,
-  .d3js circle:hover,
+  circle.clicked,
+  circle:hover,
   .with-year-selection .race circle.clicked,
   .with-year-selection .race circle:hover {
-    fill: #328593;
+    fill: var(--color-chart-2);
     fill-opacity: 1;
-    stroke: #328593;
+    stroke: var(--color-chart-2);
     stroke-opacity: .5;
     stroke-width: 7;
   }
 
   path.pb-main-distances {
-    stroke: #59B144;
+    stroke: var(--color-chart-1);
     stroke-opacity: .5;
     fill: none;
   }
 
   path.age-standards {
-    stroke: #ccc;
+    stroke: var(--color-outline);
+    stroke-opacity: .5;
     fill: none;
-  }
-
-  path.age-grade-max {
-    stroke: rgba(255, 0, 0, 0.5);
-    stroke-dasharray: 5,5;
-    fill: none;
-    shape-rendering: crispedges;
   }
 }

@@ -25,11 +25,7 @@ final class FitTest extends AbstractActivityParserTestCase
     protected function setUp(): void
     {
         $this->Parser = new Fit();
-        $this->Converter = new FitConverter(
-            '',
-            '',
-            $_SERVER['FIT_DECODER_PATH']
-        );
+        $this->Converter = new FitConverter($_SERVER['FIT_DECODER_PATH']);
     }
 
     /**
@@ -546,6 +542,17 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->checkThatTimeIsStrictIncreasing();
     }
 
+    public function testRecordIsImportedWhenDeveloperFieldHasNoNativeMessageNumber(): void
+    {
+        $this->parseConvertedFit(
+            "= TYPE=0 NAME=file_id NUMBER=0\n--- time_created=0=2026-01-10T09:00:00Z\n--- type=4=activity\n==\n"
+            . "= TYPE=0 NAME=field_description NUMBER=206\n--- developer_data_index=0=0\n--- field_definition_number=3=3\n--- field_name=\"draft_percent\"\n==\n"
+            . "= TYPE=0 NAME=record NUMBER=20\n--- timestamp=0=2026-01-10T09:00:05Z\n--- power=180=180 watts\n--- 0_3_draft_percent=12=12\n==\n"
+        );
+
+        $this->assertSame([180], $this->Container->ContinuousData->Power);
+    }
+
     /**
      * @see https://github.com/Runalyze/Runalyze/issues/1919
      */
@@ -889,7 +896,7 @@ final class FitTest extends AbstractActivityParserTestCase
     public static function provideForerunner945Names(): iterable
     {
         yield 'name from the FIT decoder' => ['3113=fr945'];
-        yield 'number from the Perl script' => ['3113=3113'];
+        yield 'numeric device identifier' => ['3113=3113'];
     }
 
     public function testPerformanceConditionFromGarminForerunner735XT(): void
@@ -1055,11 +1062,11 @@ final class FitTest extends AbstractActivityParserTestCase
     {
         $file = (string) tempnam(sys_get_temp_dir(), 'fit');
         $this->FilesToClear[] = $file;
-        file_put_contents($file, "main::Garmin::FIT error\nsecond line\n");
+        file_put_contents($file, "fit-decoder: invalid file header\nsecond line\n");
         $this->Parser->setFileName($file);
 
         $this->expectException(UnsupportedFileException::class);
-        $this->expectExceptionMessageIsOrContains('First line was "main::Garmin::FIT error"');
+        $this->expectExceptionMessageIsOrContains('First line was "fit-decoder: invalid file header"');
 
         $this->Parser->parse();
     }

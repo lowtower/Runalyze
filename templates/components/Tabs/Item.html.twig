@@ -1,0 +1,7 @@
+{% props active = false %}
+<a {{ attributes.defaults({
+    'aria-current': active ? 'page' : null,
+    class: 'd-tab shrink-0 text-base font-semibold whitespace-nowrap no-underline ' ~ (active ? 'text-primary' : 'text-muted'),
+}) }}>
+    {%- block content %}{% endblock -%}
+</a>

@@ -50,10 +50,14 @@ try {
     };
     let poll;
     let registrations = 0;
-    window.ifvisible.onEvery = (interval, callback) => {
-        registrations++;
-        equal(interval, 60);
-        poll = callback;
+    const setInterval = window.setInterval;
+    window.setInterval = (callback, delay, ...args) => {
+        if (delay === 60000) {
+            registrations++;
+            poll = callback;
+            return 123;
+        }
+        return setInterval(callback, delay, ...args);
     };
     Runalyze.Overlay.load = (url, options) => overlays.push({url, size: options.size});
     let clock = 2000000000000;
@@ -310,6 +314,18 @@ try {
     equal(shown.length, 1);
     equal(menuItem(35).length, 1);
 
+    clock += 60000;
+    poll();
+    pending.shift().resolve([{id: 36, link: '#native-tools', text: 'Tools page', size: 'page', createdAt: 10}]);
+    const oldOverlayCount = overlays.length;
+    const nativeReadIndex = requests.length;
+    menuItem(36).find('a').trigger('click');
+    check(nativeReadIndex, '36');
+    equal(overlays.length, oldOverlayCount);
+    pendingWrites.shift().resolve();
+    equal(window.location.hash, '#native-tools');
+    equal(menuItem(36).hasClass('is-new'), false);
+
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
@@ -345,7 +361,7 @@ window.notificationsUnderTest = createNotifications({
     $: window.jQuery,
     overlay: window.Runalyze.Overlay,
     document: window.document,
-    onEvery: (interval, callback) => window.ifvisible.onEvery(interval, callback),
+    onEvery: (interval, callback) => window.setInterval(callback, interval * 1000),
     now: () => Date.now(),
     getNotification: () => window.Notification,
     schedule: (callback, delay) => window.setTimeout(callback, delay)
@@ -389,9 +405,13 @@ document.addEventListener('DOMContentLoaded', () => {
         let polls = 0;
         const writes = [];
         const overlays = [];
-        window.ifvisible.onEvery = (interval, callback) => {
-            equal(interval, 60);
-            registrations++;
+        const setInterval = window.setInterval;
+        window.setInterval = (callback, delay, ...args) => {
+            if (delay === 60000) {
+                registrations++;
+                return 123;
+            }
+            return setInterval(callback, delay, ...args);
         };
         $.getJSON = url => {
             equal(url, '_internal/notifications?last_request=1');

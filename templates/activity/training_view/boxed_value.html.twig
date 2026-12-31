@@ -1,34 +1,30 @@
 {#
-    A single boxed value, see BoxedValue::templateData(). The surrounding div is
-    rendered by row.html.twig.
+    A single value, see BoxedValue::templateData(). Belongs into a dl element.
 
     Variables:
-    - floating, floating_class, floating_width
+    - full_width: whether a long text needs the complete width
     - icon: optional Markup
     - value: text or list of texts with optional links (text, url)
     - unit, info, glossary
+    - inverted: optional, on a dark background
 #}
-{% if floating %}
-    <div class="boxed-value-outer{% if floating_width %}" style="width:{{ floating_width }};{% else %} {{ floating_class }}{% endif %}">
-{% endif %}
-<div class="boxed-value-container{% if icon %} with-icon{% endif %}">
-    {{ icon }}
-    <div class="boxed-value">
+{% set inverted = inverted ?? false %}
+{% set secondary = inverted ? 'text-neutral-content' : 'text-muted' %}
+<div class="flex min-w-0 flex-col justify-end{{ full_width ? ' col-span-full' }}">
+    <dt class="flex items-center gap-1 text-xs [&_sub]:leading-none {{ secondary }}">
+        <span>{{ info }}</span>
+        {%- if glossary %}<a class="-my-1 inline-flex size-6 items-center justify-center no-underline {{ secondary }}" href="glossary/{{ glossary }}"><i class="fa fa-question-circle" aria-hidden="true"></i><span class="sr-only">{{ 'Glossary'|trans }}: {{ info }}</span></a>{% endif -%}
+    </dt>
+    <dd class="wrap-anywhere tabular-nums {{ full_width ? 'font-semibold' : 'font-display text-base leading-tight' }}{{ inverted ? ' [&_i]:text-white' }}">
         {%- if value is iterable -%}
             {%- for entry in value -%}
-                {%- if entry.url %}<a data-size="big" class="window" href="{{ entry.url }}">{{ entry.text }}</a>{% else %}{{ entry.text }}{% endif -%}
+                {%- if entry.url %}<a class="inline-flex items-center pointer-coarse:min-h-6" href="{{ entry.url }}">{{ entry.text }}</a>{% else %}{{ entry.text }}{% endif -%}
                 {%- if not loop.last %}, {% endif -%}
             {%- endfor -%}
         {%- else -%}
             {{ value }}
         {%- endif -%}
-        {%- if unit %} <div class="boxed-value-unit">{{ unit|nbsp }}</div>{% endif -%}
-    </div>
-    {% if info %}
-        <div class="boxed-value-info">
-            {% if glossary %}<a class="window left" href="glossary/{{ glossary }}"><i class="fa fa-question-circle"></i></a>{% endif %}
-            {{ info|nbsp }}
-        </div>
-    {% endif %}
+        {%- if unit %}<span class="text-xs font-semibold {{ secondary }}"> {{ unit }}</span>{% endif -%}
+        {%- if icon %} <span class="text-sm">{{ icon }}</span>{% endif -%}
+    </dd>
 </div>
-{% if floating %}</div>{% endif %}

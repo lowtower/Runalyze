@@ -1,9 +1,10 @@
 import { connectRangeSelection, connectRouteMarker } from './activity-interactions.mjs';
+import { themeColor } from './theme.mjs';
 
 export function downloadChart(element, chart) {
     const link = element.ownerDocument.createElement('a');
     link.download = (element.id || 'plot') + '.png';
-    link.href = chart.getDataURL({ type: 'png', backgroundColor: '#ffffff', pixelRatio: 2 });
+    link.href = chart.getDataURL({ type: 'png', backgroundColor: themeColor(element, 'base-100'), pixelRatio: 2 });
     link.click();
 }
 

@@ -1,0 +1,105 @@
+{% extends 'base.html.twig' %}
+{% set page_title = 'Components' %}
+
+{% block html_attributes %} data-theme="{{ theme }}"{% endblock %}
+
+{% block body_attributes %} class="ui min-h-dvh"{% endblock %}
+
+{% block body %}
+<main class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 sm:px-8">
+    <header class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="font-display text-[2rem] leading-tight">Components</h1>
+        <twig:Menu label="Theme" icon="circle-half-stroke">
+            <twig:Menu:Item href="{{ path('ui_components', {theme: 'light'}) }}" icon="sun">Light</twig:Menu:Item>
+            <twig:Menu:Item href="{{ path('ui_components', {theme: 'dark'}) }}" icon="moon">Dark</twig:Menu:Item>
+        </twig:Menu>
+    </header>
+
+    <twig:Tabs label="Sections">
+        <twig:Tabs:Item href="{{ path('ui_components') }}" active>Overview</twig:Tabs:Item>
+        <twig:Tabs:Item href="{{ path('ui_components') }}#activities">Activities</twig:Tabs:Item>
+        <twig:Tabs:Item href="{{ path('ui_components') }}#form">Form</twig:Tabs:Item>
+    </twig:Tabs>
+
+    <div class="grid gap-5 lg:grid-cols-[2fr_1fr]">
+        <twig:Card title="This week">
+            <twig:block name="actions">
+                <twig:Button variant="secondary" icon="upload">Upload</twig:Button>
+            </twig:block>
+            <dl class="flex flex-wrap items-end gap-x-10 gap-y-4">
+                <twig:Metric label="Distance" value="47.2" unit="km" hero />
+                <twig:Metric label="Time" value="4:12:08" />
+                <twig:Metric label="Climb" value="612" unit="m" note="85 m more than last week" />
+            </dl>
+        </twig:Card>
+
+        <twig:Card title="Goals">
+            <twig:Progress label="Distance in December" value="142" max="200" text="142 of 200 km" />
+            <twig:Progress label="Activities" value="14" max="12" text="14 of 12" color="success" />
+            <div class="flex flex-col gap-4" data-runalyze-chart-group>
+                <twig:Switcher label="Period" :options="{month: 'Month', year: 'Year'}" selected="month" />
+                <dl data-runalyze-chart-panel="month"><twig:Metric compact label="Running" icon="icons8-Running" value="142" unit="km" /></dl>
+                <dl data-runalyze-chart-panel="year" hidden><twig:Metric compact label="Running" icon="icons8-Running" value="1,511" unit="km" /></dl>
+            </div>
+            <ul>
+                <twig:Progress:Item href="{{ path('ui_components') }}#activities" label="Trail shoes" text="620 km" value="62" />
+            </ul>
+        </twig:Card>
+    </div>
+
+    <twig:Card id="activities" title="Activities">
+        <twig:Table caption="Activities of the week">
+            <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Activity</th>
+                    <th scope="col" class="text-end">Distance</th>
+                    <th scope="col" class="text-end">Time</th>
+                    <th scope="col" class="text-end">Pace</th>
+                    <th scope="col" class="text-end">Heart rate</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in [
+                    ['Mon, 14 Dec', 'Easy run', '8.1 km', '45:12', '5:35/km', '138 bpm'],
+                    ['Wed, 16 Dec', 'Intervals 6 × 800 m', '11.4 km', '58:40', '5:09/km', '156 bpm'],
+                    ['Sun, 20 Dec', 'Long run', '21.3 km', '1:58:03', '5:33/km', '144 bpm'],
+                ] %}
+                    <tr>
+                        {% for cell in row %}
+                            <td class="whitespace-nowrap{{ loop.index > 2 ? ' text-end' }}">{% if loop.index == 2 %}<a href="{{ path('ui_components') }}#activities">{{ cell }}</a>{% else %}{{ cell }}{% endif %}</td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </twig:Table>
+    </twig:Card>
+
+    <div class="grid gap-5 lg:grid-cols-2">
+        <twig:Card id="form" title="Form">
+            {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'flex flex-col gap-5'}}) }}
+            {{ form_end(form) }}
+        </twig:Card>
+
+        <div class="flex flex-col gap-5">
+            <twig:Card title="Messages">
+                <twig:Alert>The import is still running.</twig:Alert>
+                <twig:Alert type="success">The activity has been saved.</twig:Alert>
+                <twig:Alert type="warning">The file contains no heart rate.</twig:Alert>
+                <twig:Alert type="error">The file could not be read.</twig:Alert>
+            </twig:Card>
+
+            <twig:Card title="Buttons">
+                <div class="flex flex-wrap gap-3">
+                    <twig:Button>Primary</twig:Button>
+                    <twig:Button variant="secondary">Secondary</twig:Button>
+                    <twig:Button variant="outline">Outline</twig:Button>
+                    <twig:Button variant="ghost">Ghost</twig:Button>
+                    <twig:Button variant="error" icon="trash">Delete</twig:Button>
+                    <twig:Button disabled>Disabled</twig:Button>
+                </div>
+            </twig:Card>
+        </div>
+    </div>
+</main>
+{% endblock %}

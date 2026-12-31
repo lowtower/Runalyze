@@ -1,0 +1,69 @@
+@import "runalyze-colors.less";
+@import "runalyze-config.less";
+
+* {
+	padding: 0;
+	margin: 0;
+	border: none;
+}
+
+* html .clearfix {
+	height: 1%;
+}
+
+* + html .clearfix {
+	display: inline-block;
+}
+
+.clearfix:after {
+	content: '.';
+	display: block;
+	height: 0;
+	clear: both;
+	visibility: hidden;
+}
+
+body {
+	font-weight: @font-weight;
+	font-size: @font-size;
+	line-height: @line-height;
+	font-family: @font-family;
+	color: @font-color;
+	background-color: #f3f6fd;
+
+	&#home { min-width: 1024px; }
+}
+
+#main {
+	width: 100%;
+}
+
+#container {
+	min-width: 654px;
+	position: relative;
+}
+
+@import "runalyze-installer.less";
+@import "runalyze-headline.less";
+@import "runalyze-formulars.less";
+@import "runalyze-overlay.less";
+@import "runalyze-content.less";
+@import "runalyze-container.less";
+@import "runalyze-table.less";
+@import "runalyze-training.less";
+@import "runalyze-mobile.less";
+
+@import "runalyze-icons.less";
+@import "runalyze-tooltip.less";
+@import "runalyze-blocklist.less";
+@import "runalyze-chart.less";
+@import "runalyze-d3js.less";
+@import "runalyze-d3js-race-performance-chart.less";
+@import "runalyze-climbs.less";
+@import "runalyze-admin.less";
+
+@import "runalyze-leaflet.less";
+
+// Keep the natural glyph width, Font Awesome 7 renders every icon with a fixed width.
+:root { --fa-width: auto; }
+.fa-rotate-45{-webkit-transform:rotate(45deg);-moz-transform:rotate(45deg);-ms-transform:rotate(45deg);-o-transform:rotate(45deg);transform:rotate(45deg)}

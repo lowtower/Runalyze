@@ -9,6 +9,8 @@ use App\Component\Activity\ActivityLinker;
 use App\Component\Activity\ActivityTypeDetails;
 use App\Component\Activity\Data\ActivityDetails;
 use App\Component\Activity\EquipmentDetails;
+use App\Component\Activity\Weather\WeatherCondition;
+use App\Component\Activity\Weather\WeatherSource;
 use App\Component\Configuration\Parameter\ActivityRoutePrivacy;
 use App\Component\Configuration\Parameter\WeekStart;
 use App\Component\Configuration\RunalyzeConfigurationList;
@@ -21,6 +23,7 @@ use App\Component\Dataset\DatasetConfiguration;
 use App\Component\Dataset\DatasetContext;
 use App\Component\Dataset\DatasetKey;
 use App\Component\Dataset\DatasetMetadataProvider;
+use App\Component\Dataset\DatasetTable;
 use App\Component\Sport\InternalSport;
 use App\Component\Sport\SportDetails;
 use App\Tests\Component\Activity\RendersTemplatesTrait;
@@ -29,7 +32,9 @@ use InvalidArgumentException;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use TypeError;
 
 #[Group('default')]
@@ -214,7 +219,7 @@ final class DatasetContextTest extends TestCase
         $key = new MainEquipment($translator);
 
         $this->assertSame(
-            '<a data-size="big" class="window" href="my/search?get=true&amp;equipmentid=12">Running shoes</a>',
+            '<a href="search?get=true&amp;equipmentid=12">Running shoes</a>',
             $this->renderCell($key->contentFor($private))
         );
         $this->assertSame('Running shoes', $key->contentFor($shared));
@@ -318,6 +323,233 @@ final class DatasetContextTest extends TestCase
         yield 'map of races only in shared list' => [ActivityRoutePrivacy::RACE, true, ''];
         yield 'visible map in shared list' => [ActivityRoutePrivacy::ALWAYS, true, 'Around the lake'];
         yield 'hidden map in own list' => [ActivityRoutePrivacy::NEVER, false, 'Around the lake'];
+    }
+
+    public function testDatasetWeatherCreditsAreDeduplicatedAndVisibleInSearchTable(): void
+    {
+        $translator = new FakeTranslator();
+        $table = new DatasetTable(DatasetConfiguration::fromRows([], $translator), $translator);
+        $rows = [];
+        foreach ([WeatherSource::OpenMeteo, WeatherSource::OpenWeatherMap, WeatherSource::OpenMeteo, WeatherSource::MeteostatNet] as $source) {
+            $context = $this->createContext([
+                ActivityDetails::TEMPERATURE => 12,
+                ActivityDetails::WEATHER_SOURCE => $source->value,
+            ]);
+            $rows[] = [
+                'activityId' => count($rows) + 1,
+                'date' => '30.12.2026',
+                'cells' => $table->cells($context),
+            ];
+        }
+
+        $html = $this->renderTemplate('search/results_list.html.twig', [
+            'results' => [
+                'columnLabels' => array_map(static fn (array $column): array => [
+                    ...$column,
+                    'position' => 0,
+                ], $table->columnLabels()),
+                'rows' => $rows,
+                'weatherAttribution' => $table->weatherAttribution(),
+            ],
+        ]);
+        $this->assertSame(1, substr_count($html, 'data-weather-attribution'));
+        $page = new Crawler($html);
+        $this->assertSame(['[1]', '[2]', '[1]', '[3]'], $page->filter('sup[data-weather-footnote]')->each(static fn (Crawler $note): string => $note->text()));
+        $this->assertSame(['[1]', '[2]', '[3]'], $page->filter('[data-weather-attribution] sup')->each(static fn (Crawler $note): string => $note->text()));
+        foreach (['https://openweathermap.org/', 'https://meteostat.net/', 'https://open-meteo.com/'] as $url) {
+            $this->assertSame(1, substr_count($html, 'href="' . $url . '"'));
+        }
+        $this->assertStringContainsString('CC BY 4.0', $html);
+        $this->assertStringContainsString('ODbL', $html);
+    }
+
+    #[TestWith([DatasetKey::Weather, 12])]
+    #[TestWith([DatasetKey::Temperature, 12])]
+    #[TestWith([DatasetKey::Temperature, 0])]
+    #[TestWith([DatasetKey::Wind, 12])]
+    #[TestWith([DatasetKey::Humidity, 12])]
+    #[TestWith([DatasetKey::AirPressure, 12])]
+    #[TestWith([DatasetKey::WindChill, 2])]
+    #[TestWith([DatasetKey::HeatIndex, 32])]
+    public function testEveryWeatherColumnCanShowAProviderFootnote(DatasetKey $key, int $temperature): void
+    {
+        $translator = new FakeTranslator();
+        $metadata = $this->createStub(DatasetMetadataProvider::class);
+        $metadata->method('sport')->willReturn(new SportDetails(isOutside: true));
+        $context = new DatasetContext([
+            ActivityDetails::SPORTID => 1,
+            ActivityDetails::WEATHERID => WeatherCondition::Sunny->value,
+            ActivityDetails::TEMPERATURE => $temperature,
+            ActivityDetails::WINDSPEED => 15,
+            ActivityDetails::WINDDEG => 90,
+            ActivityDetails::HUMIDITY => 65,
+            ActivityDetails::PRESSURE => 1013,
+            ActivityDetails::DISTANCE => 10,
+            ActivityDetails::TIME_IN_SECONDS => 1800,
+            ActivityDetails::WEATHER_SOURCE => WeatherSource::OpenMeteo->value,
+        ], $translator, $metadata);
+        $table = new DatasetTable(DatasetConfiguration::fromRows([
+            [
+                'keyid' => $key->value,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
+        ], $translator), $translator);
+
+        $cells = $table->cells($context);
+        $this->assertCount(1, $cells);
+        $this->assertStringContainsString('data-weather-footnote>[1]</sup>', $this->renderCell($cells[0]['content']));
+        $this->assertStringContainsString('https://open-meteo.com/', (string) $table->weatherAttribution());
+    }
+
+    #[TestWith([false, false, false, 1])]
+    #[TestWith([true, false, false, 0])]
+    #[TestWith([false, true, false, 0])]
+    #[TestWith([false, true, true, 2])]
+    public function testOneFootnotePerActivityPrefersTheVisibleWeatherIcon(bool $hideWeather, bool $unknownCondition, bool $hideTemperature, int $expectedIndex): void
+    {
+        $translator = new FakeTranslator();
+        $metadata = $this->createStub(DatasetMetadataProvider::class);
+        $metadata->method('sport')->willReturn(new SportDetails(isOutside: true));
+        $context = new DatasetContext([
+            ActivityDetails::SPORTID => 1,
+            ActivityDetails::WEATHERID => $unknownCondition ? WeatherCondition::Unknown->value : WeatherCondition::Sunny->value,
+            ActivityDetails::TEMPERATURE => 12,
+            ActivityDetails::WINDSPEED => 15,
+            ActivityDetails::WINDDEG => 90,
+            ActivityDetails::TIME_IN_SECONDS => 1800,
+            ActivityDetails::WEATHER_SOURCE => WeatherSource::OpenMeteo->value,
+        ], $translator, $metadata);
+        $configuration = DatasetConfiguration::fromRows(array_map(static fn (DatasetKey $key): array => [
+            'keyid' => $key->value,
+            'active' => 1,
+            'style' => '',
+            'privacy' => 1,
+        ], [DatasetKey::Temperature, DatasetKey::Weather, DatasetKey::Wind]), $translator);
+        $table = new DatasetTable($configuration, $translator);
+        $hidden = [];
+        if ($hideWeather) {
+            $hidden[] = DatasetKey::Weather;
+        }
+        if ($hideTemperature) {
+            $hidden[] = DatasetKey::Temperature;
+        }
+
+        $cells = $table->cells($context, $hidden);
+        foreach ($cells as $index => $cell) {
+            $this->assertSame($index === $expectedIndex, str_contains($this->renderCell($cell['content']), 'data-weather-footnote'));
+        }
+
+        // Even when the marker is placed at the icon, the temperature contributes to the summary.
+        $summary = $table->cells(new DatasetContext([
+            ActivityDetails::SPORTID => 1,
+            ActivityDetails::TEMPERATURE => 12,
+        ], $translator, $metadata), isSummary: true);
+        $this->assertSame(! $hideTemperature, str_contains($this->renderCell($summary[0]['content']), 'data-weather-footnote'));
+        $this->assertStringContainsString('https://open-meteo.com/', (string) $table->weatherAttribution());
+    }
+
+    public function testDatasetWeatherCreditsRequireDisplayedWeatherAndKnownProvider(): void
+    {
+        $translator = new FakeTranslator();
+        $temperature = [
+            'keyid' => DatasetKey::Temperature->value,
+            'active' => 1,
+            'style' => '',
+            'privacy' => 1,
+        ];
+        $table = new DatasetTable(DatasetConfiguration::fromRows([$temperature], $translator), $translator);
+        foreach ([
+            [
+                ActivityDetails::WEATHER_SOURCE => WeatherSource::MeteostatNet->value,
+            ],
+            [
+                ActivityDetails::TEMPERATURE => 12,
+                ActivityDetails::WEATHER_SOURCE => 255,
+            ],
+            [
+                ActivityDetails::TEMPERATURE => 12,
+                ActivityDetails::WEATHER_SOURCE => null,
+            ],
+        ] as $data) {
+            $table->cells($this->createContext($data));
+        }
+        $this->assertNull($table->weatherAttribution());
+
+        $known = $this->createContext([
+            ActivityDetails::TEMPERATURE => 12,
+            ActivityDetails::WEATHER_SOURCE => WeatherSource::OpenMeteo->value,
+        ]);
+        $table->cells($known, [DatasetKey::Temperature]);
+        $this->assertNull($table->weatherAttribution());
+        $private = new DatasetTable(DatasetConfiguration::fromRows([
+            array_replace($temperature, [
+                'privacy' => 0,
+            ]),
+        ], $translator, isShared: true), $translator);
+        $private->cells($known);
+        $this->assertNull($private->weatherAttribution());
+        $html = $this->renderTemplate('dataset/weather_attribution.html.twig', [
+            'weatherAttribution' => $private->weatherAttribution(),
+        ]);
+        $this->assertSame('', trim($html));
+    }
+
+    public function testShortActivitiesContributingToTemperatureSummaryAreCredited(): void
+    {
+        $translator = new FakeTranslator();
+        $context = $this->createContext([
+            ActivityDetails::TEMPERATURE => 12,
+            ActivityDetails::TIME_IN_SECONDS => 1800,
+            ActivityDetails::WEATHER_SOURCE => WeatherSource::OpenMeteo->value,
+        ]);
+        $table = new DatasetTable(DatasetConfiguration::fromRows([], $translator), $translator);
+        $table->includeWeatherSummarySource($context);
+        $this->assertNull($table->weatherAttribution());
+        $table->cells($this->createContext([
+            ActivityDetails::TEMPERATURE => 14,
+            ActivityDetails::TIME_IN_SECONDS => 1800,
+            ActivityDetails::WEATHER_SOURCE => WeatherSource::MeteostatNet->value,
+        ]));
+        $summary = $table->cells($this->createContext([
+            ActivityDetails::TEMPERATURE => 13,
+        ]), isSummary: true);
+        $summaryHtml = implode('', array_map($this->renderCell(...), array_column($summary, 'content')));
+        $this->assertStringContainsString('data-weather-footnote>[1,2]</sup>', $summaryHtml);
+        $this->assertStringContainsString('https://open-meteo.com/', (string) $table->weatherAttribution());
+
+        $weatherOnly = new DatasetTable(DatasetConfiguration::fromRows([
+            [
+                'keyid' => DatasetKey::Weather->value,
+                'active' => 1,
+                'style' => '',
+                'privacy' => 1,
+            ],
+        ], $translator), $translator);
+        $weatherOnly->includeWeatherSummarySource($context);
+        $this->assertNull($weatherOnly->weatherAttribution());
+
+        $empty = new DatasetTable(DatasetConfiguration::fromRows([], $translator), $translator);
+        $empty->includeWeatherSummarySource($this->createContext([
+            ActivityDetails::WEATHER_SOURCE => WeatherSource::OpenMeteo->value,
+        ]));
+        $empty->includeWeatherSummarySource($this->createContext([
+            ActivityDetails::TEMPERATURE => 12,
+            ActivityDetails::TIME_IN_SECONDS => 0,
+            ActivityDetails::WEATHER_SOURCE => WeatherSource::OpenMeteo->value,
+        ]));
+        $empty->includeWeatherSummarySource($this->createContext([
+            ActivityDetails::TEMPERATURE => 12,
+            ActivityDetails::TIME_IN_SECONDS => 1800,
+            ActivityDetails::WEATHER_SOURCE => 255,
+        ]));
+        $summary = $empty->cells($this->createContext([
+            ActivityDetails::TEMPERATURE => 12,
+        ]), isSummary: true);
+        $summaryHtml = implode('', array_map($this->renderCell(...), array_column($summary, 'content')));
+        $this->assertStringNotContainsString('data-weather-footnote', $summaryHtml);
+        $this->assertNull($empty->weatherAttribution());
     }
 
     /**

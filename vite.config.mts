@@ -1,22 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import { defineConfig } from 'vite';
+import tailwindcss from '@tailwindcss/vite';
 import Symfony from '@symfony/reprise/vite';
 
 export default defineConfig({
     input: {
+        registration: './assets/registration.js',
         'runtime-full': './assets/runtime-full.js',
-        installer: './assets/css/runalyze-installer.less',
         application: './lib/less/runalyze-style.less',
-    },
-    resolve: {
-        alias: [
-            { find: /^runalyze-geohash$/, replacement: resolve('lib/geohash.js') },
-        ],
-    },
-    optimizeDeps: {
-        // This CommonJS distribution is outside node_modules and needs dev pre-bundling.
-        include: ['runalyze-geohash'],
+        ui: './assets/styles/app.css',
     },
     experimental: {
         // CSS, imported assets and dynamic-import preloads must resolve relative
@@ -28,9 +22,13 @@ export default defineConfig({
         },
     },
     build: {
-        // Keep public and Leaflet CSS image resources as files, including small assets.
-        assetsInlineLimit: filePath => [resolve('public'), resolve('node_modules/leaflet/dist/images')]
-            .some(directory => resolve(filePath).startsWith(directory + sep)) ? false : undefined,
+        // Keep CSS image resources as files, including small SVG icons.
+        assetsInlineLimit: filePath => [
+            resolve('public'),
+            resolve('node_modules/leaflet/dist/images'),
+            resolve('lib/material-symbols-rounded'),
+            resolve('node_modules/@fortawesome/fontawesome-free/svgs/solid'),
+        ].some(directory => resolve(filePath).startsWith(directory + sep)) ? false : undefined,
         license: { fileName: 'third-party-licenses.json' },
         rolldownOptions: {
             output: {
@@ -39,6 +37,33 @@ export default defineConfig({
         },
     },
     plugins: [
+        tailwindcss(),
+        {
+            name: 'runalyze:javascript-sizes',
+            writeBundle(_options, bundle) {
+                const names = (files: string[]) => files.map(file => bundle[file]?.name ?? file).join(', ');
+                const sizes = [];
+                for (const chunk of Object.values(bundle)) {
+                    if (chunk.type !== 'chunk') {
+                        continue;
+                    }
+                    const bytes = Buffer.from(chunk.code);
+                    sizes.push({
+                        chunk: chunk.name,
+                        entry: chunk.isEntry,
+                        bytes: bytes.length,
+                        gzip: gzipSync(bytes, { level: 6 }).length,
+                        brotli: brotliCompressSync(bytes, {
+                            params: { [constants.BROTLI_PARAM_QUALITY]: 5 },
+                        }).length,
+                        imports: names(chunk.imports),
+                        dynamic: names(chunk.dynamicImports),
+                    });
+                }
+                console.log('JavaScript sizes in bytes (gzip 6, Brotli 5)');
+                console.table(sizes);
+            },
+        },
         {
             name: 'runalyze:dependency-notices',
             apply: 'build',
@@ -50,6 +75,12 @@ export default defineConfig({
                     ['d3-time-format', 'LICENSE'],
                     ['internmap', 'LICENSE'],
                     ['leaflet', 'LICENSE'],
+                    // Only their styles and fonts are in the build.
+                    ['tailwindcss', 'LICENSE'],
+                    ['daisyui', 'LICENSE'],
+                    ['@fontsource-variable/archivo', 'LICENSE'],
+                    ['@fortawesome/fontawesome-free', 'LICENSE.txt'],
+                    ['@orchidjs/sifter', 'README.md'],
                     // These Uppy dependencies state their license in the readme only.
                     ['mime-match', 'README.md'],
                     ['wildcard', 'README.md'],
@@ -58,18 +89,28 @@ export default defineConfig({
                 ];
                 const notices = files.map(([name, path, source]) => {
                     const root = 'node_modules/' + name + '/';
-                    const { version } = JSON.parse(readFileSync(root + 'package.json', 'utf8'));
-                    const text = readFileSync(source ?? root + path, 'utf8');
+                    const { version, license: identifier } = JSON.parse(readFileSync(root + 'package.json', 'utf8'));
+                    // The npm package omits the license file from the tagged Font Awesome release.
+                    const licenseSource = name === '@fortawesome/fontawesome-free'
+                        ? 'assets/licenses/fontawesome-free-' + version + '.txt'
+                        : source ?? root + path;
+                    const text = readFileSync(licenseSource, 'utf8');
                     if (!text.trim()) {
                         throw new Error('Empty dependency notice: ' + root + path);
                     }
 
-                    return { name, version, path, text };
+                    return { name, version, identifier, path, text };
                 });
+                const materialRoot = 'lib/material-symbols-rounded/';
+                const { name, version, identifier, source } = JSON.parse(readFileSync(materialRoot + 'source.json', 'utf8'));
+                const text = readFileSync(materialRoot + 'LICENSE', 'utf8');
+                if (!text.trim()) {
+                    throw new Error('Empty Material Symbols license');
+                }
                 this.emitFile({
                     type: 'asset',
                     fileName: 'third-party-notices.json',
-                    source: JSON.stringify(notices, null, 2) + '\n',
+                    source: JSON.stringify([...notices, { name, version, identifier, path: 'LICENSE', text, source }], null, 2) + '\n',
                 });
             },
         },

@@ -62,12 +62,14 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('a[href="/admin/system"]'));
-        $this->assertCount(1, $page->filter('link[rel="stylesheet"][href^="/build/installer-"][href$=".css"]'));
+        $this->assertCount(1, $page->filter('link[rel="stylesheet"][href^="/build/ui-"][href$=".css"]'));
         $this->assertCount(0, $page->filter('link[href*="runalyze-installer.css"]'));
+        $this->assertCount(1, $page->filter('body.ui main h1'));
+        $this->assertCount(0, $page->filter('meta[name="viewport"][content*="user-scalable=no"]'));
         $this->assertCount(0, $page->filter('script'));
     }
 
-    public function testUpdateActionUsesInstallerStylesheetBelowWebRoot(): void
+    public function testUpdateActionUsesUiStylesheetBelowWebRoot(): void
     {
         $this->loginAsAdmin();
         $page = $this->Client->request('GET', '/runalyze/update', server: [
@@ -76,8 +78,10 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $page->filter('link[rel="stylesheet"][href^="/runalyze/build/installer-"][href$=".css"]'));
+        $this->assertCount(1, $page->filter('link[rel="stylesheet"][href^="/runalyze/build/ui-"][href$=".css"]'));
         $this->assertCount(0, $page->filter('link[href*="runalyze-installer.css"]'));
+        $this->assertCount(1, $page->filter('body.ui main h1'));
+        $this->assertCount(0, $page->filter('meta[name="viewport"][content*="user-scalable=no"]'));
         $this->assertCount(0, $page->filter('script'));
     }
 
@@ -88,14 +92,11 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
 
-        $content = (string) $this->Client->getResponse()
-            ->getContent();
-        $this->assertTrue(
-            str_contains($content, 'Already at latest version')
-                || str_contains($content, 'New migrations')
-                || str_contains($content, 'metadata storage is not up to date'),
-            'Expected either a real migration status table or the known metadata-storage error to appear in the response.'
-        );
+        $content = (string) $this->Client->getResponse()->getContent();
+        $this->assertStringContainsString('Migration Namespaces', $content);
+        $this->assertStringContainsString('Available', $content);
+        $this->assertStringContainsString(self::getContainer()->getParameter('app.database_prefix') . 'migration_versions', $content);
+        $this->assertStringNotContainsString('metadata storage is not up to date', $content);
     }
 
     #[WithEnvironmentVariable('SHELL_VERBOSITY', '-1')]
@@ -106,7 +107,9 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $content = (string) $this->Client->getResponse()->getContent();
-        $this->assertStringContainsString('doctrine:migrations:status', $content);
+        $this->assertStringContainsString('Migration Namespaces', $content);
+        $this->assertStringContainsString('Available', $content);
+        $this->assertStringNotContainsString('metadata storage is not up to date', $content);
         $this->assertSame('-1', $_ENV['SHELL_VERBOSITY']);
     }
 
@@ -131,7 +134,9 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame($upToDate, str_contains($page->text(), 'No update needed'));
         $this->assertSame($executed, str_contains($page->text(), 'Migrations have been executed'));
-        $this->assertStringContainsString($output, $page->filter('pre')->text());
+        $dump = $page->filter('pre')->text();
+        $this->assertStringContainsString($output, $dump);
+        $this->assertSame($exitCode === Command::SUCCESS, str_contains($dump, 'Messenger setup'));
     }
 
     /**
@@ -142,6 +147,16 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
         yield 'executed' => ['Successfully migrated to version: App\Migrations\Version1', Command::SUCCESS, false, true];
         yield 'up to date' => ['Already at the latest version ("App\Migrations\Version1")', Command::SUCCESS, true, false];
         yield 'failed' => ['Migration App\Migrations\Version1 failed', Command::FAILURE, false, false];
+    }
+
+    public function testFailedMessengerSetupDoesNotReportAnUpToDateInstallation(): void
+    {
+        $page = $this->startUpdate('Already at the latest version', Command::SUCCESS, Command::FAILURE);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertStringNotContainsString('No update needed', $page->text());
+        $this->assertStringNotContainsString('Migrations have been executed', $page->text());
+        $this->assertStringContainsString('Messenger setup', $page->filter('pre')->text());
     }
 
     public function testUpdateIsRejectedWhileAnotherOneIsRunning(): void
@@ -160,7 +175,7 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
-    private function startUpdate(string $output, int $exitCode): Crawler
+    private function startUpdate(string $output, int $exitCode, int $messengerExitCode = Command::SUCCESS): Crawler
     {
         $this->Client->disableReboot();
         self::getContainer()->set(ConsoleCommandRunner::class, new ConsoleCommandRunner($this->createKernelWithCommands([
@@ -169,6 +184,11 @@ final class UpdateControllerTest extends AbstractFixturesAwareWebTestCase
                 $console->writeln($output, OutputInterface::OUTPUT_RAW);
 
                 return $exitCode;
+            },
+            'messenger:setup-transports' => static function (OutputInterface $console) use ($messengerExitCode): int {
+                $console->writeln('Messenger setup');
+
+                return $messengerExitCode;
             },
         ])));
         $this->loginAsAdmin();

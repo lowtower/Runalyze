@@ -1,0 +1,10 @@
+{# Only one group is open at a time. #}
+{% props label, icon %}
+<details name="navigation" {{ attributes.defaults({class: 'group'}) }}>
+    <summary class="flex min-h-11 cursor-pointer pointer-fine:min-h-9 list-none items-center gap-3 rounded-field px-4 font-semibold hover:bg-white/10 [&::-webkit-details-marker]:hidden">
+        <i class="fa fa-fw fa-{{ icon }}" aria-hidden="true"></i>
+        <span class="min-w-0 grow truncate">{{ label }}</span>
+        <i class="fa fa-chevron-down text-xs group-open:rotate-180" aria-hidden="true"></i>
+    </summary>
+    <div class="flex flex-col py-1 text-sm pointer-fine:text-[0.8125rem]">{% block content %}{% endblock %}</div>
+</details>

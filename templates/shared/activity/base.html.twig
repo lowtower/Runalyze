@@ -38,8 +38,8 @@
 
 {% block content %}
 
-    <div{% if not app.request.xmlHttpRequest %} id="statistics-inner" class="panel" style="width:960px;margin:5px auto;"{% endif %}>
-        {% include 'activity/training_view.html.twig' with view.templateData() %}
-    </div>
+    <main{% if not app.request.xmlHttpRequest %} data-runalyze-activity-page{% endif %}>
+        {{ include('activity/training_view.html.twig', view.templateData(), with_context: false) }}
+    </main>
 
 {% endblock %}

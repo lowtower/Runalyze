@@ -30,9 +30,23 @@ final class StaticControllerTest extends AbstractFixturesAwareWebTestCase
     public function testDashboardHelpActionIsAccessibleForLoggedInUser(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
-        $this->Client->request('GET', '/dashboard/help');
+        $page = $this->Client->request('GET', '/dashboard/help');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('a[href="https://github.com/lowtower/Runalyze/blob/develop/LICENSING.md"]'));
+        $this->assertCount(1, $page->filter('a[href="/build/third-party-licenses.json"]'));
+        $this->assertCount(1, $page->filter('a[href="/build/third-party-notices.json"]'));
+        $this->assertCount(1, $page->filter('a[href="https://github.com/lowtower/Runalyze/blob/develop/docs/licensing/components.md#python-poster-dependencies"]'));
+        $this->assertStringContainsString('symfony/framework-bundle', $page->text());
+        $this->assertStringContainsString('echarts', $page->text());
+        $this->assertStringContainsString('@fortawesome/fontawesome-free', $page->text());
+        $this->assertStringContainsString('Material Symbols Rounded', $page->text());
+        $this->assertStringContainsString('Apache-2.0', $page->text());
+        $this->assertStringNotContainsString('@tabler/icons', $page->text());
+        $this->assertStringNotContainsString('Icons8 Font', $page->text());
+        $this->assertStringNotContainsString('Forecast Font', $page->text());
+        $this->assertStringNotContainsString('phpFastCache', $page->text());
+        $this->assertCount(0, $page->filter('a[href*="runalyze.com"]'));
     }
 
     public function testDashboardHelpCalculationsActionRequiresAuthentication(): void

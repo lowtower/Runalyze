@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Import\Converter;
 
-use App\Services\Import\Exception\UnsupportedFileException;
+use App\Services\Import\Exception\FileTooLargeException;
 
 /**
  * Limits the files and bytes that all archives of one upload may extract, including nested archives.
@@ -29,24 +29,24 @@ final class ExtractionLimit
     }
 
     /**
-     * @throws UnsupportedFileException if the archives contain too many files
+     * @throws FileTooLargeException if the archives contain too many files
      */
     public function addFile(): void
     {
         if (--$this->remainingFiles < 0) {
-            throw new UnsupportedFileException('The archive contains too many files.');
+            throw new FileTooLargeException('The archive contains too many files.');
         }
     }
 
     /**
-     * @throws UnsupportedFileException if the extracted files are too large
+     * @throws FileTooLargeException if the extracted files are too large
      */
     public function addBytes(int $bytes): void
     {
         $this->remainingBytes -= $bytes;
 
         if ($this->remainingBytes < 0) {
-            throw new UnsupportedFileException('The extracted archive is too large.');
+            throw new FileTooLargeException('The extracted archive is too large.');
         }
     }
 }

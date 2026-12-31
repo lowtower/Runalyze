@@ -1,20 +1,23 @@
-{% extends "settings/base.html.twig" %}
+{% extends "settings/page.html.twig" %}
 
 {% set page_title = 'Two-factor authentication'|trans %}
+{% set back = {url: path('settings-account'), label: 'Account settings'|trans} %}
 
 {% block settings_content %}
-    <p class="okay">{% trans %}Two-factor authentication is enabled.{% endtrans %}</p>
-    <p class="{{ remaining_recovery_codes > 2 ? 'info' : 'warning' }}">{{ 'Unused recovery codes: %count%'|trans({'%count%': remaining_recovery_codes}) }}</p>
+    <div class="flex flex-col gap-2 rounded-box border border-base-300 bg-base-100 px-3 pb-3 pt-3">
+        <twig:Alert type="success">{{ 'Two-factor authentication is enabled.'|trans }}</twig:Alert>
+        <twig:Alert type="{{ remaining_recovery_codes > 2 ? 'info' : 'warning' }}">{{ 'Unused recovery codes: %count%'|trans({'%count%': remaining_recovery_codes}) }}</twig:Alert>
 
-    <form id="two-factor-recovery-codes" action="{{ path('settings-two-factor-recovery-codes') }}" method="post">
-        <input type="hidden" name="_token" value="{{ csrf_token('two-factor-recovery-codes') }}">
-        <p class="text">{% trans %}New recovery codes replace all previous ones.{% endtrans %}</p>
-        <button type="submit" class="button">{% trans %}Create new recovery codes{% endtrans %}</button>
-    </form>
+        <form id="two-factor-recovery-codes" action="{{ path('settings-two-factor-recovery-codes') }}" method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('two-factor-recovery-codes') }}">
+            <p class="mb-1">{{ 'New recovery codes replace all previous ones.'|trans }}</p>
+            <twig:Button type="submit" variant="outline" small class="h-auto min-h-8">{{ 'Create new recovery codes'|trans }}</twig:Button>
+        </form>
 
-    <form id="two-factor-disable" action="{{ path('settings-two-factor-disable') }}" method="post">
-        <input type="hidden" name="_token" value="{{ csrf_token('two-factor-disable') }}">
-        <p class="text">{% trans %}Without two-factor authentication, your password is sufficient to log in.{% endtrans %}</p>
-        <button type="submit" class="button">{% trans %}Disable two-factor authentication{% endtrans %}</button>
-    </form>
+        <form id="two-factor-disable" class="border-t border-base-300 pt-2" action="{{ path('settings-two-factor-disable') }}" method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('two-factor-disable') }}">
+            <p class="mb-1">{{ 'Without two-factor authentication, your password is sufficient to log in.'|trans }}</p>
+            <twig:Button type="submit" variant="error" small class="h-auto min-h-8">{{ 'Disable two-factor authentication'|trans }}</twig:Button>
+        </form>
+    </div>
 {% endblock %}

@@ -83,9 +83,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.open_meteo_enabled', '%env(bool:OPEN_METEO_ENABLED)%');
 
-    $parameters->set('app.nokia_here_appid', '%env(string:NOKIA_HERE_APPID)%');
-
-    $parameters->set('app.nokia_here_token', '%env(string:NOKIA_HERE_TOKEN)%');
+    $parameters->set('app.carto_api_key', '%env(string:CARTO_API_KEY)%');
 
     $parameters->set('app.thunderforest_api_key', '%env(string:THUNDERFOREST_API_KEY)%');
 
@@ -93,13 +91,15 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.geonames_username', '%env(string:GEONAMES_USERNAME)%');
 
-    $parameters->set('app.osm_overpass_url', '%env(string:OSM_OVERPASS_URL)%');
+    $parameters->set('app.terrain_tiles_download', '%env(bool:TERRAIN_TILES_DOWNLOAD)%');
+
+    $parameters->set('app.terrain_tiles_url', '%env(string:TERRAIN_TILES_URL)%');
+
+    $parameters->set('app.osm_overpass_urls', '%env(csv:OSM_OVERPASS_URL)%');
 
     $parameters->set('app.osm_overpass_proxy', '%env(string:OSM_OVERPASS_PROXY)%');
 
     $parameters->set('app.fit_decoder_path', '%env(string:FIT_DECODER_PATH)%');
-
-    $parameters->set('app.perl_path', '%env(string:PERL_PATH)%');
 
     $parameters->set('app.python3_path', '%env(string:PYTHON3_PATH)%');
 
@@ -107,9 +107,15 @@ return static function (ContainerConfigurator $containerConfigurator): void {
 
     $parameters->set('app.ttbin_path', '%env(string:TTBIN_PATH)%');
 
-    $parameters->set('app.sqlite_mod_spatialite', '%env(string:SQLITE_MOD_SPATIALITE)%');
-
     $parameters->set('app.data_directory', '%kernel.project_dir%/data');
+
+    $parameters->set('app.terms_of_use_path', in_array($containerConfigurator->env(), ['test', 'test_empty'], true)
+        ? '%kernel.cache_dir%/terms-of-use%env(string:default::TEST_TOKEN)%.json'
+        : '%app.data_directory%/terms-of-use.json');
+
+    $parameters->set('app.privacy_policy_path', in_array($containerConfigurator->env(), ['test', 'test_empty'], true)
+        ? '%kernel.cache_dir%/privacy-policy%env(string:default::TEST_TOKEN)%.json'
+        : '%app.data_directory%/privacy-policy.json');
 
     $services = $containerConfigurator->services();
 

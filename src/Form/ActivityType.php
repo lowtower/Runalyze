@@ -3,6 +3,7 @@
 namespace App\Form;
 
 use App\Component\Activity\Value\EnergySource;
+use App\Component\Activity\Weather\WeatherSource;
 use App\Entity\Account;
 use App\Entity\Route;
 use App\Entity\Tag;
@@ -45,9 +46,12 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Markup;
 
 /**
  * @extends AbstractType<Training>
@@ -56,8 +60,20 @@ class ActivityType extends AbstractType
 {
     public function __construct(
         protected TokenStorageInterface $TokenStorageInterface,
-        protected TagRepository $TagRepository
+        protected TagRepository $TagRepository,
+        private readonly TranslatorInterface $translator
     ) {}
+
+    public function buildView(FormView $view, FormInterface $form, array $options): void
+    {
+        $attributions = [];
+
+        foreach (WeatherSource::cases() as $source) {
+            $attributions[$source->value] = new Markup(sprintf($this->translator->trans('Source of weather data: %s'), $source->getAttribution($this->translator)), 'UTF-8');
+        }
+
+        $view->vars['weather_source_attributions'] = $attributions;
+    }
 
     /**
      * @throws RuntimeException if no account is associated with the current security token
@@ -85,8 +101,9 @@ class ActivityType extends AbstractType
             'choice_label' => 'tag',
             'label' => 'Assigned tags',
             'attr' => [
-                'class' => 'chosen-select-create full-size',
-                'data-placeholder' => 'Choose tag(s)',
+                'class' => 'full-size',
+                'data-runalyze-multi-select' => 'create',
+                'data-placeholder' => $this->translator->trans('Choose tag(s)'),
             ],
             'multiple' => true,
             'expanded' => false,

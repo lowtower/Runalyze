@@ -8,7 +8,8 @@ export function createOverlay({ $, runalyze, browser }) {
         background: '#overlay',
         all: '#overlay, #ajax, #ajax-navigation',
         outer: '#ajax-outer',
-        navigation: '#ajax-navigation'
+        navigation: '#ajax-navigation',
+        page: '#page'
     };
     const classes = {
         big: 'big-window',
@@ -26,7 +27,7 @@ export function createOverlay({ $, runalyze, browser }) {
     let closing = false;
 
     function hasPageContent() {
-        return browser.document.querySelector(`#container, #data-browser, #statistics-inner, ${adminPage}`) !== null;
+        return browser.document.querySelector(`#container, #data-browser, #statistics-inner, [data-runalyze-activity-page], ${adminPage}`) !== null;
     }
 
     function openOnDashboard(url, size) {
@@ -71,6 +72,12 @@ export function createOverlay({ $, runalyze, browser }) {
         }
     }
 
+    function wrapPage() {
+        if (!$(selectors.outer).length) {
+            $(selectors.page).wrapInner('<div id="ajax-outer"><div id="ajax" class="panel"></div></div>');
+        }
+    }
+
     function wrapEverything() {
         if (!$(selectors.outer).length) {
             $('body > :not(#copy, #error-toolbar, script)').wrapAll(
@@ -101,6 +108,8 @@ export function createOverlay({ $, runalyze, browser }) {
         init() {
             if (hasPageContent()) {
                 addObjects();
+            } else if ($(selectors.page).length) {
+                wrapPage();
             } else {
                 wrapEverything();
             }
@@ -157,7 +166,9 @@ export function createOverlay({ $, runalyze, browser }) {
             transition++;
             closing = false;
             $(selectors.all).stop(true, false);
-            $(browser.document.body).addClass(classes.body);
+            if (!$(selectors.page).has($container).length) {
+                $(browser.document.body).addClass(classes.body);
+            }
 
             if (!$background.is(':visible')) {
                 removeSizeClasses();

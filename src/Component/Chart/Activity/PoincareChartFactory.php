@@ -6,6 +6,7 @@ namespace App\Component\Chart\Activity;
 
 use App\Component\Activity\Data\HrvSeries;
 use App\Component\Chart\Activity\Collector\PoincareCollector;
+use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -40,7 +41,7 @@ final readonly class PoincareChartFactory
         ]], [[
             'name' => $this->translator->trans('R-R interval') . ' n+1',
             'type' => 'scatter',
-            'color' => '#000000',
+            'color' => ChartColor::Blue,
             'symbolSize' => 3,
             'data' => $pairs,
         ]], showLegend: false));

@@ -1,5 +1,4 @@
 {% extends "admin/base.html.twig" %}
-{% import "admin/_account_fields.html.twig" as fields %}
 
 {% set page_title = 'Notifications'|trans %}
 
@@ -20,14 +19,15 @@
         <dt><label for="{{ form.lifetime.vars.id }}">{% trans %}Lifetime in days{% endtrans %}</label></dt>
         <dd>{{ form_widget(form.lifetime) }}{{ form_errors(form.lifetime) }}</dd>
     </dl>
-    <button type="submit" class="button">{% trans %}Send notification{% endtrans %}</button>
+    <button type="submit" class="d-btn d-btn-primary rounded-full">{% trans %}Send notification{% endtrans %}</button>
     {{ form_end(form) }}
 
     <h2>{% trans %}Sent notifications{% endtrans %}</h2>
     {% if notifications is empty %}
         <p>{% trans %}No notifications have been sent.{% endtrans %}</p>
     {% else %}
-        <table class="fullwidth zebra-style admin-table sent-notifications">
+        <twig:Table caption="{{ 'Sent notifications'|trans }}" class="admin-table sent-notifications" compact>
+            {% import "admin/_account_fields.html.twig" as fields %}
             <thead>
                 <tr>
                     <th scope="col">{% trans %}Text{% endtrans %}</th>
@@ -51,12 +51,12 @@
                         <td>{{ notification.readers }} / {{ notification.recipients }}</td>
                         <td>
                             {{ form_start(delete_forms[notification.id]) }}
-                            <button type="submit" class="button">{% trans %}Delete{% endtrans %}</button>
+                            <button type="submit" class="d-btn d-btn-error rounded-full">{% trans %}Delete{% endtrans %}</button>
                             {{ form_end(delete_forms[notification.id]) }}
                         </td>
                     </tr>
                 {% endfor %}
             </tbody>
-        </table>
+        </twig:Table>
     {% endif %}
 {% endblock %}

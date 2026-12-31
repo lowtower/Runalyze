@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Smoke;
 
-use App\Command\InstallDatabaseCommand;
+use App\Component\Installation\SchemaSqlReader;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -12,7 +12,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 
 trait MigratesHistoricalDatabaseTrait
 {
-    private const array LEGACY_TABLES_WITHOUT_PREFIX = ['bernard_messages', 'bernard_queues'];
+    private const array TABLES_WITHOUT_PREFIX = ['bernard_messages', 'bernard_queues', 'messenger_messages'];
 
     private Connection $connection;
 
@@ -64,8 +64,7 @@ trait MigratesHistoricalDatabaseTrait
     private function import(string $file): void
     {
         $projectDirectory = self::getContainer()->getParameter('kernel.project_dir');
-        $statements = self::getContainer()->get(InstallDatabaseCommand::class)
-            ->getSqlFileAsArray($projectDirectory . '/' . $file, $this->prefix);
+        $statements = new SchemaSqlReader()->read($projectDirectory . '/' . $file, $this->prefix);
 
         $this->assertNotEmpty($statements);
 
@@ -81,7 +80,7 @@ trait MigratesHistoricalDatabaseTrait
         $this->connection->executeStatement('SET foreign_key_checks = 0');
 
         try {
-            foreach ([...$tables, ...self::LEGACY_TABLES_WITHOUT_PREFIX] as $table) {
+            foreach ([...$tables, ...self::TABLES_WITHOUT_PREFIX] as $table) {
                 $this->connection->executeStatement('DROP TABLE IF EXISTS ' . $this->connection->quoteSingleIdentifier($table));
             }
         } finally {

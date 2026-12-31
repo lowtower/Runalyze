@@ -1,4 +1,5 @@
 import { buildChartOptions } from './specification.mjs';
+import { themeColor } from './theme.mjs';
 
 export function createChartRegistry({
     createChart,
@@ -69,7 +70,7 @@ export function createChartRegistry({
         }
 
         if (!entries.has(element)) {
-            const options = buildChartOptions(specification);
+            const options = buildChartOptions(specification, color => themeColor(element, color));
             entries.set(element, { options, specification, chart: null });
             observer.observe(element);
         }

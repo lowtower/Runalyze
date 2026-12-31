@@ -59,44 +59,15 @@ export function createTrendSpecification(values, range, formatter, labels) {
         series: [
             {
                 name: labels.measurements, type: 'scatter', symbolSize: 6,
-                color: '#555', data: points,
+                color: 'chart-1', data: points,
                 markings: quantiles.map((value, index) => ({
-                    axis: 'y', from: value, color: index === 1 ? '#666' : '#bbb'
+                    axis: 'y', from: value, color: index === 1 ? 'muted' : 'outline'
                 }))
             },
             ...(curve.length === 0 ? [] : [{
-                name: labels.trend, type: 'line', color: '#ccc', data: curve
+                name: labels.trend, type: 'line', color: 'chart-2', data: curve
             }])
         ],
         median: labels.median
     };
-}
-
-export function buildTrendOptions(specification, buildChartOptions, formatChartValue) {
-    const { kind, ...base } = specification;
-    const options = buildChartOptions(base);
-    options.useUTC = true;
-    options.grid = { left: 8, right: 100, top: 8, bottom: 8, containLabel: true };
-    options.xAxis.splitNumber = 6;
-    options.xAxis.splitLine = { show: true, lineStyle: { color: '#ddd' } };
-    options.tooltip = {
-        trigger: 'item', renderMode: 'richText',
-        formatter: ({ value }) => formatChartValue(value[0], base.xAxis.formatter)
-            + ': ' + formatChartValue(value[1], base.yAxes[0].formatter)
-    };
-    const scatter = options.series[0];
-    scatter.z = 3;
-    const median = scatter.markLine.data[1];
-    median.label = {
-        show: true, position: 'end',
-        formatter: () => specification.median + '\n' + formatChartValue(median.yAxis, base.yAxes[0].formatter)
-    };
-    if (options.series.length > 1) {
-        const line = options.series[1];
-        line.z = 1;
-        line.silent = true;
-        line.lineStyle = { color: '#ccc', width: 3 };
-        line.tooltip = { show: false };
-    }
-    return options;
 }
