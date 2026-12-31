@@ -432,14 +432,6 @@
         .navigation-label {
             transition: opacity 150ms 100ms;
         }
-
-        .logo img {
-            max-width: none;
-        }
-
-        .logo img:not(.logo-stacked) {
-            width: 13rem;
-        }
     }
 
     #navigation:not(:hover, :has(:focus-visible), :has(details [aria-current])) {
@@ -449,15 +441,6 @@
 
         .navigation-label {
             opacity: 0;
-        }
-
-        .logo img:not(.logo-stacked) {
-            display: none;
-        }
-
-        .logo-stacked {
-            display: block;
-            margin-inline-start: -0.25rem;
         }
     }
 }

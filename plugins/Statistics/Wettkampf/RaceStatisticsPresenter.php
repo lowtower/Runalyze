@@ -63,6 +63,11 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         return $this->translator->trans('Race results');
     }
 
+    public function getIcon(): string
+    {
+        return 'trophy';
+    }
+
     public function getDescription(?Account $account = null): string
     {
         return $this->translator->trans('Personal bests and everything else related to your competitions.');

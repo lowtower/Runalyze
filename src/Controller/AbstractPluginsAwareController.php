@@ -10,7 +10,6 @@ use App\Plugin\Statistics\StatisticsActionHandlerInterface;
 use App\Plugin\Statistics\StatisticsInterface;
 use App\Plugin\Statistics\StatisticsRegistry;
 use App\Plugin\Statistics\StatisticsRequestHandlerInterface;
-use App\Services\Dashboard\DashboardStatisticsProvider;
 use App\Services\PluginInstallationManager;
 use App\Services\PluginSettingsProvider;
 use InvalidArgumentException;
@@ -22,7 +21,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Throwable;
 
 /**
- * @phpstan-import-type StatisticsNavigation from DashboardStatisticsProvider
  * @phpstan-type PanelView array{plugin_id: int|null, is_hidden: bool, panel_data: array<string, mixed>}
  */
 abstract class AbstractPluginsAwareController extends AbstractController
@@ -78,12 +76,10 @@ abstract class AbstractPluginsAwareController extends AbstractController
     }
 
     /**
-     * @param StatisticsNavigation $navigation
-     *
      * @throws AccessDeniedException if an action is submitted with an invalid CSRF token
      * @throws Throwable if a plugin throws
      */
-    protected function getResponseFor(int $pluginId, Request $request, Account $account, array $navigation = []): Response
+    protected function getResponseFor(int $pluginId, Request $request, Account $account): Response
     {
         $installation = $this->pluginInstallationManager->getInstallationForAccount($account, $pluginId);
 
@@ -119,10 +115,7 @@ abstract class AbstractPluginsAwareController extends AbstractController
                     }
                 }
 
-                return $this->render($statistic->getTemplate(), [
-                    'navigation' => $navigation,
-                    ...$statistic->present($account, $installation, $request->query),
-                ]);
+                return $this->render($statistic->getTemplate(), $statistic->present($account, $installation, $request->query));
             }
         }
 

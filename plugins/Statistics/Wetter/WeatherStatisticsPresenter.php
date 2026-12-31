@@ -48,6 +48,11 @@ final readonly class WeatherStatisticsPresenter implements StatisticsInterface, 
         return $this->translator->trans('Weather');
     }
 
+    public function getIcon(): string
+    {
+        return 'cloud-sun';
+    }
+
     public function getDescription(?Account $account = null): string
     {
         return $this->translator->trans('Statistics about weather conditions and temperatures.');

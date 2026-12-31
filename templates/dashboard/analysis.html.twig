@@ -2,7 +2,6 @@
 
 {% block page_content %}
     <twig:PageHeader title="{{ 'Statistics'|trans }}" />
-    {{ include('plugins/statistics/navigation.html.twig', {navigation}, with_context: false) }}
     <div class="py-3">
         <twig:Alert>{{ 'There are no statistics available. Activate a plugin in your configuration.'|trans }}</twig:Alert>
     </div>

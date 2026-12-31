@@ -75,7 +75,7 @@ final class DashboardControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(1, preg_match('/start=(\d+)&end=(\d+)/', (string) $page->filter('#refreshDataBrowser')->attr('href'), $range));
         $this->assertSame('01', gmdate('d', (int) $range[1]));
         $this->assertSame('01', gmdate('d', (int) $range[2] + 1));
-        $this->assertCount(0, $page->filter('#statistics-nav'));
+        $this->assertCount(0, $page->filter('#statistics-nav a[aria-current=page]'));
     }
 
     public function testCalendarShowsTheRequestedRange(): void

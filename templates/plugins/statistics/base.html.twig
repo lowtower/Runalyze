@@ -8,9 +8,6 @@
             {{ controls }}
             <twig:Button variant="ghost" small icon="cog" class="d-btn-square" href="{{ path('plugin-config', {id: pluginId}) }}" aria-label="{{ 'Configuration'|trans }}" />
         </twig:PageHeader>
-        {% if not app.request.xmlHttpRequest %}
-            {{ include('plugins/statistics/navigation.html.twig', {navigation: navigation|default([])}, with_context: false) }}
-        {% endif %}
         <div class="statistics-container grid grid-cols-1 gap-2 text-[0.8125rem]">
             {% block statistic_content %}{% endblock %}
         </div>

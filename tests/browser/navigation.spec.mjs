@@ -16,21 +16,22 @@ test.beforeEach(async ({ page }) => {
     await waitForApplication(page);
 });
 
-test('the logo has the same size on the login page and in the sidebar', async ({ page }) => {
+test('the logo keeps its size and position when the menu opens', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    const sizeOf = async (logo) => {
-        await expect(logo).toBeVisible();
-        const { width, height } = await logo.boundingBox();
+    const logo = navigation(page).getByAltText('Runalyze Next');
+    const closed = await logo.boundingBox();
+    expect(closed.width).toBe(56);
 
-        return { width, height };
-    };
     await navigation(page).hover();
-    const sidebarLogo = await sizeOf(navigation(page).getByAltText('Runalyze Next'));
+    await expect.poll(async () => (await navigation(page).boundingBox()).width).toBe(240);
+    expect(await logo.boundingBox()).toEqual(closed);
+});
 
+test('the login page shows the logo in one line', async ({ page }) => {
     await page.context().clearCookies();
     await page.goto('/en/login');
 
-    expect(await sizeOf(page.getByAltText('Runalyze Next'))).toEqual(sidebarLogo);
+    expect((await page.getByAltText('Runalyze Next').boundingBox()).width).toBe(208);
 });
 
 test('the sidebar opens search as a page beside the panels', async ({ page }) => {
@@ -171,9 +172,9 @@ test('the panels stay collapsed on the next page', async ({ page }) => {
     const width = await mainWidth();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 
-    await expect(toggle.locator('i:visible')).toHaveClass(/fa-angles-right/);
+    await expect(toggle.locator('path')).not.toHaveCSS('fill', 'none');
     await toggle.click();
-    await expect(toggle.locator('i:visible')).toHaveClass(/fa-angles-left/);
+    await expect(toggle.locator('path')).toHaveCSS('fill', 'none');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('#panels')).toBeHidden();
     expect(await mainWidth()).toBeGreaterThan(width);
@@ -386,15 +387,15 @@ for (const [path, name] of [['/calendar', 'Calendar'], ['/activities', 'Activiti
 }
 
 test('the analysis switches between the statistics', async ({ page }) => {
-    await navigation(page).getByRole('link', { name: 'Analysis', exact: true }).click();
-    await page.waitForURL('**/analysis');
     const statistics = page.locator('#statistics-nav');
+    await statistics.locator('summary', { hasText: 'Analysis' }).click();
+    await statistics.getByRole('link', { name: 'Statistics' }).click();
+    await waitForApplication(page);
     await statistics.getByRole('link', { name: 'Race results' }).click();
 
     await expect(page).toHaveURL(/\/plugin\/\d+$/);
     await expect(statistics.getByRole('link', { name: 'Race results' })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#statistic header h1')).toHaveText('Race results');
-    await expect(navigation(page).getByRole('link', { name: 'Analysis', exact: true })).toHaveAttribute('aria-current', 'page');
     await waitForApplication(page);
     await expect(page.locator('#statistic [data-runalyze-chart]:visible').filter({ hasNot: page.locator('canvas') })).toHaveCount(0);
 
@@ -457,7 +458,7 @@ test('the statistics work without JavaScript', async ({ page, browser }) => {
     await expect(plain).toHaveURL(/view=all/);
     await expect(plain.locator('#all-competitions-table')).toBeVisible();
 
-    await plain.locator('#statistics-nav summary:visible').click();
+    await plain.locator('#statistics-nav summary', { hasText: 'Miscellaneous' }).click();
     await plain.locator('#statistics-nav').getByRole('link', { name: 'Elevation', exact: true }).click();
     await plain.locator('[data-filter="dat"] summary').click();
     await plain.getByRole('link', { name: 'Steepest routes' }).click();

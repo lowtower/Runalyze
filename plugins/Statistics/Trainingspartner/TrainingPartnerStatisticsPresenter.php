@@ -32,6 +32,11 @@ final readonly class TrainingPartnerStatisticsPresenter implements StatisticsInt
         return $this->translator->trans('Training partner');
     }
 
+    public function getIcon(): string
+    {
+        return 'user-group';
+    }
+
     public function getDescription(?Account $account = null): string
     {
         return $this->translator->trans('How often did you train with whom?');

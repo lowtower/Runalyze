@@ -850,6 +850,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(0, $page->filter('#statistics-nav'));
+        $this->assertSame(['/analysis'], $page->filter('#navigation [aria-current="page"]')->extract(['href']));
         $this->assertSame('There are no statistics available. Activate a plugin in your configuration.', $page->filter('#main .d-alert')->text());
     }
 
