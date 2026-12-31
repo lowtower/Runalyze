@@ -16,7 +16,7 @@ export function createBoxplotSpecification(groups, formatter, labels) {
     return { kind: 'boxplot', rows, formatter, labels };
 }
 
-export function buildBoxplotOptions(specification, formatChartValue) {
+export function buildBoxplotOptions(specification, formatChartValue, colorOf = color => color) {
     const { rows, formatter, labels } = specification;
     const boxes = [];
     const outliers = [];
@@ -39,10 +39,11 @@ export function buildBoxplotOptions(specification, formatChartValue) {
     const padding = maximum > minimum
         ? (maximum - minimum) * 0.025
         : Math.max(Math.abs(minimum) * 0.05, 1);
-    const axisColor = '#999';
-    const boxColor = '#59B144';
-    const hoverColor = '#328593';
-    const outlineColor = '#333';
+    const axisColor = colorOf('outline');
+    const labelColor = colorOf('muted');
+    const boxColor = colorOf('zone-2');
+    const hoverColor = colorOf('zone-3');
+    const outlineColor = colorOf('base-content');
 
     return {
         animation: false,
@@ -54,7 +55,7 @@ export function buildBoxplotOptions(specification, formatChartValue) {
             splitNumber: 8,
             axisLine: { show: true, lineStyle: { color: axisColor } },
             axisTick: { show: true, lineStyle: { color: axisColor } },
-            axisLabel: { fontSize: 10, color: '#555', hideOverlap: true, formatter: format },
+            axisLabel: { fontSize: 10, color: labelColor, hideOverlap: true, formatter: format },
             splitLine: { show: false }
         },
         yAxis: {
@@ -62,7 +63,7 @@ export function buildBoxplotOptions(specification, formatChartValue) {
             axisLine: { show: false },
             axisTick: { show: true, alignWithLabel: true, lineStyle: { color: axisColor } },
             axisLabel: {
-                fontSize: 10, color: '#555', width: 110, overflow: 'truncate', interval: 0,
+                fontSize: 10, color: labelColor, width: 110, overflow: 'truncate', interval: 0,
                 formatter: index => rows[Number(index)]?.label ?? ''
             }
         },

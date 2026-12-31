@@ -339,6 +339,37 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
         }
     }
 
+    public function testBackupUploadWithoutJavaScriptOpensThePreviewOrShowsTheError(): void
+    {
+        $localPath = sys_get_temp_dir() . '/' . uniqid('backup-test-', true) . '.json.gz';
+        file_put_contents($localPath, 'only the extension is validated');
+        $client = $this->makeAuthenticatedClient();
+
+        try {
+            foreach ([
+                'backup.json.gz' => '/tools/backup-import/import',
+                'backup.zip' => '/tools/backup-import',
+            ] as $filename => $target) {
+                $token = $client->request('GET', '/tools/backup-import')->filter('noscript input[name="_token"]')->attr('value');
+                $client->request('POST', '/tools/backup-import/upload', [
+                    '_token' => $token,
+                    'submit' => '1',
+                ], [
+                    'file' => new UploadedFile($localPath, $filename, null, null, true),
+                ]);
+
+                $this->assertStatusCode(303, $client);
+                $this->assertSame($target, $client->getResponse()->headers->get('Location'));
+                file_put_contents($localPath, 'only the extension is validated');
+            }
+
+            $this->assertStringContainsString('Wrong file extension.', $client->followRedirect()->filter('[role="alert"]')->text());
+        } finally {
+            new Filesystem()->remove($localPath);
+            $this->removeGeneratedImportFiles($this->getImportFilePath(), $this->idOf($this->getDefaultAccount()));
+        }
+    }
+
     /**
      * Regression test: the client-supplied original filename is fully
      * user-controlled. Before the fix it was used directly as the storage
@@ -481,7 +512,7 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
 
             $this->assertStatusCode(200, $client);
             $this->assertCount(0, $crawler->filter('img.injected'));
-            $this->assertStringContainsString('RUNALYZE version v' . $version . ' of your backup file', $crawler->filter('p.error')->text());
+            $this->assertStringContainsString('RUNALYZE version v' . $version . ' of your backup file', $crawler->filter('[role="alert"]')->text());
         } finally {
             $this->removeGeneratedImportFiles($importPath, $accountId);
         }
@@ -813,6 +844,8 @@ final class JsonImportToolControllerTest extends AbstractFixturesAwareWebTestCas
                 '_token' => $preview->filter('input[name="_token"]')->attr('value'),
                 'overwrite_config' => 'on',
             ]);
+            $this->assertStatusCode(303, $this->Client);
+            $this->Client->followRedirect();
             $this->assertStatusCode(200, $this->Client);
             $this->assertStringContainsString('Your data has been imported.', (string) $this->Client->getResponse()->getContent());
             $this->assertStringContainsString('<strong>Sports</strong>: 0 deleted, 0 updated, 1 inserted', (string) $this->Client->getResponse()->getContent());
