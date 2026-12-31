@@ -221,7 +221,7 @@ final class RouteNameEvalOsmTest extends TestCase
         yield 'all categories filled' => [
             ['apeak1', 'apeak2'], ['aplace'], ['ahut'], ['away'], ['ainfo'],
             'apeak1 - apeak2 - aplace',
-            "Verpflegung: ahut\nWege: away\nInfo: ainfo\n",
+            "Verpflegung: ahut\nWege: away\n",
         ];
         yield 'only peak' => [
             ['apeak1'], [], [], [], [],
@@ -231,7 +231,7 @@ final class RouteNameEvalOsmTest extends TestCase
         yield 'peak and hut missing' => [
             [], ['aplace1', 'aplace2'], [], ['away'], ['ainfo'],
             'aplace1 - aplace2',
-            "Wege: away\nInfo: ainfo\n",
+            "Wege: away\n",
         ];
         yield 'only places' => [
             [], ['aplace1', 'aplace2'], [], [], [],
@@ -241,12 +241,12 @@ final class RouteNameEvalOsmTest extends TestCase
         yield 'peak and place missing' => [
             [], [], ['ahut1', 'ahut2'], ['away1', 'away2'], ['ainfo'],
             'ahut1 - ahut2 - away1 - away2',
-            "Info: ainfo\n",
+            '',
         ];
         yield 'peak, place and hut missing' => [
             [], [], [], ['away1', 'away2'], ['ainfo'],
             'away1 - away2',
-            "Info: ainfo\n",
+            '',
         ];
         yield 'only infos' => [
             [], [], [], [], ['ainfo1', 'ainfo2'],
@@ -399,7 +399,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
         $this->assertInstanceOf(RouteNameEvalResult::class, $result);
         $this->assertSame('Kramerspitz - Königsstand - Garmisch - See', $result->getNames());
-        $this->assertSame("Wege: Kellerleitensteig, Kramerplateauweg, Kramersteig\nInfo: Wandergebiet Kramer\n", $result->getNotes());
+        $this->assertSame("Wege: Kellerleitensteig, Kramerplateauweg, Kramersteig\n", $result->getNotes());
     }
 
     public function testRateLimitAndGatewayFailuresRetryTheSameQueryWithBoundedBackoff(): void

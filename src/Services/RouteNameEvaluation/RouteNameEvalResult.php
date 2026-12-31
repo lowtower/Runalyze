@@ -43,7 +43,7 @@ class RouteNameEvalResult
     public function appendNotes(?string $existingNote): string
     {
         if (empty($this->notes)) {
-            return $existingNote ?? '';
+            return $this->removeEvaluatedNotes($existingNote ?? '');
         }
 
         $taggedNote = self::NOTES_START . PHP_EOL . $this->notes . ($this->endsWith($this->notes, PHP_EOL) ? '' : PHP_EOL) . self::NOTES_END;
@@ -62,6 +62,15 @@ class RouteNameEvalResult
 
         // preg_replace returns null on error or no match - fallback to original
         return $result ?? $existingNote;
+    }
+
+    private function removeEvaluatedNotes(string $note): string
+    {
+        if (! str_contains($note, self::NOTES_START)) {
+            return $note;
+        }
+
+        return trim(preg_replace(self::NOTES_PATTERN, '$1$3', $note) ?? $note);
     }
 
     protected function endsWith(string $haystack, string $needle): bool
