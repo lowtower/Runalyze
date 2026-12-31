@@ -80,6 +80,7 @@
         <p>{% trans %}The account has no API tokens.{% endtrans %}</p>
     {% else %}
         <twig:Table caption="{{ 'API tokens'|trans }}" class="admin-table account-api-tokens" compact>
+            {% import "admin/_account_fields.html.twig" as fields %}
             <thead>
                 <tr>
                     <th scope="col">{% trans %}Name{% endtrans %}</th>
@@ -113,6 +114,7 @@
         <p>{% trans %}No access events have been recorded.{% endtrans %}</p>
     {% else %}
         <twig:Table caption="{{ 'Access audit'|trans }}" class="admin-table account-access-events" compact>
+            {% import "admin/_account_fields.html.twig" as fields %}
             <thead>
                 <tr>
                     <th scope="col">{% trans %}Action{% endtrans %}</th>

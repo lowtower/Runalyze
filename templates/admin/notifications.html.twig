@@ -1,5 +1,4 @@
 {% extends "admin/base.html.twig" %}
-{% import "admin/_account_fields.html.twig" as fields %}
 
 {% set page_title = 'Notifications'|trans %}
 
@@ -29,6 +28,7 @@
         <p>{% trans %}No notifications have been sent.{% endtrans %}</p>
     {% else %}
         <twig:Table caption="{{ 'Sent notifications'|trans }}" class="admin-table sent-notifications" compact>
+            {% import "admin/_account_fields.html.twig" as fields %}
             <thead>
                 <tr>
                     <th scope="col">{% trans %}Text{% endtrans %}</th>
