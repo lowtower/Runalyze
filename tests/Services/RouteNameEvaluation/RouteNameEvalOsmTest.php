@@ -57,6 +57,10 @@ final class RouteNameEvalOsmTest extends TestCase
 {
     private const string API_URL = 'http://example.test/api';
 
+    private const string COMPLETE_ANSWER = "count\t\t\t\t\t\t\t\t\t\t\t\n";
+
+    private const string COMPLETE_ROWS = "count|||||||||||\n";
+
     private RouteNameEvalOsm $underTest;
 
     private MockClock $clock;
@@ -314,14 +318,24 @@ final class RouteNameEvalOsmTest extends TestCase
         $this->assertSame([], $this->history);
     }
 
-    public function testEvaluateReturnsNullWhenHttpResponseBodyIsEmpty(): void
+    public function testEvaluateReturnsNullWhenNoElementIsFound(): void
     {
-        $service = $this->createServiceWithResponses([new MockResponse('')]);
+        $service = $this->createServiceWithResponses([new MockResponse(self::COMPLETE_ANSWER)]);
 
         $result = $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(20), 5.0);
 
         $this->assertNull($result);
         $this->assertCount(1, $this->history, 'exactly one HTTP request should have been made');
+    }
+
+    public function testAbortedQueryIsReportedInsteadOfAnEmptyResult(): void
+    {
+        $service = $this->createServiceWithResponses([new MockResponse("@type\tname\n")]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageIsOrContains('The server aborted the query.');
+
+        $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(20), 5.0);
     }
 
     public function testEvaluateThrowsAndLogsErrorForNonSuccessStatusCode(): void
@@ -379,7 +393,7 @@ final class RouteNameEvalOsmTest extends TestCase
               . 'way|Kramerplateauweg||||||||yes|hiking|';
 
         $rawTabSeparatedCsv = str_replace('|', "\t", $pipeSeparatedCsv);
-        $service = $this->createServiceWithResponses([new MockResponse($rawTabSeparatedCsv)]);
+        $service = $this->createServiceWithResponses([new MockResponse($rawTabSeparatedCsv . PHP_EOL . self::COMPLETE_ANSWER)]);
 
         $result = $service->evaluate($this->getSportRunning(), $this->createRouteWithCoordinates(20), 5.0);
 
@@ -397,10 +411,10 @@ final class RouteNameEvalOsmTest extends TestCase
             new MockResponse('', [
                 'http_code' => 502,
             ]),
-            new MockResponse('ok'),
+            new MockResponse(self::COMPLETE_ANSWER),
         ]);
 
-        $this->assertSame('ok', $this->invokeRequest($service, 'query'));
+        $this->assertSame(self::COMPLETE_ROWS, $this->invokeRequest($service, 'query'));
         $this->assertSame('00:00:15', $this->clock->now()->format('H:i:s'));
         $this->assertSame(['data=query', 'data=query', 'data=query'], array_column(array_column($this->history, 'options'), 'body'));
     }
@@ -466,8 +480,8 @@ final class RouteNameEvalOsmTest extends TestCase
     {
         $service = $this->createServiceWithResponses([
             ...array_map(static fn (array $info): MockResponse => new MockResponse('', $info), $failures),
-            new MockResponse('ok'),
-            new MockResponse('ok'),
+            new MockResponse(self::COMPLETE_ANSWER),
+            new MockResponse(self::COMPLETE_ANSWER),
         ]);
 
         foreach (['first', 'second'] as $query) {
@@ -481,7 +495,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
         $this->clock->sleep(ProviderPause::SECONDS + 1);
 
-        $this->assertSame('ok', $this->invokeRequest($service, 'third'));
+        $this->assertSame(self::COMPLETE_ROWS, $this->invokeRequest($service, 'third'));
     }
 
     public function testWaitingUserGetsOneShortAttempt(): void
@@ -505,14 +519,14 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testRequestReplacesExistingPipesThenConvertsTabsToPipes(): void
     {
-        $service = $this->createServiceWithResponses([new MockResponse("a|b\tc\td")]);
+        $service = $this->createServiceWithResponses([new MockResponse("a|b\tc\td\ncount\t")]);
 
-        $this->assertSame('a/b|c|d', $this->invokeRequest($service, 'payload'));
+        $this->assertSame("a/b|c|d\ncount|", $this->invokeRequest($service, 'payload'));
     }
 
     public function testRequestSendsPayloadAsRawBodyWithDataPrefix(): void
     {
-        $service = $this->createServiceWithResponses([new MockResponse('ok')]);
+        $service = $this->createServiceWithResponses([new MockResponse(self::COMPLETE_ANSWER)]);
 
         $this->invokeRequest($service, 'my-payload-content');
 
@@ -524,7 +538,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testRequestSendsUserAgentHeader(): void
     {
-        $service = $this->createServiceWithResponses([new MockResponse('ok')]);
+        $service = $this->createServiceWithResponses([new MockResponse(self::COMPLETE_ANSWER)]);
 
         $this->invokeRequest($service, 'payload');
 
@@ -534,7 +548,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testRequestIncludesProxyOptionWhenProxyIsConfigured(): void
     {
-        $service = $this->createServiceWithResponses([new MockResponse('ok')], '127.0.0.1:8080');
+        $service = $this->createServiceWithResponses([new MockResponse(self::COMPLETE_ANSWER)], '127.0.0.1:8080');
 
         $this->invokeRequest($service, 'payload');
 
@@ -543,7 +557,7 @@ final class RouteNameEvalOsmTest extends TestCase
 
     public function testRequestOmitsProxyOptionWhenProxyIsEmpty(): void
     {
-        $service = $this->createServiceWithResponses([new MockResponse('ok')]);
+        $service = $this->createServiceWithResponses([new MockResponse(self::COMPLETE_ANSWER)]);
 
         $this->invokeRequest($service, 'payload');
 
@@ -611,7 +625,7 @@ final class RouteNameEvalOsmTest extends TestCase
         }
         $this->assertSame(3, substr_count($payload, 'around:'));
         $this->assertStringContainsString('node["name"]["natural"~"peak|saddle"];', $payload);
-        $this->assertStringEndsWith(');out qt;', $payload);
+        $this->assertStringEndsWith(');out qt;out count;', $payload);
     }
 
     public function testCreateOsmPayloadReducesAStraightTrackToItsEndPoints(): void

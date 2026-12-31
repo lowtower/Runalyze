@@ -124,7 +124,7 @@ class RouteNameEvalOsm implements RouteNameEval
      */
     private function request(string $payload, bool $isUserWaiting = false): string
     {
-        $response = $this->client->query($payload, $isUserWaiting);
+        $response = $this->client->query($payload, $isUserWaiting, $this->isComplete(...));
 
         return str_replace(['|', "\t"], ['/', '|'], $response);
     }
@@ -189,7 +189,15 @@ class RouteNameEvalOsm implements RouteNameEval
             $osm .= sprintf('%1$s.%1$s_candidates(%2$s);', $type, $around);
         }
 
-        return $osm . ');out qt;';
+        return $osm . ');out qt;out count;';
+    }
+
+    /**
+     * Overpass does not report an aborted query in a CSV answer. Only the last line, the number of elements, is missing.
+     */
+    private function isComplete(string $csv): bool
+    {
+        return preg_match('/^count\t/m', $csv) === 1;
     }
 
     /**
