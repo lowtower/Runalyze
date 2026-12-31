@@ -75,7 +75,7 @@
                                     <small>{{ row.grade }}&nbsp;%<br>{{ row.elevation }},&nbsp;{{ row.distance }}</small>
                                 {% endif %}
                             </td>
-                            <td class="r vc"><a class="window" href="{{ path('activity-tool-climb-score', {id: row.id}) }}">{{ row.climbScore }}</a></td>
+                            <td class="r vc"><a href="{{ path('activity-tool-climb-score', {id: row.id}) }}">{{ row.climbScore }}</a></td>
                         </tr>
                     {% else %}
                         <tr><td colspan="5"><em>{{ emptyMessage }}</em></td></tr>

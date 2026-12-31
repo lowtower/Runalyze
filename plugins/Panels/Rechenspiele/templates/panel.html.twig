@@ -3,10 +3,10 @@
 {% block pluginTitle %}{{ 'Calculations'|trans }}{% endblock %}
 
 {% block panelMenu %}
-    <twig:Menu:Item class="window" href="{{ path('rechenspiele-shape-window') }}" icon="chart-line">{{ 'Show shape'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item href="{{ path('rechenspiele-shape-window') }}" icon="chart-line">{{ 'Show shape'|trans }}</twig:Menu:Item>
     <twig:Menu:Item href="{{ path('tools-tables-vo2max-pace') }}" icon="tachometer-alt">{{ 'Show training paces'|trans }}</twig:Menu:Item>
-    <twig:Menu:Item class="window" href="{{ path('rechenspiele-explanation-window') }}" icon="magic">{{ 'How are these values calculated?'|trans }}</twig:Menu:Item>
-    <twig:Menu:Item class="window" href="{{ path('help-calculations') }}" icon="info-circle">{{ 'Explanations: What are VO2max and TRIMP?'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item href="{{ path('rechenspiele-explanation-window') }}" icon="magic">{{ 'How are these values calculated?'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item href="{{ path('help-calculations') }}" icon="info-circle">{{ 'Explanations: What are VO2max and TRIMP?'|trans }}</twig:Menu:Item>
 {% endblock %}
 
 {% block panelContent %}

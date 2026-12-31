@@ -65,7 +65,9 @@ test('the panels fit on a small screen', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await panel(page, 'Calculations').getByRole('button', { name: 'Menu: Calculations' }).click();
     await page.getByRole('link', { name: 'Show shape' }).click();
-    await expect(page.locator('#ajax')).toContainText(/shape/i);
+    await expect(page).toHaveURL(/\/plugin\/rechenspiele\/shape/);
+    await expect(page.locator('#main')).toContainText(/shape/i);
+    await expect(page.locator('#overlay')).toBeHidden();
 });
 
 test('the week is accessible', async ({ page }) => {

@@ -11,7 +11,7 @@
 {% block panelHeadingMenu %}
     <ul>
         <li>
-            <a class="window" href="{{ path('statistics-temperature-window') }}" title="{{ 'Show temperature plots'|trans }}" aria-label="{{ 'Show temperature plots'|trans }}"><i class="fa fa-chart-line" aria-hidden="true"></i></a>
+            <a href="{{ path('statistics-temperature-window') }}" title="{{ 'Show temperature plots'|trans }}" aria-label="{{ 'Show temperature plots'|trans }}"><i class="fa fa-chart-line" aria-hidden="true"></i></a>
         </li>
         {% if types|length > 1 %}
             <li class="with-submenu">

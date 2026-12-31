@@ -28,16 +28,6 @@ final readonly class CellTemplate
         ]);
     }
 
-    public static function windowLink(string $url, string|Markup|self $content, string $class = '', string $size = ''): self
-    {
-        return new self('dataset/column/window_link.html.twig', [
-            'url' => $url,
-            'content' => $content,
-            'class' => $class,
-            'size' => $size,
-        ]);
-    }
-
     /**
      * @param string $icon FontAwesome classes, e.g. "fa-trophy" or "fab fa-github"
      * @param string $tooltip can contain the tags em, strong, b, i and br

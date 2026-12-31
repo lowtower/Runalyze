@@ -35,7 +35,7 @@ final class Elevation extends AbstractDatasetColumn
     {
         if ($context->activity()->elevation() > 0) {
             if ($context->activity()->id() > 0 && ! $context->isShared()) {
-                return CellTemplate::windowLink('activity/' . $context->activity()->id() . '/elevation-info', $context->dataview()->elevation()->string());
+                return CellTemplate::pageLink('activity/' . $context->activity()->id() . '/elevation-info', $context->dataview()->elevation()->string());
             }
 
             return $context->dataview()

@@ -34,7 +34,7 @@ final class CellTemplateTest extends TestCase
 
     public function testLinkEscapesTextsButNotMarkup(): void
     {
-        $this->assertSame('<a class="window" href="my/page">&lt;i&gt;</a>', $this->renderCell(CellTemplate::windowLink('my/page', '<i>')));
-        $this->assertSame('<a class="window" href="my/page"><i></i></a>', $this->renderCell(CellTemplate::windowLink('my/page', new Markup('<i></i>', 'UTF-8'))));
+        $this->assertSame('<a href="my/page">&lt;i&gt;</a>', $this->renderCell(CellTemplate::pageLink('my/page', '<i>')));
+        $this->assertSame('<a href="my/page"><i></i></a>', $this->renderCell(CellTemplate::pageLink('my/page', new Markup('<i></i>', 'UTF-8'))));
     }
 }
