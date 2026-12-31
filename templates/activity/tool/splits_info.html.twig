@@ -1,12 +1,12 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
+{% block page_content %}
     <div class="panel-heading">
         <h1>{{ title }}</h1>
     </div>
     <div class="panel-content" style="overflow-x: auto;">
         <div class="panel-content">
-            <form id="rounds-configurator" class="ajax no-automatic-reload" data-runalyze-laps-form="" method="post" action="{{ action }}">
+            <form id="rounds-configurator" class="{{ app.request.xmlHttpRequest ? 'ajax no-automatic-reload' : '' }}" data-runalyze-laps-form="" method="post" action="{{ action }}">
                 {% if activity_id is not null %}
                     <input type="hidden" name="id" value="{{ activity_id }}">
                 {% endif %}

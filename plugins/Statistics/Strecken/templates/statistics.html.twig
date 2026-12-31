@@ -8,7 +8,7 @@
 
 {% block panelHeadingMenu %}
     <ul>
-        <li><a class="window" data-size="big" href="{{ path('statistics-route-network', {sport: filter.sport, y: filter.year}) }}"><i class="fa fa-map-marker"></i> {{ 'Open route network'|trans }}</a></li>
+        <li><a href="{{ path('statistics-route-network', {sport: filter.sport, y: filter.year}) }}"><i class="fa fa-map-marker"></i> {{ 'Open route network'|trans }}</a></li>
     </ul>
     {% include 'my/statistics/_sport_and_year_menu.html.twig' with {pluginId: pluginId, filter: filter, yearLabel: yearLabel} only %}
 {% endblock %}

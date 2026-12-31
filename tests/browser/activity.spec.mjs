@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { editedRunTitle, expect, signIn, test } from './support.mjs';
+import { editedRunTitle, expect, signIn, test, waitForApplication } from './support.mjs';
 
 const showImportedRun = async (page) => {
     const run = page.locator('#data-browser tr.training').filter({ hasText: editedRunTitle });
@@ -180,4 +180,20 @@ test.describe('with a touchscreen', () => {
         await fullscreen.click();
         await expect(map).not.toHaveClass(/leaflet-touch-drag/);
     });
+});
+
+
+test('activity analyses open beside the dashboard panels on a phone', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await showImportedRun(page);
+    const activityUrl = page.url();
+    for (const suffix of ['splits-info', 'vo2max-info', 'elevation-info', 'climb-score', 'time-series-info', 'sub-segments-info']) {
+        await page.goto(`${activityUrl}/${suffix}`);
+        await waitForApplication(page);
+        await expect(page.locator('#main h1, #main h3').first(), suffix).toBeVisible();
+        await expect(page.locator('#panels > .panel').first(), suffix).toBeVisible();
+        await expect(page.locator('#overlay'), suffix).toBeHidden();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), suffix).toBe(320);
+    }
 });

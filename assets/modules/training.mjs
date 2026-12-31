@@ -84,8 +84,8 @@ export function createTraining({ $, runalyze, browser }) {
             }, 1000);
         }
 
-        if (activityPage()) {
-            browser.location.assign(new URL(self.url(id), browser.document.baseURI).href);
+        if (activityPage() || !$inner.length) {
+            browser.location.assign(new URL(sharedUrl || self.url(id), browser.document.baseURI).href);
             return;
         }
 

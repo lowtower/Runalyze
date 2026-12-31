@@ -17,8 +17,8 @@
                         <a href="{{ path('settings-privacy') }}" rel="tooltip" title="{{ 'You can activate your public athlete page at <em>Configuration->Privacy</em>'|trans }}"><i class="fa fa-fw fa-address-card"></i></a>
                     {% endif %}
                 </li>
-                <li><a class="window" href="{{ path('activity-sum', {type: 'month'}) }}" rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
-                <li><a class="window" href="{{ path('activity-sum', {type: 'week'}) }}" rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
+                <li><a href="{{ path('activity-sum', {type: 'month'}) }}" rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
+                <li><a href="{{ path('activity-sum', {type: 'week'}) }}" rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></a></li>
                 <li><a data-size="small" class="window" href="activity/add"><i class="fa fa-fw fa-plus"></i> {{ 'Add workout'|trans }}</a></li>
             </ul>
         {% endif %}
@@ -42,7 +42,7 @@
         {%- endfor -%}
     </h1>
     <div class="hover-icons">
-        {%- if not is_shared %}<a class="window tab" href="settings/dataset"><i class="fa fa-fw fa-cog"></i></a>{% endif -%}
+        {%- if not is_shared %}<a class="tab" href="settings/dataset"><i class="fa fa-fw fa-cog"></i></a>{% endif -%}
         <a id="refreshDataBrowser" rel="tooltip" title="{{ 'Reload current datasheet'|trans }}" {{ include('my/data_browser/link_attributes.html.twig', navigation.refresh, with_context=false) }}><i class="fa fa-fw fa-redo"></i></a>
     </div>
     {# #TSC shows the sport icons for the timerange #}

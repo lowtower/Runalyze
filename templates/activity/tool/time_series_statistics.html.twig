@@ -1,4 +1,4 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
 {% import _self as this %}
 
@@ -69,7 +69,7 @@
     ) }}
 {% endmacro %}
 
-{% block content %}
+{% block page_content %}
     <div class="panel-heading">
         <h1>{% trans %}Analyze time series{% endtrans %}</h1>
     </div>

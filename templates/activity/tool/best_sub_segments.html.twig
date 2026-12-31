@@ -1,4 +1,4 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
 {% import _self as this %}
 
@@ -18,7 +18,7 @@
     </tr>
 {% endmacro %}
 
-{% block content %}
+{% block page_content %}
     <div class="panel-heading">
         <h1>{% trans %}Best sub segments{% endtrans %}</h1>
     </div>
