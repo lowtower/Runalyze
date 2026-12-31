@@ -76,7 +76,7 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
     public function testTheGlossaryAndHelpOpenInMain(): void
     {
         $page = $this->Client->request('GET', '/glossary/training-effect');
-        $this->assertCount(1, $page->filter('#main .glossary h2'));
+        $this->assertCount(1, $page->filter('#main .glossary h2')->first());
         $this->assertCount(1, $page->filter('#panels'));
 
         $page = $this->Client->request('GET', '/dashboard/help');

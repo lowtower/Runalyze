@@ -48,13 +48,13 @@ final class LinkedColumnsTest extends TestCase
         'activity/9/sub-segments-info',
     ];
 
-    #[DataProvider('columnsWithWindow')]
-    public function testValueOpensAWindowOnlyForTheOwner(DatasetKey $key, string $url): void
+    #[DataProvider('columnsWithPageLink')]
+    public function testValueOpensAPageOnlyForTheOwner(DatasetKey $key, string $url): void
     {
         $private = $this->cell($key, self::ACTIVITY);
         $shared = $this->cell($key, self::ACTIVITY, isShared: true);
 
-        $this->assertSame([$url], $private->filter('a.window')->extract(['href']));
+        $this->assertSame([$url], $private->filter('a:not(.window)')->extract(['href']));
         $this->assertCount(0, $shared->filter('a'));
         $this->assertSame($private->filter('a')->html(), $shared->filter('body')->html());
     }
@@ -62,7 +62,7 @@ final class LinkedColumnsTest extends TestCase
     /**
      * @return iterable<string, array{DatasetKey, string}>
      */
-    public static function columnsWithWindow(): iterable
+    public static function columnsWithPageLink(): iterable
     {
         yield 'elevation' => [DatasetKey::Elevation, 'activity/9/elevation-info'];
         yield 'climb score' => [DatasetKey::ClimbScore, 'activity/9/climb-score'];
@@ -80,7 +80,7 @@ final class LinkedColumnsTest extends TestCase
             ActivityDetails::USE_VO2MAX => $isUsed,
         ]);
 
-        $this->assertCount($expected, $cell->filter('a.window.unimportant'));
+        $this->assertCount($expected, $cell->filter('a.unimportant:not(.window)'));
     }
 
     #[TestWith([DatasetKey::Tools])]
@@ -88,10 +88,10 @@ final class LinkedColumnsTest extends TestCase
     public function testMenusLinkAllTools(DatasetKey $key): void
     {
         $links = $this->cell($key, self::ACTIVITY)
-            ->filter('.submenu a.window:not([href$="/edit"])');
+            ->filter('.submenu a:not(.window):not([href$="/edit"])');
 
         $this->assertSame(self::TOOLS, $links->extract(['href']));
-        $this->assertSame('big', $links->first()->attr('data-size'));
+        $this->assertNull($links->first()->attr('data-size'));
     }
 
     public function testToolsWithoutDataAreNotLinked(): void
@@ -100,7 +100,7 @@ final class LinkedColumnsTest extends TestCase
             ['activity/9/time-series-info', 'activity/9/sub-segments-info'],
             $this->cell(DatasetKey::Tools, [
                 'id' => 9,
-            ])->filter('a.window')
+            ])->filter('a:not(.window)')
                 ->extract(['href'])
         );
     }
@@ -117,7 +117,7 @@ final class LinkedColumnsTest extends TestCase
 
         $this->assertSame($label, $privacy->text());
         $this->assertCount(1, $privacy->filter('.' . $icon));
-        $this->assertCount(1, $menu->filter('a.window[data-size="small"][href="activity/9/edit"]'));
+        $this->assertCount(1, $menu->filter('a:not(.window):not([data-size])[href="activity/9/edit"]'));
         $this->assertSame('Do you really want to delete this activity?', $menu->filter('[data-action="delete"][data-activityid="9"]')->attr('data-confirm'));
         $this->assertCount($publicLinks, $menu->filter('a[href="https://example.test/shared/9"][target="_blank"][data-runalyze-stop-propagation]'));
     }

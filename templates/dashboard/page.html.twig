@@ -6,7 +6,7 @@
     {% else %}
         <div class="grid min-w-0 grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_21.5rem]">
             <div id="main" class="min-w-0" data-runalyze-dashboard-url="{{ path('dashboard') }}">
-                <div class="min-w-0 px-2 sm:px-3 [&_.panel-content]:overflow-x-auto">
+                <div class="native-dashboard-page min-w-0 px-2 sm:px-3">
                     {{ block('page_content') }}
                 </div>
             </div>

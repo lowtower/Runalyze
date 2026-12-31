@@ -12,7 +12,7 @@
 @source "../modules/sport-icon-picker.mjs";
 @source "../../templates/base_logged_in.twig";
 @source "../../templates/_include/{add_menu_items,bottom_navigation,flash_messages,header,logo,navigation}.html.twig";
-@source "../../templates/dashboard/{base,statistics}.html.twig";
+@source "../../templates/dashboard/{base,page,statistics}.html.twig";
 @source "../../templates/dashboard/week";
 @source "../../templates/activity/{form,import_upload,multi_editor_navigation,multi_importer,training_view,training_view_window,value}.html.twig";
 @source "../../templates/activity/training_view";
@@ -372,31 +372,31 @@
     }
 }
 
-:is(.search-page-form, .tools-page) {
+:is(.search-page-form, .tools-page, .native-dashboard-page) {
     container-type: inline-size;
 }
-:is(.search-page-form, .tools-page) fieldset {
+:is(.search-page-form, .tools-page, .native-dashboard-page) fieldset {
     min-width: 0;
 }
 @container (max-width: 65rem) {
-    :is(.search-page-form, .tools-page) fieldset > :is(.w25, .w33, .w50, .w100) {
+    :is(.search-page-form, .tools-page, .native-dashboard-page) fieldset > :is(.w25, .w33, .w50, .w100) {
         clear: both;
         float: none;
         width: 100%;
         min-width: 0;
     }
-    :is(.search-page-form, .tools-page) fieldset > :is(.w25, .w33, .w50, .w100) > label {
+    :is(.search-page-form, .tools-page, .native-dashboard-page) fieldset > :is(.w25, .w33, .w50, .w100) > label {
         float: none;
         display: block;
         width: 100%;
     }
-    :is(.search-page-form, .tools-page) fieldset .full-size,
-    :is(.search-page-form, .tools-page) fieldset .ts-wrapper {
+    :is(.search-page-form, .tools-page, .native-dashboard-page) fieldset .full-size,
+    :is(.search-page-form, .tools-page, .native-dashboard-page) fieldset .ts-wrapper {
         width: 100%;
         max-width: 100%;
     }
-    :is(.search-page-form, .tools-page) fieldset input,
-    :is(.search-page-form, .tools-page) fieldset select {
+    :is(.search-page-form, .tools-page, .native-dashboard-page) fieldset input,
+    :is(.search-page-form, .tools-page, .native-dashboard-page) fieldset select {
         max-width: 100%;
     }
 }
@@ -407,4 +407,15 @@
 .tools-page img {
     max-width: 100%;
     height: auto;
+}
+
+.native-dashboard-page {
+    overflow-wrap: anywhere;
+}
+.native-dashboard-page .panel-content {
+    min-width: 0;
+    overflow-x: auto;
+}
+.native-dashboard-page :is(img, iframe) {
+    max-width: 100%;
 }

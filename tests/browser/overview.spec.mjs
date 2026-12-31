@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, signIn, test } from './support.mjs';
+import { expect, signIn, test, waitForApplication } from './support.mjs';
 
 const panel = (page, name) => page.locator('#panels > .panel').filter({ has: page.getByRole('button', { name, exact: true }) });
 const panelNames = (page) => page.locator('#panels [data-runalyze-panel-action="toggle"]').allTextContents().then((names) => names.map((name) => name.trim()));
@@ -66,6 +66,7 @@ test('the panels fit on a small screen', async ({ page }) => {
     await panel(page, 'Calculations').getByRole('button', { name: 'Menu: Calculations' }).click();
     await page.getByRole('link', { name: 'Show shape' }).click();
     await expect(page).toHaveURL(/\/plugin\/rechenspiele\/shape/);
+    await waitForApplication(page);
     await expect(page.locator('#main')).toContainText(/shape/i);
     await expect(page.locator('#overlay')).toBeHidden();
 });

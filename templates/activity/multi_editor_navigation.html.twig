@@ -2,8 +2,7 @@
 
 {% block page_content %}
     {% if not app.request.xmlHttpRequest %}
-        <div class="grid min-w-0 items-start gap-2 lg:grid-cols-[minmax(0,1fr)_12rem]">
-            <div id="multi-editor-form" class="min-w-0 max-lg:order-2"></div>
+        <div class="grid min-w-0 items-start gap-2 lg:grid-cols-[12rem_minmax(0,1fr)]">
     {% endif %}
     {# The legacy fragment moves its list into the overlay; the page keeps it beside the form. #}
     <div id="{{ app.request.xmlHttpRequest ? 'ajax-navigation' : 'multi-editor-navigation' }}" class="ui min-w-0 text-[0.8125rem] leading-snug" data-multi-editor="true" data-multi-editor-continue-label="{{ 'Save and continue'|trans }}" hidden>
@@ -31,5 +30,8 @@
             </ol>
         </details>
     </div>
-    {% if not app.request.xmlHttpRequest %}</div>{% endif %}
+    {% if not app.request.xmlHttpRequest %}
+            <div id="multi-editor-form" class="min-w-0"></div>
+        </div>
+    {% endif %}
 {% endblock %}
