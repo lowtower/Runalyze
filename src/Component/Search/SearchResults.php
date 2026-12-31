@@ -35,6 +35,25 @@ class SearchResults
     private const int SECONDS_PER_DAY = 86400;
 
     /**
+     * @var list<DatasetKey>
+     */
+    private const array PRIMARY_KEYS = [
+        DatasetKey::Setting,
+        DatasetKey::Type,
+        DatasetKey::Sport,
+        DatasetKey::Distance,
+        DatasetKey::Duration,
+        DatasetKey::Pace,
+        DatasetKey::HeartrateAverage,
+        DatasetKey::Elevation,
+        DatasetKey::Energy,
+        DatasetKey::Title,
+        DatasetKey::Trimp,
+        DatasetKey::VO2maxIcon,
+        DatasetKey::VO2maxValue,
+    ];
+
+    /**
      * Keys that are valid for 'sort by' and for any condition.
      * sportid and time are valid anyway, they don't need to be set here.
      * Keys are sorted as in structure.sql
@@ -161,11 +180,6 @@ class SearchResults
 
     private DatasetConfiguration $datasetConfig;
 
-    /**
-     * @var list<DatasetKey>
-     */
-    private array $primaryKeys;
-
     private DatasetProjection $datasetProjection;
 
     /**
@@ -180,8 +194,7 @@ class SearchResults
         private readonly TranslatorInterface $translator,
         private readonly int $currentTimestamp,
         private int $page = 0,
-        private readonly bool $withResults = true,
-        private readonly bool $withAllColumns = true
+        private readonly bool $withResults = true
     ) {
         $this->resultsPerPage = isset($this->filters['resultsPerPage']) && is_numeric($this->filters['resultsPerPage']) ? max(1, (int) $this->filters['resultsPerPage']) : 20;
 
@@ -196,10 +209,7 @@ class SearchResults
         $this->datasetConfig = new DatasetConfigurationLoader($this->db, $this->translator, $this->tablePrefix)->load($this->accountId);
         $this->datasetProjection = new DatasetProjection($this->datasetConfig, $this->translator, $this->tablePrefix);
 
-        $this->primaryKeys = $this->datasetConfig->activeKeys();
-        if ($this->withAllColumns) {
-            $this->datasetConfig->activateAllKeys();
-        }
+        $this->datasetConfig->activateAllKeys();
     }
 
     private function searchTrainings(): void
@@ -692,7 +702,7 @@ class SearchResults
     }
 
     /**
-     * The columns of the own dataset are primary, all others are additional details.
+     * Primary columns are visible at first glance, all others are additional details.
      *
      * @return list<array{label: string, short_label: string|Markup, primary: bool}>
      */
@@ -700,7 +710,7 @@ class SearchResults
     {
         return array_map(fn (array $column, DatasetKey $key): array => [
             ...$column,
-            'primary' => in_array($key, $this->primaryKeys, true),
+            'primary' => in_array($key, self::PRIMARY_KEYS, true),
         ], $table->columnLabels(), $this->datasetConfig->activeKeys());
     }
 
