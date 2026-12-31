@@ -78,6 +78,28 @@ final class LapWindowFormTest extends KernelTestCase
         $this->assertCount(0, $page->filter('script'));
     }
 
+    public function testSortingOptionsKeepInactiveVisibilityAndPreferQueryParameters(): void
+    {
+        $initial = LapWindowOptions::fromRequest(Request::create('/splits-info'));
+        $this->assertSame('default', $initial->sort);
+        $this->assertTrue($initial->ascending);
+        $this->assertTrue($initial->showInactive);
+
+        $sorted = LapWindowOptions::fromRequest(Request::create('/splits-info?lap-sort=duration&lap-ascending=0&show-inactive-splits=0', 'POST', [
+            'lap-sort' => 'pace',
+            'lap-ascending' => '1',
+        ]));
+        $this->assertSame('duration', $sorted->sort);
+        $this->assertFalse($sorted->ascending);
+        $this->assertFalse($sorted->showInactive);
+
+        $shown = LapWindowOptions::fromRequest(Request::create('/splits-info', 'POST', [
+            'lap-sort' => 'duration',
+            'show-inactive-splits' => '1',
+        ]));
+        $this->assertTrue($shown->showInactive);
+    }
+
     private function render(LapWindowOptions $options, string $unit, bool $mismatch): Crawler
     {
         return $this->renderPage('activity/tool/splits_info.html.twig', [
