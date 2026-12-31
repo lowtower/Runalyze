@@ -13,6 +13,7 @@ use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use DateTimeImmutable;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\DomCrawler\Crawler;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -166,10 +167,49 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $row);
         $this->assertSame('Test Equipment', $row->filter('td')->first()->text());
         $this->assertSame('1x', $row->filter('td')->eq(1)->text());
-        $this->assertSame(
-            ['x', 'germandate', 'distance-en', 'distance-en', 'resulttime', 'distance-en', 'false'],
-            $page->filter('#list-of-all-equipment th[data-sorter]')->extract(['data-sorter'])
-        );
+        $this->assertCount(0, $page->filter('#list-of-all-equipment th[data-sorter]'));
+        $this->assertSame('default', $page->filter('select[name="sort"] option[selected]')->attr('value'));
+    }
+
+    public function testCategoryTableSortsUsedEquipmentAndPreservesTheSelectedOrder(): void
+    {
+        $category = $this->insertEquipmentTypeFor($this->Account);
+        $first = $this->insertEquipmentFor($this->Account, $category)->setName('Zebra')->setDistance(100.0);
+        $second = $this->insertEquipmentFor($this->Account, $category)->setName('Alpha')->setDistance(9.0);
+        $this->getEntityManager()->persist($this->getActivityForDefaultAccount(null, 1800, 100.0)->addEquipment($first));
+        $this->getEntityManager()->persist($this->getActivityForDefaultAccount(null, 2400, 9.0)->addEquipment($second));
+        $this->getEntityManager()->flush();
+
+        $client = $this->makeAuthenticatedClient();
+        $url = '/settings/equipment/category/' . $category->getId() . '/table';
+        $page = $client->request('GET', $url . '?sort=name&ascending=1');
+        $this->assertStatusCode(200, $client);
+        $this->assertSame(['Alpha', 'Zebra'], $page->filter('#list-of-all-equipment tbody tr td:first-child')->each(
+            static fn (Crawler $cell): string => $cell->text()
+        ));
+        $this->assertSame('name', $page->filter('select[name="sort"] option[selected]')->attr('value'));
+        $this->assertSame('1', $page->filter('select[name="ascending"] option[selected]')->attr('value'));
+        $this->assertSame('ascending', $page->filter('#list-of-all-equipment th[aria-sort]')->attr('aria-sort'));
+        $this->assertCount(0, $page->filter('#list-of-all-equipment[data-runalyze-tablesorter]'));
+
+        $page = $client->request('GET', $url . '?sort=averageDistance&ascending=0');
+        $this->assertStatusCode(200, $client);
+        $this->assertSame(['Zebra', 'Alpha'], $page->filter('#list-of-all-equipment tbody tr td:first-child')->each(
+            static fn (Crawler $cell): string => $cell->text()
+        ));
+        $this->assertSame('descending', $page->filter('#list-of-all-equipment th[aria-sort]')->attr('aria-sort'));
+    }
+
+    public function testCategoryTableRejectsInvalidSortParameters(): void
+    {
+        $category = $this->insertEquipmentTypeFor($this->Account);
+        $client = $this->makeAuthenticatedClient();
+        $url = '/settings/equipment/category/' . $category->getId() . '/table';
+
+        foreach (['sort=unknown', 'ascending=invalid', 'sort[]=name'] as $query) {
+            $client->request('GET', $url . '?' . $query);
+            $this->assertStatusCode(400, $client);
+        }
     }
 
     public function testCategoryTableActionRendersHintWithoutUsedEquipment(): void

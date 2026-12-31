@@ -164,7 +164,7 @@ remain in place.
 
 | Area | Remaining consumers and next step |
 | --- | --- |
-| Sorting and pagination | Tablesorter is still used by equipment, race results and lap tables. Bundle 6 defers the enhancement. Bundle 8 moves body value sorting and pagination to the account-scoped repository and removes the unused client-side pager. Migrate the remaining consumers with their numeric sort and keyboard tests. |
+| Sorting and pagination | Tablesorter is still used by race results and lap tables. Bundle 6 defers the enhancement. Bundle 8 moves body value sorting and pagination to the account-scoped repository and removes the unused client-side pager. Bundle 9 moves equipment statistics sorting to PHP and removes two unused parsers. Migrate the remaining consumers with their numeric sort and keyboard tests. |
 | Navigation | The sidebar uses native details groups and Bundle 7 replaces its Bootstrap Offcanvas with a native modal dialog on small screens. Twig Menu and the dataset menu still use Bootstrap Dropdown; migrate those separately with keyboard, focus and positioning tests. |
 | Dialogs | Confirmation and short overlays still use the legacy overlay adapter. Most full forms have already moved to native pages. Keep confirmations and short dialogs until native dialog focus, Escape and cancellation behavior is tested; do not reintroduce full-page overlays. |
 | Forms | Symfony renders fields, constraints and submission targets; the editor and select enhancements load only when needed. Keep native controls and actual form posts. The upload and chart forms have local loading and error feedback. |
@@ -267,3 +267,25 @@ notices change. These measurements are build sizes, not network timings.
 Integration with develop `497527fc` (after #959) preserves the calendar and
 activity-list redesign. The initial runtime changes from 229486 to 229450
 bytes and the deferred sorting chunk remains 46726 bytes instead of 67567.
+
+## Bundle 9: server-side equipment statistics sorting
+
+The equipment statistics table uses native GET controls for all ten sortable
+columns. The repository still returns the current account's used equipment
+only. PHP sorts the existing statistics rows, retaining the default order
+(active before inactive) until a sort is selected and keeping equal rows in
+their original order. Missing numeric values are last in both directions.
+Pace and speed are compared in the selected sport's unit, before rounding.
+No new database query or JavaScript is needed.
+
+Production build on develop `43dcad32` (after #965), using Node 22.23.5:
+
+| Chunk | Before (bytes) | After (bytes) |
+| --- | ---: | ---: |
+| runtime-full | 229450 | 229450 |
+| table-sorting (on demand) | 46726 | 46642 |
+
+The equipment statistics page no longer requests the deferred sorting chunk.
+The English-distance and activity-count parsers have no remaining consumers
+and are removed. Race results and laps still use deferred Tablesorter.
+No dependency or license notice changes.

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { fileURLToPath } from 'node:url';
-import { expect, signIn, test, waitForApplication } from './support.mjs';
+import { editedRunTitle, expect, signIn, test, waitForApplication } from './support.mjs';
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
@@ -496,6 +496,83 @@ test('equipment categories and objects can be managed on a phone without an over
     await expect(main.getByRole('link', { name: 'Mobile equipment category' })).toHaveCount(0);
     await waitForApplication(page);
     await expect(page.locator('#overlay')).toBeHidden();
+});
+
+test('equipment statistics can be sorted on a phone without JavaScript', async ({ page, browser }) => {
+    test.setTimeout(90_000);
+    await page.goto('/settings/equipment/category/add');
+    await waitForApplication(page);
+    const main = page.locator('main#page');
+    await main.getByLabel('Name', { exact: true }).fill('Sorting equipment category');
+    await main.getByLabel('Mode', { exact: true }).selectOption({ label: 'Multiple choice' });
+    const sports = main.getByRole('combobox', { name: 'Assigned sports' });
+    await sports.fill('Running');
+    await page.locator('.ts-dropdown').getByRole('option', { name: 'Running', exact: true }).click();
+    await main.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(main.getByRole('heading', { name: 'Edit equipment category' })).toBeVisible();
+    const categoryUrl = page.url();
+    await waitForApplication(page);
+
+    for (const [name, distance] of [['Sort shoes 10', '100'], ['Sort shoes 2', '9']]) {
+        await page.goto(await main.getByRole('link', { name: 'Add an equipment object' }).getAttribute('href'));
+        await expect(main.getByRole('heading', { name: 'Add an equipment object' })).toBeVisible();
+        await waitForApplication(page);
+        await main.getByLabel('Name', { exact: true }).fill(name);
+        await main.getByLabel('prev. distance', { exact: true }).fill(distance);
+        await main.getByRole('button', { name: 'Add', exact: true }).click();
+        await expect(page).toHaveURL(categoryUrl);
+        await expect(main.getByRole('link', { name, exact: true })).toBeVisible();
+        await waitForApplication(page);
+    }
+
+    await page.goto('/dashboard');
+    await waitForApplication(page);
+    const activity = page.locator('#data-browser .training[id^="training_"]').filter({ hasText: editedRunTitle });
+    const activityId = (await activity.getAttribute('id')).replace('training_', '');
+    await page.goto('/activity/' + activityId + '/edit');
+    await waitForApplication(page);
+    await expect(page.locator('#activity_tag + .ts-wrapper')).toHaveCount(1);
+    await page.getByRole('checkbox', { name: 'Sort shoes 10', exact: true }).check();
+    await page.getByRole('checkbox', { name: 'Sort shoes 2', exact: true }).check();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Changes have been saved.')).toBeVisible();
+    await waitForApplication(page);
+    await expect(page.locator('#activity_tag + .ts-wrapper')).toHaveCount(1);
+
+    const tableUrl = categoryUrl.replace(/\/edit$/, '/table');
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto(tableUrl);
+    await waitForApplication(page);
+    const table = page.locator('#list-of-all-equipment');
+    await expect(table.locator('tbody tr')).toHaveCount(2);
+    expect(await table.evaluate(element => Boolean(element.hasInitialized))).toBe(false);
+    expect(await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /\/build\/table-sorting-[^/]+\.js$/.test(entry.name)).length)).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 800 }, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
+    try {
+        const plain = await context.newPage();
+        await plain.goto(tableUrl);
+        await plain.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('distance');
+        await plain.getByRole('combobox', { name: 'Order', exact: true }).selectOption('1');
+        await plain.getByRole('button', { name: 'Update', exact: true }).press('Enter');
+        await expect(plain).toHaveURL(/sort=distance&ascending=1/);
+        const names = plain.locator('#list-of-all-equipment tbody tr td:first-child');
+        await expect(names).toHaveText(['Sort shoes 2', 'Sort shoes 10']);
+        await expect(plain.locator('#list-of-all-equipment th[aria-sort]')).toHaveAttribute('aria-sort', 'ascending');
+        await plain.getByRole('combobox', { name: 'Order', exact: true }).selectOption('0');
+        await plain.getByRole('button', { name: 'Update', exact: true }).press('Enter');
+        await expect(names).toHaveText(['Sort shoes 10', 'Sort shoes 2']);
+    } finally {
+        await context.close();
+    }
+
+    await page.goto('/settings/equipment');
+    await waitForApplication(page);
+    page.once('dialog', dialog => dialog.accept());
+    await main.getByRole('button', { name: 'Delete: Sorting equipment category' }).click();
+    await expect(main.getByRole('link', { name: 'Sorting equipment category' })).toHaveCount(0);
+    await waitForApplication(page);
 });
 
 test('body values can be added and deleted on a phone', async ({ page, browser }) => {

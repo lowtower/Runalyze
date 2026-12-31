@@ -7,6 +7,7 @@ use App\Entity\Equipment;
 use App\Entity\EquipmentType;
 use App\Entity\Sport;
 use App\Form;
+use App\Model\Equipment\EquipmentSorting;
 use App\Repository\EquipmentRepository;
 use App\Repository\EquipmentTypeRepository;
 use App\Services\AutomaticReloadFlagSetter;
@@ -17,6 +18,7 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -37,8 +39,15 @@ class EquipmentController extends AbstractController
     #[Route(path: '/settings/equipment/category/{typeid}/table', name: 'equipment-category-table', requirements: [
         'typeid' => '\d+',
     ], methods: ['GET'])]
-    public function categoryTableAction(int $typeid, #[CurrentUser] Account $account): Response
-    {
+    public function categoryTableAction(
+        int $typeid,
+        #[CurrentUser]
+        Account $account,
+        #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)]
+        EquipmentSorting $sort = EquipmentSorting::DefaultOrder,
+        #[MapQueryParameter(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)]
+        bool $ascending = true,
+    ): Response {
         $equipmentType = $this->findCategory($typeid, $account);
         if (! $equipmentType instanceof EquipmentType) {
             $this->addFlash('error', $this->translator->trans('EquipmentType not found or access denied.'));
@@ -54,10 +63,14 @@ class EquipmentController extends AbstractController
             $unitSystem->setPaceUnitFromSport($sport);
         }
 
+        $statistics = $this->equipmentRepository->getStatisticsForType($typeid, $account);
+
         return $this->render('settings/equipment/category/table.html.twig', [
             'unitSystem' => $unitSystem,
             'category' => $equipmentType,
-            'statistics' => $this->equipmentRepository->getStatisticsForType($typeid, $account),
+            'rows' => $sort->sort($statistics->getStatistics(), $ascending, $unitSystem->getPaceUnit()),
+            'sort' => $sort->value,
+            'ascending' => $ascending,
         ]);
     }
 
