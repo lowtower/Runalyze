@@ -263,6 +263,41 @@ test('the prognosis calculator submits in the main content area', async ({ page 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test('the model decides about the fields of the prognosis calculator without scripts', async ({ browser, page }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() });
+    const plainPage = await context.newPage();
+    await plainPage.goto(new URL('/plugin/prognosis/calculator', page.url()).href);
+    const form = plainPage.locator('#prognosis-calculator');
+    await expect(form.getByLabel('Effective VO2max')).toBeVisible();
+    await expect(form.getByLabel('Best result', { exact: true })).toBeHidden();
+    await form.getByLabel('Model').selectOption('robert-bock');
+    await expect(form.getByLabel('Effective VO2max')).toBeHidden();
+    await expect(form.getByLabel('Second best result')).toBeVisible();
+    await form.getByLabel('Model').selectOption('david-cameron');
+    await expect(form.getByLabel('Best result', { exact: true })).toBeVisible();
+    await expect(form.getByLabel('Second best result')).toBeHidden();
+    await context.close();
+});
+
+test('the race performance chart is operable with the keyboard', async ({ page }) => {
+    await page.route('**/race-results/all', async route => {
+        const { sportId } = JSON.parse(await page.locator('[data-runalyze-race-performance]').getAttribute('data-runalyze-race-performance'));
+        const race = { sport_id: sportId, date: '2026-05-01T10:00:00Z', name: 'City run', age_grade: 0.6, vo2max_by_time: 45, is_fun: false };
+        await route.fulfill({ json: [{ ...race, distance: 5, duration: 1272 }, { ...race, distance: 5, duration: 1300 }, { ...race, distance: 10, duration: 2645 }] });
+    });
+    await page.goto('/race-results/performance-chart');
+    await waitForApplication(page);
+    const main = page.locator('#main');
+    await expect(main.locator('.race circle').first()).toBeVisible();
+    await main.getByLabel('Value').selectOption('pace');
+    await expect(main.locator('.y.axis')).toContainText('/km');
+    await expect(main.locator('.other-races circle')).toHaveCount(1);
+    await main.getByLabel('Show only personal bests').press('Space');
+    await expect(main.locator('.other-races circle')).toHaveCount(0);
+    const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
+    expect(violations).toEqual([]);
+});
+
 test('the general settings can be saved', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/settings/general');

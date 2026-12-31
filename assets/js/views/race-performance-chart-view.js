@@ -1,19 +1,22 @@
-/*global Runalyze, $*/
+/*global Runalyze*/
 import * as d3 from '../../modules/charts/d3-runtime.mjs';
 import { drawBestResultAnnotation } from '../../modules/charts/race-performance-annotation.mjs';
 import { createD3Plot } from '../../modules/charts/d3-plot.mjs';
 import { prepareRaceResults, bestRacePerDistance, prepareAgeStandards, filterRaceResults, closestRaceDistance } from '../../modules/charts/race-performance-data.mjs';
 
 export function renderRacePerformance(root, raceData, options) {
-    const $root = $(root);
-    const $plot = $root.find('[data-runalyze-race-plot]');
+    const plotElement = root.querySelector('[data-runalyze-race-plot]');
     const gui = {
-        showOnlyPb: $root.find('[data-runalyze-race-pb]'),
-        showAgeStandard: $root.find('[data-runalyze-race-standard]'),
-        year: $root.find('[data-runalyze-race-year]')
+        value: root.querySelector('[data-runalyze-race-value]'),
+        showOnlyPb: root.querySelector('[data-runalyze-race-pb]'),
+        showAgeStandard: root.querySelector('[data-runalyze-race-standard]'),
+        year: root.querySelector('[data-runalyze-race-year]')
     };
-    const showMessage = (message, className = 'text') => {
-        $plot.append($('<p>').addClass(className).text(message));
+    const showMessage = message => {
+        const paragraph = document.createElement('p');
+        paragraph.className = 'no-data-message p-1.5 text-muted';
+        paragraph.textContent = message;
+        plotElement.append(paragraph);
     };
 
     var secondsToString = Runalyze.Formatter.formatRaceDuration;
@@ -48,26 +51,18 @@ export function renderRacePerformance(root, raceData, options) {
         let currentRaceFixed = false;
         let currentHoverRace = false;
         var plot = createD3Plot(d3, allRaces);
-        plot.margin({left: 70});
-        plot.size(800, 400);
+        // The labels keep their size, because the chart is drawn for the available width.
+        const width = Math.max(plotElement.clientWidth, 280) || 800;
+        plot.margin({left: 40});
+        plot.size(width, 400);
         plot.xValue = function(d) { return d.distance; };
         plot.yValue = function(d) { return d.pace; };
         plot.xScale = d3.scaleLog().base(10).range([0, plot.width()]);
         plot.yScale = d3.scaleLinear().range([plot.height(), 0]);
-        plot.select($plot[0]);
+        plot.select(plotElement);
+        const { width: { baseVal: { value: svgWidth } }, height: { baseVal: { value: svgHeight } } } = plotElement.querySelector('svg');
+        plotElement.querySelector('svg').setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
         plot.xAxis.tickFormat(distanceToString);
-        plot.yAxisLabelsGroup = plot.svg().append("g").attr("class", "y-axis-labels y-axis-agegrade").attr("transform", "translate(-55,0)");
-        plot.yAxisLabels = plot.yAxisLabelsGroup.append("text").attr("y", 0).attr("x", -plot.height() / 2).attr("transform", "rotate(270)");
-        plot.yAxisLabels.append("tspan").text(options.labels.ageGrade).attr("class", "y-axis-label-agegrade");
-        plot.yAxisLabels.append("tspan").attr("class", "separator").text("//").attr("dx", "8");
-        plot.yAxisLabels.append("tspan").text("VO2max").attr("class", "y-axis-label-vo2max").attr("dx", "10");
-        plot.yAxisLabels.append("tspan").attr("class", "separator").text("//").attr("dx", "8");
-        plot.yAxisLabels.append("tspan").text(options.labels.pace).attr("class", "y-axis-label-pace").attr("dx", "10");
-        plot.yAxisLabelsBox = plot.yAxisLabelsGroup.append("rect").attr("transform", "rotate(270)");
-
-        var bbox = plot.yAxisLabels.node().getBBox();
-        plot.yAxisLabelsBox.attr('x', bbox.x).attr('y', bbox.y).attr('width', bbox.width).attr('height', bbox.height);
-
         var drawCircles = function(d, c) {
             plot.drawCircles(d, c)
                 .on('mouseover', function(event, d) { currentHoverRace = d; })
@@ -96,9 +91,9 @@ export function renderRacePerformance(root, raceData, options) {
             plot.gridArea().selectAll(':not(.plot-area)').remove();
             plot.plotArea().selectAll('*').remove();
             plot.axesArea().selectAll('*').remove();
-            $plot.find(".no-data-message").remove();
+            plotElement.querySelector('.no-data-message')?.remove();
 
-            d = filterRaceResults(allRaces, yunit, gui.showOnlyPb.is(':checked'), wr, ageStandards);
+            d = filterRaceResults(allRaces, yunit, gui.showOnlyPb.checked, wr, ageStandards);
             visibleRaces = d;
             currentHoverRace = false;
             currentRaceFixed = false;
@@ -108,7 +103,7 @@ export function renderRacePerformance(root, raceData, options) {
             }
 
             if (d.length === 0) {
-                showMessage(options.noDataMessage, 'text c no-data-message');
+                showMessage(options.noDataMessage);
                 return;
             }
 
@@ -198,34 +193,18 @@ export function renderRacePerformance(root, raceData, options) {
             plot.tooltip.infoVO2maxValue = plot.tooltip.infoVO2max.append("tspan").attr("class", "value");
         };
 
-        var getCurrentYUnit = function() {
-            return currentYUnitCounter % 3 == 0 ? "agegrade" : (currentYUnitCounter % 3 == 1 ? "vo2max" : "pace");
-        };
-
-        var currentYUnitCounter = 0;
-        var currentYUnit = "agegrade";
-        var redraw = function() {
-            currentYUnit = getCurrentYUnit();
-
-            plot.yAxisLabelsGroup.classed("y-axis-agegrade", currentYUnit == "agegrade");
-            plot.yAxisLabelsGroup.classed("y-axis-pace", currentYUnit == "pace");
-            plot.yAxisLabelsGroup.classed("y-axis-vo2max", currentYUnit == "vo2max");
-
-            drawPlot(gui.showAgeStandard.is(':checked'), currentYUnit);
-
-            updateYearSelection();
-        };
-        var updateYearSelection = function() {
-            var y = gui.year.val();
-
-            if (y == "all") {
-                $plot.removeClass("with-year-selection");
-                $plot.find(".current-year").removeClass("current-year");
-            } else {
-                $plot.addClass("with-year-selection");
-                $plot.find("circle:not(.year-"+ y +")").removeClass("current-year");
-                $plot.find("circle.year-"+ y).addClass("current-year");
+        let currentYUnit;
+        const updateYearSelection = () => {
+            const year = gui.year.value;
+            plotElement.classList.toggle('with-year-selection', year !== 'all');
+            for (const circle of plotElement.querySelectorAll('circle')) {
+                circle.classList.toggle('current-year', circle.classList.contains('year-' + year));
             }
+        };
+        const redraw = () => {
+            currentYUnit = gui.value.value;
+            drawPlot(gui.showAgeStandard.checked, currentYUnit);
+            updateYearSelection();
         };
 
         redraw();
@@ -271,19 +250,15 @@ export function renderRacePerformance(root, raceData, options) {
             .on('mousemove', showCrossbar)
             .on('mouseout', function() { if (currentRaceFixed || !plot.tooltip) return; plot.tooltip.cross.style("display", "none"); plot.tooltip.box.style("display", "none"); });
 
-        plot.yAxisLabelsBox.on('click', function() {
-            ++currentYUnitCounter;
-            redraw();
-        });
-
-        gui.showOnlyPb.click(redraw);
-        gui.showAgeStandard.click(redraw);
-        gui.year.on('change', updateYearSelection);
+        for (const control of [gui.value, gui.showOnlyPb, gui.showAgeStandard]) {
+            control.addEventListener('change', redraw);
+        }
+        gui.year.addEventListener('change', updateYearSelection);
     } catch (error) {
         console.error(error);
-        $plot.empty();
+        plotElement.replaceChildren();
         showMessage(options.errorMessage);
     } finally {
-        $plot.removeClass('loading');
+        plotElement.classList.remove('loading');
     }
 }
