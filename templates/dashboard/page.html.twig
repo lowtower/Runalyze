@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block layout %}
-    <div{% block container_attributes %}{% endblock %} class="grid min-w-0 grid-cols-1 items-start xl:has-[>#panels]:grid-cols-[minmax(0,1fr)_21.5rem]">
+    <div{% block container_attributes %}{% endblock %} class="page-columns grid min-w-0 grid-cols-1 items-start"{% if app.request.cookies.get('panels') == 'collapsed' %} data-panels-collapsed{% endif %}>
         <div id="main" class="min-w-0 xl:-mt-16"{% block main_attributes %} data-runalyze-dashboard-url="{{ path('dashboard') }}"{% endblock %}>
             {% block main %}
                 <div class="min-w-0 wrap-break-word px-2 sm:px-3">
