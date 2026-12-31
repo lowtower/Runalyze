@@ -2,6 +2,8 @@
 
 Vite is the only production frontend build pipeline. Symfony Reprise integrates the generated assets into Twig. The four production entrypoints are `runtime-full` (JavaScript), `application` (legacy CSS), `ui` (CSS of the new design) and `installer` (CSS). Keep chart renderers lazily loaded.
 
+See the [JavaScript inventory](javascript-inventory.md) for chunk sizes, imports and browser dependencies.
+
 ## Build and validate
 
 Use the dedicated frontend service from the repository root:
