@@ -1,6 +1,6 @@
 {# Primary values are visible, all others open with a button. Empty values are left out. #}
 {% macro value(item) %}
-    <div class="inline-flex min-w-0 items-baseline gap-1{{ item.menu ? ' order-last ms-auto' }}">
+    <div class="inline-flex min-w-0 items-baseline gap-1">
         <dt class="{{ item.show_label ? 'text-xs text-muted' : 'sr-only' }}">{{ item.label }}</dt>
         {% for content in item.contents %}
             <dd class="min-w-0 break-words {{ content.class }}"{% if content.style %} style="{{ content.style }}"{% endif %}>{{ content.html }}</dd>
@@ -11,15 +11,17 @@
 <div class="ui text-[0.8125rem]">
     <ul class="rounded-box border border-base-300 bg-base-100 p-1 tabular-nums empty:hidden">
         {%- for row in results.rows %}
-            {% set primary, others = [], [] %}
+            {% set primary, others, menu = [], [], null %}
             {% for cell in row.cells %}
                 {% set column = results.columnLabels[loop.index0] %}
                 {% set html %}{{ include('dataset/cell_content.html.twig', {content: cell.content}, with_context=false) }}{% endset %}
                 {% if html|striptags|trim is not empty or '<i' in html %}
                     {% set content = {html, class: cell.class, style: cell.style} %}
                     {% set previous = primary|last %}
-                    {% if not (column.primary ?? true) %}
-                        {% set others = others|merge([{label: column.label, show_label: true, menu: false, contents: [content]}]) %}
+                    {% if (cell.content.name ?? '') == 'dataset/column/setting.html.twig' %}
+                        {% set menu = html %}
+                    {% elseif not (column.primary ?? true) %}
+                        {% set others = others|merge([{label: column.label, show_label: true, contents: [content]}]) %}
                     {% elseif column.short_label and previous and previous.label ~ '' == column.short_label ~ '' %}
                         {# Values with the same label, such as the icon and the number of VO2max, stay together. #}
                         {% set primary = primary|slice(0, primary|length - 1)|merge([previous|merge({contents: previous.contents|merge([content])})]) %}
@@ -27,7 +29,6 @@
                         {% set primary = primary|merge([{
                             label: column.short_label ?: column.label,
                             show_label: column.short_label ? true : false,
-                            menu: (cell.content.name ?? '') == 'dataset/column/setting.html.twig',
                             contents: [content],
                         }]) %}
                     {% endif %}
@@ -36,12 +37,15 @@
             <li data-activity-result{% if highlightable %} id="training_{{ row.activityId }}"{% endif %} class="flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-field px-2 py-1 odd:bg-base-200{{ highlightable ? ' training [&.highlight]:bg-info/20' }}">
                 <a href="activity/{{ row.activityId }}" class="inline-flex items-center font-semibold pointer-coarse:min-h-8{{ native_search|default(false) ? '' : ' training' }}"{% if not native_search|default(false) %} rel="{{ row.activityId }}" data-runalyze-close-overlay{% endif %}>{{ row.date }}</a>
                 <dl class="contents">{% for item in primary %}{{ _self.value(item) }}{% endfor %}</dl>
-                {% if others is not empty %}
-                    <details class="group order-last open:basis-full">
-                        <summary class="flex w-fit cursor-pointer items-center gap-1 text-xs text-muted pointer-coarse:min-h-8"><i class="fa fa-chevron-right text-[0.625rem] group-open:rotate-90" aria-hidden="true"></i>{{ 'Other values'|trans }}</summary>
-                        <dl class="flex flex-wrap gap-x-3 gap-y-0.5 pb-1">{% for item in others %}{{ _self.value(item) }}{% endfor %}</dl>
-                    </details>
-                {% endif %}
+                <div class="ms-auto flex items-center gap-x-3 has-[details[open]]:basis-full has-[details[open]]:items-start">
+                    {% if others is not empty %}
+                        <details class="group open:min-w-0 open:flex-1">
+                            <summary class="flex w-fit cursor-pointer items-center gap-1 text-xs text-muted pointer-coarse:min-h-8"><i class="fa fa-chevron-right text-[0.625rem] group-open:rotate-90" aria-hidden="true"></i>{{ 'Other values'|trans }}</summary>
+                            <dl class="flex flex-wrap gap-x-3 gap-y-0.5 pb-1">{% for item in others %}{{ _self.value(item) }}{% endfor %}</dl>
+                        </details>
+                    {% endif %}
+                    {{ menu }}
+                </div>
             </li>
         {%- endfor -%}
     </ul>
