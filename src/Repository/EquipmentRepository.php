@@ -72,6 +72,7 @@ class EquipmentRepository extends ServiceEntityRepository
                 ->setParameter(':typeid', $typeId)
                 ->setParameter(':account', $account->getId())
                 ->addOrderBy('eq.distance', \SortDirection::Descending)
+                ->addOrderBy('eq.id', \SortDirection::Ascending)
                 ->groupBy('eq.id')
                 ->getQuery()
                 ->getResult()
