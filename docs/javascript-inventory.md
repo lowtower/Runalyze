@@ -164,7 +164,7 @@ remain in place.
 
 | Area | Remaining consumers and next step |
 | --- | --- |
-| Sorting and pagination | Tablesorter is still used by race results and lap tables. Bundle 6 defers the enhancement. Bundle 8 moves body value sorting and pagination to the account-scoped repository and removes the unused client-side pager. Bundle 9 moves equipment statistics sorting to PHP and removes two unused parsers. Migrate the remaining consumers with their numeric sort and keyboard tests. |
+| Sorting and pagination | Tablesorter is still used by lap tables. Bundle 6 defers the enhancement. Bundle 8 moves body value sorting and pagination to the account-scoped repository and removes the unused client-side pager. Bundle 9 moves equipment statistics sorting to PHP and removes two unused parsers. Bundle 10 moves race result sorting to PHP and removes the date and temperature parsers. Migrate lap sorting with its numeric sort and keyboard tests. |
 | Navigation | The sidebar uses native details groups and Bundle 7 replaces its Bootstrap Offcanvas with a native modal dialog on small screens. Twig Menu and the dataset menu still use Bootstrap Dropdown; migrate those separately with keyboard, focus and positioning tests. |
 | Dialogs | Confirmation and short overlays still use the legacy overlay adapter. Most full forms have already moved to native pages. Keep confirmations and short dialogs until native dialog focus, Escape and cancellation behavior is tested; do not reintroduce full-page overlays. |
 | Forms | Symfony renders fields, constraints and submission targets; the editor and select enhancements load only when needed. Keep native controls and actual form posts. The upload and chart forms have local loading and error feedback. |
@@ -289,3 +289,33 @@ The equipment statistics page no longer requests the deferred sorting chunk.
 The English-distance and activity-count parsers have no remaining consumers
 and are removed. Race results and laps still use deferred Tablesorter.
 No dependency or license notice changes.
+
+
+## Bundle 10: server-side race statistics sorting
+
+Personal bests and all race results use native GET controls for every
+sortable column. The sort uses raw values from the account-scoped result
+query, age grade calculation and selected pace unit. The weather column
+sorts by temperature, and the heart rate column by average heart rate.
+Missing numeric values stay last and equal rows retain their original
+order. The default order, sport and mode filters, fun race actions,
+personal best selection, year comparison and trends are preserved.
+The date and temperature parsers are removed because only lap tables
+still use Tablesorter.
+
+Production build on develop `5a0daad1` (after #968), using Node 22.23.5:
+
+| Chunk | Before (bytes) | After (bytes) |
+| --- | ---: | ---: |
+| runtime-full | 229450 | 229450 |
+| table-sorting (on demand) | 46642 | 46433 |
+
+Race result pages no longer request the deferred sorting chunk.
+No dependency or license notice changes.
+
+Integration after #967 (develop `6585f053`) preserves the LESS-to-CSS
+migration. With Node 22.23.5 and the new lockfile, the initial runtime
+remains 229181 bytes and the deferred sorting chunk decreases from 46642
+to 46433 bytes. The local CI dependency and clean frontend checks pass.
+The internal comparison value is named separately from the removed
+legacy sorter metadata keys.
