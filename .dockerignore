@@ -15,6 +15,7 @@ data/srtm
 data/terrain-tiles
 data/views
 data/timezone.sqlite*
+data/places.sqlite*
 data/email/disposable-domains.txt.download.*
 public/uploads
 

@@ -15,7 +15,11 @@ Hawk (codeproducer198) developed most of these features in the preceding fork
   FITLOG, TTBIN, Logbook, XML of Polar and Suunto, and CSV of Epson and Wahoo.
   ZIP archives can contain several files.
 - The title comes from the file, for example the track name of a GPX file or the
-  workout name of a FIT file. Files without a title get their file name.
+  workout name of a FIT file. Files without a title get
+  the place of the start and the sport, for example "Houyet Cycling", or only the
+  sport without GPS data. The place comes from a local
+  [index](Updating.md#updating-to-the-state-of-2026-12-31-or-later). The name of
+  the file is shown in the details of the activity.
 - All imports detect activity types (IT, RG, TR, GA, PG) and use the names of FIT
   workouts, see [Devices](Devices.md#detection-of-activity-types).
 - Bulk imports with the API or the command also assign equipment and look up

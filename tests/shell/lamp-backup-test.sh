@@ -77,7 +77,7 @@ if tar -tzf "$saved/files.tar.gz" | grep -E 'cache/ignore|sessions/sess_ignore';
 fi
 
 mkdir -p "$tmp/project/data/terrain-tiles" "$tmp/project/tools/timezone"
-touch "$tmp/project/data/terrain-tiles/N49E007.hgt" "$tmp/project/data/timezone.sqlite"
+touch "$tmp/project/data/terrain-tiles/N49E007.hgt" "$tmp/project/data/timezone.sqlite" "$tmp/project/data/places.sqlite"
 saved_files() {
     tar -tzf "$(backup "$tmp/$1")/files.tar.gz"
 }
@@ -95,6 +95,7 @@ reject_file() {
 }
 files="$(saved_files timezone-from-git)"
 expect_file "$files" data/timezone.sqlite
+reject_file "$files" data/places.sqlite
 reject_file "$files" data/terrain-tiles/N49E007.hgt
 touch "$tmp/project/tools/timezone/build.py"
 printf 'TERRAIN_TILES_DOWNLOAD=false\n' >> "$tmp/project/.env.local"

@@ -48,6 +48,7 @@ final readonly class SystemStatusCommand
                 'Failed jobs: ' . ($status['failedJobs'] ?? 'unavailable'),
                 'Unwritable directories: ' . ($status['unwritableDirectories'] === [] ? 'none' : implode(', ', $status['unwritableDirectories'])),
                 'Timezone index: ' . ($status['timezoneIndexAvailable'] ? 'available' : 'missing or outdated, run php bin/download-data.php timezone'),
+                'Place index: ' . ($status['placeIndexAvailable'] ? 'available' : 'missing, run php bin/download-data.php places'),
                 'Public registration: ' . ($status['registrationEnabled'] ? 'enabled' : 'disabled'),
                 'Host names: ' . ($status['hostNamesRestricted'] ? 'restricted' : 'unrestricted'),
             ], OutputInterface::OUTPUT_RAW);

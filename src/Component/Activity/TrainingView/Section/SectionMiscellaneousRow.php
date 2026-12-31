@@ -573,6 +573,10 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                     'value' => $activity->creatorDetails() != null ? $activity->creatorDetails() : '-',
                 ],
                 [
+                    'desc' => $this->translator->trans('File name') . ':',
+                    'value' => $activity->fileName() ?? '-',
+                ],
+                [
                     'desc' => $this->translator->trans('Avg / max respiration rate') . ' (brpm):',
                     'value' => $activity->avgRespirationRate() != null
                                         ? $activity->avgRespirationRate() . ' / ' . $activity->maxRespirationRate() : '- / -',
