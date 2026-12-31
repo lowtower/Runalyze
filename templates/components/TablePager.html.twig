@@ -1,7 +1,7 @@
 {# Buttons for the pages of a sortable table, the script finds them by their classes. #}
 {% props target %}
 {% set button = 'd-btn d-btn-ghost d-btn-sm d-btn-square pointer-coarse:min-h-11 pointer-coarse:min-w-11' %}
-<div id="pager" data-runalyze-tablesorter-target="{{ target }}" class="flex flex-wrap items-center justify-center gap-1 pt-2">
+<div id="pager" hidden data-runalyze-tablesorter-target="{{ target }}" class="flex flex-wrap items-center justify-center gap-1 pt-2">
     <button type="button" class="first {{ button }}" aria-label="{{ 'Start'|trans }}"><i class="fa fa-angles-left" aria-hidden="true"></i></button>
     <button type="button" class="prev {{ button }}" aria-label="{{ 'previous'|trans }}"><i class="fa fa-angle-left" aria-hidden="true"></i></button>
     <span class="pagedisplay px-1 tabular-nums"></span>

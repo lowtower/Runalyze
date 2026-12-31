@@ -1223,7 +1223,7 @@ if (typeof window.Runalyze !== 'undefined' || typeof window.jQuery !== 'undefine
 function runtimeDependencies() {
     const $ = window.jQuery;
     const runalyze = window.Runalyze;
-    if (window.$ !== $ || $.fn.jquery !== '4.1.0' || $.tablesorter.version !== '2.32.0'
+    if (window.$ !== $ || $.fn.jquery !== '4.1.0' || $.tablesorter !== undefined || runalyze.Tablesorter !== undefined
         || window.L !== undefined || window.RunalyzeLeaflet !== undefined || runalyze.ActivityForm !== undefined) {
         throw new Error('Unexpected shared vendor runtime or version');
     }
@@ -1235,15 +1235,10 @@ function runtimeDependencies() {
         throw new Error('Retired Geohash library is still installed');
     }
 
-    const functions = {
-        trim: $.trim,
-        isArray: $.isArray,
-        isFunction: $.isFunction,
-        tablesorter: $.fn.tablesorter,
-        tablesorterPager: $.fn.tablesorterPager,
-        tablesorterAutosort: $.fn.tablesorterAutosort,
-        loadDiv: $.fn.loadDiv
-    };
+    for (const value of [$.trim, $.isArray, $.isFunction, $.fn.tablesorter, $.fn.tablesorterPager, $.fn.tablesorterAutosort]) {
+        if (value !== undefined) throw new Error('Table sorting code loaded on a page without tables');
+    }
+    const functions = { loadDiv: $.fn.loadDiv };
     for (const [name, value] of Object.entries(functions)) {
         if (typeof value !== 'function') {
             throw new Error('Missing synchronous runtime function: ' + name);
@@ -1251,7 +1246,7 @@ function runtimeDependencies() {
     }
 
     const modules = Object.fromEntries([
-        'Common', 'Formatter', 'Tablesorter', 'Options', 'Config', 'Overlay',
+        'Common', 'Formatter', 'Options', 'Config', 'Overlay',
         'Panels', 'DataBrowser', 'Statistics', 'Training',
         'Feature', 'Notifications', 'Sport'
     ].map(name => {
@@ -1371,9 +1366,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(window.$, $, 'Shared jQuery instance');
         equal($.fn.jquery, '4.1.0', 'jQuery version');
         equal(typeof $.ajax, 'function', 'Full jQuery AJAX distribution');
-        equal($.trim('  test  '), 'test', 'Compatibility trim');
-        equal($.isArray([]), true, 'Compatibility isArray');
-        equal($.isFunction(() => {}), true, 'Compatibility isFunction');
+        equal(typeof $.trim, 'undefined', 'Compatibility trim is deferred');
+        equal(typeof $.isArray, 'undefined', 'Compatibility isArray is deferred');
+        equal(typeof $.isFunction, 'undefined', 'Compatibility isFunction is deferred');
         equal(runtime.isReady(), false, 'No automatic bootstrap on unmarked page');
         equal(runtime.Options.isSharedView(), true, 'Declarative shared view');
         equal(runtime.Options.cartoAuth(), 'a&b', 'Declarative option decoding');
