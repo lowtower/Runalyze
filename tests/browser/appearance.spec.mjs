@@ -74,7 +74,7 @@ test('delivers the font of the new design', async ({ page }) => {
 for (const theme of ['light', 'dark']) {
     test(`the components are accessible in the ${theme} theme`, async ({ page }) => {
         await page.goto(`/_ui?theme=${theme}`);
-        await page.getByRole('button', { name: 'Theme' }).click();
+        await page.locator('details[data-runalyze-menu] > summary[aria-label="Theme"]').click();
         await expect(page.getByRole('link', { name: 'Dark' })).toBeVisible();
 
         const { violations } = await new AxeBuilder({ page }).include('main').analyze();
@@ -92,15 +92,22 @@ test('the components fit on a small screen', async ({ page }) => {
 
 test('the menu works with the keyboard', async ({ page }) => {
     await page.goto('/_ui');
-    const button = page.getByRole('button', { name: 'Theme' });
+    const trigger = page.locator('details[data-runalyze-menu] > summary[aria-label="Theme"]');
 
-    await button.press('Enter');
+    await trigger.press('Enter');
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('link', { name: 'Light' })).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('link', { name: 'Dark' })).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('link', { name: 'Light' })).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expect(page.getByRole('link', { name: 'Dark' })).toBeHidden();
-    await expect(button).toBeFocused();
+    await expect(trigger).toBeFocused();
+
+    await trigger.press('ArrowUp');
+    await expect(page.getByRole('link', { name: 'Dark' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
 });

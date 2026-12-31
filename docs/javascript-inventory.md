@@ -36,7 +36,7 @@ The build configuration, Playwright and shell tests run separately.
 
 | Source | Dependencies and consumers |
 | --- | --- |
-| `assets/runtime-base.js` | jQuery and compatibility helpers. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses Bootstrap Dropdown and a native dialog. Tooltips also use Bootstrap. Dropdown and Tooltip use Popper. |
+| `assets/runtime-base.js` | jQuery and compatibility helpers. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses native details menus and a native dialog. Bootstrap Tooltip is the only remaining Bootstrap component; Tooltip still uses Popper. |
 | `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. The activity menu, overlays, settings, dashboard and editor still share this runtime. |
 | `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
@@ -359,3 +359,42 @@ statistics, sport season settings and updated translations. The initial
 runtime is 228897 bytes versus 229254 on this develop revision, and the
 46433-byte deferred chunk is still absent. The combined source and
 dependency notices are rebuilt from the merged versions.
+
+
+## Bundle 12: native application menus
+
+Production build compared with develop `df36d191` (after #971), Node
+22.23.5, gzip 6 and Brotli 5. All sizes are bytes.
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 228897 | 75310 | 71938 |
+| runtime-full (after) | 224088 | 73920 | 71101 |
+
+The header, mobile add menu, activity toolbar, panel menus and dataset
+row menus use native details and summary elements. Links remain usable
+without JavaScript. A shared enhancement closes a menu on its selection,
+outside click, focus leaving or Escape, restores the trigger focus when
+appropriate, and positions the menu within the viewport outside scrolling
+cells. The mobile add menu opens above the bottom navigation. It does not
+require the Popover API, which is not supported by Safari 16.4.
+
+The initial runtime is 4809 raw bytes smaller. The Bootstrap Dropdown
+import, former dropdown data attributes, item classes and event adapter
+are removed. Bootstrap and Popper remain installed because Tooltip still
+uses them. No dependency or license inventory changes.
+
+Integration after #972 (develop `5a80371f`) preserves the Eddington
+chart and zebra color changes. The combined build has a 224153-byte
+initial runtime (gzip 73947, Brotli 71131) versus 228962 (gzip 75338,
+Brotli 71964) on that develop revision. The raw reduction remains
+4809 bytes. No dependency changes.
+
+The browser CI exposed three tests using the old button selector, a
+search test with an ambiguous summary selector, and a panel test checking
+the order before the asynchronous response had been applied. The native
+menu enhancement retains ArrowUp and ArrowDown navigation in addition
+to Tab, Enter and Escape. Tests select the relevant summary and wait for
+the resulting panel order before checking focus. The corrected build has
+224677 raw bytes (gzip 74121, Brotli 71287), 4285 raw bytes below develop
+after #972.

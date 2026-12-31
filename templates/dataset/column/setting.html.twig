@@ -5,18 +5,18 @@
 {% embed 'dataset/column/menu.html.twig' with {label: 'More'|trans, icon: 'fa-wrench'} %}
     {% block entries %}
         {% if activity_id is null %}
-            <li><button type="button" class="dropdown-item">{{ edit_label }}</button></li>
-            <li><button type="button" class="dropdown-item">{{ privacy_label }}</button></li>
-            <li><button type="button" class="dropdown-item">{{ delete_label }}</button></li>
+            <li><button type="button">{{ edit_label }}</button></li>
+            <li><button type="button">{{ privacy_label }}</button></li>
+            <li><button type="button">{{ delete_label }}</button></li>
             {% if is_public %}
-                <li><button type="button" class="dropdown-item">{{ public_link_label }}</button></li>
+                <li><button type="button">{{ public_link_label }}</button></li>
             {% endif %}
         {% else %}
-            <li><a class="dropdown-item" href="activity/{{ activity_id }}/edit">{{ edit_label }}</a></li>
-            <li><button type="button" class="dropdown-item" data-action="privacy" data-activityid="{{ activity_id }}">{{ privacy_label }}</button></li>
-            <li><button type="button" class="dropdown-item" data-action="delete" data-activityid="{{ activity_id }}" data-confirm="{{ 'Do you really want to delete this activity?'|trans }}">{{ delete_label }}</button></li>
+            <li><a href="activity/{{ activity_id }}/edit">{{ edit_label }}</a></li>
+            <li><button type="button" data-action="privacy" data-activityid="{{ activity_id }}">{{ privacy_label }}</button></li>
+            <li><button type="button" data-action="delete" data-activityid="{{ activity_id }}" data-confirm="{{ 'Do you really want to delete this activity?'|trans }}">{{ delete_label }}</button></li>
             {% if public_url is not null %}
-                <li><a class="dropdown-item" href="{{ public_url }}" target="_blank">{{ public_link_label }}</a></li>
+                <li><a href="{{ public_url }}" target="_blank">{{ public_link_label }}</a></li>
             {% endif %}
         {% endif %}
         {{ include('dataset/column/tools_entries.html.twig', tools, with_context=false) }}

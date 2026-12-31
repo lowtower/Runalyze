@@ -30,7 +30,7 @@ FIXTURE = """
         </td></tr></tbody></table>
     </div></div>
     <div id="panels">
-        <div class="panel" id="panel-1"><button data-runalyze-panel-action="toggle" aria-expanded="true">Toggle</button><div class="panel-heading"><button data-bs-toggle="dropdown">Menu</button></div><button data-runalyze-panel-action="move-down">Down</button><span data-runalyze-plugin-reload="1"><i>Reload panel</i></span><div class="panel-content">Panel one</div></div>
+        <div class="panel" id="panel-1"><button data-runalyze-panel-action="toggle" aria-expanded="true">Toggle</button><div class="panel-heading"><details data-runalyze-menu><summary>Menu</summary><ul data-runalyze-menu-content></ul></details></div><button data-runalyze-panel-action="move-down">Down</button><span data-runalyze-plugin-reload="1"><i>Reload panel</i></span><div class="panel-content">Panel one</div></div>
         <div class="panel skip" id="panel-2"><button data-runalyze-panel-action="move-up">Up</button><div class="panel-content">Panel two</div></div>
     </div>
 </div>
@@ -575,7 +575,7 @@ try {
     $('#panel-1 [data-runalyze-panel-action="move-down"]').trigger('click');
     panelRequests.at(-1).response.resolve();
     equal($('#panels .panel').first().attr('id'), 'panel-2');
-    equal(document.activeElement, $('#panel-1 [data-bs-toggle="dropdown"]')[0]);
+    equal(document.activeElement, $('#panel-1 [data-runalyze-menu] > summary')[0]);
     const beforeBlocked = panelRequests.length;
     $('meta[name="runalyze-panel-write-token"]').removeAttr('content');
     $('#panel-2 [data-runalyze-panel-action="move-up"]').trigger('click');
