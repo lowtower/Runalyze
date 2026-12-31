@@ -465,7 +465,7 @@ jobs:
           const notices = require('./public/build/third-party-notices.json');
           const lock = require('./package-lock.json');
           for (const [path, metadata] of Object.entries(lock.packages)) {
-              if (!/^node_modules\/(d3-[^/]+|echarts|zrender|tslib|internmap|jquery|pace-js|ml-regression-polynomial|@github\/relative-time-element|@uppy\/[^/]+|@transloadit\/prettier-bytes|lodash)$/.test(path)) {
+              if (!/^node_modules\/(d3-[^/]+|echarts|zrender|tslib|internmap|jquery|ml-regression-polynomial|@github\/relative-time-element|@uppy\/[^/]+|@transloadit\/prettier-bytes|lodash)$/.test(path)) {
                   continue;
               }
               const name = path.slice('node_modules/'.length);
@@ -502,7 +502,7 @@ jobs:
           assert.equal(materialNotice?.source, material.source);
           assert.equal(materialNotice.text, readFileSync('lib/material-symbols-rounded/LICENSE', 'utf8'));
           assert.ok(!lock.packages['node_modules/@tabler/icons'], 'Unused Tabler Icons dependency remains');
-          for (const name of ['luxon', 'ifvisible.js']) {
+          for (const name of ['luxon', 'ifvisible.js', 'pace-js']) {
               assert.ok(!lock.packages['node_modules/' + name], 'Unused dependency remains: ' + name);
               assert.ok(!licenses.some(entry => entry.name === name), 'Retired package in browser license inventory: ' + name);
           }

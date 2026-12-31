@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import * as common from '../../assets/modules/common.mjs';
 import { createOptions, initializeOptions } from '../../assets/modules/options.mjs';
+import { createRequestProgress, tracksRequest } from '../../assets/modules/request-progress.mjs';
 import { pollWhileVisible } from '../../assets/modules/visible-polling.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
 import { createMapLifecycle, prepareRoute } from '../../assets/modules/map-lifecycle.mjs';
@@ -485,4 +486,52 @@ test('visible polling pauses while hidden and resumes without accumulating timer
     changeVisibility(false);
     assert.equal(timers.size, 0);
     assert.equal(polls, 3);
+});
+
+test('request progress waits for slow requests and hides after the last completion', () => {
+    const indicator = { hidden: true };
+    const timers = new Map();
+    let next = 0;
+    const begin = createRequestProgress({
+        indicator,
+        schedule: (callback, delay) => {
+            assert.equal(delay, 150);
+            timers.set(++next, callback);
+            return next;
+        },
+        cancel: id => timers.delete(id)
+    });
+
+    const finishFast = begin();
+    finishFast();
+    assert.equal(timers.size, 0);
+    assert.equal(indicator.hidden, true);
+
+    const finishFirst = begin();
+    const finishSecond = begin();
+    assert.equal(timers.size, 1);
+    finishFirst();
+    assert.equal(indicator.hidden, true);
+    const [id, show] = [...timers.entries()][0];
+    timers.delete(id);
+    show();
+    assert.equal(indicator.hidden, false);
+    const finishThird = begin();
+    assert.equal(timers.size, 0);
+    finishSecond();
+    finishSecond();
+    assert.equal(indicator.hidden, false);
+    finishThird();
+    assert.equal(indicator.hidden, true);
+});
+
+test('progress tracks same-origin requests but not notification polling or the profiler', () => {
+    const base = 'https://example.test/runalyze/';
+    for (const url of ['databrowser?start=1', '/runalyze/activity/42', 'https://example.test/runalyze/plugin/1', '_internal/notifications-settings']) {
+        assert.equal(tracksRequest(url, base), true, url);
+    }
+    for (const url of ['_internal/notifications?last_request=1', '/runalyze/_internal/notifications/read/1',
+        '/runalyze/_wdt/123', 'https://other.example.test/fragment', 'http://example.test/fragment', 'http://[']) {
+        assert.equal(tracksRequest(url, base), false, url);
+    }
 });
