@@ -245,7 +245,20 @@ test('a week of the analysis opens the calendar', async ({ page }) => {
 test('panel analysis pages use the dashboard layout', async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(phone);
-    for (const path of ['/plugin/prognosis/calculator', '/plugin/prognosis/trend', '/plugin/rechenspiele/shape', '/plugin/rechenspiele/explanation', '/plugin/weather/temperatures', '/my/activity-sum?type=month', '/my/raceresult/performance-chart']) {
+    for (const path of ['/plugin/prognosis/calculator', '/plugin/prognosis/trend', '/plugin/rechenspiele/shape', '/plugin/rechenspiele/explanation', '/plugin/weather/temperatures', '/plugin/routes/network', '/my/activity-sum?type=month', '/my/raceresult/performance-chart']) {
+        await page.goto(path);
+        await waitForApplication(page);
+        await expect(page.locator('#main h1').first(), path).toBeVisible();
+        await expect(page.locator('#panels > .panel').first(), path).toBeVisible();
+        await expect(page.locator('#overlay'), path).toBeHidden();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(phone.width);
+    }
+});
+
+
+test('help and notifications open as native pages on a phone', async ({ page }) => {
+    await page.setViewportSize(phone);
+    for (const path of ['/glossary/', '/glossary/training-effect', '/dashboard/help', '/dashboard/help-calculations', '/notifications']) {
         await page.goto(path);
         await waitForApplication(page);
         await expect(page.locator('#main h1').first(), path).toBeVisible();

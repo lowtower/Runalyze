@@ -1,6 +1,6 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
+{% block page_content %}
 <div class="panel-heading">
     <h1>RUNALYZE {{ RUNALYZE_VERSION }}</h1>
 </div>
@@ -14,7 +14,7 @@
         <li><a href="https://github.com/lowtower/Runalyze/issues"><i class="fa fa-comments"></i> <strong>{% trans %}Issues{% endtrans %}</strong></a></li>
         <li><a href="https://github.com/lowtower/Runalyze_translations"><i class="fa fa-globe"></i> <strong>{% trans %}Translation{% endtrans %}</strong></a></li>
         <li><a href="https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md"><i class="fa fa-newspaper"></i> <strong>{% trans %}Changelog{% endtrans %}</strong></a></li>
-        <li><a href="{{ path('glossary-index') }}" class="window"><i class="fa fa-book"></i> <strong>{% trans %}Glossary{% endtrans %}</strong></a></li>
+        <li><a href="{{ path('glossary-index') }}"><i class="fa fa-book"></i> <strong>{% trans %}Glossary{% endtrans %}</strong></a></li>
     </ul>
 </div>
 

@@ -73,6 +73,17 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         $this->assertNotContains('/admin', $links);
     }
 
+    public function testTheGlossaryAndHelpOpenInMain(): void
+    {
+        $page = $this->Client->request('GET', '/glossary/training-effect');
+        $this->assertCount(1, $page->filter('#main .glossary h2'));
+        $this->assertCount(1, $page->filter('#panels'));
+
+        $page = $this->Client->request('GET', '/dashboard/help');
+        $this->assertCount(1, $page->filter('#main h1')->first());
+        $this->assertCount(1, $page->filter('#panels'));
+    }
+
     public function testTheLogoSuitsTheBackground(): void
     {
         $page = $this->Client->request('GET', '/dashboard');

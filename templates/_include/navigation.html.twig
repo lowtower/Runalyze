@@ -51,14 +51,14 @@
         </twig:Navigation:Group>
 
         <twig:Navigation:Group label="{{ 'Help'|trans }}" icon="question-circle">
-            <twig:Navigation:Item href="{{ path('glossary-index') }}" icon="book" class="window">{{ 'Glossary'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('glossary-index') }}" icon="book">{{ 'Glossary'|trans }}</twig:Navigation:Item>
             <twig:Navigation:Item href="https://github.com/lowtower/Runalyze/wiki/Home" icon="book-open">{{ 'Documentation'|trans }}</twig:Navigation:Item>
             {% if feedback_mail is not empty %}
-                <twig:Navigation:Item href="{{ path('feedback') }}" icon="envelope" class="window">{{ 'Feedback'|trans }}</twig:Navigation:Item>
+                <twig:Navigation:Item href="{{ path('feedback') }}" icon="envelope">{{ 'Feedback'|trans }}</twig:Navigation:Item>
             {% endif %}
             <twig:Navigation:Item href="https://github.com/lowtower/Runalyze/issues" icon="comments">{{ 'Issues'|trans }}</twig:Navigation:Item>
             <twig:Navigation:Item href="https://github.com/lowtower/Runalyze/blob/develop/CHANGELOG.md" icon="rss">{{ 'Changelog'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('help') }}" icon="circle-info" class="window">{{ 'About us'|trans }}</twig:Navigation:Item>
+            <twig:Navigation:Item href="{{ path('help') }}" icon="circle-info">{{ 'About us'|trans }}</twig:Navigation:Item>
             <twig:Navigation:Item href="{{ path('terms_of_use', {_locale: app.request.locale}) }}" icon="file-lines">{{ 'Terms of use'|trans }}</twig:Navigation:Item>
             <twig:Navigation:Item href="{{ path('privacy_policy', {_locale: app.request.locale}) }}" icon="shield">{{ 'Privacy policy'|trans }}</twig:Navigation:Item>
         </twig:Navigation:Group>

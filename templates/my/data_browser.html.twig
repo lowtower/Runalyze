@@ -6,8 +6,8 @@
 <div class="panel-heading">
     <div class="panel-menu">
         {% if is_shared %}
-            <a class="window" href="{{ athlete_url }}?type=month"><span rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></span></a>
-            <a class="window" href="{{ athlete_url }}?type=week"><span rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></span></a>
+            <a href="{{ athlete_url }}?type=month"><span rel="tooltip" title="{{ 'Activity per month'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></span></a>
+            <a href="{{ athlete_url }}?type=week"><span rel="tooltip" title="{{ 'Activity per week'|trans }}"><i class="fa fa-fw fa-chart-bar"></i></span></a>
         {% else %}
             <ul>
                 <li>
