@@ -5,19 +5,6 @@ TomSelect.define('remove_button', removeButton);
 
 const instances = new Set();
 
-/**
- * Has to be called after the options of a select element or their selection were changed by a script.
- */
-export function refreshMultiSelect(select) {
-    if (!select?.tomselect) {
-        return;
-    }
-
-    // Tom Select only adds missing options, it does not update their state.
-    select.tomselect.clearOptions(() => false);
-    select.tomselect.sync();
-}
-
 export function initializeMultiSelects(document, text) {
     for (const instance of instances) {
         if (!instance.input.isConnected) {

@@ -1,4 +1,4 @@
-import { refreshMultiSelect } from './multi-select.mjs';
+import { refreshMultiSelect } from './multi-select-refresh.mjs';
 
 const initializedImportTables = new WeakSet();
 

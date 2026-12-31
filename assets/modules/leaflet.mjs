@@ -36,7 +36,7 @@ export function createLeaflet({ $, leaflet, runalyze }) {
         });
     }
 
-    self.init = function (newId, options) {
+    self.destroy = function () {
         if (object !== null) {
             self.Routes.removeAllRoutes();
             self.Routes.deletePosMarker();
@@ -46,7 +46,13 @@ export function createLeaflet({ $, leaflet, runalyze }) {
             } catch (error) {
                 // Preserve recovery when the previous container was removed by AJAX.
             }
+            object = null;
+            id = '';
         }
+    };
+
+    self.init = function (newId, options) {
+        self.destroy();
 
         self.Layers = self.getNewLayers();
         mapOptions = $.extend({scrollWheelZoom: false, dragging: !isTouchscreen}, options);

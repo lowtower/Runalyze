@@ -1,5 +1,3 @@
-import { uploadFiles } from './upload.mjs';
-
 const initialized = Symbol.for('runalyze.activityUpload');
 
 export function initializeActivityUploads({ $, browser }) {
@@ -33,13 +31,25 @@ export function initializeActivityUploads({ $, browser }) {
 
             input.disabled = true;
             $(root).addClass('loading');
-            const results = await uploadFiles(files, {
-                endpoint: uploadEndpoint,
-                csrfToken,
-                allowedFileTypes: input.dataset.extensions.split(','),
-                onRejected: (name, reason) => appendError(name + ': ' + reason),
-            });
-            $(root).removeClass('loading');
+            let results;
+            try {
+                const { uploadFiles } = await import('./upload.mjs');
+                if (!isCurrent()) {
+                    return;
+                }
+                results = await uploadFiles(files, {
+                    endpoint: uploadEndpoint,
+                    csrfToken,
+                    allowedFileTypes: input.dataset.extensions.split(','),
+                    onRejected: (name, reason) => appendError(name + ': ' + reason),
+                });
+            } catch (error) {
+                appendError(uploadError);
+                input.disabled = false;
+                return;
+            } finally {
+                $(root).removeClass('loading');
+            }
 
             results.filter(result => !result.success).forEach(result => {
                 appendError(result.name + ': ' + result.error);

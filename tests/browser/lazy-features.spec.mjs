@@ -1,0 +1,81 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+
+const build = JSON.parse(readFileSync(new URL('../../public/build/entrypoints.json', import.meta.url), 'utf8'));
+const scripts = build.entryPoints['runtime-full'].js.map(path => `<script type="module" src="/${path}"></script>`).join('');
+const featureChunks = /\/build\/(maps|multi-select|activity-form|upload)-[^/]+\.js$/;
+
+async function openFixture(page, markup = '') {
+    await page.route('**/lazy-feature-fixture', route => route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><meta charset="utf-8"><div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="false"></div><div id="container"><div id="main" data-runalyze-dashboard-url="/dashboard">${markup}</div></div>${scripts}`
+    }));
+    await page.goto('/lazy-feature-fixture');
+    await page.waitForFunction(() => window.Runalyze?.isReady());
+}
+
+test('map and select modules are requested once, after their first fragment', async ({ page }) => {
+    const requests = [];
+    page.on('request', request => {
+        if (featureChunks.test(new URL(request.url()).pathname)) {
+            requests.push(new URL(request.url()).pathname.match(featureChunks)[1]);
+        }
+    });
+    let release;
+    const delayed = new Promise(resolve => { release = resolve; });
+    await page.route(url => featureChunks.test(url.pathname), async route => {
+        await delayed;
+        await route.continue();
+    });
+    await openFixture(page);
+    expect(requests).toEqual([]);
+
+    await page.evaluate(() => {
+        document.querySelector('#main').innerHTML = '<div hidden data-runalyze-map="{}"></div><select multiple data-runalyze-multi-select><option value="1">One</option><option value="2">Two</option></select>';
+        Runalyze.reinit();
+        Runalyze.reinit();
+    });
+    await expect.poll(() => [...requests].sort()).toEqual(['maps', 'multi-select']);
+    await page.evaluate(() => {
+        window.removedSelect = document.querySelector('select');
+        document.querySelector('#main').innerHTML = '<div hidden data-runalyze-map="{}"></div><select multiple data-runalyze-multi-select><option value="1">One</option><option value="2">Two</option></select>';
+        Runalyze.reinit();
+    });
+    release();
+    await page.waitForFunction(() => window.RunalyzeLeaflet?.Routes && document.querySelector('select').tomselect);
+    await expect(page.locator('.ts-wrapper')).toHaveCount(1);
+    expect(await page.evaluate(() => Boolean(window.removedSelect.tomselect))).toBe(false);
+
+    await page.evaluate(() => {
+        window.firstSelect = document.querySelector('select');
+        window.firstSelect.tomselect.addItem('1');
+        Runalyze.reinit();
+    });
+    await expect(page.locator('select')).toHaveValues(['1']);
+    await page.evaluate(() => {
+        document.querySelector('#main').innerHTML = '<select multiple data-runalyze-multi-select><option value="3">Three</option></select>';
+        Runalyze.reinit();
+    });
+    await page.waitForFunction(() => !window.firstSelect.tomselect && document.querySelector('select').tomselect);
+    await expect(page.locator('.ts-wrapper')).toHaveCount(1);
+    expect([...requests].sort()).toEqual(['maps', 'multi-select']);
+});
+
+test('failed feature requests keep the native select and upload controls usable', async ({ page }) => {
+    await page.route(url => featureChunks.test(url.pathname), route => route.abort());
+    await openFixture(page, `
+        <div data-runalyze-map="{}" data-map-error="Map unavailable"></div>
+        <label for="sports">Sports</label><select id="sports" multiple data-runalyze-multi-select><option value="1">One</option><option value="2">Two</option></select>
+        <div data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-csrf-token="fixture" data-import-url="/fixture/import" data-upload-error="Upload unavailable"><input type="file" data-extensions=".fit"></div>
+    `);
+    await expect(page.getByText('Map unavailable')).toBeVisible();
+    await page.getByLabel('Sports').selectOption(['2']);
+    await expect(page.getByLabel('Sports')).toHaveValues(['2']);
+    await expect(page.locator('.ts-wrapper')).toHaveCount(0);
+
+    const upload = page.locator('input[type=file]');
+    await upload.setInputFiles({ name: 'test.fit', mimeType: 'application/octet-stream', buffer: Buffer.from('fixture') });
+    await expect(page.getByText('Upload unavailable')).toBeVisible();
+    await expect(upload).toBeEnabled();
+    await expect(page.locator('[data-runalyze-activity-upload]')).not.toHaveClass(/loading/);
+});

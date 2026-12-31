@@ -6,6 +6,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from stylesheet_browser_fixture import run_dom_result_fixture
+
 ROOT = Path(__file__).resolve().parents[2]
 
 FIXTURE = """
@@ -541,11 +543,15 @@ def run(browser, tags, module, initializer, mode, timezone):
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "activity.html"
+        entries = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+        editor = next(path for path in entries["entryPoints"]["runtime-full"]["dynamic"]
+                      if path.startswith("build/activity-form-"))
         setup = (
             f'<script type="module">import {{ createActivityForm }} from "{module}";'
             f'import {{ initializeActivityForm }} from "{initializer}";'
+            + ('window.activityFormUnderTest = createActivityForm();' if mode == "module" else
+               f'import "{(ROOT / "public" / editor).as_uri()}";')
             + "document.getElementById('activity').setAttribute('data-activity-form', 'true');"
-            + ('window.activityFormUnderTest = createActivityForm();' if mode == "module" else "")
             + f'{SCRIPT}</script>'
         )
         page.write_text(
@@ -563,12 +569,16 @@ def run_deferred(browser, tags, timezone):
     )
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
-        page = directory / "activity-deferred.html"
+        page = directory / "index.html"
+        (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
+        entries = json.loads((ROOT / "public/build/entrypoints.json").read_text())
+        tags = "".join(f'<script type="module" src="/{path.lstrip("/")}"></script>'
+                       for path in entries["entryPoints"]["runtime-full"]["js"])
         page.write_text(
             fixture + tags
             + """<script>
 const originalForm = document.getElementById('activity').outerHTML;
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     try {
         const $ = window.jQuery;
         const equal = (actual, expected) => {
@@ -577,8 +587,11 @@ document.addEventListener('DOMContentLoaded', () => {
         equal(typeof window.__runalyzeQueueFlush, 'undefined');
         equal(typeof window.__runalyzeShimFlushed, 'undefined');
         equal(typeof Runalyze.initializeActivityForm, 'undefined');
-        // The unmarked page must initialize before DOMContentLoaded, without Runalyze.init/reinit.
+        // The unmarked form loads its enhancement without bootstrapping the page.
         equal(Runalyze.isReady(), false);
+        for (let attempt = 0; !Runalyze.ActivityForm && attempt < 100; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 25));
+        }
         equal($('#activity_pace').val(), '5:00');
         equal($('#activity_kcal').val(), '500');
 
@@ -957,7 +970,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>""",
             encoding="utf-8",
         )
-        assert_browser(browser, directory, page, timezone, "Vite lifecycle")
+        run_dom_result_fixture(browser, directory, timezone + " Vite lifecycle", env={**os.environ, "TZ": timezone})
 
 
 def assert_browser(browser, directory, page, timezone, mode):
