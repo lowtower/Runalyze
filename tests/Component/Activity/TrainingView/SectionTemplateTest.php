@@ -122,6 +122,31 @@ final class SectionTemplateTest extends KernelTestCase
         ]);
     }
 
+    #[TestWith(['var(--color-zone-1)'])]
+    #[TestWith(['#ffcc00'])]
+    public function testZoneBarKeepsItsFillAndHasAContrastingOutline(string $color): void
+    {
+        $table = new Crawler($this->renderTemplate('activity/training_view/table_zones.html.twig', [
+            'caption' => 'Heart rate',
+            'header' => ['Zone', 'Share', 'Time', 'Distance'],
+            'show_average' => false,
+            'rows' => [[
+                'zone' => 'Z1',
+                'range' => '',
+                'percentage' => 25,
+                'color' => $color,
+                'time' => '15:00',
+                'distance' => '3 km',
+            ]],
+            'messages' => [],
+        ]));
+        $bar = $table->filter('tbody svg rect');
+
+        $this->assertSame($color, $bar->attr('fill'));
+        $this->assertSame('var(--color-outline)', $bar->attr('stroke'));
+        $this->assertSame('25%', $bar->attr('width'));
+    }
+
     public function testMissingDeviationHasNoBar(): void
     {
         $table = $this->deviation(null);

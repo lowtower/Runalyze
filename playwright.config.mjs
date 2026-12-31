@@ -19,10 +19,11 @@ export default defineConfig({
         },
         screenshot: 'only-on-failure',
     },
+    testMatch: '**/*.spec.mjs',
     projects: [
-        { name: 'application', use: chrome, testMatch: 'application.spec.mjs' },
+        { name: 'application', use: chrome, testMatch: '**/application.spec.mjs' },
         // These tests need the activity that the application tests have imported.
         ...Object.entries({ chrome, firefox: { browserName: 'firefox' }, webkit: { browserName: 'webkit' } })
-            .map(([name, use]) => ({ name, use, testMatch: /(activity|appearance|forms|navigation|overview)\.spec\.mjs$/, dependencies: ['application'] })),
+            .map(([name, use]) => ({ name, use, testIgnore: '**/application.spec.mjs', dependencies: ['application'] })),
     ],
 });
