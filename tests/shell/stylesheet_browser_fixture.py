@@ -9,7 +9,7 @@ from time import monotonic
 from urllib.parse import urlsplit
 
 
-def run_browser_fixture(browser, directory, label, *, post_handlers=None):
+def run_browser_fixture(browser, directory, label, *, post_handlers=None, env=None):
     responses = []
     reports = []
     finished = Event()
@@ -51,7 +51,7 @@ def run_browser_fixture(browser, directory, label, *, post_handlers=None):
                     [browser, "--headless", "--disable-gpu", "--no-sandbox",
                      "--user-data-dir=" + str(directory / "profile"),
                      f"http://127.0.0.1:{server.server_port}/index.html"],
-                    stdout=log, stderr=subprocess.STDOUT,
+                    stdout=log, stderr=subprocess.STDOUT, env=env,
                 )
                 try:
                     deadline = monotonic() + 60
@@ -74,3 +74,22 @@ def run_browser_fixture(browser, directory, label, *, post_handlers=None):
             thread.join()
 
     return reports[0], responses
+
+def run_dom_result_fixture(browser, directory, label, *, env=None):
+    """Wait for an asynchronous DOM fixture to report its result."""
+    page = directory / "index.html"
+    page.write_text(page.read_text(encoding="utf-8") + """
+<script>
+const result = document.getElementById('result');
+const observer = new MutationObserver(report);
+function report() {
+    if (result.textContent === 'pending') return;
+    observer.disconnect();
+    fetch('/result', {method: 'POST', body: JSON.stringify(
+        result.textContent === 'passed' ? {passed: true} : {error: result.textContent}
+    )});
+}
+observer.observe(result, {childList: true, subtree: true, characterData: true});
+report();
+</script>""", encoding="utf-8")
+    return run_browser_fixture(browser, directory, label, env=env)

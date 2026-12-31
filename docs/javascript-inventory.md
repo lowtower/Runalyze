@@ -38,15 +38,16 @@ The build configuration, Playwright and shell tests run separately.
 | --- | --- |
 | `assets/runtime-base.js` | Pace for progress, jQuery, compatibility helpers, Tablesorter and its pager. Navigation uses Bootstrap Dropdown and Offcanvas. Tooltips also use Bootstrap. Dropdown and Tooltip use Popper. |
 | `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. The activity menu, overlays, settings, dashboard and editor still share this runtime. |
-| `assets/modules/feature.mjs` | Activity and backup uploads both reach Uppy and XHR Upload. Form controls reach Tom Select. The formatter uses Luxon durations. |
-| `assets/runtime-maps-and-vendors.js` | Leaflet and the route and layer extensions, the relative time element and ifvisible.js. Notification polling uses `ifvisible.onEvery`. |
+| `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. The formatter uses Luxon durations. |
+| `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
+| `assets/runtime-maps-and-vendors.js` | Sport, relative time element and ifvisible.js. Notification polling uses `ifvisible.onEvery`. |
 | `assets/modules/application-lifecycle.mjs` | Registers the dashboard, forms, editor, notifications, settings and charts. Password reveal and registration time zone detection only need browser APIs. |
 | `assets/modules/charts/` | Chart forms and specifications load polynomial regression eagerly. The renderer imports ECharts. The two plot views share D3 array, axis, scale, color, selection and shape modules. |
 
 Check the consumers of `window.$`, `window.jQuery`, `window.Runalyze`,
 `window.L`, `window.Pace` and `window.ifvisible` when splitting entries.
-Pace restarts during feature navigation and activity changes. Moving Leaflet
-requires coordinating the global map object with both extensions and chart controls.
+Pace restarts during feature navigation and activity changes. The lazy map module creates the global map object and both extensions before
+mounting the current map. Chart controls resolve the current map during interaction.
 
 ## Public pages and tests
 
@@ -62,3 +63,27 @@ checks in `DefaultControllerTest`, including subdirectory and AJAX requests.
 The shell registration fixture checks pointer and keyboard events and unavailable
 time zones. The dashboard fixture checks the entry list. Extend the existing
 Playwright sign-in and recovery tests with JavaScript disabled.
+
+
+## Bundle 3: load features on demand
+
+Production build compared with develop `7a35fd9` (after #947) (Node 22.23.5, gzip 6, Brotli 5).
+These are per-file sizes, not browser transfer or execution measurements.
+
+| Chunk | Raw | gzip | Brotli | When requested |
+| --- | ---: | ---: | ---: | --- |
+| runtime-full (before) | 712663 | 219991 | 208880 | Full application |
+| runtime-full (after) | 451778 | 140316 | 133250 | Full application |
+| maps | 159150 | 46452 | 44411 | A map is present |
+| multi-select | 42846 | 15080 | 14664 | An enhanced select is present |
+| upload | 49264 | 16325 | 15837 | A file is selected for activity or backup import |
+| activity-form | 10393 | 3332 | 3172 | An activity form is present |
+
+The initial runtime is 260885 bytes smaller (36.6%). The four feature chunks
+reuse the existing dependencies when necessary. CSS, fonts, charts and map tile
+requests are not included. The map and select tests use actual script requests,
+including a delayed response while a fragment is replaced; the upload fixture
+checks that the upload module is requested only after file selection, at both
+the web root and a subdirectory. Native select values and the upload error
+message remain available if a feature module fails to load. Maps display the
+existing map error message. Uploads require JavaScript.
