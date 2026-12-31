@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block settings_content %}
-    <div class="rounded-box border border-base-300 bg-base-100 p-2">
+    <twig:Section>
         {% if values is empty %}
             <p class="text-muted">{% trans %}No data available.{% endtrans %}</p>
         {% else %}
@@ -31,7 +31,7 @@
                         {# @var entry \App\Entity\User #}
                         {% set date = entry.time|date('d.m.Y') %}
                         <tr>
-                            <td class="font-semibold @max-2xl:flex-1 @max-2xl:basis-3/4"><a class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ url('body-values-edit', {id: entry.id}) }}">{{ date }}</a></td>
+                            <td class="font-semibold @max-2xl:flex-1 @max-2xl:basis-[calc(100%-5rem)]"><a class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ url('body-values-edit', {id: entry.id}) }}">{{ date }}</a></td>
                             {% for label, value in {
                                 ('Weight'|trans): entry.weight ? weight(entry.weight, unitWeight).value ~ ' ' ~ unitWeight.appendix : '',
                                 ('Sleep duration'|trans): entry.sleepDuration ? (60 * entry.sleepDuration)|date('G:i', false) : '',
@@ -51,7 +51,7 @@
             </twig:Table>
             <twig:TablePager target="#list-of-all-body-values" />
         {% endif %}
-    </div>
+    </twig:Section>
 
     {% if app.request.xmlHttpRequest and reloadRequested is defined %}
         <template data-runalyze-command="reload-content"></template>

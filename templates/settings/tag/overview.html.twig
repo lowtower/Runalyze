@@ -4,11 +4,11 @@
 
 {% block settings_content %}
     <p class="mb-2">{% trans %}This list shows all your activity tags.{% endtrans %} {% trans %}You can add new tags in the activity form.{% endtrans %}</p>
-    <div class="rounded-box border border-base-300 bg-base-100 p-3">
+    <twig:Section>
         {% if tags is empty %}
             <p class="text-muted">{% trans %}You don't have any activity tags.{% endtrans %}</p>
         {% else %}
-            <ul id="tags">
+            <ul id="tags" class="zebra">
                 {% for tag in tags %}
                     <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" :name="tag.tag" :edit="url('settings-tags-edit', {id: tag.id})" :search="url('search', {get: 'true', tagid: tag.id})">
                         <twig:block name="actions"><twig:DeleteButton :ajax="app.request.xmlHttpRequest" :action="url('settings-tags-delete', {id: tag.id})" token="deleteTag" :name="tag.tag" /></twig:block>
@@ -16,5 +16,5 @@
                 {% endfor %}
             </ul>
         {% endif %}
-    </div>
+    </twig:Section>
 {% endblock %}

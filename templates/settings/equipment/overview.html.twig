@@ -3,11 +3,11 @@
 {% set page_title = 'Your equipment categories'|trans %}
 
 {% block settings_content %}
-    <div class="mb-2 rounded-box border border-base-300 bg-base-100 p-3">
+    <twig:Section class="mb-2">
         {% if equipmentTypes is empty %}
             <p class="text-muted">{% trans %}You don't have any equipment so far.{% endtrans %}</p>
         {% else %}
-            <ul id="equipment-categories">
+            <ul id="equipment-categories" class="zebra">
                 {% for type in equipmentTypes %}
                     {# @var type \App\Entity\EquipmentType #}
                     <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" :name="type.name" :edit="url('equipment-category-edit', {id: type.id})">
@@ -24,6 +24,6 @@
                 {% endfor %}
             </ul>
         {% endif %}
-    </div>
+    </twig:Section>
     <twig:Button variant="outline" small icon="plus" class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ url('equipment-category-add') }}">{{ 'Add an equipment category'|trans }}</twig:Button>
 {% endblock %}

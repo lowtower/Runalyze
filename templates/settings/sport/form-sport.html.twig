@@ -85,25 +85,27 @@
         <h2 class="mt-3 mb-1 text-[0.9375rem] font-semibold">{{ 'Assigned activity types'|trans }}</h2>
         <p class="mb-2">{% trans %}Activity types are useful to separate your activities into different categories. An activity type can only belong to one sport.{% endtrans %}</p>
         {% if types is not empty %}
-            <ul id="assigned-sport-types" class="mb-2 rounded-box border border-base-300 bg-base-100 p-3">
-                {% for type in types %}
-                    {# @var type \App\Entity\Type #}
-                    <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" name="{{ type.name }} ({{ type.abbr }})" :edit="url('sport-type-edit', {id: type.id})" :search="url('search', {get: 'true', typeid: type.id})">
-                        <twig:block name="details">
-                            {% if type.hrAvg %}<span>{{ 'avg. HR'|trans }}: {{ type.hrAvg }} bpm</span>{% endif %}
-                            {% if type.qualitySession %}<span>{{ 'Quality session'|trans }}</span>{% endif %}
-                            {% if type.displayMode.name != 'InheritFromSport' %}<span>{{ 'Calendar view'|trans }}: {{ type.displayMode|trans }}</span>{% endif %}
-                        </twig:block>
-                        <twig:block name="actions">
-                            {% if hasTrainings[type.id] is defined %}
-                                <twig:LockedDelete reason="{{ 'Activity type cannot be deleted.'|trans }} {{ 'You have activities associated with this type.'|trans }}" />
-                            {% else %}
-                                <twig:DeleteButton :ajax="app.request.xmlHttpRequest" :action="url('sport-type-delete', {id: type.id})" token="deleteSportType" :name="type.name" />
-                            {% endif %}
-                        </twig:block>
-                    </twig:ListItem>
-                {% endfor %}
-            </ul>
+            <twig:Section class="mb-2">
+                <ul id="assigned-sport-types" class="zebra">
+                    {% for type in types %}
+                        {# @var type \App\Entity\Type #}
+                        <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" name="{{ type.name }} ({{ type.abbr }})" :edit="url('sport-type-edit', {id: type.id})" :search="url('search', {get: 'true', typeid: type.id})">
+                            <twig:block name="details">
+                                {% if type.hrAvg %}<span>{{ 'avg. HR'|trans }}: {{ type.hrAvg }} bpm</span>{% endif %}
+                                {% if type.qualitySession %}<span>{{ 'Quality session'|trans }}</span>{% endif %}
+                                {% if type.displayMode.name != 'InheritFromSport' %}<span>{{ 'Calendar view'|trans }}: {{ type.displayMode|trans }}</span>{% endif %}
+                            </twig:block>
+                            <twig:block name="actions">
+                                {% if hasTrainings[type.id] is defined %}
+                                    <twig:LockedDelete reason="{{ 'Activity type cannot be deleted.'|trans }} {{ 'You have activities associated with this type.'|trans }}" />
+                                {% else %}
+                                    <twig:DeleteButton :ajax="app.request.xmlHttpRequest" :action="url('sport-type-delete', {id: type.id})" token="deleteSportType" :name="type.name" />
+                                {% endif %}
+                            </twig:block>
+                        </twig:ListItem>
+                    {% endfor %}
+                </ul>
+            </twig:Section>
         {% endif %}
         <twig:Button variant="outline" small icon="plus" class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ url('sport-type-add', {sportid: sport.id}) }}">{{ 'Add activity type'|trans }}</twig:Button>
 

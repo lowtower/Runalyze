@@ -55,7 +55,7 @@ test('uses a single-row top legend and the Runalyze palette without overriding e
             { name: 'Pace', color: '#000088', visible: false, data: [[0, 20]] }
         ]
     });
-    assert.deepEqual(options.color, ['#C61D17', '#E68617', '#8A1196', '#E6BE17', '#38219F']);
+    assert.deepEqual(options.color, ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'warning', 'outline']);
     assert.equal(options.series[0].itemStyle, undefined);
     assert.equal(options.series[1].itemStyle.color, '#000088');
     assert.equal(options.legend.type, 'scroll');
@@ -163,6 +163,16 @@ test('uses readable calendar labels and independent body-value axes', () => {
     assert.equal(formatChartValue(71.54, { unit: 'kg', decimals: 1, trimTrailingZeros: true }), '71.5 kg');
 });
 
+test('draws marked areas in a visible theme color', () => {
+    const options = buildChartOptions({
+        xAxis: { type: 'time' },
+        yAxes: [{}],
+        series: [{ name: 'CTL', data: [[0, 1]], markings: [{ axis: 'x', from: 1, to: 2 }] }]
+    }, color => color === 'outline' ? '#6f7da3' : color);
+
+    assert.deepEqual(options.series[0].markArea.data[0][0].itemStyle, { color: '#6f7da3', opacity: 0.15 });
+});
+
 test('maps body-value target markings and calendar labels', () => {
     const options = buildChartOptions({
         xAxis: { type: 'time', formatter: { kind: 'month-year', locale: 'en-US', timeZone: 'UTC' } },
@@ -214,13 +224,15 @@ test('registry waits for visibility, reuses instances and disposes detached elem
             return chart;
         }
     });
-    const first = { id: 'plot', clientWidth: 0, clientHeight: 200, isConnected: true };
+    const ownerDocument = { defaultView: { getComputedStyle: () => ({ getPropertyValue: name => 'value of ' + name }) } };
+    const first = { id: 'plot', clientWidth: 0, clientHeight: 200, isConnected: true, ownerDocument };
     assert.equal(registry.mount(first, specification), null);
     assert.equal(created.length, 0);
     first.clientWidth = 400;
     notify([{ target: first }]);
     const chart = registry.get(first);
     assert.equal(created.length, 1);
+    assert.equal(chart.options.color[0], 'value of --color-chart-1');
     assert.equal(registry.mount(first, specification), chart);
     assert.equal(chart.resizes, 1);
     first.isConnected = false;
