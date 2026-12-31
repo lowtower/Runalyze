@@ -24,9 +24,9 @@ use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
@@ -78,14 +78,38 @@ class JsonImportToolController extends AbstractController
      * @throws AccessDeniedException if the CSRF token is invalid
      */
     #[Route(path: '/tools/backup-import/upload', name: 'tools-backup-json-upload', methods: ['POST'])]
-    public function backupUploadAction(Request $request, #[CurrentUser] Account $account): JsonResponse
+    public function backupUploadAction(Request $request, #[CurrentUser] Account $account): Response
+    {
+        $error = $this->storeUploadedBackup($request, $account);
+
+        // Only the button for browsers without JavaScript sends this field.
+        if ($request->request->has('submit')) {
+            if ($error === null) {
+                return $this->redirectToRoute('tools-backup-json-import', status: Response::HTTP_SEE_OTHER);
+            }
+
+            $this->addFlash('error', $error);
+
+            return $this->redirectToRoute('tools-backup-json', status: Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->json($error === null ? [
+            'success' => true,
+        ] : [
+            'error' => $error,
+        ]);
+    }
+
+    /**
+     * @return ?string the translated error or null on success
+     * @throws AccessDeniedException if the CSRF token is invalid
+     */
+    private function storeUploadedBackup(Request $request, Account $account): ?string
     {
         $backupFile = $request->files->get('file');
 
         if (! $backupFile instanceof UploadedFile) {
-            return $this->json([
-                'error' => $this->translator->trans('File upload did not work.'),
-            ]);
+            return $this->translator->trans('File upload did not work.');
         }
 
         if (! $this->isCsrfTokenValid('backup-upload', $request->request->getString('_token'))) {
@@ -95,15 +119,11 @@ class JsonImportToolController extends AbstractController
         $filename = UploadFilename::fromClientOriginalName($backupFile->getClientOriginalName());
 
         if ($filename === null) {
-            return $this->json([
-                'error' => $this->translator->trans('Invalid file name.'),
-            ]);
+            return $this->translator->trans('Invalid file name.');
         }
 
         if (! FilenameHandler::validateImportFileExtension($filename)) {
-            return $this->json([
-                'error' => $this->translator->trans('Wrong file extension.'),
-            ]);
+            return $this->translator->trans('Wrong file extension.');
         }
 
         // The original client filename must never be used as a storage path:
@@ -120,9 +140,7 @@ class JsonImportToolController extends AbstractController
                 'exception' => $exception,
             ]);
 
-            return $this->json([
-                'error' => $this->translator->trans('Moving file did not work.'),
-            ]);
+            return $this->translator->trans('Moving file did not work.');
         }
 
         $session = $request->getSession();
@@ -132,9 +150,7 @@ class JsonImportToolController extends AbstractController
             $this->removeImportFile($this->getImportFilePath() . $previous);
         }
 
-        return $this->json([
-            'success' => true,
-        ]);
+        return null;
     }
 
     /**
@@ -234,9 +250,13 @@ class JsonImportToolController extends AbstractController
         $session->remove('json-import.file');
         $this->removeImportFile($filePath . $filename);
 
-        return $this->render('tools/backup/import_finish.html.twig', [
-            'results' => $importer->results(),
-        ]);
+        if ($request->isXmlHttpRequest()) {
+            return $this->renderUploadForm($importer->results());
+        }
+
+        $this->addFlash('backup_import.results', $importer->results());
+
+        return $this->redirectToRoute('tools-backup-json', status: Response::HTTP_SEE_OTHER);
     }
 
     private function removeImportFile(string $path): void
@@ -263,10 +283,23 @@ class JsonImportToolController extends AbstractController
     }
 
     #[Route(path: '/tools/backup-import', name: 'tools-backup-json', methods: ['GET'])]
-    public function uploadFormAction(): Response
+    public function uploadFormAction(Request $request): Response
+    {
+        $session = $request->getSession();
+
+        return $this->renderUploadForm($session instanceof FlashBagAwareSessionInterface
+            ? $session->getFlashBag()->get('backup_import.results')[0] ?? null
+            : null);
+    }
+
+    /**
+     * @param ?list<array{label: string, deleted: int, updated: int, inserted: int}> $results
+     */
+    private function renderUploadForm(?array $results): Response
     {
         return $this->render('tools/backup/upload_form.html.twig', [
             'runalyzeVersion' => $this->runalyzeVersion,
+            'results' => $results,
         ]);
     }
 }

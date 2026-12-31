@@ -15,6 +15,7 @@ use App\Component\Tool\DatabaseCleanup\JobLoop;
 use App\Component\Tool\Poster\Availability;
 use App\Component\Tool\Poster\FileHandler;
 use App\Component\Tool\TrendAnalysis\TrendAnalysisDataQuery;
+use App\Component\Tool\VO2maxAnalysis\RaceSorting;
 use App\Component\Tool\VO2maxAnalysis\VO2maxAnalysis;
 use App\Entity\Account;
 use App\Form\Tools\Anova\AnovaData;
@@ -38,6 +39,7 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -52,6 +54,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[IsGranted('ROLE_USER')]
 class ToolsController extends AbstractController
 {
+    private const int RACES_PER_PAGE = 20;
+
     public function __construct(
         private readonly SportRepository $sportRepository,
         private readonly TrainingRepository $trainingRepository,
@@ -77,10 +81,22 @@ class ToolsController extends AbstractController
         $form = $this->createForm(DatabaseCleanupType::class, $defaultData);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid() && $form->getData()['mode'] !== null) {
+        $messages = [];
+
+        if ($form->isSubmitted() && $form->isValid()) {
             $requestData = $form->getData();
-            if ($requestData['mode'] === 'general') {
-                $job = new JobGeneral(
+            // The general statistics are based on the values of the activities.
+            $jobs = [
+                new JobLoop(
+                    $requestData,
+                    $this->cleanupConnection,
+                    $account->requireId(),
+                    $this->databasePrefix,
+                    $this->translator,
+                    $this->configurationManager->getList($account),
+                    $account->getGender()
+                ),
+                new JobGeneral(
                     $requestData,
                     $account,
                     $this->translator,
@@ -88,30 +104,28 @@ class ToolsController extends AbstractController
                     $this->configurationManager,
                     $equipmentStatisticsUpdater,
                     $heartRateStatisticsUpdater
-                );
-            } else {
-                $configuration = $this->configurationManager->getList($account);
+                ),
+            ];
 
-                $job = new JobLoop(
-                    $requestData,
-                    $this->cleanupConnection,
-                    $account->requireId(),
-                    $this->databasePrefix,
-                    $this->translator,
-                    $configuration,
-                    $account->getGender()
-                );
+            foreach ($jobs as $job) {
+                $job->run();
+                array_push($messages, ...$job->messages());
             }
 
-            $job->run();
+            if ($messages === []) {
+                $this->addFlash('warning', $this->translator->trans('Please select at least one task.'));
+            }
 
-            return $this->render('tools/database_cleanup/results.html.twig', [
-                'messages' => $job->messages(),
-            ]);
+            if (! $request->isXmlHttpRequest()) {
+                $this->addFlash('database_cleanup.messages', $messages);
+
+                return $this->redirectToRoute('tools-cleanup', status: Response::HTTP_SEE_OTHER);
+            }
         }
 
-        return $this->render('tools/database_cleanup/form.html.twig', [
+        return $this->render('tools/database_cleanup.html.twig', [
             'form' => $form->createView(),
+            'messages' => $messages,
         ]);
     }
 
@@ -176,8 +190,18 @@ class ToolsController extends AbstractController
      * @throws AccessDeniedException if the user is not logged in
      */
     #[Route(path: '/tools/vo2max-analysis', name: 'tools-vo2max-analysis', methods: ['GET'])]
-    public function vo2maxAnalysisAction(#[CurrentUser] Account $account): Response
-    {
+    public function vo2maxAnalysisAction(
+        #[CurrentUser]
+        Account $account,
+        #[MapQueryParameter]
+        RaceSorting $sort = RaceSorting::Date,
+        #[MapQueryParameter]
+        bool $ascending = false,
+        #[MapQueryParameter(options: [
+            'min_range' => 1,
+        ])]
+        int $page = 1
+    ): Response {
         $configuration = $this->configurationManager
             ->getList();
         $correctionFactor = $configuration->getVO2maxCorrectionFactor();
@@ -194,8 +218,16 @@ class ToolsController extends AbstractController
                 ->getRunningSport()
         );
 
+        $pages = max(1, (int) ceil(count($races) / self::RACES_PER_PAGE));
+        $page = min($page, $pages);
+
         return $this->render('tools/vo2max_analysis.html.twig', [
-            'races' => $races,
+            'races' => array_slice($sort->sort($races, $ascending), ($page - 1) * self::RACES_PER_PAGE, self::RACES_PER_PAGE),
+            'sortings' => RaceSorting::cases(),
+            'sorting' => $sort,
+            'ascending' => $ascending,
+            'page' => $page,
+            'pages' => $pages,
             'vo2maxFactor' => $correctionFactor,
         ]);
     }
@@ -332,11 +364,11 @@ class ToolsController extends AbstractController
                     $formdata['raceColor']
                 ));
 
-                return $this->render('tools/poster_success.html.twig', [
-                    'posterStoragePeriod' => $this->posterStoragePeriod,
-                    'listing' => $this->fileHandler
-                        ->getFileList($account),
-                ]);
+                $this->addFlash('success', $this->translator->trans('The poster generation has been queued and you will receive a notification as soon as your poster is ready for download.'));
+
+                if (! $request->isXmlHttpRequest()) {
+                    return $this->redirectToRoute('poster', status: Response::HTTP_SEE_OTHER);
+                }
             }
         }
 
