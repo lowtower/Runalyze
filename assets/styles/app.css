@@ -230,15 +230,14 @@
 
     /* On phones every light row has a frame of its own instead of one around the whole table. */
     @media (width < 40rem) {
-        .framed-rows .zebra:is(table) {
+        .framed-rows table.zebra,
+        .framed-rows .zebra tbody {
             display: block;
         }
 
-        .framed-rows .zebra:is(ul),
-        .framed-rows .zebra tbody {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr);
-            gap: 3px;
+        .framed-rows .zebra tbody tr + tr,
+        .framed-rows .zebra > li + li {
+            margin-top: 3px;
         }
 
         .framed-rows .zebra tbody tr {
