@@ -5,27 +5,51 @@
 
 {% block settings_content %}
     <twig:Section>
-        {% if statistics.count == 0 %}
+        {% if rows is empty %}
             <p class="text-muted">{% trans %}There are no equipment objects for this category.{% endtrans %}</p>
         {% else %}
-            <twig:Table :caption="category.name" compact stacked="wide" id="list-of-all-equipment" data-runalyze-tablesorter>
+            {% set columns = {
+                name: 'Name'|trans,
+                activities: 'x-times'|trans,
+                since: 'since'|trans,
+                averageDistance: 'Ø ' ~ unitSystem.distanceUnit.appendix,
+                averagePace: 'Ø ' ~ 'Pace'|trans,
+                maximalDistance: 'max.'|trans ~ ' ' ~ unitSystem.distanceUnit.appendix,
+                maximalPace: 'max.'|trans ~ ' ' ~ 'Pace'|trans,
+                time: 'Time'|trans,
+                distance: 'Distance'|trans,
+                notes: 'Notes'|trans,
+            } %}
+            <form method="get" action="{{ path('equipment-category-table', {typeid: category.id}) }}" class="flex flex-wrap items-end gap-2 pb-2">
+                <label class="flex flex-col gap-1">
+                    <span class="text-xs text-muted">{{ 'Sort by'|trans }}</span>
+                    <select name="sort" class="d-select d-select-sm border-outline pointer-coarse:min-h-11">
+                        <option value="default"{% if sort == 'default' %} selected{% endif %}>{{ 'Default'|trans }}</option>
+                        {% for field, label in columns %}
+                            <option value="{{ field }}"{% if field == sort %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="flex flex-col gap-1">
+                    <span class="text-xs text-muted">{{ 'Order'|trans }}</span>
+                    <select name="ascending" class="d-select d-select-sm border-outline pointer-coarse:min-h-11">
+                        <option value="1"{% if ascending %} selected{% endif %}>{{ 'ascending'|trans }}</option>
+                        <option value="0"{% if not ascending %} selected{% endif %}>{{ 'descending'|trans }}</option>
+                    </select>
+                </label>
+                <button type="submit" class="d-btn d-btn-sm d-btn-outline rounded-full pointer-coarse:min-h-11">{{ 'Update'|trans }}</button>
+            </form>
+            <twig:Table :caption="category.name" compact stacked="wide" id="list-of-all-equipment">
                 <thead>
                     <tr>
-                        <th>{{ 'Name'|trans }}</th>
-                        <th data-sorter="x">{{ 'x-times'|trans }}</th>
-                        <th data-sorter="germandate">{{ 'since'|trans }}</th>
-                        <th data-sorter="distance-en">Ø {{ unitSystem.distanceUnit.appendix }}</th>
-                        <th>Ø {{ 'Pace'|trans }}</th>
-                        <th data-sorter="distance-en">{{ 'max.'|trans }} {{ unitSystem.distanceUnit.appendix }}</th>
-                        <th>{{ 'max.'|trans }} {{ 'Pace'|trans }}</th>
-                        <th data-sorter="resulttime">{{ 'Time'|trans }}</th>
-                        <th data-sorter="distance-en">{{ 'Distance'|trans }}</th>
-                        <th>{{ 'Notes'|trans }}</th>
-                        <th data-sorter="false"><span class="sr-only">{{ 'Edit equipment'|trans }}</span></th>
+                        {% for field, label in columns %}
+                            <th scope="col"{% if field == sort %} aria-sort="{{ ascending ? 'ascending' : 'descending' }}"{% endif %}>{{ label }}{% if field == sort %} <i class="fa fa-arrow-{{ ascending ? 'up' : 'down' }}" aria-hidden="true"></i>{% endif %}</th>
+                        {% endfor %}
+                        <th scope="col"><span class="sr-only">{{ 'Edit equipment'|trans }}</span></th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for row in statistics.statistics %}
+                    {% for row in rows %}
                         {# @var row \App\Model\Equipment\EquipmentStatistic #}
                         {% set equipment = row.equipment %}
                         {# @var equipment \App\Entity\Equipment #}
