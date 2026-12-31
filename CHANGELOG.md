@@ -39,6 +39,8 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - If there is no named element at the track, the lookup of route names uses settlements within 250 m. This helps for virtual routes that do not follow real ways.
 - The lookup of route names no longer adds tourist information, such as display boards, to the notes. If a new lookup has nothing for the notes, it removes the block of an earlier lookup. Existing activities are not changed.
 - If an Overpass server aborts the query, the lookup reports a failure or requests the next server. Before, it looked like a route without names.
+- The pages, emails, shared links and the installer show the new wordmark. The logo on the pages without login is as large as the logo in the menu.
+- Buttons, links, the logo and the favicon use the darker blue of the menu in the light theme. Buttons in emails use the same blue.
 - [Server backups](docs/lamp-installation.md#back-up) no longer contain the timezone index and downloaded terrain tiles. The restore steps create the index again.
 
 #### Fixed

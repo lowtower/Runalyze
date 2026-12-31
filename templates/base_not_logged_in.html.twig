@@ -5,7 +5,7 @@
 {% block body %}
     {% if not app.request.xmlHttpRequest %}
         <header class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6">
-            {{ include('_include/logo.html.twig', {compact: true}, with_context: false) }}
+            {{ include('_include/logo.html.twig', with_context: false) }}
             {% block languages %}
                 {% if app.current_route %}
                     <details class="relative ms-auto">
