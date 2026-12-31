@@ -122,3 +122,12 @@ a failed module request. The chart specification tests still check the
 same polynomial fit. The production lockfile and license inventory no
 longer contain Luxon or ifvisible.js. The stylesheet and supplementary
 license notices are unchanged.
+
+### Integration after #949
+
+The merged statistics and theme changes in develop `22641554` modify the
+initial runtime. Rebuilding the combined sources gives 319056 bytes
+(gzip 102973, Brotli 98332), compared with 450884 bytes (gzip 140043,
+Brotli 133024) on that develop revision. The reduction from Bundle 4
+remains 131828 bytes (29.2%). No statistics or theme changes are added
+to this pull request.

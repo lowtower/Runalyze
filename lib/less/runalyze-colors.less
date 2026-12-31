@@ -1,18 +1,10 @@
 @black:			#000;
 @white:			#fff;
-@red:			#800;
-@red-light:		#c1321d;
-@red-dark:		#b80000;
-@color-danger:  #B0413E;
+@red:			var(--color-error);
+@red-dark:		var(--color-error);
 
 
-.colored-light { background: #eee; }
-.colored-grey { background: #ccc; }
-.colored-blue { background: #3498db; }
-.colored-yellow { background: #ffc930; }
-.colored-orange { background: #ff6530; }
-.colored-red { background: @red-light; }
-.colored-green { background: #1dc132; }
+.colored-green { background: var(--color-success); }
 
 
 
@@ -25,4 +17,3 @@
 .color-facebook { color: @icon-color-facebook; }
 .color-google-plus { color: @icon-color-google-plus; }
 
-.color-danger { color: @color-danger; }

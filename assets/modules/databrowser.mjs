@@ -8,15 +8,8 @@ export function createDataBrowser({ $, runalyze }) {
     const self = {};
 
     const options = {
-        selectorContainer:    '#statistics-nav',
         selectorReload:        '#refreshDataBrowser'
     };
-
-    var $container;
-
-    function initObjects() {
-        $container = $( options.selectorContainer );
-    }
 
     function initInlineDropdownLinksForActivities() {
         $('#data-browser').find('.submenu [data-action]').off('click').on('click', function (e){
@@ -41,7 +34,6 @@ export function createDataBrowser({ $, runalyze }) {
     }
 
     self.init = function () {
-        initObjects();
         initInlineDropdownLinksForActivities();
     };
 

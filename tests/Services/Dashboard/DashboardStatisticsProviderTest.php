@@ -14,9 +14,13 @@ use App\Services\Dashboard\DashboardStatisticsProvider;
 use App\Services\PluginDiscovery;
 use App\Services\PluginInstallationManager;
 use App\Services\PluginSettingsProvider;
+use App\Tests\Fake\FakeTranslator;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\Route;
+use Symfony\Component\Routing\RouteCollection;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 
@@ -26,34 +30,20 @@ final class DashboardStatisticsProviderTest extends TestCase
     {
         $provider = $this->createProvider([
             $this->pluginData(17, Plugin::STATE_ACTIVE, 1),
+            $this->pluginData(18, Plugin::STATE_ACTIVE, 2),
         ]);
 
-        $statistics = $provider->getStatistics(new Request());
-
-        $this->assertSame([
-            [
-                'label' => 'Test statistics',
-                'href' => 'plugin/17',
-                'active' => true,
-                'children' => [],
-            ],
-        ], $statistics->navigation);
-        $this->assertSame(17, $statistics->pluginId);
-        $this->assertNull($statistics->activityId);
-        $this->assertTrue($statistics->hasActiveStatistics);
+        $this->assertSame(17, $provider->selectPlugin());
     }
 
     public function testItSelectsTheRequestedActivePlugin(): void
     {
         $provider = $this->createProvider([
-            $this->pluginData(23, Plugin::STATE_ACTIVE, 1),
+            $this->pluginData(17, Plugin::STATE_ACTIVE, 1),
+            $this->pluginData(23, Plugin::STATE_ACTIVE, 2),
         ]);
 
-        $statistics = $provider->getStatistics(new Request(query: [
-            'pluginid' => '23',
-        ]));
-
-        $this->assertSame(23, $statistics->pluginId);
+        $this->assertSame(23, $provider->selectPlugin(23));
     }
 
     public function testItFallsBackToTheFirstActivePluginWhenTheRequestedPluginIsInactive(): void
@@ -63,36 +53,17 @@ final class DashboardStatisticsProviderTest extends TestCase
             $this->pluginData(23, Plugin::STATE_INACTIVE, 2),
         ]);
 
-        $statistics = $provider->getStatistics(new Request(query: [
-            'pluginid' => '23',
-        ]));
-
-        $this->assertSame(17, $statistics->pluginId);
+        $this->assertSame(17, $provider->selectPlugin(23));
     }
 
-    public function testItReturnsNoPluginWhenNoStatisticsAreActive(): void
+    public function testItSelectsNoPluginWhenNoStatisticsAreActive(): void
     {
         $provider = $this->createProvider([
             $this->pluginData(17, Plugin::STATE_INACTIVE, 1),
         ]);
 
-        $statistics = $provider->getStatistics(new Request());
-
-        $this->assertNull($statistics->pluginId);
-        $this->assertFalse($statistics->hasActiveStatistics);
-    }
-
-    public function testActivitySelectionTakesPrecedenceOverPluginSelection(): void
-    {
-        $provider = $this->createProvider([]);
-
-        $statistics = $provider->getStatistics(new Request(query: [
-            'id' => '42',
-            'pluginid' => '23',
-        ]));
-
-        $this->assertSame(42, $statistics->activityId);
-        $this->assertNull($statistics->pluginId);
+        $this->assertNull($provider->selectPlugin());
+        $this->assertSame([], $provider->navigation(null));
     }
 
     public function testUnknownRequestedPluginIsNotSilentlyReplaced(): void
@@ -101,32 +72,7 @@ final class DashboardStatisticsProviderTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
 
-        $provider->getStatistics(new Request(query: [
-            'pluginid' => '999',
-        ]));
-    }
-
-    public function testItGroupsVariousStatisticsInASubmenu(): void
-    {
-        $provider = $this->createProvider([
-            $this->pluginData(31, Plugin::STATE_HIDDEN, 1),
-        ]);
-
-        $statistics = $provider->getStatistics(new Request());
-
-        $this->assertSame([
-            [
-                'label' => 'Miscellaneous',
-                'href' => '#',
-                'active' => false,
-                'children' => [
-                    [
-                        'label' => 'Test statistics',
-                        'href' => 'plugin/31',
-                    ],
-                ],
-            ],
-        ], $statistics->navigation);
+        $provider->selectPlugin(999);
     }
 
     public function testRequestedInstalledPluginCanBeSelectedEvenWhenItIsNotAStatistic(): void
@@ -135,12 +81,38 @@ final class DashboardStatisticsProviderTest extends TestCase
             $this->pluginData(41, Plugin::STATE_ACTIVE, 1, Plugin::TYPE_PANEL, 'TestPanel'),
         ]);
 
-        $statistics = $provider->getStatistics(new Request(query: [
-            'pluginid' => '41',
-        ]));
+        $this->assertSame(41, $provider->selectPlugin(41));
+        $this->assertSame([], $provider->navigation(41));
+    }
 
-        $this->assertSame(41, $statistics->pluginId);
-        $this->assertFalse($statistics->hasActiveStatistics);
+    public function testTheNavigationMarksTheSelectedStatisticAndGroupsVariousStatistics(): void
+    {
+        $provider = $this->createProvider([
+            $this->pluginData(17, Plugin::STATE_ACTIVE, 1),
+            $this->pluginData(31, Plugin::STATE_HIDDEN, 2),
+            $this->pluginData(32, Plugin::STATE_INACTIVE, 3),
+        ]);
+
+        $this->assertSame([
+            [
+                'label' => 'Test statistics',
+                'href' => '/plugin/17',
+                'active' => false,
+                'children' => [],
+            ],
+            [
+                'label' => 'Miscellaneous',
+                'href' => '',
+                'active' => true,
+                'children' => [
+                    [
+                        'label' => 'Test statistics',
+                        'href' => '/plugin/31',
+                        'active' => true,
+                    ],
+                ],
+            ],
+        ], $provider->navigation(31));
     }
 
     /**
@@ -163,12 +135,15 @@ final class DashboardStatisticsProviderTest extends TestCase
         $statistic->method('getName')->willReturn('Test statistics');
         $statistics = new StatisticsRegistry([$statistic]);
 
+        $routes = new RouteCollection();
+        $routes->add('plugin-display', new Route('/plugin/{id}'));
+
         return new DashboardStatisticsProvider(new PluginSettingsProvider(
             new PluginInstallationManager($repository, $tokenStorage, $panels, $statistics),
             new PluginDiscovery($panels, $statistics),
             $panels,
             $statistics
-        ), $statistics, new \App\Tests\Fake\FakeTranslator());
+        ), $statistics, new UrlGenerator($routes, new RequestContext()), new FakeTranslator());
     }
 
     /**
