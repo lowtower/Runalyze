@@ -19,16 +19,24 @@
       "preload": [],
       "dynamic": []
     },
+    "registration": {
+      "js": [
+        "build/registration-zpXn2WDF.js"
+      ],
+      "css": [],
+      "preload": [],
+      "dynamic": []
+    },
     "runtime-full": {
       "js": [
-        "build/runtime-full-CHL2uC0i.js"
+        "build/runtime-full-DpXBCb5m.js"
       ],
       "css": [],
       "preload": [],
       "dynamic": [
-        "build/race-performance-chart-view-C3dg10op.js",
-        "build/climb-score-view-CUQ3BHFT.js",
-        "build/renderer-Ca5dxAsc.js"
+        "build/race-performance-chart-view-Cc9iOi-n.js",
+        "build/climb-score-view-BU41RKdH.js",
+        "build/renderer-D4y5-YwK.js"
       ]
     },
     "ui": {
