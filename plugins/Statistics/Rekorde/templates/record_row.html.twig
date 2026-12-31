@@ -1,6 +1,6 @@
 {# The best ten values of a sport or period, the first one is the record. #}
 <li class="record-row rounded-field px-1.5 py-1 @5xl:flex @5xl:items-center @5xl:gap-2">
-    <h3 class="font-semibold @5xl:w-28 @5xl:shrink-0">{% if icon is defined %}<i class="{{ icon }}" aria-hidden="true"></i> {% endif %}{{ label }}</h3>
+    <h3 class="@5xl:w-28 @5xl:shrink-0">{% if icon is defined %}<i class="{{ icon }}" aria-hidden="true"></i> {% endif %}{{ label }}</h3>
     <ol class="grid min-w-0 flex-1 grid-cols-4 gap-x-1 tabular-nums @md:grid-cols-5 @4xl:grid-cols-10">
         {% for record in records %}
             <li class="min-w-0">

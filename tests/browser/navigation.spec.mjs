@@ -72,7 +72,7 @@ for (const [device, size] of [['phones', phone], ['wide screens', { width: 1280,
             await navigation(page).getByText('Configuration').click();
             await navigation(page).getByRole('link', { name, exact: true }).click();
             await expect(page).toHaveURL(new RegExp(`${path}$`));
-            await expect(page.locator('main#page #main [data-runalyze-dashboard-url] > header h1')).toBeVisible();
+            await expect(page.locator('main#page #main[data-runalyze-dashboard-url] header h1')).toBeVisible();
             await waitForApplication(page);
             await expect(page.locator('#panels > .panel')).toHaveCount(panelIds.length);
             await expect(page.locator('#panels')).toBeVisible();
@@ -92,6 +92,23 @@ for (const [device, size] of [['phones', phone], ['wide screens', { width: 1280,
         });
     }
 }
+
+test('all pages have the panels and a title of the same size at the same place', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const layout = () => page.evaluate(() => {
+        const title = document.querySelector('#main h1');
+        const { fontSize, fontWeight, fontStretch } = getComputedStyle(title);
+        const panels = document.querySelector('#panels').getBoundingClientRect();
+        return { fontSize, fontWeight, fontStretch, left: title.getBoundingClientRect().left, panelsLeft: panels.left, panelsTop: panels.top };
+    });
+    const overview = await layout();
+
+    for (const path of ['/calendar', '/activities', '/activity-sum', '/analysis', '/search', '/tools', '/activity/new', '/activity/upload', '/settings/general', '/body-values/table', '/dashboard/help', '/glossary/', '/admin']) {
+        await page.goto(path);
+        expect(await layout(), path).toEqual(overview);
+        expect(await page.locator('#main h1').first().evaluate(title => title.getBoundingClientRect().bottom), path).toBeLessThan(64);
+    }
+});
 
 test('the sidebar works with the keyboard', async ({ page }) => {
     await navigation(page).locator('summary', { hasText: 'Tools' }).press('Enter');

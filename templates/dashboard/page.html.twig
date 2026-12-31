@@ -1,25 +1,36 @@
 {% extends 'base_logged_in.twig' %}
 
+{# Layout of all pages: the content with the panels next to it. In a window there is only the content.
+   On wide screens the heading is in the same row as the buttons of the page header. #}
 {% block content %}
-    {% if app.request.xmlHttpRequest %}
-        {{ block('page_content') }}
-    {% else %}
-        <div class="grid min-w-0 grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_21.5rem]">
-            <div id="main" class="min-w-0" data-runalyze-dashboard-url="{{ path('dashboard') }}">
-                <div class="min-w-0 wrap-anywhere px-2 sm:px-3">
-                    {{ block('page_content') }}
-                </div>
-            </div>
-            {{ include('dashboard/panels-sidebar.html.twig', {}, with_context: false) }}
-        </div>
+    {{ app.request.xmlHttpRequest ? block('page_content') : block('layout') }}
+    {% if not app.request.xmlHttpRequest %}
+        {# The page already contains all changes from the preceding request. #}
         {% do automaticReloadCommand(app.session.flashBag) %}
     {% endif %}
 {% endblock %}
 
-{# Pages with text only need a title and a body. In a window the button to close it is next to the title. #}
+{% block layout %}
+    <div{% block container_attributes %}{% endblock %} class="grid min-w-0 grid-cols-1 items-start xl:has-[>#panels]:grid-cols-[minmax(0,1fr)_21.5rem]">
+        <div id="main" class="min-w-0 xl:-mt-16"{% block main_attributes %} data-runalyze-dashboard-url="{{ path('dashboard') }}"{% endblock %}>
+            {% block main %}
+                <div class="min-w-0 wrap-break-word px-2 sm:px-3">
+                    {{ block('page_content') }}
+                </div>
+            {% endblock %}
+        </div>
+        {% block panels %}
+            {# The request of the panels must not share the parameters of the page. #}
+            {{ include('dashboard/panels-sidebar.html.twig', {}, with_context: false) }}
+        {% endblock %}
+    </div>
+{% endblock %}
+
+{# Pages with text only need a title and a body. #}
 {% block page_content %}
-    <div class="@container flex max-w-4xl flex-col gap-2 py-2 text-[0.8125rem] leading-snug{{ app.request.xmlHttpRequest ? ' p-3' }}">
-        <h1 class="font-display text-[0.9375rem] font-semibold{{ app.request.xmlHttpRequest ? ' pe-8' }}">{% block page_title %}{% endblock %}</h1>
+    <div class="@container flex max-w-4xl flex-col gap-2 pb-2 text-[0.8125rem] leading-snug{{ app.request.xmlHttpRequest ? ' p-3' }}">
+        {% set title %}{% block page_title %}{% endblock %}{% endset %}
+        <twig:PageHeader :title="title" />
         {{ include('_include/flash_messages.html.twig') }}
         {% block page_body %}{% endblock %}
     </div>

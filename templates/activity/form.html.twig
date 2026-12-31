@@ -7,17 +7,17 @@
     {% set full = 'col-span-full' %}
     {% set lap_class = "flex flex-wrap items-center gap-1 [counter-increment:lap] before:w-5 before:text-muted before:content-[counter(lap)_'.'] @max-[22rem]:before:hidden" %}
 
-    <div class="@container p-3 text-[0.8125rem] leading-snug sm:p-4">
-        <header class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 pe-8">
+    <div class="@container pb-3 text-[0.8125rem] leading-snug{{ app.request.xmlHttpRequest ? ' p-3' }}">
+        <header class="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 py-1.5 in-[#main]:xl:min-h-16 in-[#ajax]:pe-8">
+            <h1 class="min-w-0 wrap-anywhere{{ isNew ? ' grow' }}">
+                {%- if isNew %}{{ 'Add activity'|trans }}{% else %}{{ decorator.title }}, {{ decorator.dateTime|date('d.m.Y H:i', false) }}{% endif -%}
+            </h1>
             {% if prev_activity_id is not null and not isMulti %}
                 <a id="ajax-prev" class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}d-btn d-btn-ghost d-btn-sm d-btn-square static no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ url('activity-edit', {'id': prev_activity_id}) }}"><i class="fa fa-chevron-left" aria-hidden="true"></i><span class="sr-only">{{ 'Previous activity'|trans }}</span></a>
             {% endif %}
             {% if next_activity_id is not null and not isMulti %}
                 <a id="ajax-next" class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}d-btn d-btn-ghost d-btn-sm d-btn-square static no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ url('activity-edit', {'id': next_activity_id}) }}"><i class="fa fa-chevron-right" aria-hidden="true"></i><span class="sr-only">{{ 'Next activity'|trans }}</span></a>
             {% endif %}
-            <h1 class="min-w-0 grow font-display text-lg leading-tight wrap-anywhere">
-                {%- if isNew %}{{ 'Add activity'|trans }}{% else %}{{ decorator.title }}, {{ decorator.dateTime|date('d.m.Y H:i', false) }}{% endif -%}
-            </h1>
             {% if isNew %}
                 {{ include('activity/form/create_navigation.html.twig', {current: 'activity-new'}, with_context=false) }}
             {% endif %}

@@ -37,7 +37,7 @@ Tailwind CSS 4 needs Chrome 111, Safari 16.4 or Firefox 128, see its [compatibil
 
 ### Components
 
-The building blocks are anonymous [Twig components](https://symfony.com/bundles/ux-twig-component/current/index.html) in `templates/components`: `Alert`, `Button`, `Card`, `FormSection`, `Menu`, `Metric`, `Navigation`, `Panel`, `Progress`, `Switcher`, `Table` and `Tabs`.
+The building blocks are anonymous [Twig components](https://symfony.com/bundles/ux-twig-component/current/index.html) in `templates/components`: `Alert`, `Button`, `Card`, `FormSection`, `Menu`, `Metric`, `Navigation`, `PageHeader`, `Panel`, `Progress`, `Switcher`, `Table` and `Tabs`.
 
 ```twig
 <twig:Card title="{{ 'Goals'|trans }}">
@@ -45,7 +45,9 @@ The building blocks are anonymous [Twig components](https://symfony.com/bundles/
 </twig:Card>
 ```
 
-Forms use the theme `form/ui.html.twig` by default. Rows with the variable `help_tooltip` show their help text behind a button instead of below the field. Pages with text only extend `dashboard/page.html.twig` and fill the blocks `page_title` and `page_body`; the class `text-content` formats text without own classes, such as the glossary.
+Forms use the theme `form/ui.html.twig` by default. Rows with the variable `help_tooltip` show their help text behind a button instead of below the field. Pages with text only fill the blocks `page_title` and `page_body` of `dashboard/page.html.twig`; the class `text-content` formats text without own classes, such as the glossary.
+
+All pages of the application extend `dashboard/page.html.twig`, directly or through the templates for tools, settings, statistics and the administration. It puts the panels next to the content. The component `PageHeader` shows the title with its menus and actions, on wide screens in the same row as the buttons for uploading and adding. The sizes of `h1`, `h2` and `h3` are set once in the base layer of `app.css`, so headings need no classes for their size.
 
 The page `/_ui` shows all components and the form theme, `/_ui?theme=dark` in the dark theme. It only exists in the environments `dev` and `test`. Add new components there, the browser tests check the page for accessibility problems with axe.
 
