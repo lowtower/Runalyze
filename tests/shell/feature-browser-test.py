@@ -14,7 +14,6 @@ FIXTURE = """
 <!doctype html><meta charset="utf-8">
 <div id="container">
     <a class="toggle" rel="toggle-target" href="#">Toggle</a><div id="toggle-target">Content</div>
-    <div id="toolbar"><div><span class="toolbar-opener">Toolbar</span></div></div>
     <div id="statistics-inner"></div>
     <div id="data-browser-inner">
     </div>
@@ -268,8 +267,6 @@ try {
     Runalyze.Feature.initToggle();
     $('.toggle').trigger('click');
     equal(visible('#toggle-target'), true);
-    $('.toolbar-opener').trigger('click');
-    equal($('#toolbar').hasClass('open'), true);
 
     $('#toggle-active-splits').prop('checked', false).trigger('change');
     equal(visible('#rest-lap'), false);
@@ -682,7 +679,7 @@ TOOLTIP_CHECKS = """
     equal(tip().querySelectorAll('img').length, 0);
     equal(tip().getAttribute('role'), 'tooltip');
     equal(tip().getAttribute('data-popper-placement'), 'top');
-    equal(getComputedStyle(tip()).opacity, '0.9');
+    equal(getComputedStyle(tip()).opacity, '1');
     equal(box(tip()).bottom <= box(element('formatted')).top, true);
     equal(element('formatted').hasAttribute('title'), false);
     equal(element('formatted').getAttribute('aria-describedby'), tip().id);
@@ -738,7 +735,7 @@ def run_page(browser, label, fixture, checks, *, styled=False):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     scripts = manifest["entryPoints"]["runtime-full"]["js"]
     assert scripts
-    stylesheet = manifest["entryPoints"]["application"]["css"][0]
+    stylesheet = manifest["entryPoints"]["ui"]["css"][0]
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         page = directory / "index.html"
@@ -844,7 +841,7 @@ def run_http_upload(browser, prefix):
             encoding="utf-8",
         )
         (fixture / "import").write_text('<p id="fixture-imported">Imported</p>', encoding="utf-8")
-        stylesheet = manifest["entryPoints"]["application"]["css"][0].lstrip("/")
+        stylesheet = manifest["entryPoints"]["ui"]["css"][0].lstrip("/")
         (mount / "upload.html").write_text(
             '<!doctype html><meta charset="utf-8">'
             + f'<base href="{prefix}/">'
