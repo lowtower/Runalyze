@@ -195,10 +195,10 @@ class ActivityDataview
     public function fitHRVscore(): string
     {
         if ($this->Activity->fitHRVscore() > 0) {
-            $hue = 128 - 64 * ($this->Activity->fitHRVscore() / 1000);
+            $share = round(min(100, $this->Activity->fitHRVscore() / 10));
             $tooltip = TooltipRenderer::attributes($this->translator->trans('HRV score') . ': ' . round($this->Activity->fitHRVscore()));
 
-            return '<i class="fa fa-fw fa-dot-circle" style="color:hsl(' . min(128, max(0, round($hue))) . ',74%,44%);" ' . $tooltip . '></i>';
+            return '<i class="fa fa-fw fa-dot-circle" style="color:color-mix(in oklab, var(--color-warning) ' . $share . '%, var(--color-success));" ' . $tooltip . '></i>';
         }
 
         return '';

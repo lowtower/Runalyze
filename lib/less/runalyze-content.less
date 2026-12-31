@@ -1,5 +1,5 @@
 @heading-border:				#ccc;
-@heading-color:					#800;
+@heading-color:					var(--color-base-content);
 @heading-font-size:				11px;
 @heading-line-height:			18px;
 @heading-padding-left:			2px;
@@ -8,30 +8,30 @@
 @link-hover:					#000;
 @list-margin:					5px 10px 15px 10px;
 @list-padding:					0 0 0 20px;
-@p-text-link-color:				@red-light;
+@p-text-link-color:				var(--color-error);
 @p-margin:						2px 5px;
 @p-message-okay-icon:			"\f058";
-@p-message-okay-color:			#8ab856;
-@p-message-okay-background:		#f5faf0;
+@p-message-okay-color:			var(--color-success);
+@p-message-okay-background:		color-mix(in oklab, var(--color-success) 8%, var(--color-base-100));
 @p-message-info-icon:			"\f05a";
-@p-message-info-color:			#5c9ac9;
-@p-message-info-background:		#eff5fa;
+@p-message-info-color:			var(--color-info);
+@p-message-info-background:		color-mix(in oklab, var(--color-info) 8%, var(--color-base-100));
 @p-message-warning-icon:		"\f071";
-@p-message-warning-color:		#d49822;
-@p-message-warning-background:	#ffffdd;
+@p-message-warning-color:		var(--color-warning);
+@p-message-warning-background:	color-mix(in oklab, var(--color-warning) 8%, var(--color-base-100));
 @p-message-error-icon:			"\f056";
-@p-message-error-color:			#cc5555;
-@p-message-error-background:	#faeeee;
+@p-message-error-color:			var(--color-error);
+@p-message-error-background:	color-mix(in oklab, var(--color-error) 8%, var(--color-base-100));
 // Font Awesome 5: \f016 exists in the regular (400) font only, while these
 // message icons are rendered with font-weight: 900 (solid). The solid file
 // icon is \f15b; \f016 renders as a blank glyph.
 @p-message-file-icon:			"\f15b";
-@p-message-file-color:			#000;
-@p-message-file-background:		#f1f1f1;
+@p-message-file-color:			var(--color-base-content);
+@p-message-file-background:		var(--color-base-200);
 @content-wk-color:				#fdd;
-@content-error-color:			#f00;
-@content-minus-color:			#ca3030;
-@content-plus-color:			#30aa30;
+@content-error-color:			var(--color-error);
+@content-minus-color:			var(--color-error);
+@content-plus-color:			var(--color-success);
 
 
 
