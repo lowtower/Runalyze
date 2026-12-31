@@ -34,19 +34,19 @@ test('a panel stays collapsed after a reload', async ({ page }) => {
 
 test('the order of the panels can be changed with the keyboard', async ({ page }) => {
     const [first, second, ...others] = await panelNames(page);
-    const menu = panel(page, first).getByRole('button', { name: `Menu: ${first}` });
+    const menu = panel(page, first).locator('details[data-runalyze-menu] > summary');
 
     await menu.press('Enter');
     await Promise.all([answerOf(page, '/down'), page.getByRole('button', { name: 'Move down' }).press('Enter')]);
+    await expect.poll(() => panelNames(page)).toEqual([second, first, ...others]);
     await expect(menu).toBeFocused();
-    expect(await panelNames(page)).toEqual([second, first, ...others]);
     await page.reload();
     expect(await panelNames(page)).toEqual([second, first, ...others]);
 
     await menu.click();
     await Promise.all([answerOf(page, '/up'), page.getByRole('button', { name: 'Move up' }).click()]);
+    await expect.poll(() => panelNames(page)).toEqual([first, second, ...others]);
     await expect(menu).toBeFocused();
-    expect(await panelNames(page)).toEqual([first, second, ...others]);
 });
 
 test('the sports panel switches between the periods', async ({ page }) => {
@@ -63,7 +63,7 @@ test('the panels fit on a small screen', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-    await panel(page, 'Calculations').getByRole('button', { name: 'Menu: Calculations' }).click();
+    await panel(page, 'Calculations').locator('details[data-runalyze-menu] > summary').click();
     await page.getByRole('link', { name: 'Show shape' }).click();
     await expect(page).toHaveURL(/\/plugin\/rechenspiele\/shape/);
     await waitForApplication(page);

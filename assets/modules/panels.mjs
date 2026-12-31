@@ -53,7 +53,7 @@ export function createPanels({ $, runalyze }) {
 
                 // Moving an element in the document takes the focus from its menu.
                 if (action !== 'toggle') {
-                    $panel.find('.panel-heading [data-bs-toggle="dropdown"]').trigger('focus');
+                    $panel.find('.panel-heading [data-runalyze-menu] > summary').trigger('focus');
                 }
             });
         });

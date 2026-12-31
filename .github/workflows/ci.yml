@@ -428,6 +428,11 @@ jobs:
             exit 1
           fi
 
+          if git grep -IlE 'bootstrap/js/dist/dropdown|data-bs-toggle=.dropdown|data-bs-popper-config|dropdown-item|dropdown-menu' -- src plugins templates assets; then
+            echo 'References to the retired Bootstrap dropdown remain.' >&2
+            exit 1
+          fi
+
           test ! -e lib/jquery.metadata.js
           if git grep -InE 'jquery\.metadata\.js|\$\.metadata\b|\.metadata\(|parserMetadataName|data-sorter[[:space:]]*=[^[:alnum:]]*metadata|\{[[:space:]]*(sorter|sortlist|sortValue|lockedOrder)[[:space:]]*:' -- inc src plugins templates assets lib scripts; then
             echo 'References to the retired Metadata plugin or legacy sorter object literals remain.' >&2

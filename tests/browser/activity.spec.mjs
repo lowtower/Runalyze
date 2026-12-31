@@ -44,7 +44,7 @@ test('an activity fits on a small phone', async ({ page }) => {
     await showImportedRun(page);
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.locator('details[data-runalyze-menu] > summary[aria-label="Edit"]').click();
     await expect(page.getByRole('link', { name: 'Edit activity' })).toBeInViewport();
 });
 
@@ -65,7 +65,7 @@ test('the tabs of a section can be used with the keyboard', async ({ page }) => 
 test('the privacy of an activity changes without leaving the page', async ({ page }) => {
     await showImportedRun(page);
     const address = page.url();
-    const edit = page.getByRole('button', { name: 'Edit', exact: true });
+    const edit = page.locator('details[data-runalyze-menu] > summary[aria-label="Edit"]');
     const privacy = page.getByRole('button', { name: /^Make (public|private)$/ });
     await edit.click();
     const before = (await privacy.textContent()).trim();
@@ -82,7 +82,7 @@ test('the privacy of an activity changes without leaving the page', async ({ pag
 
 test.describe('a public activity', () => {
     const changePrivacy = async (page, name) => {
-        await page.getByRole('button', { name: 'Edit', exact: true }).click();
+        await page.locator('details[data-runalyze-menu] > summary[aria-label="Edit"]').click();
         const privacy = page.getByRole('button', { name });
         if (await privacy.count()) {
             await Promise.all([page.waitForEvent('load'), privacy.click()]);
@@ -266,6 +266,53 @@ test('calculated laps can be sorted on a phone without JavaScript', async ({ pag
         await plain.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('default');
         await plain.locator('#rounds-sort button[type=submit]').press('Enter');
         await expect(numbers).toHaveText(['1.', '2.']);
+    } finally {
+        await context.close();
+    }
+});
+
+test('the dataset action menu works after a fragment reload on a small phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/activities');
+    await waitForApplication(page);
+    const row = page.locator('#data-browser [data-activity-result]').filter({ hasText: editedRunTitle });
+    const details = row.locator('details[data-runalyze-menu]').filter({ has: page.locator('summary[aria-label="More"]') });
+    const trigger = details.locator('summary');
+    await trigger.click();
+    await expect(details).toHaveAttribute('open', '');
+    await expect(details.getByRole('link', { name: 'Edit', exact: true })).toBeInViewport();
+    await page.keyboard.press('Escape');
+    await expect(details).not.toHaveAttribute('open', '');
+
+    const old = await details.elementHandle();
+    await page.evaluate(() => globalThis.Runalyze.DataBrowser.reload());
+    await expect.poll(() => old.evaluate(element => element.isConnected)).toBe(false);
+    await trigger.click();
+    await expect(details.getByRole('link', { name: 'Edit', exact: true })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await details.getByRole('link', { name: 'Edit', exact: true }).click();
+    await expect(page).toHaveURL(/\/activity\/\d+\/edit$/);
+    await waitForApplication(page);
+    await expect(page.locator('#activity_tag + .ts-wrapper')).toBeVisible();
+});
+
+test('dataset navigation remains usable without JavaScript', async ({ page, browser }) => {
+    const context = await browser.newContext({
+        javaScriptEnabled: false,
+        storageState: await page.context().storageState(),
+        viewport: { width: 320, height: 640 },
+    });
+
+    try {
+        const plain = await context.newPage();
+        await plain.goto('/activities');
+        const row = plain.locator('#data-browser [data-activity-result]').filter({ hasText: editedRunTitle });
+        const menu = row.locator('details[data-runalyze-menu]').filter({ has: plain.locator('summary[aria-label="More"]') });
+        await menu.locator('summary').press('Enter');
+        await expect(menu.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
+        expect(await plain.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await menu.getByRole('link', { name: 'Edit', exact: true }).click();
+        await expect(plain).toHaveURL(/\/activity\/\d+\/edit$/);
     } finally {
         await context.close();
     }
