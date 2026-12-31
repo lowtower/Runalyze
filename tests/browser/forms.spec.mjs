@@ -71,6 +71,10 @@ test('analysis forms submit in their tools page', async ({ page }) => {
         expect(await response.json()).toHaveProperty(resultKey);
         await expect(page.locator(result)).not.toHaveClass(/loading/);
         await expect(page.locator(result)).not.toBeEmpty();
+        // The response creates a chart element before the lazy-loaded renderer mounts its canvas.
+        // Wait for that chart to render before leaving the page.
+        await expect(page.locator(result).locator('[data-runalyze-chart] canvas').first()).toBeVisible();
+        await page.evaluate(async () => { await document.fonts.ready; });
         await expect(page.locator('#overlay')).toBeHidden();
     }
 });
