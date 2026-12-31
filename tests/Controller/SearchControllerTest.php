@@ -186,7 +186,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertSame('25:00', $crawler->filter('#search input[name="s"]')->attr('value'));
             $this->assertCount(1, $crawler->filter('#search-activity:not(.collapsed) input[name="s"]'));
             $this->assertStringContainsString('Found 2 activities', $crawler->filter('#searchResult')->text());
-            $this->assertCount(1, $crawler->filter('#searchResult li[data-activity-result] > div > a[href^="activity/"]:not(.training)'));
+            $this->assertCount(1, $crawler->filter('#searchResult li[data-activity-result] > a[href^="activity/"]:not(.training)'));
             $this->assertCount(0, $crawler->filter('#searchResult a.training[onclick]'));
             $this->assertCount(1, $crawler->filter('#search-back'));
             $this->assertSame('1', $crawler->filter('button#search-back[form="search"]')->attr('value'));
@@ -224,7 +224,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
             ]);
             $this->assertStatusCode(200, $this->Client);
             $this->assertStringContainsString('Found 1 activities', $page->filter('#searchResult')->text());
-            $this->assertCount(1, $page->filter('#searchResult li[data-activity-result] > div > a[href^="activity/"]:not(.training)'));
+            $this->assertCount(1, $page->filter('#searchResult li[data-activity-result] > a[href^="activity/"]:not(.training)'));
             $this->assertCount(1, $page->filter('#main #search'));
         } finally {
             $db->rollBack();

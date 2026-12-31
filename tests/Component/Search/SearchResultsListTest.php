@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 #[Group('requiresSqlite')]
-final class SearchWeatherAttributionTest extends TestCase
+final class SearchResultsListTest extends TestCase
 {
     use RendersTemplatesTrait;
 
@@ -60,5 +60,41 @@ final class SearchWeatherAttributionTest extends TestCase
         } finally {
             $db->close();
         }
+    }
+
+    public function testValuesWithTheSameLabelStayTogetherAndEmptyValuesAreLeftOut(): void
+    {
+        $column = static fn (string $label, string $shortLabel, bool $primary): array => [
+            'label' => $label,
+            'short_label' => $shortLabel,
+            'primary' => $primary,
+        ];
+        $cell = static fn (string $content): array => [
+            'class' => '',
+            'style' => '',
+            'content' => $content,
+        ];
+        $list = new Crawler($this->renderTemplate('search/results_list.html.twig', [
+            'results' => [
+                'columnLabels' => [
+                    $column('Trend of VO2max', 'VO2max', true),
+                    $column('Effective VO2max', 'VO2max', true),
+                    $column('Title', 'Title', true),
+                    $column('Cadence', 'Cad.', false),
+                    $column('Power', 'Power', false),
+                ],
+                'rows' => [[
+                    'activityId' => 1,
+                    'date' => '31.12.2026',
+                    'cells' => [$cell('+'), $cell('47.83'), $cell(''), $cell('180 spm'), $cell('')],
+                ]],
+                'weatherAttribution' => null,
+            ],
+        ]));
+
+        $this->assertSame(['VO2max'], $list->filter('li > dl dt')->extract(['_text']));
+        $this->assertSame(['+', '47.83'], $list->filter('li > dl dd')->extract(['_text']));
+        $this->assertSame(['Cadence'], $list->filter('details dt')->extract(['_text']));
+        $this->assertSame(['180 spm'], $list->filter('details dd')->extract(['_text']));
     }
 }
