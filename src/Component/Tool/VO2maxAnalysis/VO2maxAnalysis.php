@@ -16,7 +16,7 @@ class VO2maxAnalysis
     ) {}
 
     /**
-     * @return RaceAnalysis[]
+     * @return list<RaceAnalysis>
      */
     public function getAnalysisForAllRaces(float $vo2maxFactor, Account $account, int $sportId): array
     {

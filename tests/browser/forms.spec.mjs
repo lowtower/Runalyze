@@ -100,6 +100,64 @@ test('analysis forms submit in their tools page', async ({ page }) => {
     }
 });
 
+test('a period fills both dates of an analysis', async ({ page }) => {
+    const year = String(new Date().getFullYear());
+    await page.goto('/tools/trend-analysis');
+    await waitForApplication(page);
+    const periods = page.locator('#trend_analysis_dateSelect');
+    await periods.evaluate((select, value) => select.add(new Option('Year', value)), `${year}-01-01/${year}-12-31`);
+    await periods.selectOption({ label: 'Year' });
+    await expect(page.locator('#trend_analysis_dateFrom')).toHaveValue(`${year}-01-01`);
+    await expect(page.locator('#trend_analysis_dateTo')).toHaveValue(`${year}-12-31`);
+});
+
+test('tools have no accessibility violations and no scrollable areas on phones', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const path of ['trend-analysis', 'vo2max-analysis', 'tables', 'tables/vo2max-pace', 'tables/general-pace', 'poster', 'backup', 'backup-import', 'cleanup']) {
+        await page.goto('/tools/' + path);
+        await waitForApplication(page);
+        const { violations } = await new AxeBuilder({ page }).include('#tools-page').analyze();
+        expect(violations, path).toEqual([]);
+        for (const table of await page.locator('#tools-page [role="region"]').all()) {
+            expect(await table.evaluate(element => element.scrollWidth - element.clientWidth), path).toBeLessThanOrEqual(0);
+        }
+    }
+});
+
+test('the cleanup runs with the keyboard', async ({ page }) => {
+    await page.goto('/tools/cleanup');
+    await waitForApplication(page);
+    await page.getByLabel('Recalculate your marathon shape').press('Space');
+    await page.getByRole('button', { name: 'Start cleanup' }).press('Enter');
+    await expect(page.locator('#cleanup-job-result')).toContainText('Marathon shape');
+    await expect(page).toHaveURL(/\/tools\/cleanup$/);
+});
+
+test.describe('without JavaScript', () => {
+    test('tools keep their basic actions', async ({ page, browser }) => {
+        const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
+        const plain = await context.newPage();
+
+        await plain.goto('/tools/cleanup');
+        await plain.getByRole('button', { name: 'Start cleanup' }).click();
+        await expect(plain.locator('.flash-messages')).toContainText('Please select at least one task.');
+
+        await plain.goto('/tools/tables');
+        await plain.getByRole('link', { name: /General pace table/ }).click();
+        await expect(plain.locator('#main table')).toBeVisible();
+
+        await plain.goto('/tools/backup-import');
+        await plain.locator('#file-upload input').setInputFiles('tests/testfiles/backup/default-empty.json.gz');
+        await plain.getByRole('button', { name: 'Upload', exact: true }).click();
+        await expect(plain).toHaveURL(/\/tools\/backup-import\/import$/);
+        await expect(plain.getByRole('button', { name: 'Import', exact: true })).toBeVisible();
+
+        await plain.goto('/tools/anova');
+        await expect(plain.locator('#anova-form [role="status"]')).toBeVisible();
+        await context.close();
+    });
+});
+
 test('backup upload opens a native import preview', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/tools/backup-import');
