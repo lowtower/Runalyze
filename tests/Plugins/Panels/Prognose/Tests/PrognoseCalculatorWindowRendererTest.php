@@ -10,6 +10,7 @@ use App\Entity\Account;
 use App\Repository\RaceresultRepository;
 use App\Repository\TrainingRepository;
 use App\Tests\Fake\FakeTranslator;
+use App\Twig\AutomaticReloadFlagExtension;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorFormInput;
@@ -18,6 +19,9 @@ use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorModelHints;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPersonalBestProvider;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorPredictionRows;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 use Twig\Loader\ChainLoader;
@@ -42,7 +46,10 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
             PaceUnit::SecondsPerKilometer
         );
 
+        $this->assertStringContainsString('id="main"', $html);
+        $this->assertStringContainsString('id="panels"', $html);
         $this->assertStringContainsString('id="prognosis-calculator"', $html);
+        $this->assertStringNotContainsString('class="ajax no-automatic-reload"', $html);
         $this->assertStringContainsString('action="/plugin/prognosis/calculator"', $html);
         $this->assertStringContainsString('value="5, 10"', $html);
         $this->assertStringContainsString('value="50"', $html);
@@ -59,7 +66,7 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
 
     public function testSubmittedBockModelPreservesFieldsAndDisplaysReferenceResults(): void
     {
-        $html = $this->renderer()->render(
+        $html = $this->renderer(xmlHttpRequest: true)->render(
             $this->account(),
             3,
             [
@@ -89,6 +96,9 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
             PaceUnit::SecondsPerKilometer
         );
 
+        $this->assertStringNotContainsString('id="main"', $html);
+        $this->assertStringNotContainsString('id="panels"', $html);
+        $this->assertStringContainsString('class="ajax no-automatic-reload"', $html);
         $this->assertStringContainsString('value="robert-bock" selected', $html);
         $this->assertStringContainsString('value="5,00"', $html);
         $this->assertStringContainsString('value="10,00"', $html);
@@ -142,9 +152,9 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
         $this->assertStringContainsString('class="input-unit">mi</label>', $html);
     }
 
-    private function renderer(): PrognoseCalculatorWindowRenderer
+    private function renderer(bool $xmlHttpRequest = false): PrognoseCalculatorWindowRenderer
     {
-        $loader = new FilesystemLoader();
+        $loader = new FilesystemLoader(dirname(__DIR__, 5) . '/templates');
         $loader->addPath(dirname(__DIR__, 5) . '/plugins/Panels/Prognose/templates', 'Prognose');
 
         $twig = new Environment(new ChainLoader([
@@ -153,10 +163,21 @@ final class PrognoseCalculatorWindowRendererTest extends TestCase
             ]),
             $loader,
         ]));
+        $request = Request::create('/plugin/prognosis/calculator');
+        if ($xmlHttpRequest) {
+            $request->headers->set('X-Requested-With', 'XMLHttpRequest');
+        }
+        $session = new Session(new MockArraySessionStorage());
+        $request->setSession($session);
+        $twig->addGlobal('app', [
+            'request' => $request,
+            'session' => $session,
+        ]);
+        $twig->addFunction(new TwigFunction('automaticReloadCommand', new AutomaticReloadFlagExtension()->automaticReloadCommand(...)));
         $twig->addFilter(new TwigFilter('trans', static fn (string $value): string => $value));
         $twig->addFunction(new TwigFunction(
             'path',
-            static fn (string $name): string => '/plugin/prognosis/calculator'
+            static fn (string $name): string => $name === 'dashboard' ? '/dashboard' : '/plugin/prognosis/calculator'
         ));
 
         $raceResults = $this->createStub(RaceresultRepository::class);
