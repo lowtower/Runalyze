@@ -1,10 +1,11 @@
 {% extends 'base.html.twig' %}
 
+{% block html_head_scripts %}{% endblock %}
+
 {% block body_attributes %} class="ui"{% endblock %}
 
 {% block body %}
     {% if not app.request.xmlHttpRequest %}
-        <div hidden data-runalyze-bootstrap></div>
         <header class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6">
             {{ include('_include/logo.html.twig', {compact: true}, with_context: false) }}
             {% block languages %}

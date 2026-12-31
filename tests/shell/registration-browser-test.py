@@ -34,6 +34,9 @@ document.addEventListener('DOMContentLoaded', () => {
             throw new Error('Unrelated or prefilled timezone changed');
         }
 
+        if (control.hidden || !document.querySelector('[data-password-reveal="missing"]').hidden || window.Runalyze || window.jQuery) {
+            throw new Error('Unexpected registration controls or application runtime');
+        }
         assertType('password', 'initial state');
         pointer(control, 'pointerdown', 2);
         assertType('password', 'secondary button');
@@ -77,8 +80,10 @@ def main():
     browser = sys.argv[1]
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     assert manifest["isProd"] is True
-    scripts = manifest["entryPoints"]["runtime-full"]["js"]
-    assert scripts
+    entry = manifest["entryPoints"]["registration"]
+    scripts = entry["js"]
+    assert len(scripts) == 1 and not entry["preload"] and not entry["dynamic"], entry
+    assert (ROOT / "public" / scripts[0].lstrip("/")).stat().st_size < 71423, entry
     tags = "".join(
         f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
         for path in scripts
@@ -86,9 +91,9 @@ def main():
     fixture = (
         '<!doctype html><meta charset="utf-8"><body>'
         '<input type="password" id="registration_plainPassword" value="fixture-password">'
-        '<span role="button" tabindex="0" data-password-reveal="registration_plainPassword">Reveal</span>'
+        '<button hidden type="button" data-password-reveal="registration_plainPassword">Reveal</button>'
         '<input type="password" id="unrelated">'
-        '<span data-password-reveal="missing">Missing target</span>'
+        '<button hidden type="button" data-password-reveal="missing">Missing target</button>'
         '<input type="hidden" data-registration-timezone name="registration[textTimezone]">'
         '<input type="hidden" data-registration-timezone id="prefilled-timezone" value="Asia/Tokyo">'
         '<input type="hidden" id="unrelated-timezone">'

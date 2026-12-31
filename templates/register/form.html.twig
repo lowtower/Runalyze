@@ -1,5 +1,9 @@
 {% extends "login/base.html.twig" %}
 
+{% block html_head_scripts %}
+    {{ reprise_entry_script_tags('registration') }}
+{% endblock %}
+
 {% block form %}
     {% form_theme form 'form/ui.html.twig' %}
 
@@ -14,7 +18,7 @@
             {{ form_label(form.plainPassword) }}
             <span class="flex items-center gap-2">
                 {{ form_widget(form.plainPassword, {attr: {autocomplete: 'new-password'}}) }}
-                <button type="button" class="d-btn d-btn-ghost d-btn-square" aria-label="{{ 'Show password'|trans }}" data-password-reveal="{{ form.plainPassword.vars.id }}"><i class="fa fa-fw fa-eye" aria-hidden="true"></i></button>
+                <button type="button" hidden class="d-btn d-btn-ghost d-btn-square" aria-label="{{ 'Show password'|trans }}" data-password-reveal="{{ form.plainPassword.vars.id }}"><i class="fa fa-fw fa-eye" aria-hidden="true"></i></button>
             </span>
             {{ form_errors(form.plainPassword) }}
         </div>
