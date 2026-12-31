@@ -21,6 +21,21 @@ for (const locale of ['de', 'fr']) {
     });
 }
 
+test.describe('public pages without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('signs in with a native form', async ({ page }) => {
+        await signIn(page);
+        await expect(page).toHaveURL(/\/dashboard$/);
+    });
+
+    test('opens the recovery form from the login page', async ({ page }) => {
+        await page.goto('/en/login');
+        await page.locator('#login-window a[href$="/account/recover"]').click();
+        await expect(page.locator('#login-window form input[name$="[username]"]')).toBeVisible();
+    });
+});
+
 test('keyboard language selection keeps the recovery flow in the chosen locale', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/en/login');
