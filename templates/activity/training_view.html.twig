@@ -7,11 +7,12 @@
     See TrainingView::templateData() for the variables.
 #}
 <article class="@container text-[0.8125rem] leading-snug">
-    <div class="flex flex-col gap-2 p-2 @3xl:gap-3 @3xl:p-3">
-        <header class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <div class="min-w-0 @max-2xl:order-last @max-2xl:basis-full">
+    <div class="flex flex-col gap-2 p-2 @2xl:gap-3 @2xl:p-3 in-[[data-runalyze-activity-page]]:xl:pt-0!">
+        <header class="flex flex-wrap items-center gap-x-2 gap-y-1 @2xl:flex-nowrap in-[[data-runalyze-activity-page]]:xl:-mb-3 in-[[data-runalyze-activity-page]]:xl:min-h-16">
+            {# The date is next to the title if there is enough space. Below it, it must not move the title up. #}
+            <div class="flex min-w-0 flex-wrap items-baseline gap-x-2 @max-2xl:order-last @max-2xl:basis-full in-[[data-runalyze-activity-page]]:xl:self-start in-[[data-runalyze-activity-page]]:xl:pt-5 in-[[data-runalyze-activity-page]]:xl:pb-2">
                 <h1 class="wrap-anywhere">{{ title }}</h1>
-                {% set date = time|local_date(has_time_of_day ? 'EEEEyMMMMdjm' : 'EEEEyMMMMd') %}
+                {% set date = time|local_date(has_time_of_day ? 'EEEyMMMdjm' : 'EEEyMMMd') %}
                 <p class="text-muted">
                     {%- if week_url %}<a href="{{ week_url }}" rel="week-link" title="{{ 'Show week'|trans }}" class="inline-flex items-center pointer-coarse:min-h-6">{{ date }}</a>{% else %}{{ date }}{% endif -%}
                 </p>
@@ -24,7 +25,7 @@
             {% endif %}
             {# The public page has the link to the athlete in its header. #}
             {% if toolbar or activityUrl is defined %}
-                <div class="ms-auto flex flex-wrap items-center gap-1">
+                <div class="ms-auto flex flex-wrap items-center justify-end gap-1 @2xl:shrink-0">
                     {% if toolbar %}
                         {{ include('activity/training_view/toolbar.html.twig', toolbar, with_context=false) }}
                     {% else %}

@@ -1,7 +1,7 @@
 {% set range = {start: week.start.timestamp, end: week.end.timestamp} %}
 <div class="mb-3 flex flex-col gap-3 text-[0.8125rem] leading-snug">
     <header class="flex flex-wrap items-center gap-x-1 gap-y-1 xl:-mb-3 xl:min-h-16">
-        <div class="me-2 min-w-0">
+        <div class="me-2 flex min-w-0 flex-wrap items-baseline gap-x-2">
             <h1>{{ week.current ? 'This week'|trans : 'Week'|trans ~ ' ' ~ week.number }}</h1>
             <p class="text-muted">{{ '%s to %s'|trans|format(week.start|local_date('MMMd'), week.end|local_date('yMMMd')) }}</p>
         </div>
