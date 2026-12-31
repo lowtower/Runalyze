@@ -46,6 +46,51 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
         });
     }
 
+    function select(link) {
+        $('a.change[target=' + $(link).attr('target') + ']').removeAttr('aria-current').removeClass('triggered').parent().removeClass('triggered');
+        $(link).attr('aria-current', 'true').addClass('triggered').parent().addClass('triggered');
+    }
+
+    function initChangeDiv() {
+        $("a.change").each(function () {
+            if ($("a.change[target="+$(this).attr("target")+"].triggered").length === 0) {
+                $("a.change[target="+$(this).attr("target")+"]:first").each((index, link) => select(link));
+            } else {
+                $("a.change[target="+$(this).attr("target")+"].triggered").parent().addClass('triggered');
+            }
+        }).off('click').on('click', function (e) {
+            e.preventDefault();
+
+            $(this).closest("li.with-submenu").find("span.link").text($(this).text());
+
+            select(this);
+
+            const target = "#"+$(this).attr("target");
+            const $target = $(target);
+
+            const fragment = '#' + $(this).attr('href').split('#').pop();
+            const $newDiv = $(target === $(this).attr('href') ? fragment + ' .change' : fragment);
+
+            const $oldDiv = $(target+" > .change:visible, " + target + " > .panel-content > .change:visible, " + target + " > .statistics-container > .change:visible").not($newDiv);
+
+            $target.addClass('loading');
+
+            const fadeInNewDiv = function() {
+                $newDiv.fadeTo( runalyze.Options.fadeSpeed(), 1, function () {
+                    $target.hide().removeClass( runalyze.Options.loadingClass() ).fadeIn();
+                });
+            };
+
+            if ($oldDiv.length) {
+                $oldDiv.fadeOut( runalyze.Options.fadeSpeed(), fadeInNewDiv);
+            } else {
+                fadeInNewDiv();
+            }
+
+            return false;
+        });
+    }
+
     function initCalendarLink() {
         $('#calendar-link').off('click').on('click', function () {
             const $e = $('#data-browser-calendar');
@@ -71,5 +116,5 @@ export function createFeatureNavigation({ $, runalyze, browser }) {
         });
     }
 
-    return { initAjaxLinks, initPostButtons, initToggle, initToolbars, initCalendarLink };
+    return { initAjaxLinks, initPostButtons, initToggle, initToolbars, initChangeDiv, initCalendarLink };
 }
