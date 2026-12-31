@@ -68,8 +68,17 @@ class RouteNameEvalOsm implements RouteNameEval
         ],
     ];
 
-    // extend the bounding-box of the min/max of the geohashes
-    public const float BOX_CORR = 30.0;
+    private const string SETTLEMENTS = '["place"~"^(city|borough|suburb|quarter|neighbourhood|town|village|hamlet|isolated_dwelling)$"]';
+
+    /**
+     * Virtual routes do not follow real ways and often have no named element nearby.
+     *
+     * @var float [m]
+     */
+    private const float RADIUS_FOR_SETTLEMENTS = 250.0;
+
+    // extend the bounding-box of the min/max of the geohashes, at least by the largest radius
+    public const float BOX_CORR = self::RADIUS_FOR_SETTLEMENTS;
 
     // configuration for the around-radius
     public const float RADIUS_LIMIT = 40.0;
@@ -164,7 +173,6 @@ class RouteNameEvalOsm implements RouteNameEval
         /** @var Geohash $geohashMax */
         $geohashMax = new Geohash()->decode($max);
         $geoMax = $geohashMax->getCoordinate();
-        // the bounding-box is "corrected" by the radius to avoid ignore point near the original bounding-box border
         $osm .= sprintf(
             '[bbox:%.6f,%.6f,%.6f,%.6f];',
             $this->addLatitude((float) $geoMin->getLatitude(), self::BOX_CORR * -1),
@@ -183,13 +191,22 @@ class RouteNameEvalOsm implements RouteNameEval
             $osm .= sprintf(')->.%s_candidates;', $type);
         }
 
-        $around = sprintf('around:%.2f,%s', $radius, implode(',', array_merge(...$simplifiedTrack)));
+        $positions = implode(',', array_merge(...$simplifiedTrack));
+        $around = sprintf('around:%.2f,%s', $radius, $positions);
         $osm .= '(';
         foreach (array_keys(self::FILTERS) as $type) {
             $osm .= sprintf('%1$s.%1$s_candidates(%2$s);', $type, $around);
         }
 
-        return $osm . ');out qt;out count;';
+        $osm .= ')->.found;';
+        $osm .= sprintf(
+            'if(found.count(nwr)==0){node["name"]%s(around:%.2f,%s)->.found;}',
+            self::SETTLEMENTS,
+            self::RADIUS_FOR_SETTLEMENTS,
+            $positions
+        );
+
+        return $osm . '.found out qt;.found out count;';
     }
 
     /**
