@@ -577,6 +577,8 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(302, $this->Client);
             $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
             $this->assertStringContainsString('The activity has been successfully created.', $this->Client->followRedirect()->text());
+            $week = $this->Client->xmlHttpRequest('GET', '/dashboard/week');
+            $this->assertCount(0, $week->filter('template[data-runalyze-command="reload-content"]'));
         }
     }
 

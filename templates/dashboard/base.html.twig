@@ -26,4 +26,8 @@
 
         {{ include('dashboard/panels-sidebar.html.twig', {panels: panels}, with_context: false) }}
     </div>
+    {% if not app.request.xmlHttpRequest %}
+        {# The native page already contains all changes from the preceding request. #}
+        {% do automaticReloadCommand(app.session.flashBag) %}
+    {% endif %}
 {% endblock %}
