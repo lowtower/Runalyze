@@ -1,6 +1,6 @@
-{% extends "base_logged_in.twig" %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
+{% block page_content %}
     {% set race_performance_data = {
         url: url('internal-data-race-results-all'),
         errorMessage: ('There was a problem.'|trans) ~ ' (' ~ ('Plotting failed'|trans) ~ ')',

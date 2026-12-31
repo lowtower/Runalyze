@@ -40,7 +40,7 @@
         {% for row in rows %}
             <tr class="r">
                 <td>
-                    <a class="window" href="{{ path('raceresult-form', {activityId: row.id}) }}"><i class="fa fa-fw fa-pencil-alt" rel="tooltip" title="{{ 'Edit the race result details'|trans }}"></i></a>
+                    <a href="{{ path('raceresult-form', {activityId: row.id}) }}"><i class="fa fa-fw fa-pencil-alt" rel="tooltip" title="{{ 'Edit the race result details'|trans }}"></i></a>
                 </td>
                 <td class="c small"><a rel="week-link" href="{{ path('calendar', {start: row.weekStart, end: row.weekEnd}) }}">{{ row.date }}</a></td>
                 <td>

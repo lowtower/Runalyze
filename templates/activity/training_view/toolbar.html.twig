@@ -39,7 +39,7 @@
 {% endif %}
 <twig:Menu label="{{ 'Edit'|trans }}" icon="wrench" variant="ghost" small buttonClass="px-2 gap-1" labelClass="@max-4xl:sr-only">
     <twig:Menu:Item href="{{ 'activity/' ~ activity_id ~ '/edit' }}" icon="pencil-alt" class="window" data-size="small">{{ 'Edit activity'|trans }}</twig:Menu:Item>
-    <twig:Menu:Item href="{{ 'my/raceresult/' ~ activity_id }}" icon="trophy" class="window">{{ has_race_result ? 'Edit race result'|trans : 'Add race result'|trans }}</twig:Menu:Item>
+    <twig:Menu:Item href="{{ 'my/raceresult/' ~ activity_id }}" icon="trophy">{{ has_race_result ? 'Edit race result'|trans : 'Add race result'|trans }}</twig:Menu:Item>
     <twig:Menu:Item icon="{{ is_public ? 'lock' : 'unlock' }}" data-runalyze-activity-action="privacy" data-activityid="{{ activity_id }}">{{ is_public ? 'Make private'|trans : 'Make public'|trans }}</twig:Menu:Item>
     <twig:Menu:Item icon="redo" data-runalyze-statistics-reload>{{ 'Refresh view'|trans }}</twig:Menu:Item>
     <twig:Menu:Item icon="trash" data-runalyze-activity-action="delete" data-activityid="{{ activity_id }}" data-confirm="{{ 'Do you really want to delete this activity?'|trans }}">{{ 'Delete activity'|trans }}</twig:Menu:Item>

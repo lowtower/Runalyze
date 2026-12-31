@@ -19,6 +19,15 @@ final readonly class CellTemplate
         public array $data = []
     ) {}
 
+    public static function pageLink(string $url, string|Markup|self $content, string $class = ''): self
+    {
+        return new self('dataset/column/page_link.html.twig', [
+            'url' => $url,
+            'content' => $content,
+            'class' => $class,
+        ]);
+    }
+
     public static function windowLink(string $url, string|Markup|self $content, string $class = '', string $size = ''): self
     {
         return new self('dataset/column/window_link.html.twig', [
