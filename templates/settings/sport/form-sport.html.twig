@@ -22,6 +22,7 @@
                 {{ form_row(form.isMain, {help: 'You can group your sports into \'main\' and \'alternative\' ones.
                 For some analyses \'alternative\' types are grouped together whereas \'main\' types are always shown standalone from each other.'|trans, help_tooltip: true}) }}
                 {{ form_row(form.defaultPrivacy, {help: 'Default privacy setting for all new created activities of this sport type.'|trans, help_tooltip: true}) }}
+                {{ form_row(form.seasonStart, {help: 'Statistics per season start with this month. January means that the season is the calendar year.'|trans, help_tooltip: true}) }}
             </div>
             <div class="mt-3 {{ grid }}">
                 {% set heart_rate_help %}
