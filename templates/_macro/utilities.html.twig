@@ -8,17 +8,3 @@
         {{ string|default(value) }}
     {% endif %}
 {% endmacro %}
-
-{% macro tableHeadMonths(fixedWidth, emptyCells, tag='th', withTotalCell=false) %}
-    <tr class="b">
-        {% for i in range(1, emptyCells|default(1)) %}
-            <{{ tag }}></{{ tag }}>
-        {% endfor %}
-        {% for label in [
-            'Jan'|trans, 'Feb'|trans, 'Mar'|trans, 'Apr'|trans, 'May'|trans, 'Jun'|trans,
-            'Jul'|trans, 'Aug'|trans, 'Sep'|trans, 'Oct'|trans, 'Nov'|trans, 'Dec'|trans,
-        ]|merge(withTotalCell ? ['Total'|trans] : []) %}
-            <{{ tag }}{% if fixedWidth > 0 %} width="{{ fixedWidth }}%"{% endif %}>{{ label }}</{{ tag }}>
-        {% endfor %}
-    </tr>
-{% endmacro %}

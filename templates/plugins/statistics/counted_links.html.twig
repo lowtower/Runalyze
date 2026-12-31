@@ -1,0 +1,16 @@
+{# Rows with a "count" and the "names" that occur that often, each name searches for its activities. #}
+<table class="zebra w-full tabular-nums">
+    <caption class="sr-only">{{ caption }}</caption>
+    <tbody>
+        {% for row in rows %}
+            <tr>
+                <th scope="row" class="sm:w-px px-1.5 py-1 text-end align-top font-semibold whitespace-nowrap">{{ row.count }}x</th>
+                <td class="flex min-w-0 flex-1 flex-wrap gap-x-3 px-1.5 py-1">
+                    {% for name in row.names %}
+                        <a class="wrap-anywhere pointer-coarse:inline-flex pointer-coarse:min-h-8 pointer-coarse:items-center" href="{{ path('search', {get: 'true', (field): name, opt: {(field): 'like'}}) }}">{{ name }}</a>
+                    {% endfor %}
+                </td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

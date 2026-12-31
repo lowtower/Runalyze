@@ -33,7 +33,7 @@
 @source "../../templates/dataset/column";
 @source "../../templates/shared/{base,activity/base,widget/iframe/base}.html.twig";
 @source "../../templates/plugins/{panels,statistics}";
-@source "../../plugins/Statistics/{Statistiken,MonthlyStats}/templates";
+@source "../../plugins/Statistics/*/templates/*.html.twig";
 @source "../../plugins/Panels/*/templates/{panel,calculator_form,explanation-window}.html.twig";
 @source "../../templates/activity/tool/{best_sub_segments,climb_score,time_series_statistics}.html.twig";
 @source "../../templates/tools";
@@ -223,8 +223,37 @@
 }
 
 @layer components {
-    .zebra tbody tr:nth-child(even) {
+    .zebra tbody tr:nth-child(even),
+    .zebra > li:nth-child(even) {
         background: var(--color-zebra);
+    }
+
+    /* On phones every light row has a frame of its own instead of one around the whole table. */
+    @media (width < 40rem) {
+        .framed-rows table.zebra,
+        .framed-rows .zebra tbody {
+            display: block;
+        }
+
+        .framed-rows .zebra tbody tr + tr,
+        .framed-rows .zebra > li + li {
+            margin-top: 3px;
+        }
+
+        .framed-rows .zebra tbody tr {
+            display: flex;
+        }
+
+        .framed-rows .zebra tbody tr,
+        .framed-rows .zebra > li {
+            border-radius: var(--radius-field);
+        }
+
+        .framed-rows .zebra tbody tr:nth-child(odd),
+        .framed-rows .zebra > li:nth-child(odd) {
+            background: var(--color-base-100);
+            box-shadow: inset 0 0 0 1px var(--color-base-300);
+        }
     }
 
     .ui.loading {

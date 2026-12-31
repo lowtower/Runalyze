@@ -1,0 +1,46 @@
+{# Table with a column for every one of the "periods", by default the months of a year. Without enough space every row wraps, and its cells show the name of their column.
+   "rows" have a "label" and "cells" by the key of the period, optionally a "title", a "unit", a "total" and "summary" for the last row.
+   A cell has a "text", optionally a "note", a "title", a "href", a "strong" text and a "level" from 0 to 5 for its shade.
+   A "calendar" keeps the empty cells of wrapped rows, so that the months of all rows stay below each other. #}
+{% set periods = periods|default({
+    1: 'Jan'|trans, 2: 'Feb'|trans, 3: 'Mar'|trans, 4: 'Apr'|trans, 5: 'May'|trans, 6: 'Jun'|trans,
+    7: 'Jul'|trans, 8: 'Aug'|trans, 9: 'Sep'|trans, 10: 'Oct'|trans, 11: 'Nov'|trans, 12: 'Dec'|trans,
+}) %}
+{% set shaded = shaded|default(false) %}
+{% set calendar = calendar|default(false) %}
+{% set with_total = rows|filter(row => row.total is defined) is not empty %}
+{% set shades = ['', 'bg-primary/5', 'bg-primary/10', 'bg-primary/20', 'bg-primary/30', 'bg-primary/40'] %}
+{% set name_of_column = '@max-3xl:before:block @max-3xl:before:text-[0.6875rem] @max-3xl:before:font-normal @max-3xl:before:text-muted @max-3xl:before:content-[attr(data-label)]' %}
+{# A narrow container keeps the wrapped rows if there are too many columns for a table. #}
+<div class="@container{{ periods|length > 14 ? ' max-w-xl' }}">
+    <table{% if id is defined %} id="{{ id }}"{% endif %} class="{{ class|default('') }} w-full tabular-nums @max-3xl:block {{ shaded ? 'border-separate border-spacing-0.5' : 'zebra border-collapse' }} [&_:is(thead,tbody)]:@max-3xl:block">
+        <caption class="sr-only">{{ caption }}</caption>
+        <thead class="@max-3xl:sr-only!">
+            <tr class="text-xs text-muted">
+                <th scope="col" class="p-1 text-start"><span class="sr-only">{{ row_name }}</span> {{ corner|default('') }}</th>
+                {% for label in periods %}<th scope="col" class="p-1 text-center">{{ label }}</th>{% endfor %}
+                {% if with_total %}<th scope="col" class="p-1 text-center">{{ 'In total'|trans }}</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+                <tr class="{{ row.summary|default(false) ? 'summary font-semibold ' }}@max-3xl:grid @max-3xl:gap-0.5 @max-3xl:rounded-field @max-3xl:p-1 {{ calendar ? '@max-3xl:grid-cols-6' : '@max-3xl:grid-cols-4 @sm:@max-3xl:grid-cols-6' }}">
+                    <th scope="row" class="p-1 text-start font-semibold @max-3xl:col-span-full @max-3xl:p-0"{% if row.title is defined %} title="{{ row.title }}"{% endif %}>{{ row.label }}{% if row.unit|default('') %} <span class="text-xs font-normal text-muted @3xl:hidden">{{ row.unit }}</span>{% endif %}</th>
+                    {% for key, label in periods %}{{ _self.cell(row.cells[key] ?? null, label, shades, calendar, name_of_column) }}{% endfor %}
+                    {% if with_total %}{{ _self.cell(row.total ?? null, 'In total'|trans, shades, calendar, name_of_column) }}{% endif %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% macro cell(cell, label, shades, calendar, name_of_column) %}
+    <td data-label="{{ label }}" class="px-0.5 py-1 text-center @max-3xl:text-xs {{ name_of_column }} {{ calendar ? '@max-3xl:min-h-10' : '@max-3xl:empty:hidden' }} {{ cell.level ?? 0 ? 'rounded-field ' ~ shades[cell.level] }}">
+        {%- if cell is not null -%}
+            <span{% if cell.title is defined %} rel="tooltip" title="{{ cell.title }}"{% endif %}{% if cell.strong ?? false %} class="font-semibold"{% endif %}>
+                {%- if cell.href is defined %}<a href="{{ cell.href }}">{{ cell.text }}</a>{% else %}{{ cell.text }}{% endif -%}
+            </span>
+            {%- if cell.note is defined %} <span class="text-xs font-normal text-muted">{{ cell.note }}</span>{% endif -%}
+        {%- endif -%}
+    </td>
+{% endmacro %}

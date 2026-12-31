@@ -58,7 +58,16 @@ final readonly class ElevationStatisticsPresenter implements StatisticsInterface
         $filter = $this->filterFactory->fromQuery($account, $query, defaultSport: $general->getMainSport(), defaultYear: -1);
         $sport = $filter['sport'] > 0 ? $filter['sport'] : null;
         $yearLabel = $filter['years'][$filter['year']] ?? (string) $filter['year'];
-        $showMonthlyTotals = $filter['year'] === -1;
+        $rankingLabels = [
+            'elevation' => $this->translator->trans('Most elevation'),
+            'grade' => $this->translator->trans('Steepest routes'),
+            'cs' => $this->translator->trans('Highest Climb Score'),
+        ];
+        $ranking = $query->getString('dat');
+        if (! isset($rankingLabels[$ranking])) {
+            $ranking = array_key_first($rankingLabels);
+        }
+
         $rankings = $this->trainingRepository->findElevationRankingsFor($account, $sport, $filter['from'], $filter['until']);
 
         return [
@@ -66,17 +75,10 @@ final readonly class ElevationStatisticsPresenter implements StatisticsInterface
             'filter' => $filter,
             'title' => $this->getName() . ': ' . ($sport === null ? '' : $filter['sports'][$sport] . ', ') . $yearLabel,
             'yearLabel' => $yearLabel,
-            'showMonthlyTotals' => $showMonthlyTotals,
-            'monthlyTotals' => $showMonthlyTotals ? $this->monthlyTotals($account, $sport, $units) : [],
-            'rankings' => array_map(
-                fn (array $rows): array => array_map(fn (array $row): array => $this->rankingRow($row, $units, $mondayStart), $rows),
-                $rankings
-            ),
-            'rankingLabels' => [
-                'elevation' => $this->translator->trans('Most elevation'),
-                'grade' => $this->translator->trans('Steepest routes'),
-                'cs' => $this->translator->trans('Highest Climb Score'),
-            ],
+            'monthlyTotals' => $filter['year'] === -1 ? $this->monthlyTotals($account, $sport, $units) : [],
+            'rankings' => $rankingLabels,
+            'ranking' => $ranking,
+            'activities' => array_map(fn (array $row): array => $this->rankingRow($row, $units, $mondayStart), $rankings[$ranking]),
             'climbScoreLabel' => $this->translator->trans('Climb Score'),
             'emptyMessage' => $this->translator->trans('No routes found.'),
             'unlabeled' => $this->translator->trans('unlabeled'),
