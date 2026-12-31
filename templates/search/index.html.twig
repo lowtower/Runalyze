@@ -16,107 +16,31 @@
 {% endblock %}
 
 {% block search_content %}
-    {% if showForm %}
-        <div class="panel-heading">
-            <h1>{% trans %}Search for activities{% endtrans %}</h1>
-        </div>
-
-        <div class="panel-content">
-            <form action="{{ url('search') }}{{ app.request.xmlHttpRequest ? '' : '#searchResult' }}" method="post" id="search" class="{{ app.request.xmlHttpRequest ? 'ajax' : 'search-page-form' }}">
+    <div class="ui @container py-2 text-[0.8125rem]">
+        {% if form %}
+            <h1 class="font-display text-[0.9375rem] font-semibold">{{ 'Search for activities'|trans }}</h1>
+            <form action="{{ url('search') }}{{ app.request.xmlHttpRequest ? '' : '#searchResult' }}" method="post" id="search" class="mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3{{ app.request.xmlHttpRequest ? ' ajax' }}">
                 {% if app.request.xmlHttpRequest %}<input type="hidden" name="page" value="1">{% endif %}
-
-                <fieldset id="search_legend_0">
-                    <legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="search_legend_0">{% trans %}Search activities{% endtrans %}</button></legend>
-
-                    {% for field in fields %}
-                        {% if field.kind == 'multiselect' %}
-                            <div class="{{ field.layout }}">
-                                <label for="{{ field.name }}">{{ field.label }}{% if field.hasSelectAllLinks|default(false) %}<span class="right small"><button type="button" class="link" data-runalyze-select-all="{{ field.name }}">{{ 'all'|trans }}</button> | <button type="button" class="link" data-runalyze-select-none="{{ field.name }}">{{ 'none'|trans }}</button>&nbsp;</span>{% endif %}</label>
-                                <select name="{{ field.name }}[]" id="{{ field.name }}" class="full-size" multiple data-runalyze-multi-select data-placeholder="{{ field.placeholder }}">
-                                    {% for value, label in field.options %}
-                                        <option value="{{ value }}"{% if value in field.selected %} selected{% endif %}>{{ label }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                        {% elseif field.kind == 'time_range' %}
-                            <div class="{{ field.layout }}">
-                                <label>{{ field.label }}</label>
-                                <div class="full-size left">
-                                    <input type="date" name="date-from" id="date-from" value="{{ field.from }}">
-                                    {% trans %}to{% endtrans %}
-                                    <input type="date" name="date-to" id="date-to" value="{{ field.to }}">
-                                </div>
-                            </div>
-                        {% elseif field.kind == 'sort' %}
-                            <div class="{{ field.layout }}">
-                                <label>{{ field.label }}</label>
-                                <div class="full-size left">
-                                    <select name="search-sort-by">
-                                        {% for value, label in field.byOptions %}
-                                            <option value="{{ value }}"{% if field.bySelected is not null and value == field.bySelected %} selected{% endif %}>{{ label }}</option>
-                                        {% endfor %}
-                                    </select>
-                                    <select name="search-sort-order">
-                                        {% for value, label in field.orderOptions %}
-                                            <option value="{{ value }}"{% if field.orderSelected is not null and value == field.orderSelected %} selected{% endif %}>{{ label }}</option>
-                                        {% endfor %}
-                                    </select>
-                                </div>
-                            </div>
-                        {% elseif field.kind == 'input' %}
-                            <div class="{{ field.layout }}">
-                                <label for="{{ field.name }}">{{ field.label }}</label>
-                                <input type="text" name="{{ field.name }}" id="{{ field.name }}" value="{{ field.value }}" class="{{ field.size }}">
-                                {% if field.hiddenOperator %}
-                                    <input type="hidden" name="opt[{{ field.name }}]" id="opt[{{ field.name }}]" value="{{ field.hiddenOperator }}">
-                                {% endif %}
-                            </div>
-                        {% elseif field.kind == 'condition' %}
-                            <div class="{{ field.layout }}">
-                                <label>{{ field.label }}</label>
-                                <select name="opt[{{ field.name }}]">
-                                    {% for value, label in field.operators %}
-                                        <option value="{{ value }}"{% if field.operator == value %} selected{% endif %}>{{ label }}</option>
-                                    {% endfor %}
-                                </select>
-                                {% if field.unit %}
-                                    <span class="input-with-unit"><input type="text" name="{{ field.name }}" id="{{ field.name }}" value="{{ field.value }}" class="{{ field.size }}"{% if field.placeholder %} placeholder="{{ field.placeholder }}"{% endif %}><label for="{{ field.name }}" class="input-unit">{{ field.unit }}</label></span>
-                                {% else %}
-                                    <input type="text" name="{{ field.name }}" id="{{ field.name }}" value="{{ field.value }}" class="{{ field.size }}"{% if field.placeholder %} placeholder="{{ field.placeholder }}"{% endif %}>
-                                {% endif %}
-                            </div>
-                        {% elseif field.kind == 'select' %}
-                            <div class="{{ field.layout }}">
-                                <label for="{{ field.name }}">{{ field.label }}</label>
-                                <select name="{{ field.name }}" id="{{ field.name }}">
-                                    {% for value, label in field.options %}
-                                        {% set is_selected = false %}
-                                        {% if field.selected is not null and field.selected == '' and value == '' %}
-                                            {% set is_selected = true %}
-                                        {% elseif field.selected is not null and field.selected != '' and value == field.selected %}
-                                            {% set is_selected = true %}
-                                        {% endif %}
-                                        <option value="{{ value }}"{% if is_selected %} selected{% endif %}>{{ label }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                        {% elseif field.kind == 'checkbox' %}
-                            <div class="{{ field.layout }}">
-                                <label class="checkable" for="{{ field.name }}"><span rel="tooltip" title="{{ field.tooltip }}" class="atRight">{{ field.label }}</span></label>
-                                <input type="checkbox" name="{{ field.name }}" id="{{ field.name }}"{% if field.checked %} checked="checked"{% endif %}>
-                            </div>
-                        {% elseif field.kind == 'submit' %}
-                            <div class="{{ field.layout }}">
-                                <input type="submit" value="{{ field.value }}">
-                            </div>
-                        {% endif %}
-                    {% endfor %}
-                </fieldset>
-
-                <div class="c"></div>
+                {% set grid = 'grid grid-cols-1 gap-x-6 @xl:grid-cols-2' %}
+                <div class="{{ grid }} pb-2">
+                    {% for field in form.mainFields %}{{ include('search/field.html.twig', {field}, with_context: false) }}{% endfor %}
+                </div>
+                {% for section in form.sections %}
+                    <twig:FormSection :id="section.id" :title="section.title" :expanded="section.expanded">
+                        <div class="{{ grid }}">
+                            {% for field in section.fields %}{{ include('search/field.html.twig', {field}, with_context: false) }}{% endfor %}
+                        </div>
+                    </twig:FormSection>
+                {% endfor %}
+                <div class="{{ grid }} border-t border-base-300 pt-1">
+                    {% for field in form.outputFields %}{{ include('search/field.html.twig', {field}, with_context: false) }}{% endfor %}
+                </div>
+                <div class="flex justify-end py-2">
+                    <twig:Button type="submit" small icon="search">{{ 'Search'|trans }}</twig:Button>
+                </div>
             </form>
-        </div>
-    {% endif %}
+        {% endif %}
 
-    <div class="overflow-x-auto">{% include 'search/results.html.twig' %}</div>
+        {{ include('search/results.html.twig') }}
+    </div>
 {% endblock %}

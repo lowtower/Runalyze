@@ -297,7 +297,7 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
             $publicUrl = $base . '/shared/' . base_convert((string) $publicId, 10, 35);
             $privateUrl = $base . '/shared/' . base_convert((string) $privateId, 10, 35);
             $this->assertCount(2, $page->filter('a[href="' . $publicUrl . '"][target="_blank"]'));
-            $publicMenuLink = $page->filter('.inline-menu a[href="' . $publicUrl . '"][data-runalyze-stop-propagation][target="_blank"]');
+            $publicMenuLink = $page->filter('ul.dropdown-menu a[href="' . $publicUrl . '"][data-runalyze-stop-propagation][target="_blank"]');
             $this->assertCount(1, $publicMenuLink);
             $this->assertNull($publicMenuLink->attr('onclick'));
             $this->assertCount(0, $page->filter('a[href="' . $privateUrl . '"]'));
@@ -365,7 +365,7 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $form->filter('[data-runalyze-select-all="sportid"]'));
         $this->assertCount(1, $form->filter('[data-runalyze-select-none="sportid"]'));
         $this->assertCount(1, $form->filter('[data-runalyze-select-all]'));
-        $this->assertStringContainsString('multi editor is limited', (string) $form->filter('label[for="send-to-multi-editor"] [rel="tooltip"]')->attr('title'));
+        $this->assertStringContainsString('multi editor is limited', (string) $form->filter('label[for="send-to-multi-editor"] + button[rel="tooltip"]')->attr('title'));
     }
 
     public function testWindowsPlotSumDataActionRequiresAuthentication(): void
