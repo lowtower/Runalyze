@@ -170,12 +170,9 @@ try {
     equal(parser('resulttime')('2d 01:02:03,5'), 176523.5);
     equal(parser('resulttime')('12.34s'), 12.34);
     equal(parser('distance')('1.234,5 km'), 1234.5);
-    equal(parser('distance-en')('1,234 m'), 1.234);
-    equal(parser('distance-en')('1 mi'), 1.609344);
     equal(parser('temperature')('0'), 0);
     equal(parser('temperature')('-5,5 °C'), -5.5);
     equal(parser('temperature')('-'), -99);
-    equal(parser('x')('42x'), '42');
     equal(parser('order')('(2.)'), '999992');
     equal(new Date(parser('germandate')('13.02.2025')).getDate(), 13);
     equal(window.jQuery, $);

@@ -7,7 +7,7 @@ use App\Entity\Equipment;
 class EquipmentStatistics
 {
     /**
-     * @var EquipmentStatistic[]
+     * @var list<EquipmentStatistic>
      */
     protected array $Equipments;
 
@@ -36,7 +36,7 @@ class EquipmentStatistics
     }
 
     /**
-     * @return EquipmentStatistic[]
+     * @return list<EquipmentStatistic>
      */
     public function getStatistics(): array
     {
