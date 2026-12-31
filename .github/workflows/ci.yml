@@ -400,13 +400,14 @@ jobs:
           // Read the installed manifest directly: jQuery 4 does not export package.json.
           const dependencies = require('./package.json').dependencies;
           const packages = require('./package-lock.json').packages;
-          for (const name of ['jquery', 'leaflet', 'tablesorter']) {
+          for (const name of ['jquery', 'leaflet']) {
               const installed = require('./node_modules/' + name + '/package.json').version;
               assert.equal(installed, dependencies[name]);
               assert.equal(installed, packages['node_modules/' + name].version);
           }
           assert.equal(dependencies.leaflet, '1.9.4');
-          assert.equal(dependencies.tablesorter, '2.32.0');
+          assert.ok(!dependencies.tablesorter, 'Retired Tablesorter dependency remains');
+          assert.ok(!packages['node_modules/tablesorter'], 'Retired Tablesorter lockfile entry remains');
           NODE
           if git grep -IlE 'vendor/jquery/' -- src inc plugins templates lib assets scripts public ':!public/vendor'; then
             echo 'Direct references to the removed vendored jQuery directory remain.' >&2
@@ -418,7 +419,11 @@ jobs:
             exit 1
           fi
           test ! -e public/vendor/tablesorter
-          if git grep -IlE 'vendor/tablesorter/|tablesorter/addons/pager/jquery.tablesorter.pager.js' -- src inc plugins templates lib assets scripts public deploy Dockerfile docker-compose*.yaml docker-compose*.yml; then
+          test ! -e node_modules/tablesorter
+          for path in assets/modules/tablesorter.mjs assets/runtime/table-sorting.js assets/legacy/tablesorter.js assets/js/jquery-legacy-compat.js assets/licenses/tablesorter-MIT.txt; do
+            test ! -e "$path" || { echo "Retired Tablesorter file: $path" >&2; exit 1; }
+          done
+          if git grep -IlEi 'tablesorter|data-sorter=|jquery-legacy-compat|table-sorting-' -- src inc plugins templates lib assets scripts public deploy Dockerfile docker-compose*.yaml docker-compose*.yml; then
             echo 'References to the retired Tablesorter distribution remain.' >&2
             exit 1
           fi
@@ -512,10 +517,8 @@ jobs:
           assert.equal(fontAwesome?.identifier, lock.packages['node_modules/@fortawesome/fontawesome-free'].license);
           assert.ok(fontAwesome?.text?.trim(), 'Missing Font Awesome license');
           assert.equal(fontAwesome.text, readFileSync('assets/licenses/fontawesome-free-' + fontAwesome.version + '.txt', 'utf8'));
-          const tablesorter = notices.find(entry => entry.name === 'tablesorter'
-              && entry.version === lock.packages['node_modules/tablesorter'].version && entry.path === 'MIT');
-          assert.ok(tablesorter?.text?.trim(), 'Missing Tablesorter MIT license');
-          assert.equal(tablesorter.text, readFileSync('assets/licenses/tablesorter-MIT.txt', 'utf8'));
+          assert.ok(!lock.packages['node_modules/tablesorter'], 'Retired Tablesorter dependency remains');
+          assert.ok(![...licenses, ...notices].some(entry => entry.name === 'tablesorter'), 'Retired Tablesorter in browser license inventory');
           NODE
           if git grep -IlE 'vendor/d3(/|-collection/|-selection/|-tip/)' -- src inc plugins templates lib assets scripts public; then
             echo 'Direct references to retired vendored D3 directories remain.' >&2
@@ -534,6 +537,7 @@ jobs:
           fi
           test ! -e public/vendor/fontIconPicker
           test -z "$(find public/build -type f -iname 'iconpicker-*' -print)"
+          test -z "$(find public/build -type f -iname 'table-sorting-*' -print)"
           python3 tests/shell/dashboard-browser-test.py "$browser"
           python3 tests/shell/echarts-prototype-browser-test.py "$browser"
           node --test tests/shell/chart-specification-test.mjs

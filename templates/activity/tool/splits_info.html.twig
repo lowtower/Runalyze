@@ -35,6 +35,37 @@
         </twig:Section>
 
         <twig:Section title="{{ 'Laps'|trans }}" id="rounds">
+            {% if table.rows is not empty %}
+                <form id="rounds-sort" method="post" action="{{ action }}" class="flex flex-wrap items-end gap-2 pb-2{{ app.request.xmlHttpRequest ? ' ajax no-automatic-reload' }}">
+                    {% if options.distance is not null %}
+                        <input type="hidden" name="distance" value="{{ options.distance }}">
+                    {% endif %}
+                    <input type="hidden" name="time" value="{{ options.time }}">
+                    <input type="hidden" name="manual-distances" value="{{ options.manualDistances }}">
+                    <input type="hidden" name="manual-times" value="{{ options.manualTimes }}">
+                    <input type="hidden" name="demanded-time" value="{{ options.demandedTime }}">
+                    <input type="hidden" name="demanded-pace" value="{{ options.demandedPace }}">
+                    <input type="hidden" name="calculate-for-splits" value="{{ options.calculateForSplits ? '1' : '0' }}">
+                    <input type="hidden" name="show-inactive-splits" value="0">
+                    <label class="flex min-w-0 max-w-full flex-col gap-1">
+                        <span class="text-xs text-muted">{{ 'Sort by'|trans }}</span>
+                        <select name="lap-sort" class="d-select d-select-sm max-w-full border-outline pointer-coarse:min-h-11">
+                            <option value="default"{% if table.sort == 'default' %} selected{% endif %}>{{ 'Default'|trans }}</option>
+                            {% for column in table.columns|merge(table.additional_columns)|filter(column => column.field is not null) %}
+                                <option value="{{ column.field }}"{% if column.field == table.sort %} selected{% endif %}>{{ column.sort_label|default(column.label)|striptags }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="flex min-w-0 max-w-full flex-col gap-1">
+                        <span class="text-xs text-muted">{{ 'Order'|trans }}</span>
+                        <select name="lap-ascending" class="d-select d-select-sm max-w-full border-outline pointer-coarse:min-h-11">
+                            <option value="1"{% if table.ascending %} selected{% endif %}>{{ 'ascending'|trans }}</option>
+                            <option value="0"{% if not table.ascending %} selected{% endif %}>{{ 'descending'|trans }}</option>
+                        </select>
+                    </label>
+                    <button type="submit" class="d-btn d-btn-sm d-btn-outline rounded-full pointer-coarse:min-h-11">{{ 'Update'|trans }}</button>
+                </form>
+            {% endif %}
             {{ include('activity/tool/laps_table.html.twig', table, with_context: false) }}
         </twig:Section>
     </div>
