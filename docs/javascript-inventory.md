@@ -36,7 +36,7 @@ The build configuration, Playwright and shell tests run separately.
 
 | Source | Dependencies and consumers |
 | --- | --- |
-| `assets/runtime-base.js` | jQuery and compatibility helpers. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses native details menus and a native dialog. Bootstrap Tooltip is the only remaining Bootstrap component; Tooltip still uses Popper. |
+| `assets/runtime-base.js` | jQuery and compatibility helpers. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses native details menus and a native dialog. Bootstrap JavaScript and Popper have been removed. The shared tooltip enhancement uses browser events and daisyUI theme colors. |
 | `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. The activity menu, overlays, settings, dashboard and editor still share this runtime. |
 | `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
@@ -165,7 +165,7 @@ remain in place.
 | Area | Remaining consumers and next step |
 | --- | --- |
 | Sorting and pagination | Tablesorter has been removed. Bundle 6 deferred the enhancement. Bundle 8 moves body value sorting and pagination to the account-scoped repository and removes the unused client-side pager. Bundle 9 moves equipment statistics sorting to PHP and removes two unused parsers. Bundle 10 moves race result sorting to PHP and removes the date and temperature parsers. Bundle 11 moves lap sorting to PHP and removes the remaining dependency, adapters, legacy jQuery compatibility shim and license notice. |
-| Navigation | The sidebar uses native details groups and Bundle 7 replaces its Bootstrap Offcanvas with a native modal dialog on small screens. Twig Menu and the dataset menu still use Bootstrap Dropdown; migrate those separately with keyboard, focus and positioning tests. |
+| Navigation | The sidebar uses native details groups and Bundle 7 replaces its Bootstrap Offcanvas with a native modal dialog on small screens. Bundle 12 migrates Twig Menu and the dataset menu to native details and summary with keyboard, focus and positioning tests. |
 | Dialogs | Confirmation and short overlays still use the legacy overlay adapter. Most full forms have already moved to native pages. Keep confirmations and short dialogs until native dialog focus, Escape and cancellation behavior is tested; do not reintroduce full-page overlays. |
 | Forms | Symfony renders fields, constraints and submission targets; the editor and select enhancements load only when needed. Keep native controls and actual form posts. The upload and chart forms have local loading and error feedback. |
 | Dashboard | Statistics navigation and filters from #949 already render links and forms that can work without JavaScript. Partial reloads still use the shared jQuery transport. Keep the existing behavior and replace obsolete handlers per component as the remaining panels are converted. |
@@ -398,3 +398,33 @@ to Tab, Enter and Escape. Tests select the relevant summary and wait for
 the resulting panel order before checking focus. The corrected build has
 224677 raw bytes (gzip 74121, Brotli 71287), 4285 raw bytes below develop
 after #972.
+
+
+## Bundle 13: application tooltips
+
+The application marks enhanced titles with `data-runalyze-tooltip` rather
+than the nonstandard `rel="tooltip"`. Native titles remain available when
+JavaScript is disabled. A shared tooltip uses hover, keyboard focus and
+click for touch devices, dismisses on outside pointer-down, preserves existing accessible descriptions and
+does not intercept link or button actions. It uses daisyUI theme colors
+and browser geometry to stay visible outside scrolling table cells.
+CSS-only daisyUI tooltips cannot escape those containers; the shared
+element avoids one instance per cell. Escape dismisses the tooltip before
+the enclosing legacy overlay. The existing formatted title allowlist
+(em, strong, b, i and br without attributes) is unchanged. All other
+markup is escaped. Leaflet and chart-specific tooltips are unchanged.
+
+Bootstrap Tooltip was the final Bootstrap JavaScript consumer. Both
+Bootstrap and Popper are removed from the npm manifest, lockfile,
+compiled runtime and generated license inventory. CI checks their absence.
+jQuery and legacy navigation are separate work.
+
+Production runtime on develop `5a7d3420` (after #973), Node 22.23.5,
+gzip 6 and Brotli 5, in bytes:
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 225003 | 74228 | 71370 |
+| runtime-full (after) | 180288 | 59299 | 57390 |
+
+The initial runtime is 44715 raw bytes smaller. No new dependencies.

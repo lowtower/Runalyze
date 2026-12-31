@@ -31,7 +31,7 @@
                             <td>
                                 {{ preview.dateTime|date('d.m.Y', false) }} <span class="text-muted">{{ preview.dateTime|date('H:i', false) }}</span>
                                 <span class="flex flex-wrap items-center gap-1">
-                                    {% if preview.sportIcon %}<span rel="tooltip" title="{{ preview.sportName }}"><i class="{{ preview.sportIcon }}" aria-hidden="true"></i><span class="sr-only">{{ preview.sportName }}</span></span>{% else %}{{ preview.sportName }}{% endif %}
+                                    {% if preview.sportIcon %}<span data-runalyze-tooltip title="{{ preview.sportName }}"><i class="{{ preview.sportIcon }}" aria-hidden="true"></i><span class="sr-only">{{ preview.sportName }}</span></span>{% else %}{{ preview.sportName }}{% endif %}
                                     {{ include('activity/form/preview_icons.html.twig', {preview}, with_context=false) }}
                                 </span>
                                 {% if preview.possibleDuplicate %}

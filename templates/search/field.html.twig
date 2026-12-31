@@ -13,7 +13,7 @@
     {% else %}
         <label for="{{ id }}" class="{{ wide ? 'w-full @md:w-36 @md:shrink-0' : 'min-w-0 flex-1 break-words' }} font-semibold">{{ field.label }}</label>
         {% if field.tooltip is defined %}
-            <button type="button" rel="tooltip" title="{{ field.tooltip }}" aria-label="{{ 'Help'|trans }}: {{ field.label }}" class="relative inline-flex cursor-help text-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
+            <button type="button" data-runalyze-tooltip title="{{ field.tooltip }}" aria-label="{{ 'Help'|trans }}: {{ field.label }}" class="relative inline-flex cursor-help text-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']"><i class="fa fa-question-circle" aria-hidden="true"></i></button>
         {% endif %}
     {% endif %}
     {% if field.kind == 'multiselect' %}

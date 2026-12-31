@@ -60,14 +60,14 @@
                         <td class="whitespace-nowrap">{{ row.distance }}</td>
                         <td class="font-semibold whitespace-nowrap">{{ row.time }}</td>
                         {% if hasAgeGrade %}
-                            <td class="race-grade whitespace-nowrap"{% if row.grade != '-' %} data-label="{{ 'Age grade'|trans }}"{% endif %}{% if row.gradeTooltip is not empty %} rel="tooltip" title="{{ row.gradeTooltip }}"{% endif %}>{{ row.grade == '-' ? '' : row.grade }}</td>
+                            <td class="race-grade whitespace-nowrap"{% if row.grade != '-' %} data-label="{{ 'Age grade'|trans }}"{% endif %}{% if row.gradeTooltip is not empty %} data-runalyze-tooltip title="{{ row.gradeTooltip }}"{% endif %}>{{ row.grade == '-' ? '' : row.grade }}</td>
                         {% endif %}
                         <td class="whitespace-nowrap">{{ row.pace }}</td>
                         <td class="whitespace-nowrap">{{ row.heartRate }}</td>
                         <td class="race-weather whitespace-normal">{% if row.weather is not null %}{{ row.weather.icon }} {{ row.weather.text }}{% endif %}</td>
                         {% for label, placement in {('Overall'|trans): row.overall, ('AG'|trans): row.ageGroup, ('M/F'|trans): row.gender} %}
                             <td class="race-place"{% if placement is not null %} data-label="{{ label }}"{% endif %}>
-                                {%- if placement is not null %}<span{% if placement.tooltip is not empty %} rel="tooltip" title="{{ placement.tooltip }}"{% endif %}>{{ placement.place }}</span>{% endif -%}
+                                {%- if placement is not null %}<span{% if placement.tooltip is not empty %} data-runalyze-tooltip title="{{ placement.tooltip }}"{% endif %}>{{ placement.place }}</span>{% endif -%}
                             </td>
                         {% endfor %}
                         <td>

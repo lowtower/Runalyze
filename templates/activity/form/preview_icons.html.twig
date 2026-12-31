@@ -5,5 +5,5 @@
     'location-arrow': preview.hasRoute ? 'Route'|trans : null,
     clock: preview.hasRounds ? 'Laps'|trans : null,
 }|filter(label => label) %}
-    <span rel="tooltip" title="{{ label }}"><i class="fa fa-fw fa-{{ icon }} text-muted" aria-hidden="true"></i><span class="sr-only">{{ label }}</span></span>
+    <span data-runalyze-tooltip title="{{ label }}"><i class="fa fa-fw fa-{{ icon }} text-muted" aria-hidden="true"></i><span class="sr-only">{{ label }}</span></span>
 {% endfor %}
