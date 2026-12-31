@@ -68,7 +68,7 @@ const checked = {
     '.leaflet-control-layers-toggle': ['width', 'height', 'backgroundImage'],
     '#overlay': ['display', 'position', 'backgroundColor', 'zIndex'],
     '#ajax-outer': ['display', 'position', 'overflowY', 'zIndex'],
-    '#ajax': ['position', 'width', 'margin', 'backgroundColor'],
+    '#ajax': ['position', 'width', 'backgroundColor'],
     '#close': ['position', 'top', 'right', 'borderRadius', 'backgroundColor', 'color'],
     fieldset: ['padding', 'border'],
     'legend button': ['backgroundColor', 'fontFamily', 'color', 'padding', 'border'],
