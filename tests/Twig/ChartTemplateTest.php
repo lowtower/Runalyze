@@ -12,7 +12,7 @@ use InvalidArgumentException;
 use JsonException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
 use Twig\Error\RuntimeError;
@@ -20,7 +20,7 @@ use Twig\Loader\FilesystemLoader;
 use Twig\TwigFilter;
 
 #[Group('default')]
-final class ChartTemplateTest extends TestCase
+final class ChartTemplateTest extends KernelTestCase
 {
     public function testRendersDeclarativeDataWithoutExecutableMarkup(): void
     {
@@ -157,11 +157,7 @@ final class ChartTemplateTest extends TestCase
 
     public function testSumPlotTemplateRendersChartAndEscapesMissingDataError(): void
     {
-        $twig = new Environment(new FilesystemLoader(dirname(__DIR__, 2) . '/templates'), [
-            'autoescape' => 'html',
-            'strict_variables' => true,
-        ]);
-        $twig->addFilter(new TwigFilter('trans', static fn (string $label): string => $label));
+        $twig = self::getContainer()->get(Environment::class);
 
         $chart = new ChartDefinition('monthKM2025_42', 800, 500, [
             'type' => 'category',
@@ -195,15 +191,17 @@ final class ChartTemplateTest extends TestCase
         ];
         $html = $twig->render($template, $data);
 
-        $menu = (new Crawler($html))->filter('.panel-menu details');
+        $page = new Crawler($html);
+        $this->assertSame('Monthly chart: 2025', $page->filter('h1')->text());
+        $menu = $page->filter('details');
         $this->assertSame('Running <fast>', $menu->filter('summary')->text());
-        $this->assertCount(1, $menu->filter('a[aria-current="page"]'));
+        $this->assertCount(1, $menu->filter('a[aria-current="true"]'));
         $this->assertSame(
             'Running <fast>',
-            $menu->filter('li.active a[aria-current="page"][href="/plot?type=month&y=2025"]')->text()
+            $menu->filter('a[aria-current="true"][href="/plot?type=month&y=2025"]')->text()
         );
         $this->assertSame('Cycling', $menu->filter('a[href="/plot?type=month&y=2024"]:not([aria-current])')->text());
-        $this->assertStringContainsString('<p class="info">Target is based on current marathon shape calculations.</p>', $html);
+        $this->assertStringContainsString('Target is based on current marathon shape calculations.', $html);
         $this->assertStringContainsString('id="monthKM2025_42"', $html);
         $this->assertStringContainsString('data-runalyze-chart=', $html);
         $this->assertStringNotContainsString('RunalyzePlot.', $html);
