@@ -312,6 +312,14 @@ test('draws bars after the highlighted ones in a light color', () => {
     assert.equal(options.series[0].itemStyle.color, 'theme chart-1');
 });
 
+test('draws dashed lines', () => {
+    const options = buildChartOptions({
+        xAxis: {}, yAxes: [{}],
+        series: [{ name: 'Needed', dashed: true, data: [[0, 0]] }, { name: 'Reached', data: [[0, 0]] }]
+    });
+    assert.deepEqual(options.series.map(item => item.lineStyle), [{ type: 'dashed' }, undefined]);
+});
+
 test('supports readable calendar labels and explicit clock-duration intervals', () => {
     const options = buildChartOptions({
         xAxis: { type: 'time', axisLine: true, splitLine: true,
