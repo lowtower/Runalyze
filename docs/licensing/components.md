@@ -7,8 +7,8 @@ permission to distribute or host the combined application.
 
 ## Built Docker image
 
-The CI workflow creates the `docker-image-inventory` artifact for pull requests
-and pushes to develop and main. It scans the existing full development image
+The CI workflow creates the `docker-image-inventory` artifact for pushes to
+develop and main and for manual runs, but not for pull requests. It scans the existing full development image
 from the Chrome development-setup job by image ID, using
 [Syft 1.57.2](https://github.com/anchore/syft/releases/tag/v1.57.2). No additional
 image build is required. The artifact is retained for 30 days.
