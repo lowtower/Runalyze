@@ -34,7 +34,8 @@ test('the logo has the same size on the login page and in the sidebar', async ({
 
 test('the sidebar opens search as a page beside the panels', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await navigation(page).getByText('Configuration').click();
+    await navigation(page).locator('summary', { hasText: 'Configuration' }).click();
+    await expect(navigation(page).getByText('Configuration')).toHaveCSS('opacity', '1');
     await expectNoAccessibilityProblems(page, '#navigation');
     await expectNoAccessibilityProblems(page, '#headline');
     await navigation(page).getByRole('link', { name: 'Search', exact: true }).click();
@@ -69,7 +70,7 @@ for (const [device, size] of [['phones', phone], ['wide screens', { width: 1280,
             if (device === 'phones') {
                 await page.getByRole('button', { name: 'Menu', exact: true }).click();
             }
-            await navigation(page).getByText('Configuration').click();
+            await navigation(page).locator('summary', { hasText: 'Configuration' }).click();
             await navigation(page).getByRole('link', { name, exact: true }).click();
             await expect(page).toHaveURL(new RegExp(`${path}$`));
             await expect(page.locator('main#page #main[data-runalyze-dashboard-url] header h1')).toBeVisible();
@@ -109,6 +110,61 @@ test('all pages have the panels and a title of the same size at the same place',
         await page.goto(path);
         expect(await layout(), path).toEqual(overview);
     }
+});
+
+test('the menu shows its names only while the mouse is on it', async ({ page }) => {
+    const width = async () => (await navigation(page).boundingBox()).width;
+    const label = navigation(page).getByText('Calendar', { exact: true });
+    const contentLeft = async () => (await page.locator('#main').boundingBox()).x;
+    await page.mouse.move(900, 500);
+    await expect.poll(width).toBe(72);
+    await expect(label).toHaveCSS('opacity', '0');
+    const left = await contentLeft();
+
+    await navigation(page).getByRole('link', { name: 'Calendar', exact: true }).hover();
+    await expect.poll(width).toBe(240);
+    await expect(label).toHaveCSS('opacity', '1');
+    expect(await contentLeft()).toBe(left);
+
+    await navigation(page).locator('summary', { hasText: 'Tools' }).click();
+    await expect(navigation(page).getByRole('link', { name: 'ANOVA' })).toBeVisible();
+
+    await page.mouse.move(900, 500);
+    await expect.poll(width).toBe(72);
+});
+
+test('the names in the menu are visible with a touchscreen', async ({ page, browser }) => {
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 1366, height: 1024 }, storageState: await page.context().storageState() });
+    const tablet = await context.newPage();
+    try {
+        await tablet.goto(page.url());
+        await expect(navigation(tablet).getByText('Calendar', { exact: true })).toHaveCSS('opacity', '1');
+    } finally {
+        await context.close();
+    }
+});
+
+test('the panels stay collapsed on the next page', async ({ page }) => {
+    const toggle = page.getByRole('button', { name: 'Panels', exact: true });
+    const mainWidth = async () => (await page.locator('#main').boundingBox()).width;
+    const width = await mainWidth();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#panels')).toBeHidden();
+    expect(await mainWidth()).toBeGreaterThan(width);
+
+    await page.goto('/tools');
+    await waitForApplication(page);
+    await expect(page.locator('#panels > .panel')).not.toHaveCount(0);
+    await expect(page.locator('#panels')).toBeHidden();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    await toggle.click();
+    await expect(page.locator('#panels')).toBeVisible();
+    await page.goto('/calendar');
+    await expect(page.locator('#panels')).toBeVisible();
 });
 
 test('the sidebar works with the keyboard', async ({ page }) => {

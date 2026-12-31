@@ -131,6 +131,18 @@
     font-weight: 750;
 }
 
+/* On wide screens the title of a page is in the same row as the buttons of the page header.
+   Without the panels next to it, it leaves space for these buttons. */
+@utility title-row {
+    @variant xl {
+        min-height: 4rem;
+
+        [data-panels-collapsed] & {
+            padding-inline-end: 19rem;
+        }
+    }
+}
+
 @layer base {
     /* Font Awesome 7 renders every icon with a fixed width, "fa-fw" does so on demand. */
     :root {
@@ -390,6 +402,52 @@
         inset-inline-start: 0;
         max-width: 100vw;
         z-index: 1100;
+    }
+}
+
+@media (width >= 80rem) {
+    .page-columns:not([data-panels-collapsed]):has(> #panels) {
+        grid-template-columns: minmax(0, 1fr) 21.5rem;
+    }
+
+    /* Loading the panels sets their display in the attribute "style". */
+    [data-panels-collapsed] > #panels {
+        display: none !important;
+    }
+}
+
+/* With a mouse the menu only shows its icons. It opens above the page, so the page does not move. */
+@media (width >= 80rem) and (hover: hover) {
+    #navigation {
+        z-index: 30;
+        margin-inline-end: -10.5rem;
+        box-shadow: 0 0 1.5rem rgb(0 0 0 / 0.3);
+        scrollbar-width: none;
+        transition: width 150ms 100ms, margin 150ms 100ms;
+
+        .navigation-label {
+            transition: opacity 150ms 100ms;
+        }
+
+        .logo img {
+            width: 13rem;
+            max-width: none;
+        }
+    }
+
+    #navigation:not(:hover, :has(:focus-visible)) {
+        width: 4.5rem;
+        margin-inline-end: 0;
+        box-shadow: none;
+
+        .navigation-label {
+            opacity: 0;
+        }
+
+        /* Only the curves of the logo. */
+        .logo img {
+            clip-path: inset(0 73.5% 0 0);
+        }
     }
 }
 

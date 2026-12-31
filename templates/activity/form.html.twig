@@ -8,7 +8,7 @@
     {% set lap_class = "flex flex-wrap items-center gap-1 [counter-increment:lap] before:w-5 before:text-muted before:content-[counter(lap)_'.'] @max-[22rem]:before:hidden" %}
 
     <div class="@container pb-3 text-[0.8125rem] leading-snug{{ app.request.xmlHttpRequest ? ' p-3' }}">
-        <header class="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 py-1.5 in-[#main]:xl:min-h-16 in-[#ajax]:pe-8">
+        <header class="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 py-1.5 in-[#main]:title-row in-[#ajax]:pe-8">
             <h1 class="min-w-0 wrap-anywhere{{ isNew ? ' grow' }}">
                 {%- if isNew %}{{ 'Add activity'|trans }}{% else %}{{ decorator.title }}, {{ decorator.dateTime|date('d.m.Y H:i', false) }}{% endif -%}
             </h1>

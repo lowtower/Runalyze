@@ -9,6 +9,7 @@ use App\Entity\Account;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[Group('requiresKernel')]
@@ -200,6 +201,19 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('main#page #main h1'));
         $this->assertCount(1, $page->filter('main#page #main + #panels'));
+    }
+
+    public function testCollapsedPanelsAreRememberedInACookie(): void
+    {
+        $page = $this->Client->request('GET', '/calendar');
+        $this->assertCount(0, $page->filter('[data-panels-collapsed]'));
+        $this->assertSame('true', $page->filter('button[aria-controls="panels"]')->attr('aria-expanded'));
+
+        $this->Client->getCookieJar()->set(new Cookie('panels', 'collapsed'));
+
+        $page = $this->Client->request('GET', '/calendar');
+        $this->assertCount(1, $page->filter('[data-panels-collapsed] > #panels'));
+        $this->assertSame('false', $page->filter('button[aria-controls="panels"]')->attr('aria-expanded'));
     }
 
     public function testFullSettingsPagesUseTheDashboardPanels(): void
