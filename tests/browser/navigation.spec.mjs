@@ -371,9 +371,12 @@ test('the analysis switches between the statistics', async ({ page }) => {
     await expect(statistics.getByRole('link', { name: 'Race results' })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#statistic header h1')).toHaveText('Race results');
     await expect(navigation(page).getByRole('link', { name: 'Analysis', exact: true })).toHaveAttribute('aria-current', 'page');
+    await waitForApplication(page);
+    await expect(page.locator('#statistic [data-runalyze-chart]:visible').filter({ hasNot: page.locator('canvas') })).toHaveCount(0);
 
     await page.goBack();
     await expect(statistics.getByRole('link', { name: 'Statistics' })).toHaveAttribute('aria-current', 'page');
+    await waitForApplication(page);
 });
 
 test('a week of the analysis opens the calendar', async ({ page }) => {
