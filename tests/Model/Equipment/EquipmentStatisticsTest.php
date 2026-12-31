@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Model\Equipment;
 
+use App\Component\Unit\PaceUnit;
 use App\Entity\Equipment;
+use App\Model\Equipment\EquipmentSorting;
 use App\Model\Equipment\EquipmentStatistic;
 use App\Model\Equipment\EquipmentStatistics;
+use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
@@ -152,5 +156,104 @@ final class EquipmentStatisticsTest extends TestCase
         $this->assertNull($result[0]->getNumberOfActivities());
         $this->assertNull($result[0]->getMaximalPace());
         $this->assertNull($result[0]->getMaximalDistance());
+    }
+
+    /**
+     * @return iterable<string, array{EquipmentSorting, string}>
+     */
+    public static function sortFields(): iterable
+    {
+        yield 'name' => [EquipmentSorting::Name, 'Alpha 2'];
+        yield 'activities' => [EquipmentSorting::Activities, 'Alpha 2'];
+        yield 'date' => [EquipmentSorting::Since, 'Alpha 2'];
+        yield 'average distance' => [EquipmentSorting::AverageDistance, 'Alpha 2'];
+        yield 'average pace' => [EquipmentSorting::AveragePace, 'Zebra 10'];
+        yield 'maximal distance' => [EquipmentSorting::MaximalDistance, 'Alpha 2'];
+        yield 'maximal pace' => [EquipmentSorting::MaximalPace, 'Zebra 10'];
+        yield 'time' => [EquipmentSorting::Time, 'Alpha 2'];
+        yield 'total distance' => [EquipmentSorting::Distance, 'Alpha 2'];
+        yield 'notes' => [EquipmentSorting::Notes, 'Alpha 2'];
+    }
+
+    #[DataProvider('sortFields')]
+    public function testSortsEveryColumnInBothDirections(EquipmentSorting $sort, string $firstAscending): void
+    {
+        $rows = $this->sortingRows();
+        $statistics = new EquipmentStatistics($rows);
+        $expected = $firstAscending === 'Alpha 2' ? ['Alpha 2', 'Zebra 10'] : ['Zebra 10', 'Alpha 2'];
+        $ascending = $sort->sort($statistics->getStatistics(), true, PaceUnit::SecondsPerKilometer);
+        $descending = $sort->sort($statistics->getStatistics(), false, PaceUnit::SecondsPerKilometer);
+
+        $this->assertSame($expected, array_map(static fn (EquipmentStatistic $row): string => $row->getEquipment()->getName(), $ascending));
+        $this->assertSame(array_reverse($expected), array_map(static fn (EquipmentStatistic $row): string => $row->getEquipment()->getName(), $descending));
+        $this->assertSame(['Zebra 10', 'Alpha 2'], array_map(static fn (EquipmentStatistic $row): string => $row->getEquipment()->getName(), $statistics->getStatistics()));
+    }
+
+    public function testSortsPaceByTheDisplayedSpeedUnit(): void
+    {
+        $rows = new EquipmentStatistics($this->sortingRows())->getStatistics();
+        foreach ([EquipmentSorting::AveragePace, EquipmentSorting::MaximalPace] as $sort) {
+            $ascending = $sort->sort($rows, true, PaceUnit::KilometerPerHour);
+            $descending = $sort->sort($rows, false, PaceUnit::MilesPerHour);
+            $this->assertSame('Alpha 2', $ascending[0]->getEquipment()->getName());
+            $this->assertSame('Zebra 10', $descending[0]->getEquipment()->getName());
+        }
+    }
+
+    public function testMissingValuesStayLastInBothDirections(): void
+    {
+        $source = $this->sortingRows();
+        $missing = new Equipment()->setName('Missing');
+        $source[] = [
+            0 => $missing,
+            'num' => null,
+            'max_pace' => null,
+            'max_distance' => null,
+        ];
+        $rows = new EquipmentStatistics($source)->getStatistics();
+        foreach ([EquipmentSorting::Activities, EquipmentSorting::Since, EquipmentSorting::AverageDistance, EquipmentSorting::AveragePace, EquipmentSorting::MaximalDistance, EquipmentSorting::MaximalPace, EquipmentSorting::Time, EquipmentSorting::Distance] as $sort) {
+            foreach ([true, false] as $ascending) {
+                $sorted = $sort->sort($rows, $ascending, PaceUnit::SecondsPerKilometer);
+                $this->assertSame($missing, $sorted[2]->getEquipment());
+            }
+        }
+    }
+
+    public function testDefaultOrderAndEqualValuesPreserveTheOriginalOrder(): void
+    {
+        $source = $this->sortingRows();
+        $source[1][0]->setNotes($source[0][0]->getNotes());
+        $rows = new EquipmentStatistics($source)->getStatistics();
+
+        foreach ([true, false] as $ascending) {
+            $this->assertSame($rows, EquipmentSorting::DefaultOrder->sort($rows, $ascending, PaceUnit::SecondsPerKilometer));
+            $this->assertSame($rows, EquipmentSorting::Notes->sort($rows, $ascending, PaceUnit::SecondsPerKilometer));
+        }
+    }
+
+    /**
+     * @return list<array{0: Equipment, num: int, max_pace: float, max_distance: float}>
+     */
+    private function sortingRows(): array
+    {
+        $first = new Equipment()->setName('Zebra 10')->setNotes('note 10')->setDateStart(new DateTimeImmutable('2025-01-01'))->setDistance(120.0)->setAdditionalKm(20);
+        $first->setTime(24000);
+        $second = new Equipment()->setName('Alpha 2')->setNotes('note 2')->setDateStart(new DateTimeImmutable('2024-01-01'))->setDistance(20.0)->setAdditionalKm(30);
+        $second->setTime(6000);
+
+        return [
+            [
+                0 => $first,
+                'num' => 2,
+                'max_pace' => 180.0,
+                'max_distance' => 70.0,
+            ],
+            [
+                0 => $second,
+                'num' => 1,
+                'max_pace' => 240.0,
+                'max_distance' => 20.0,
+            ],
+        ];
     }
 }
