@@ -29,14 +29,14 @@
     },
     "runtime-full": {
       "js": [
-        "build/runtime-full-DW1XfrAH.js"
+        "build/runtime-full-BRHk5L8C.js"
       ],
       "css": [],
       "preload": [],
       "dynamic": [
-        "build/race-performance-chart-view-CPhu5Y6A.js",
-        "build/climb-score-view-SMcOO374.js",
-        "build/renderer-70WIbfny.js"
+        "build/race-performance-chart-view-BOJVBVcb.js",
+        "build/climb-score-view-bUAudtkG.js",
+        "build/renderer-DZ40dh0-.js"
       ]
     },
     "ui": {
