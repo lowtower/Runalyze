@@ -97,7 +97,7 @@ const dashboard = {
     '.panel': ['position', 'backgroundColor', 'margin', 'border'],
     '.panel-heading': ['padding', 'borderBottom', 'lineHeight'],
     '.panel-heading h1': ['display', 'fontSize', 'textTransform', 'color'],
-    '#activities': ['borderCollapse', 'borderSpacing', 'margin', 'whiteSpace'],
+    '#activities': ['borderCollapse', 'borderSpacing', 'whiteSpace'],
     '#activities th': ['padding', 'backgroundColor', 'border', 'cursor'],
     '#activities tbody td': ['padding', 'verticalAlign'],
     '#activities tbody tr': ['backgroundColor'],
@@ -229,6 +229,14 @@ async function snapshot(prefix, width) {
                 styles: styleSnapshot(browser.getComputedStyle(element), keys),
                 rect: [rect.x, rect.y, rect.width, rect.height]
             };
+            if (selector === '#activities') {
+                // Chromium can serialize auto table margins as either zero or the used pixel value.
+                // Compare the computed CSS values and the actual rectangle instead.
+                const margins = ['margin-top', 'margin-right', 'margin-bottom', 'margin-left']
+                    .map(property => element.computedStyleMap().get(property).toString());
+                equal(margins, ['5px', 'auto', '10px', 'auto'], 'Table margins changed');
+                result[selector].styles.margin = margins;
+            }
         }
         return result;
     } finally {

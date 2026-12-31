@@ -4,9 +4,9 @@
  */
 import { stringToSeconds } from './common.mjs';
 
-function distance(value, english) {
+function distance(value) {
     const text = value.replace(/&nbsp;|\s/g, '');
-    const number = parseFloat(english ? text.replace(/,/g, '') : text.replace(/\./g, '').replace(',', '.'));
+    const number = parseFloat(text.replace(/\./g, '').replace(',', '.'));
     if (text.endsWith('km')) {
         return number;
     }
@@ -28,14 +28,12 @@ export const parsers = {
         parts[1] = parts[1].replace(/^0+/g, '');
         return new Date(parts.reverse().join('/')).getTime();
     },
-    distance: value => distance(value, false),
-    'distance-en': value => distance(value, true),
+    distance,
     temperature(value) {
         const number = parseFloat(value.replace(',', '.'));
         return Number.isNaN(number) ? -99 : number;
     },
     resulttime: value => stringToSeconds(value.trim().replace(/s$/, '')),
-    x: value => value.replace(/x/g, ''),
     order: value => value.replace(/\(/g, '99999').replace(/[.)]/g, '')
 };
 
