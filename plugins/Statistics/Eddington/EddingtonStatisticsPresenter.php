@@ -10,24 +10,31 @@ use App\Component\Date\Season;
 use App\Entity\Account;
 use App\Entity\Plugin;
 use App\Entity\Sport;
+use App\Plugin\Statistics\StatisticsConfigurationInterface;
+use App\Plugin\Statistics\StatisticsFilterFactory;
 use App\Plugin\Statistics\StatisticsInstallation;
 use App\Plugin\Statistics\StatisticsInterface;
 use App\Repository\SportRepository;
 use App\Repository\TrainingRepository;
 use App\Services\Configuration\ConfigurationManager;
+use App\Services\DoctrinePluginConfigurationStorage;
 use DateTimeImmutable;
 use JsonException;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
+final readonly class EddingtonStatisticsPresenter implements StatisticsInterface, StatisticsConfigurationInterface
 {
     public const string KEY = 'RunalyzePluginStat_Eddington';
 
+    private const int TOTAL = -1;
+
     public function __construct(
+        private StatisticsFilterFactory $filterFactory,
         private SportRepository $sportRepository,
         private TrainingRepository $trainingRepository,
         private ConfigurationManager $configurationManager,
+        private DoctrinePluginConfigurationStorage $configurationStorage,
         private TranslatorInterface $translator
     ) {}
 
@@ -51,13 +58,51 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
         return '@Eddington/statistics.html.twig';
     }
 
+    public function getConfigurationTemplate(): string
+    {
+        return '@Eddington/configuration.html.twig';
+    }
+
+    /**
+     * @return array{sports: list<array{key: string, name: string, shown: bool}>}
+     */
+    public function getConfigurationData(Account $account, Plugin $installation): array
+    {
+        $shown = $this->shownSports($account, $installation);
+        $sports = [];
+        foreach ($this->sportRepository->findAllFor($account) as $sport) {
+            $sports[] = [
+                'key' => $this->settingKey($sport),
+                'name' => $sport->getName(),
+                'shown' => isset($shown[(int) $sport->getId()]),
+            ];
+        }
+
+        return [
+            'sports' => $sports,
+        ];
+    }
+
+    public function updateConfiguration(Account $account, Plugin $installation, array $data): void
+    {
+        StatisticsInstallation::requireId($account, $installation, self::KEY);
+        $values = [];
+        foreach ($this->sportRepository->findAllFor($account) as $sport) {
+            $key = $this->settingKey($sport);
+            $values[$key] = isset($data[$key]) ? '1' : '0';
+        }
+
+        $this->configurationStorage->saveValues($installation, $values);
+    }
+
     public function present(Account $account, Plugin $installation, InputBag $query): array
     {
         $installationId = StatisticsInstallation::requireId($account, $installation, self::KEY);
         $general = $this->configurationManager->getList($account)->getGeneral();
         $units = $general->getDistanceUnitSystem();
+        $currentYear = (int) $this->filterFactory->todayFor($account)->format('Y');
 
-        $sports = $this->standardDistanceSports($account);
+        $sports = $this->shownSports($account, $installation);
         $days = [];
         foreach ($this->trainingRepository->findDailyTotalsFor($account, array_keys($sports)) as $day) {
             $days[$day['sport']][] = $day;
@@ -68,18 +113,29 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
         $sport = $sports[$requestedSport] ?? $sports[$general->getMainSport()] ?? array_first($sports);
 
         $total = [];
+        $beforeThisYear = [];
         $years = [];
         $seasons = [];
+        $seasonLabels = [];
         foreach ($days[(int) $sport?->getId()] ?? [] as $day) {
             $date = new DateTimeImmutable('@' . $day['dayStart']);
+            $dayYear = (int) $date->format('Y');
+            $season = $sport?->hasOwnSeason() === true ? Season::containing($date, $sport->getSeasonStart()) : null;
             foreach (Metric::cases() as $metric) {
                 $value = $metric->inUnit($day[$metric->value], $units);
-                if ($value > 0) {
-                    $total[$metric->value][] = $value;
-                    $years[$date->format('Y')][$metric->value][] = $value;
-                    if ($sport?->hasOwnSeason() === true) {
-                        $seasons[Season::containing($date, $sport->getSeasonStart())->label()][$metric->value][] = $value;
-                    }
+                if ($value <= 0) {
+                    continue;
+                }
+
+                $total[$metric->value][] = $value;
+                $years[$dayYear][$metric->value][] = $value;
+                if ($dayYear < $currentYear) {
+                    $beforeThisYear[$metric->value][] = $value;
+                }
+
+                if ($season instanceof Season) {
+                    $seasons[$season->firstYear][$metric->value][] = $value;
+                    $seasonLabels[$season->firstYear] = $season->label();
                 }
             }
         }
@@ -87,15 +143,22 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
         krsort($years);
         krsort($seasons);
 
+        $year = filter_var($query->all()['jahr'] ?? null, FILTER_VALIDATE_INT);
+        $year = isset($years[$year]) ? (int) $year : self::TOTAL;
+        $values = $years[$year] ?? $total;
+        $previousNumbers = $this->numbers($year === self::TOTAL ? $beforeThisYear : $years[$year - 1] ?? []);
+
         $metrics = [];
         foreach (Metric::cases() as $metric) {
-            if (isset($total[$metric->value])) {
+            if (isset($values[$metric->value])) {
                 $unit = $metric->unit($units);
+                $number = new EddingtonNumber($values[$metric->value]);
                 $metrics[$metric->value] = [
                     'label' => $metric->label($this->translator),
                     'unit' => $unit,
-                    'number' => new EddingtonNumber($total[$metric->value]),
-                    'chart' => $this->chart($metric, $total[$metric->value], $unit),
+                    'number' => $number,
+                    'change' => $this->change($number->value, $previousNumbers[$metric->value] ?? null),
+                    'chart' => $this->chart($metric, $values[$metric->value], $unit),
                 ];
             }
         }
@@ -104,10 +167,56 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
             'pluginId' => $installationId,
             'sports' => array_map(static fn (Sport $sport): string => $sport->getName(), $sports),
             'sport' => $sport?->getId(),
+            'year' => $year,
+            'yearOptions' => [
+                self::TOTAL => $this->translator->trans('Total'),
+            ] + array_combine(array_keys($years), array_map(strval(...), array_keys($years))),
+            'currentYear' => $currentYear,
             'metrics' => $metrics,
-            'years' => array_map($this->numbers(...), $years),
-            'seasons' => array_map($this->numbers(...), $seasons),
+            'columns' => array_values(array_map(fn (Metric $metric): array => [
+                'key' => $metric->value,
+                'label' => $metric->label($this->translator),
+                'unit' => $metric->unit($units),
+            ], array_filter(Metric::cases(), static fn (Metric $metric): bool => isset($total[$metric->value])))),
+            'years' => $this->periods($years),
+            'seasons' => $this->periods($seasons, $seasonLabels),
         ];
+    }
+
+    /**
+     * @param array<int, array<string, list<float>>> $valuesByPeriod
+     * @param array<int, string> $labels
+     * @return list<array{label: string, numbers: array<string, array{value: int, change: ?string}>}>
+     */
+    private function periods(array $valuesByPeriod, array $labels = []): array
+    {
+        $numbers = array_map($this->numbers(...), $valuesByPeriod);
+        $periods = [];
+        foreach ($numbers as $firstYear => $numbersOfPeriod) {
+            $row = [];
+            foreach ($numbersOfPeriod as $metric => $number) {
+                $row[$metric] = [
+                    'value' => $number,
+                    'change' => $this->change($number, $numbers[$firstYear - 1][$metric] ?? null),
+                ];
+            }
+
+            $periods[] = [
+                'label' => $labels[$firstYear] ?? (string) $firstYear,
+                'numbers' => $row,
+            ];
+        }
+
+        return $periods;
+    }
+
+    private function change(int $number, ?int $previous): ?string
+    {
+        if ($previous === null) {
+            return null;
+        }
+
+        return $number === $previous ? '±0' : str_replace('-', '−', sprintf('%+d', $number - $previous));
     }
 
     /**
@@ -182,17 +291,27 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
     }
 
     /**
+     * Sports without a setting are shown if they are standard sports with distances.
+     *
      * @return array<int, Sport>
      */
-    private function standardDistanceSports(Account $account): array
+    private function shownSports(Account $account, Plugin $installation): array
     {
+        $installationId = StatisticsInstallation::requireId($account, $installation, self::KEY);
+        $settings = $this->configurationStorage->loadForPlugins([$installationId])[$installationId] ?? [];
         $sports = [];
-        foreach ($this->sportRepository->findWithDistancesFor($account) as $sport) {
-            if ($sport->getInternalSport()->hasDistances()) {
+        foreach ($this->sportRepository->findAllFor($account) as $sport) {
+            $isStandard = $sport->getDistances() && $sport->getInternalSport()->hasDistances();
+            if (($settings[$this->settingKey($sport)] ?? ($isStandard ? '1' : '0')) === '1') {
                 $sports[(int) $sport->getId()] = $sport;
             }
         }
 
         return $sports;
+    }
+
+    private function settingKey(Sport $sport): string
+    {
+        return 'sport_' . $sport->getId();
     }
 }

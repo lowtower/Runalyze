@@ -30,7 +30,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - `runalyze:system:status` reports a missing or outdated timezone index and then returns exit code 1.
 - LAMP servers download the current list of disposable email domains every week. Existing servers get the job with the crontab of the [update procedure](docs/lamp-installation.md#update).
 - `runalyze:system:status` shows if the place index is available. A missing place index does not change the exit code.
-- The statistics plugin "Eddington number" shows the numbers of a sport for distance, duration, elevation and TRIMP: in total with a bar chart, per year and per season. **Existing accounts have to install it in the plugin settings.**
+- The statistics plugin "Eddington number" shows the numbers of a sport for distance, duration, elevation and TRIMP: in total or for one year with a bar chart, and the change from year to year. The sports are chosen in the settings of the plugin. **Existing accounts have to install it in the plugin settings.**
 - Each sport can have its own first month of the season, for example November for skiing. Without a choice, the season is the calendar year. Migration: `Version20261228160000`.
 
 #### Changed

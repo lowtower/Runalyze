@@ -14,7 +14,9 @@ use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use Runalyze\Plugins\Statistics\Eddington\EddingtonStatisticsPresenter;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\InputBag;
 
 #[Group('plugin')]
@@ -22,6 +24,8 @@ use Symfony\Component\HttpFoundation\InputBag;
 #[Group('requiresDoctrine')]
 final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTestCase
 {
+    use ClockSensitiveTrait;
+
     private Account $account;
 
     private Plugin $installation;
@@ -29,6 +33,7 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
     protected function setUp(): void
     {
         parent::setUp();
+        self::mockTime('2026-06-15 12:00:00 UTC');
         $this->account = $this->getEmptyAccount();
         $this->installation = $this->installFor($this->account);
     }
@@ -80,13 +85,84 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
 
         $this->assertSame(4, $data['metrics']['distance']['number']->value);
         $this->assertSame([
-            2025 => 3,
-            2024 => 1,
-        ], array_map(static fn (array $numbers): int => $numbers['distance'], $data['years']));
+            '2025' => 3,
+            '2024' => 1,
+        ], $this->numbersByPeriod($data['years']));
         $this->assertSame([
             '2025/26' => 1,
             '2024/25' => 3,
-        ], array_map(static fn (array $numbers): int => $numbers['distance'], $data['seasons']));
+        ], $this->numbersByPeriod($data['seasons']));
+    }
+
+    public function testShowsTheNumbersOfTheRequestedYear(): void
+    {
+        $running = $this->sport(InternalSport::Running);
+        $this->addDays($running, 2024, 3);
+        $this->addDays($running, 2025, 2);
+
+        $data = $this->present([
+            'jahr' => 2025,
+        ]);
+
+        $this->assertSame(2025, $data['year']);
+        $this->assertSame(2, $data['metrics']['distance']['number']->value);
+        $this->assertStringContainsString('"highlightUntil":1', (string) $data['metrics']['distance']['chart']['specification']);
+        $this->assertSame(5, $this->number('distance'));
+        $this->assertSame([-1, 2025, 2024], array_keys($data['yearOptions']));
+    }
+
+    #[TestWith(['2023'])]
+    #[TestWith(['unknown'])]
+    #[TestWith([''])]
+    public function testShowsTheTotalForAYearWithoutActivities(string $year): void
+    {
+        $this->addDays($this->sport(InternalSport::Running), 2025, 2);
+
+        $this->assertSame(-1, $this->present([
+            'jahr' => $year,
+        ])['year']);
+    }
+
+    public function testComparesAYearWithTheYearBefore(): void
+    {
+        $running = $this->sport(InternalSport::Running);
+        $this->addDays($running, 2021, 2);
+        $this->addDays($running, 2023, 2);
+        $this->addDays($running, 2024, 5);
+        $this->addDays($running, 2025, 5);
+        $this->addDays($running, 2026, 4);
+
+        $changes = array_column(array_map(static fn (array $period): array => [
+            'year' => $period['label'],
+            'change' => $period['numbers']['distance']['change'],
+        ], $this->present()['years']), 'change', 'year');
+
+        $this->assertSame([
+            2026 => '−1',
+            2025 => '±0',
+            2024 => '+3',
+            2023 => null,
+            2021 => null,
+        ], $changes);
+        $this->assertSame('+3', $this->present([
+            'jahr' => 2024,
+        ])['metrics']['distance']['change']);
+    }
+
+    public function testComparesTheTotalWithTheEndOfTheYearBefore(): void
+    {
+        $running = $this->sport(InternalSport::Running);
+        $this->addDays($running, 2025, 3);
+        $this->addDays($running, 2026, 2);
+
+        $this->assertSame('+2', $this->present()['metrics']['distance']['change']);
+    }
+
+    public function testComparesTheTotalOfTheFirstYearWithNothing(): void
+    {
+        $this->addDays($this->sport(InternalSport::Running), 2026, 2);
+
+        $this->assertNull($this->present()['metrics']['distance']['change']);
     }
 
     public function testChartMarksTheLastBarThatReachesTheNeededDays(): void
@@ -186,6 +262,60 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         $this->assertSame([$running->getId()], array_keys($this->present()['sports']));
     }
 
+    public function testShowsTheSportsChosenInTheSettings(): void
+    {
+        $running = $this->sport(InternalSport::Running);
+        $custom = $this->sport(InternalSport::Generic);
+        foreach ([$running, $custom] as $sport) {
+            $this->addActivity($sport, '2025-03-01 08:00:00', 5.0);
+        }
+
+        $this->presenter()->updateConfiguration($this->account, $this->installation, [
+            'sport_' . $custom->getId() => '1',
+        ]);
+        $cycling = $this->sport(InternalSport::Cycling);
+
+        $this->assertSame([$custom->getId()], array_keys($this->present()['sports']));
+        $this->assertSame([
+            $running->getName() => false,
+            $custom->getName() => true,
+            $cycling->getName() => true,
+        ], array_column($this->presenter()->getConfigurationData($this->account, $this->installation)['sports'], 'shown', 'name'));
+    }
+
+    public function testRejectsSettingsForTheInstallationOfAnotherAccount(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->presenter()->updateConfiguration($this->getDefaultAccount(), $this->installation, []);
+    }
+
+    public function testRendersTheSettings(): void
+    {
+        $running = $this->sport(InternalSport::Running);
+        $this->sport(InternalSport::Generic);
+        $this->loginClient($this->Client, $this->account, 'default');
+
+        $page = $this->Client->request('GET', '/settings/plugins/config?id=' . $this->installation->getId());
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(2, $page->filter('fieldset input[type="checkbox"]'));
+        $this->assertSame('sport_' . $running->getId(), $page->filter('fieldset input[checked]')->attr('name'));
+    }
+
+    public function testRendersOnlyTheChangeForACompletedYear(): void
+    {
+        $running = $this->sport(InternalSport::Running);
+        $this->addDays($running, 2024, 1);
+        $this->addDays($running, 2025, 3);
+        $this->loginClient($this->Client, $this->account, 'default');
+
+        $page = $this->Client->request('GET', '/plugin/' . $this->installation->getId() . '?jahr=2025');
+
+        $this->assertSame('Distance 3 km +2 compared to 2024', $page->filter('[data-runalyze-chart-tab="distance"]')->text());
+        $this->assertSame('2025', $page->filter('[data-filter="jahr"] [aria-current]')->text());
+    }
+
     public function testIgnoresOtherAccounts(): void
     {
         $this->getEntityManager()->persist($this->getActivityForDefaultAccount(strtotime('2025-03-01 UTC'), distance: 50.0));
@@ -235,7 +365,7 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Eddington number', $page->filter('#statistic h1')->text());
         $this->assertSame(
-            ['Distance 1 km 1 more day for 2', 'Duration 1 min 2 more days for 2'],
+            ['Distance 1 km ±0 in 2026 1 more day for 2', 'Duration 1 min ±0 in 2026 2 more days for 2'],
             $page->filter('#eddington-charts [data-runalyze-chart-tab]')->each(static fn ($tab): string => $tab->text())
         );
         $this->assertCount(2, $page->filter('#eddington-charts [data-runalyze-chart]'));
@@ -254,7 +384,7 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
 
         $page = $this->Client->request('GET', '/plugin/' . $this->installation->getId());
 
-        $this->assertCount(1, $page->filter('[data-filter="sport"] a[href$="sport=' . $cycling->getId() . '"]'));
+        $this->assertCount(1, $page->filter('[data-filter="sport"] a[href*="sport=' . $cycling->getId() . '&"]'));
     }
 
     public function testRendersAnEmptyState(): void
@@ -297,6 +427,22 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         return $this->present([
             'sport' => $sport?->getId(),
         ])['metrics'][$metric]['number']->value;
+    }
+
+    /**
+     * @param list<array{label: string, numbers: array<string, array{value: int, change: ?string}>}> $periods
+     * @return array<int|string, int>
+     */
+    private function numbersByPeriod(array $periods): array
+    {
+        return array_map(static fn (array $numbers): int => $numbers['distance']['value'], array_column($periods, 'numbers', 'label'));
+    }
+
+    private function addDays(Sport $sport, int $year, int $count): void
+    {
+        for ($day = 1; $day <= $count; ++$day) {
+            $this->addActivity($sport, sprintf('%d-03-%02d 08:00:00', $year, $day), 10.0);
+        }
     }
 
     private function installFor(Account $account): Plugin
