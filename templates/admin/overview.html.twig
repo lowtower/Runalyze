@@ -36,7 +36,7 @@
 
     {% if deletions is not empty %}
         <h2>{% trans %}Recently deleted accounts{% endtrans %}</h2>
-        <table class="fullwidth zebra-style admin-table account-deletions">
+        <twig:Table caption="{{ 'Recently deleted accounts'|trans }}" class="admin-table account-deletions" compact>
             <thead>
                 <tr>
                     <th scope="col">{% trans %}Account{% endtrans %}</th>
@@ -59,6 +59,6 @@
                     </tr>
                 {% endfor %}
             </tbody>
-        </table>
+        </twig:Table>
     {% endif %}
 {% endblock %}

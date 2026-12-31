@@ -1,6 +1,7 @@
 {% extends "base_not_logged_in.html.twig" %}
 
 {% block content %}
+    <h1>{{ page_title|default(is_terms ? "Terms of use"|trans : "Privacy policy"|trans) }}</h1>
     {% if content is not empty and language != app.request.locale %}
         <p class="info">{% trans with {'%language%': content_language_name} %}This document is shown in %language% because no translation is available for your language.{% endtrans %}</p>
     {% endif %}
@@ -16,3 +17,5 @@
 {% endblock %}
 
 {% block showcase %}{% endblock %}
+
+{% block width %}max-w-4xl{% endblock %}

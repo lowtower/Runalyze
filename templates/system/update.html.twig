@@ -4,24 +4,24 @@
 
 {% block content %}
     {% if updateAvailable == true %}
-        <div class="button-group">
+        <div class="flex flex-col items-start gap-3">
             <form method="post" action="{{ path('update_start') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('database-update') }}">
-                <button class="button" type="submit">{% trans %}Click here to update RUNALYZE{% endtrans %}</button>
+                <button class="d-btn d-btn-primary h-auto min-h-11 rounded-full py-2 whitespace-normal" type="submit">{% trans %}Click here to update RUNALYZE{% endtrans %}</button>
             </form>
 
             <p>{% trans %}For large databases (several gigabytes) we recommend updating RUNALYZE via console.{% endtrans %}</p>
         </div>
     {% else %}
-        <div class="button-group">
-            <div class="button" role="button">{% trans %}No update needed{% endtrans %}</div>
+        <div class="flex flex-col items-start gap-3">
+            <p role="status">{% trans %}No update needed{% endtrans %}</p>
         </div>
     {% endif %}
 
     <p><a href="{{ path('admin_system') }}">{% trans %}Back to system{% endtrans %}</a></p>
 
     {% if migrationDump %}
-        <div class="console-output">
+        <div class="console-output min-w-0 overflow-x-auto rounded-field bg-neutral p-3 text-sm text-neutral-content" tabindex="0">
             <pre>{{ migrationDump }}</pre>
         </div>
     {% endif %}

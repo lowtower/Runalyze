@@ -8,7 +8,7 @@
         <p>{% trans %}If you turn off our mail notification you will not be informed about new features and changes at RUNALYZE{% endtrans %}</p><br />
         <form action="{{ path('unsubscribe-mail-confirm', {'mail': mail, 'hash': hash}) }}" method="post">
 
-        <p><input type="submit" value="{% trans %}Unsubscribe now{% endtrans %}" name="submit"></p>
+        <p><input class="d-btn d-btn-primary w-full rounded-full" type="submit" value="{% trans %}Unsubscribe now{% endtrans %}" name="submit"></p>
         </form>
     </div>
 {% endblock content %}

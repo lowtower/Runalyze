@@ -1,19 +1,18 @@
 {# Weekly/monthly activity totals, shared by the authenticated window and public athlete page. #}
-<div class="panel-heading">
-    <div class="panel-menu">
-        <ul>
-            {% for menu in navigation_menus %}
-                <li class="with-submenu"><span class="link">{{ menu.title }}</span>
-                    <ul class="submenu">
-                        {% for link in menu.links %}
-                            <li{% if link.active %} class="active"{% endif %}><a href="{{ link.url }}">{{ link.label }}</a></li>
-                        {% endfor %}
-                    </ul>
-                </li>
-            {% endfor %}
-        </ul>
+<div class="ui panel-heading p-3">
+    <h1 class="font-display text-xl">{{ title }}</h1>
+    <div class="panel-menu flex flex-wrap gap-2">
+        {% for menu in navigation_menus %}
+            <details>
+                <summary class="cursor-pointer py-3 font-semibold text-primary">{{ menu.title }}</summary>
+                <ul class="flex flex-wrap gap-2">
+                    {% for link in menu.links %}
+                        <li{% if link.active %} class="active"{% endif %}><a class="d-btn rounded-full {{ link.active ? 'd-btn-primary' : 'd-btn-outline' }}" href="{{ link.url }}"{% if link.active %} aria-current="page"{% endif %}>{{ link.label }}</a></li>
+                    {% endfor %}
+                </ul>
+            </details>
+        {% endfor %}
     </div>
-    <h1>{{ title }}</h1>
 </div>
 <div class="panel-content">
     {% if chart is not null %}

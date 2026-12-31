@@ -17,7 +17,7 @@
         {% if hasMore %}
             <p>{{ 'Only %limit% jobs are shown.'|trans({'%limit%': limit}) }}</p>
         {% endif %}
-        <table class="fullwidth zebra-style admin-table failed-jobs">
+        <twig:Table caption="{{ 'Failed background jobs'|trans }}" class="admin-table failed-jobs" compact>
             <thead>
                 <tr>
                     <th scope="col">{% trans %}Job{% endtrans %}</th>
@@ -44,15 +44,15 @@
                         <td>{{ job.error ?? '—' }}</td>
                         <td>
                             {{ form_start(retryForms[job.id]) }}
-                            <button type="submit" class="button" aria-label="{{ 'Retry job %id%'|trans({'%id%': job.id}) }}">{% trans %}Retry{% endtrans %}</button>
+                            <button type="submit" class="d-btn d-btn-primary rounded-full" aria-label="{{ 'Retry job %id%'|trans({'%id%': job.id}) }}">{% trans %}Retry{% endtrans %}</button>
                             {{ form_end(retryForms[job.id]) }}
                             {{ form_start(removeForms[job.id]) }}
-                            <button type="submit" class="button" aria-label="{{ 'Remove job %id%'|trans({'%id%': job.id}) }}">{% trans %}Remove{% endtrans %}</button>
+                            <button type="submit" class="d-btn d-btn-error rounded-full" aria-label="{{ 'Remove job %id%'|trans({'%id%': job.id}) }}">{% trans %}Remove{% endtrans %}</button>
                             {{ form_end(removeForms[job.id]) }}
                         </td>
                     </tr>
                 {% endfor %}
             </tbody>
-        </table>
+        </twig:Table>
     {% endif %}
 {% endblock %}

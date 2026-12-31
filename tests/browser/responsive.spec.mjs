@@ -21,6 +21,26 @@ for (const locale of ['de', 'fr']) {
     });
 }
 
+test('keyboard language selection keeps the recovery flow in the chosen locale', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/en/login');
+    await page.locator('header summary').press('Enter');
+    const german = page.locator('header a[hreflang="de"]');
+    await expect(german).toBeVisible();
+    await expectPageToFit(page);
+    await german.press('Enter');
+    await expect(page).toHaveURL(/\/de\/login$/);
+    await expect(german).toHaveAttribute('aria-current', 'true');
+    await page.locator('#login-window a[href$="/account/recover"]').click();
+    await expect(page).toHaveURL(/\/de\/account\/recover$/);
+    await expect(page.locator('#login-window form input[name$="[username]"]')).toBeVisible();
+
+    for (const width of [320, 768, 1280]) {
+        await page.setViewportSize({ width, height: 720 });
+        await expectPageToFit(page);
+    }
+});
+
 test('the dashboard reflows at tablet widths and half a desktop viewport', async ({ page }) => {
     await signIn(page);
     await page.waitForURL('**/dashboard');
