@@ -3,23 +3,53 @@
     {% if rows is empty %}
         <p id="{{ tableId }}" class="p-1.5 text-muted">{{ emptyMessage }}</p>
     {% else %}
-        <twig:Table compact stacked="wide" :caption="caption" id="{{ tableId }}" data-runalyze-tablesorter>
+        {% set columns = {
+            date: 'Date'|trans,
+            name: 'Name'|trans,
+            distance: 'Distance'|trans,
+            time: 'Time'|trans,
+        }|merge(hasAgeGrade ? {grade: 'Age grade'|trans} : {})|merge({
+            pace: 'Pace'|trans,
+            heartRate: 'HR'|trans,
+            weather: 'Weather'|trans,
+            overall: 'Overall'|trans,
+            ageGroup: 'AG'|trans,
+            gender: 'M/F'|trans,
+        }) %}
+        {% set descriptions = {
+            grade: 'Your result in proportion to the world best performance in your age/gender.'|trans,
+            heartRate: 'Heart rate'|trans,
+            ageGroup: 'Age group'|trans,
+            gender: 'male/female'|trans,
+        } %}
+        <form method="get" action="{{ path('plugin-display', {id: pluginId}) }}" class="flex flex-wrap items-end gap-2 pb-2">
+            <input type="hidden" name="sport" value="{{ sport.id }}">
+            <input type="hidden" name="view" value="{{ view }}">
+            <label class="flex flex-col gap-1">
+                <span class="text-xs text-muted">{{ 'Sort by'|trans }}</span>
+                <select name="sort" class="d-select d-select-sm border-outline pointer-coarse:min-h-11">
+                    <option value="default"{% if sort == 'default' %} selected{% endif %}>{{ 'Default'|trans }}</option>
+                    {% for field, label in columns %}
+                        <option value="{{ field }}"{% if field == sort %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="flex flex-col gap-1">
+                <span class="text-xs text-muted">{{ 'Order'|trans }}</span>
+                <select name="ascending" class="d-select d-select-sm border-outline pointer-coarse:min-h-11">
+                    <option value="1"{% if ascending %} selected{% endif %}>{{ 'ascending'|trans }}</option>
+                    <option value="0"{% if not ascending %} selected{% endif %}>{{ 'descending'|trans }}</option>
+                </select>
+            </label>
+            <button type="submit" class="d-btn d-btn-sm d-btn-outline rounded-full pointer-coarse:min-h-11">{{ 'Update'|trans }}</button>
+        </form>
+        <twig:Table compact stacked="wide" :caption="caption" id="{{ tableId }}">
             <thead>
                 <tr>
-                    <th data-sorter="germandate">{{ 'Date'|trans }}</th>
-                    <th>{{ 'Name'|trans }}</th>
-                    <th data-sorter="distance">{{ 'Distance'|trans }}</th>
-                    <th data-sorter="resulttime">{{ 'Time'|trans }}</th>
-                    {% if hasAgeGrade %}
-                        <th title="{{ 'Your result in proportion to the world best performance in your age/gender.'|trans }}">{{ 'Age grade'|trans }}</th>
-                    {% endif %}
-                    <th>{{ 'Pace'|trans }}</th>
-                    <th title="{{ 'Heart rate'|trans }}">{{ 'HR'|trans }}</th>
-                    <th data-sorter="temperature">{{ 'Weather'|trans }}</th>
-                    <th>{{ 'Overall'|trans }}</th>
-                    <th title="{{ 'Age group'|trans }}">{{ 'AG'|trans }}</th>
-                    <th title="{{ 'male/female'|trans }}">{{ 'M/F'|trans }}</th>
-                    <th data-sorter="false"><span class="sr-only">{{ 'Edit'|trans }}</span></th>
+                    {% for field, label in columns %}
+                        <th scope="col"{% if field in descriptions|keys %} title="{{ descriptions[field] }}"{% endif %}{% if field == sort %} aria-sort="{{ ascending ? 'ascending' : 'descending' }}"{% endif %}>{{ label }}{% if field == sort %} <i class="fa fa-arrow-{{ ascending ? 'up' : 'down' }}" aria-hidden="true"></i>{% endif %}</th>
+                    {% endfor %}
+                    <th scope="col"><span class="sr-only">{{ 'Edit'|trans }}</span></th>
                 </tr>
             </thead>
             <tbody>
@@ -46,7 +76,7 @@
                             <div class="flex items-center justify-end">
                                 <a class="{{ icon_button }}" href="{{ path('raceresult-form', {activityId: row.id}) }}" title="{{ 'Edit the race result details'|trans }}" aria-label="{{ 'Edit the race result details'|trans }}: {{ row.name }}"><i class="fa fa-pencil-alt" aria-hidden="true"></i></a>
                                 <a class="{{ icon_button }}" href="{{ path('activity-edit', {id: row.id}) }}" title="{{ 'Edit the activity'|trans }}" aria-label="{{ 'Edit the activity'|trans }}: {{ row.name }}"><i class="{{ sport.img }}" aria-hidden="true"></i></a>
-                                <form action="{{ path('plugin-display', {id: pluginId, sport: sport.id, view, dat: toggle}) }}" method="post">
+                                <form action="{{ path('plugin-display', {id: pluginId, sport: sport.id, view, sort, ascending: ascending ? 1 : 0, dat: toggle}) }}" method="post">
                                     <input type="hidden" name="_token" value="{{ csrf_token('panel-write') }}">
                                     <button type="submit" class="{{ icon_button }}{{ row.fun ? ' text-muted' }}" title="{{ toggle_label }}" aria-label="{{ toggle_label }}"><i class="fa {{ row.fun ? 'fa-face-smile' : 'fa-stopwatch' }}" aria-hidden="true"></i></button>
                                 </form>

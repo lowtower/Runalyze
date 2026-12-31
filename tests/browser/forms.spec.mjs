@@ -279,6 +279,66 @@ test('the model decides about the fields of the prognosis calculator without scr
     await context.close();
 });
 
+test('race statistics sort on a phone without loading Tablesorter', async ({ page, browser }) => {
+    test.setTimeout(90_000);
+    const prefix = 'Race sorting ' + Date.now();
+    const short = prefix + ' short';
+    const long = prefix + ' long';
+    for (const [title, distance, duration] of [[long, '10', '50:00'], [short, '5', '30:00']]) {
+        await page.goto('/activity/new');
+        await waitForApplication(page);
+        await expect(page.locator('#activity_tag + .ts-wrapper')).toHaveCount(1);
+        await page.locator('#activity_sport').selectOption({ label: 'Running' });
+        await page.getByLabel('Title', { exact: true }).fill(title);
+        await page.getByLabel('Duration', { exact: true }).first().fill(duration);
+        await page.locator('#activity_distance').fill(distance);
+        await page.locator('#activity_is_race').check();
+        await page.getByRole('button', { name: 'Save', exact: true }).click();
+        await expect(page.getByText('The activity has been successfully created.')).toBeVisible();
+        await waitForApplication(page);
+    }
+
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/analysis');
+    await waitForApplication(page);
+    const raceUrl = await page.locator('#statistics-nav > details').getByRole('link', { name: 'Race results', includeHidden: true }).getAttribute('href');
+    const allUrl = new URL(raceUrl, page.url());
+    allUrl.searchParams.set('view', 'all');
+    await page.goto(allUrl.href);
+    await waitForApplication(page);
+    const table = page.locator('#all-competitions-table');
+    await expect(table.getByRole('link', { name: short, exact: true })).toBeVisible();
+    await expect(table.getByRole('link', { name: long, exact: true })).toBeVisible();
+    expect(await table.evaluate(element => Boolean(element.hasInitialized))).toBe(false);
+    expect(await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /\/build\/table-sorting-[^/]+\.js$/.test(entry.name)).length)).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const { violations } = await new AxeBuilder({ page }).include('#statistic').analyze();
+    expect(violations).toEqual([]);
+
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 800 }, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
+    try {
+        const plain = await context.newPage();
+        await plain.goto(allUrl.href);
+        const names = plain.locator('#all-competitions-table a.training').filter({ hasText: prefix });
+        await plain.getByRole('combobox', { name: 'Sort by', exact: true }).selectOption('distance');
+        await plain.getByRole('combobox', { name: 'Order', exact: true }).selectOption('1');
+        await plain.getByRole('button', { name: 'Update', exact: true }).press('Enter');
+        await expect(plain).toHaveURL(/view=all&sort=distance&ascending=1/);
+        await expect(names).toHaveText([short, long]);
+        await expect(plain.locator('#all-competitions-table th[aria-sort]')).toHaveAttribute('aria-sort', 'ascending');
+
+        await plain.getByRole('combobox', { name: 'Order', exact: true }).selectOption('0');
+        await plain.getByRole('button', { name: 'Update', exact: true }).press('Enter');
+        await expect(names).toHaveText([long, short]);
+        await plain.locator('[data-filter="view"] summary').press('Enter');
+        await plain.getByRole('link', { name: 'Personal bests', exact: true }).press('Enter');
+        await expect(plain).toHaveURL(/view=bests&sort=distance&ascending=0/);
+        await expect(plain.locator('#pb-table th[aria-sort]')).toHaveAttribute('aria-sort', 'descending');
+    } finally {
+        await context.close();
+    }
+});
+
 test('the race performance chart is operable with the keyboard', async ({ page }) => {
     await page.route('**/race-results/all', async route => {
         const { sportId } = JSON.parse(await page.locator('[data-runalyze-race-performance]').getAttribute('data-runalyze-race-performance'));

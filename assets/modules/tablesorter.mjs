@@ -20,19 +20,7 @@ function distance(value) {
 }
 
 export const parsers = {
-    germandate(value) {
-        const parts = value.split('.');
-        if (parts.length < 2) {
-            return 0;
-        }
-        parts[1] = parts[1].replace(/^0+/g, '');
-        return new Date(parts.reverse().join('/')).getTime();
-    },
     distance,
-    temperature(value) {
-        const number = parseFloat(value.replace(',', '.'));
-        return Number.isNaN(number) ? -99 : number;
-    },
     resulttime: value => stringToSeconds(value.trim().replace(/s$/, '')),
     order: value => value.replace(/\(/g, '99999').replace(/[.)]/g, '')
 };
