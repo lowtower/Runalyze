@@ -34,14 +34,27 @@ if [ "$include_source" = yes ]; then
     set -- "$@" source.tar.gz
 fi
 
+# Leave out data that the application can create again.
+save_files() {
+    set -- --exclude='data/cache/*' --exclude='data/sessions/sess_*'
+    # Revisions without the builder have the timezone database in Git, and the restore cannot create it.
+    if [ -f tools/timezone/build.py ]; then
+        set -- "$@" --exclude='data/timezone.sqlite'
+    fi
+    # With downloads turned off, the tiles were supplied by the operator.
+    case "$(sed -n 's/^TERRAIN_TILES_DOWNLOAD=//p' .env.local | tr -d "'\"")" in
+        '' | 1 | true) set -- "$@" --exclude='data/terrain-tiles/*' ;;
+    esac
+    tar --create --gzip --file="$target.incomplete/files.tar.gz" "$@" data .env.local
+}
+
 mariadb-dump --single-transaction "${database:-runalyze}" > "$target.incomplete/database.sql"
 if [ ! -s "$target.incomplete/database.sql" ]; then
     echo 'The database dump is empty.' >&2
     exit 1
 fi
 gzip "$target.incomplete/database.sql"
-tar --create --gzip --file="$target.incomplete/files.tar.gz" \
-    --exclude='data/cache/*' --exclude='data/sessions/sess_*' data .env.local
+save_files
 (cd "$target.incomplete" && sha256sum "$@" > SHA256SUMS)
 mv -T "$target.incomplete" "$target"
 echo "$target"

@@ -196,12 +196,12 @@ sudo -u www-data php bin/console runalyze:system:status
 sudo -u www-data php bin/console runalyze:system:status --format=json
 ```
 
-The check reads the same data as *Administration > System*. It reports the application and PHP versions, environment, database connection, pending migrations, failed jobs, directory permissions, registration and host restrictions. It does not run migrations, retry jobs or contact optional providers. [Weather and map keys](https://github.com/lowtower/Runalyze/wiki/Configuration#optional-services-and-api-keys) are optional.
+The check reads the same data as *Administration > System*, which does not show the timezone index. It reports the application and PHP versions, environment, database connection, pending migrations, failed jobs, directory permissions, the [timezone index](../tools/timezone/README.md), registration and host restrictions. It does not run migrations, retry jobs or contact optional providers. [Weather and map keys](https://github.com/lowtower/Runalyze/wiki/Configuration#optional-services-and-api-keys) are optional.
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | The database is reachable, no migrations or failed jobs need attention and the required directories are writable. |
-| `1` | A check is unavailable, a count is positive or a directory is missing or unwritable. |
+| `0` | The database is reachable, no migrations or failed jobs need attention, the required directories are writable and the timezone index is current. |
+| `1` | A check is unavailable, a count is positive, a directory is missing or unwritable, or the timezone index is missing or outdated. |
 | `2` | The requested format is invalid. Use `text` or `json`. |
 
 For monitoring, read the JSON output even when the command exits with `1`. A count of `0` means the check succeeded and found no entries. An unavailable count appears as `null` in JSON and `unavailable` in text. Registration and host restrictions are informational.
@@ -231,7 +231,7 @@ RUNALYZE writes its errors to `var/log/symfony-<date>.log` and to the system log
 
 ## Back up
 
-The default backup saves the database, `data`, `.env.local` and the Git revision. It prints the new backup directory. To restore the code you need access to that revision in Git.
+The default backup saves the database, `data`, `.env.local` and the Git revision. It leaves out the timezone index and downloaded terrain tiles, because the application can create them again. If you set `TERRAIN_TILES_DOWNLOAD=false`, it includes your terrain tiles. It prints the new backup directory. To restore the code you need access to that revision in Git.
 
 ```sh
 sudo /var/www/runalyze/deploy/lamp/backup.sh /var/backups/runalyze
@@ -326,6 +326,8 @@ These steps replace the database and all files in `data`. On a new server, prepa
        fi
    )
    ```
+
+   The last command downloads the timezone data from GitHub, because the backup does not contain the index. If only that step fails, the restored data is complete. Repeat `sudo php bin/download-data.php timezone` later.
 
 3. Rebuild the FIT decoder from the restored revision. The backup does not include the executable in `/usr/local/bin`. Skip this command only if the restored older revision has no `tools/fit-decoder` directory or still supports and is configured to use its Perl reader.
 
