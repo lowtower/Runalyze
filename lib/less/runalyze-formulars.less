@@ -10,10 +10,6 @@
 @formular-invalid-background:		#fdebd7;
 @formular-invalid-border:			#c00;
 
-
-
-
-
 input, select, textarea, code {
 	font-size: @formular-input-font-size;
 	margin: @formular-input-margin;
@@ -44,7 +40,6 @@ input[type=checkbox] {
 	border: none;
 }
 
-label.checkable,
 input[type=checkbox] {
 	cursor: pointer;
 }
@@ -57,10 +52,6 @@ input[type=submit], .button {
 	cursor: pointer;
 	padding: 5px 12px !important;
 	min-width: 100px;
-
-	&.danger {
-		background-color: var(--color-error);
-	}
 }
 
 .button {
@@ -68,32 +59,6 @@ input[type=submit], .button {
 	text-align: center;
 	width: 127px;
 	margin: 0 auto;
-}
-
-label.upload-button {
-    position: relative;
-    float: none;
-    width: 127px;
-    margin: 0 auto !important;
-    font-weight: normal;
-
-    input[type="file"] {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        opacity: 0;
-        cursor: pointer;
-
-        &:disabled {
-            cursor: default;
-        }
-    }
-
-    &:focus-within {
-        outline: 2px solid #555;
-        outline-offset: 2px;
-    }
 }
 
 fieldset {
@@ -104,10 +69,6 @@ fieldset {
 
 	&.collapsed div, &.collapsed > input {
 		display: none !important;
-	}
-
-	&.without-legend {
-		border-top: none;
 	}
 
 	legend {
@@ -159,8 +120,7 @@ fieldset {
 		padding: 3px 0;
 	}
 
-	label,
-	.checkbox-collection > div {
+	label {
 		text-overflow: ellipsis;
 		overflow: hidden;
 		white-space: nowrap;
@@ -192,39 +152,7 @@ fieldset {
 	.middle-size { width: 120px; }
 	.full-size { width: 53%; }
 	.fullwidth { width: 95%; }
-	.with50erLabel label { width: 22.5%; }
-	.with50erLabel .full-size { width: 75%; }
-	.with50erLabel .inline label { float: none; }
-	.with33erLabel label { width: 14.85%; }
-	.with33erLabel .full-size { width: 84%; }
-	.w50.with33erLabel label { width: 29.7%; }
-	.w50.with33erLabel .full-size { width: 65%; }
-	.with33erLabel .inline label { float: none; }
 	textarea.full-size { height: 72px; }
-
-	.checkbox-first {
-		position: relative;
-
-		label {
-			display: block;
-			width: 100%;
-			float: none;
-			line-height: 21px;
-			text-indent: 16px;
-
-			> * {
-				text-indent: initial;
-			}
-		}
-
-		input {
-			position: absolute;
-			left: 0;
-			top: 0;
-			bottom: 0;
-			margin: auto 0;
-		}
-	}
 }
 
 .input-with-unit {

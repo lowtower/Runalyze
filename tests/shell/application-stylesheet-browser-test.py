@@ -80,20 +80,6 @@ DASHBOARD = """
 </div>
 """
 
-LOGIN = """
-<header id="headline"><a class="tab logo" href="#home">RUNALYZE</a></header>
-<div id="login-window" class="panel">
-    <div class="installer-window-container">
-        <form><fieldset><legend>Login</legend>
-            <div class="w50"><label for="username">Username</label><input id="username" value="Runner"></div>
-            <div class="w50"><label for="password">Password</label><input id="password" type="password"></div>
-        </fieldset><input type="submit" value="Login"></form>
-        <div id="login-panel"><a href="#register">Register</a></div>
-        <div class="installer-footer-links">Links</div>
-    </div>
-</div>
-"""
-
 CHECKS = r"""
 const assert = (condition, message) => {
     if (!condition) throw new Error(message);
@@ -137,17 +123,6 @@ const dashboard = {
     '#collapsed-fields': ['display'],
     '#sport-icon-choice': ['display', 'visibility', 'padding', 'border']
 };
-const login = {
-    '#headline': ['position', 'zIndex', 'backgroundColor', 'borderBottom', 'lineHeight'],
-    '#headline .logo': ['display', 'width', 'height', 'margin', 'backgroundPosition', 'backgroundRepeat'],
-    '#login-window': ['margin', 'backgroundColor', 'border'],
-    '.installer-window-container': ['padding', 'position'],
-    '#login-panel': ['position', 'width', 'borderLeft', 'borderTop', 'margin'],
-    '#login-panel a': ['display', 'lineHeight', 'borderBottom'],
-    'fieldset label': ['float', 'display', 'width'],
-    '#username': ['width', 'margin', 'padding', 'border'],
-    '.installer-footer-links': ['display', 'borderTop']
-};
 const pseudoProperties = ['content', 'fontFamily', 'fontWeight', 'fontSize', 'color', 'display', 'lineHeight'];
 const icons = [
     ['#solid-icon', '::before', 'Font Awesome 7 Free', '900', 'node_modules/@fortawesome/fontawesome-free/webfonts/fa-solid-900.woff2'],
@@ -176,14 +151,14 @@ async function checkSvgMask(browser, element, prefix, pseudo = '::before') {
     return url.pathname;
 }
 
-async function snapshot(prefix, scenario, width) {
+async function snapshot(prefix, width) {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'display:block;border:0;height:1200px;width:' + width + 'px';
     const loaded = new Promise((resolve, reject) => {
         frame.onload = resolve;
         frame.onerror = reject;
     });
-    frame.src = prefix + '/' + scenario + '.html';
+    frame.src = prefix + '/dashboard.html';
     document.body.append(frame);
     try {
         await loaded;
@@ -196,9 +171,7 @@ async function snapshot(prefix, scenario, width) {
         equal(new URL(link.href).pathname, stylesheet, 'Incorrect stylesheet URL');
         resources.add(stylesheet);
         const computed = (selector, pseudo) => browser.getComputedStyle(page.querySelector(selector), pseudo);
-        const images = scenario === 'dashboard'
-            ? [['#loading', 'public/assets/v2.x/img/wait.gif']]
-            : [['#headline .logo', 'public/assets/images/runalyze-logo-dark.svg']];
+        const images = [['#loading', 'public/assets/v2.x/img/wait.gif']];
         for (const [selector, source] of images) {
             const background = /^url\("([^"]+)"\)$/.exec(computed(selector).backgroundImage);
             assert(background, 'Missing background: ' + selector);
@@ -213,49 +186,42 @@ async function snapshot(prefix, scenario, width) {
         }
 
         const result = {};
-        if (scenario === 'dashboard') {
-            equal(computed('body').fontSize, '11px', 'Dashboard font size changed');
-            equal(computed('body').paddingTop, '0px', 'Header spacing changed');
-            equal(computed('.panel').position, 'relative', 'Panel positioning changed');
-            equal(computed('#activities').borderCollapse, 'collapse', 'Table borders changed');
-            equal(computed('#overlay').display, 'block', 'Overlay visibility changed');
-            equal(computed('#ajax').position, width <= 800 ? 'fixed' : 'absolute', 'Overlay positioning changed');
-            equal(computed('#collapsed-fields').display, 'none', 'Collapsed fieldset changed');
-            equal(computed('.leaflet-control-layers-toggle').backgroundImage, 'none', 'Leaflet override changed');
-            for (const [selector, pseudo, family, weight, source] of icons) {
-                const style = computed(selector, pseudo);
-                equal(style.fontFamily.replace(/["']/g, ''), family, 'Wrong icon family: ' + selector);
-                equal(style.fontWeight, weight, 'Wrong icon weight: ' + selector);
-                assert(style.content !== 'none' && style.content !== 'normal' && style.content.length > 2,
-                    'Missing icon glyph: ' + selector);
-                const faces = await page.fonts.load(weight + ' 16px "' + family + '"', style.content.slice(1, -1));
-                assert(faces.length > 0 && faces.every(face => face.status === 'loaded'), 'Font failed to load: ' + family);
-                const expected = assetPath(source, prefix);
-                assert(browser.performance.getEntriesByType('resource').some(entry => new URL(entry.name).pathname === expected),
-                    'Expected font not requested: ' + expected);
-                resources.add(expected);
-                result[selector + pseudo] = styleSnapshot(style, pseudoProperties);
-            }
-            for (const selector of ['#sport-icon', '#weather-icon', '[data-runalyze-sport-icon-picker] summary i']) {
-                const element = page.querySelector(selector);
-                await checkSvgMask(browser, element, prefix);
-                result[selector + '::before'] = styleSnapshot(computed(selector, '::before'),
-                    ['content', 'width', 'height', 'backgroundColor', 'display', 'verticalAlign']);
-            }
-            for (const [selector, pseudo] of [['legend', '::before'], ['p.okay', '::before'],
-                ['#activities th div', '::after'], ['.leaflet-control-layers-toggle', '::before']]) {
-                result[selector + pseudo] = styleSnapshot(computed(selector, pseudo), pseudoProperties);
-            }
-        } else {
-            equal(computed('body').fontSize, '12px', 'Login font size changed');
-            equal(computed('body').paddingTop, '41px', 'Header spacing changed');
-            equal(computed('#headline').position, 'fixed', 'Header position changed');
-            equal(computed('#login-panel').position, width <= 800 ? 'static' : 'absolute', 'Login panel layout changed');
+        equal(computed('body').fontSize, '11px', 'Dashboard font size changed');
+        equal(computed('body').paddingTop, '0px', 'Header spacing changed');
+        equal(computed('.panel').position, 'relative', 'Panel positioning changed');
+        equal(computed('#activities').borderCollapse, 'collapse', 'Table borders changed');
+        equal(computed('#overlay').display, 'block', 'Overlay visibility changed');
+        equal(computed('#ajax').position, width <= 800 ? 'fixed' : 'absolute', 'Overlay positioning changed');
+        equal(computed('#collapsed-fields').display, 'none', 'Collapsed fieldset changed');
+        equal(computed('.leaflet-control-layers-toggle').backgroundImage, 'none', 'Leaflet override changed');
+        for (const [selector, pseudo, family, weight, source] of icons) {
+            const style = computed(selector, pseudo);
+            equal(style.fontFamily.replace(/["']/g, ''), family, 'Wrong icon family: ' + selector);
+            equal(style.fontWeight, weight, 'Wrong icon weight: ' + selector);
+            assert(style.content !== 'none' && style.content !== 'normal' && style.content.length > 2,
+                'Missing icon glyph: ' + selector);
+            const faces = await page.fonts.load(weight + ' 16px "' + family + '"', style.content.slice(1, -1));
+            assert(faces.length > 0 && faces.every(face => face.status === 'loaded'), 'Font failed to load: ' + family);
+            const expected = assetPath(source, prefix);
+            assert(browser.performance.getEntriesByType('resource').some(entry => new URL(entry.name).pathname === expected),
+                'Expected font not requested: ' + expected);
+            resources.add(expected);
+            result[selector + pseudo] = styleSnapshot(style, pseudoProperties);
+        }
+        for (const selector of ['#sport-icon', '#weather-icon', '[data-runalyze-sport-icon-picker] summary i']) {
+            const element = page.querySelector(selector);
+            await checkSvgMask(browser, element, prefix);
+            result[selector + '::before'] = styleSnapshot(computed(selector, '::before'),
+                ['content', 'width', 'height', 'backgroundColor', 'display', 'verticalAlign']);
+        }
+        for (const [selector, pseudo] of [['legend', '::before'], ['p.okay', '::before'],
+            ['#activities th div', '::after'], ['.leaflet-control-layers-toggle', '::before']]) {
+            result[selector + pseudo] = styleSnapshot(computed(selector, pseudo), pseudoProperties);
         }
 
         await page.fonts.ready;
         await new Promise(resolve => browser.requestAnimationFrame(resolve));
-        for (const [selector, keys] of Object.entries({...common, ...(scenario === 'dashboard' ? dashboard : login)})) {
+        for (const [selector, keys] of Object.entries({...common, ...dashboard})) {
             const element = page.querySelector(selector);
             assert(element, 'Missing fixture element ' + selector);
             const rect = element.getBoundingClientRect();
@@ -303,9 +269,9 @@ async function checkLeafletMarkers(prefix) {
         try {
             const pane = map.getPane('overlayPane');
             pane.style.cssText = 'width:250px;height:200px;background:#ddd;pointer-events:auto';
-            const submenu = frame.contentDocument.querySelector('#marker-menu .submenu');
-            submenu.style.display = 'block';
-            const link = submenu.querySelector('a');
+            const menu = frame.contentDocument.querySelector('#marker-menu .dropdown-menu');
+            menu.style.display = 'block';
+            const link = menu.querySelector('a');
             const rect = link.getBoundingClientRect();
             const x = rect.left + rect.width / 2;
             const y = rect.top + rect.height / 2;
@@ -314,7 +280,7 @@ async function checkLeafletMarkers(prefix) {
                 'Menu link must overlap the map in this regression fixture');
             assert(link.contains(frame.contentDocument.elementFromPoint(x, y)),
                 'Leaflet pane obscures application dropdown');
-            submenu.style.removeProperty('display');
+            menu.style.display = 'none';
             const zoom = map.getContainer().querySelector('.leaflet-control-zoom-in');
             const zoomRect = zoom.getBoundingClientRect();
             assert(zoom.contains(frame.contentDocument.elementFromPoint(
@@ -654,14 +620,11 @@ async function checkAllSvgIcons(prefix) {
 
 async function run() {
     try {
-        for (const scenario of ['dashboard', 'login']) {
-            for (const width of [1280, 900, 480]) {
-                const baseline = await snapshot('', scenario, width);
-                const actual = await snapshot('/runalyze', scenario, width);
-                for (const selector of Object.keys(baseline)) {
-                    equal(actual[selector], baseline[selector],
-                        [scenario, width, '/runalyze', selector].join(' '));
-                }
+        for (const width of [1280, 900, 480]) {
+            const baseline = await snapshot('', width);
+            const actual = await snapshot('/runalyze', width);
+            for (const selector of Object.keys(baseline)) {
+                equal(actual[selector], baseline[selector], [width, '/runalyze', selector].join(' '));
             }
         }
         await checkAllSvgIcons('');
@@ -708,10 +671,9 @@ def run(browser):
                 + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
                 + tags
                 + '<div class="panel" style="width:250px">'
-                + '<div class="panel-heading"><div class="panel-menu" id="marker-menu">'
-                + '<ul><li class="with-submenu"><span class="link">Sport</span>'
-                + '<ul class="submenu"><li><a href="#running">Running</a></li></ul></li></ul>'
-                + '</div><h1>Routes</h1></div>'
+                + '<div class="panel-heading"><h1>Routes</h1><div id="marker-menu" style="position:relative">'
+                + '<ul class="dropdown-menu" style="display:none;position:absolute;z-index:10">'
+                + '<li><a href="#running">Running</a></li></ul></div></div>'
                 + '<div id="marker-map" style="width:250px;height:200px"></div></div>',
                 encoding="utf-8",
             )
@@ -722,15 +684,13 @@ def run(browser):
                 + f'<link rel="stylesheet" href="{escape(ui, quote=True)}"><body></body>',
                 encoding="utf-8",
             )
-            for scenario, body_id, markup in (("dashboard", "home", DASHBOARD), ("login", "installer", LOGIN)):
-                body_class = ' class="overlay"' if scenario == "dashboard" else ""
-                (mount / f"{scenario}.html").write_text(
-                    '<!doctype html><meta charset="utf-8">'
-                    '<meta name="viewport" content="width=device-width, initial-scale=1">'
-                    + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
-                    + f'<body id="{body_id}"{body_class}>' + markup,
-                    encoding="utf-8",
-                )
+            (mount / "dashboard.html").write_text(
+                '<!doctype html><meta charset="utf-8">'
+                '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
+                + '<body id="home" class="overlay">' + DASHBOARD,
+                encoding="utf-8",
+            )
 
         sport_type = (ROOT / "src/Form/Settings/SportType.php").read_text(encoding="utf-8")
         sport_classes = re.findall(r"'(icons8-[A-Za-z0-9-]+)'", sport_type.split("private const array ICON_CLASSES = [", 1)[1].split("];", 1)[0])
@@ -754,7 +714,7 @@ def run(browser):
     assert svg_assets, "Expected built sport and weather SVGs"
     expected_masks = {prefix + "/" + built.lstrip("/") for prefix in ("", "/runalyze") for built in svg_assets}
     assert expected_masks <= resources, expected_masks - resources
-    assert len(resources) == 2 * (9 + len(svg_assets)), resources
+    assert len(resources) == 2 * (8 + len(svg_assets)), resources
     assert all((resource, 200) in responses for resource in resources), (resources, responses)
     markers = report["markerResources"]
     assert len(markers) == 6, markers
