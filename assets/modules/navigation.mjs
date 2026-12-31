@@ -7,6 +7,16 @@ document.addEventListener('click', ({ target }) => {
     Dropdown.getInstance(link?.closest('.dropdown-menu')?.previousElementSibling)?.hide();
 }, true);
 
+const panelsToggle = document.querySelector('[data-runalyze-panels-toggle]');
+
+panelsToggle?.addEventListener('click', () => {
+    const collapsed = document.querySelector('.page-columns').toggleAttribute('data-panels-collapsed');
+
+    panelsToggle.setAttribute('aria-expanded', String(!collapsed));
+    // The server reads the cookie, so the next page starts with the same layout.
+    document.cookie = `panels=${collapsed ? 'collapsed' : ''}; path=/; max-age=${collapsed ? 31536000 : 0}; samesite=lax`;
+});
+
 const navigation = document.getElementById('navigation');
 const dialog = document.getElementById('navigation-dialog');
 const opener = document.querySelector('[data-runalyze-navigation-open]');

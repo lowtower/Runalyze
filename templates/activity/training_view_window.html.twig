@@ -1,12 +1,11 @@
-{% extends 'base_logged_in.twig' %}
+{% extends 'dashboard/page.html.twig' %}
 
-{% block content %}
-    {% if app.request.xmlHttpRequest %}
-        {{ include('activity/training_view.html.twig') }}
-    {% else %}
-        {# On wide screens the title is in the same row as the buttons of the page header. #}
-        <div data-runalyze-activity-page class="xl:-mt-16 xl:[&>article>div>header]:pe-60">
-            {{ include('activity/training_view.html.twig') }}
-        </div>
-    {% endif %}
+{% block main_attributes %} data-runalyze-activity-page{% endblock %}
+
+{% block main %}
+    {{ block('page_content') }}
+{% endblock %}
+
+{% block page_content %}
+    {{ include('activity/training_view.html.twig') }}
 {% endblock %}

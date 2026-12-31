@@ -1,4 +1,4 @@
-{% extends app.current_route == 'plugin-config' ? 'settings/page.html.twig' : 'settings/base.html.twig' %}
+{% extends 'settings/page.html.twig' %}
 
 {% set page_title = 'Plugins'|trans %}
 {% set back = {url: path('settings-plugins'), label: 'Plugins'|trans} %}

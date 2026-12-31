@@ -82,7 +82,7 @@
     </div>
 
     {% if sport.id is not null %}
-        <h2 class="mt-3 mb-1 text-[0.9375rem] font-semibold">{{ 'Assigned activity types'|trans }}</h2>
+        <h2 class="mt-3 mb-1">{{ 'Assigned activity types'|trans }}</h2>
         <p class="mb-2">{% trans %}Activity types are useful to separate your activities into different categories. An activity type can only belong to one sport.{% endtrans %}</p>
         {% if types is not empty %}
             <twig:Section class="mb-2">

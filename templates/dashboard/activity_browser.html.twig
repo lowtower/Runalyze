@@ -1,0 +1,27 @@
+{# Page with a list of activities. An activity that was opened from it is shown below the list. #}
+{% extends 'dashboard/page.html.twig' %}
+
+{# After a change the script loads the page again and takes over what is inside of the container. #}
+{% block page_content %}{{ block('layout') }}{% endblock %}
+
+{% block container_attributes %} id="container"{% endblock %}
+{% block main_attributes %}{% endblock %}
+
+{% block main %}
+    {% if app.session.flashBag.peek('success') is not empty %}
+        <div class="px-2 sm:px-3 xl:mt-16">{{ include('_include/flash_messages.html.twig') }}</div>
+    {% endif %}
+    <div id="data-browser" class="px-2 sm:px-3">
+        <div id="data-browser-inner">
+            {% block data_browser %}{% endblock %}
+        </div>
+    </div>
+
+    {# The space stays, because opening an activity scrolls to it. #}
+    <div class="has-[#statistics-inner>em]:invisible has-[#statistics-inner>em]:h-0 has-[#statistics-inner>em]:overflow-hidden">
+        {{ include('dashboard/statistics.html.twig', {
+            content: statistics_content,
+            placeholder: 'Select an activity to see its details.'|trans,
+        }, with_context: false) }}
+    </div>
+{% endblock %}

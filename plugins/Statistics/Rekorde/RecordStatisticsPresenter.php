@@ -42,6 +42,11 @@ final readonly class RecordStatisticsPresenter implements StatisticsInterface
         return $this->translator->trans('Records');
     }
 
+    public function getIcon(): string
+    {
+        return 'medal';
+    }
+
     public function getDescription(?Account $account = null): string
     {
         return $this->translator->trans('Faster, longer, better: Your records from your activities.');

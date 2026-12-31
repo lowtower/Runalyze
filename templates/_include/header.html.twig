@@ -2,7 +2,7 @@
     {{ include('_include/logo.html.twig', {class: 'xl:hidden'}, with_context: false) }}
 
     {% if is_granted('ROLE_USER') %}
-        <div class="ms-auto flex items-center gap-2">
+        <div class="relative z-20 ms-auto flex items-center gap-2">
             <twig:Button href="{{ path('search') }}" variant="ghost" icon="search" class="d-btn-square xl:hidden"><span class="sr-only">{{ 'Search'|trans }}</span></twig:Button>
 
             {# assets/modules/notifications.mjs fills the menu and toggles the attribute "hidden". #}
@@ -21,6 +21,13 @@
                 <twig:Menu label="{{ 'Add'|trans }}" icon="plus" iconOnly>
                     {{ include('_include/add_menu_items.html.twig', {with_upload: false}, with_context: false) }}
                 </twig:Menu>
+                <twig:Button variant="ghost" class="group/panels d-btn-square not-in-[:has(#panels)]:hidden" title="{{ 'Panels'|trans }}" aria-controls="panels" aria-expanded="{{ app.request.cookies.get('panels') == 'collapsed' ? 'false' : 'true' }}" data-runalyze-panels-toggle>
+                    <svg viewBox="0 0 24 24" class="size-5.5 fill-none stroke-current stroke-2" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+                        <path d="M15 4h3.5A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5H15z" class="group-aria-expanded/panels:fill-current"/>
+                    </svg>
+                    <span class="sr-only">{{ 'Panels'|trans }}</span>
+                </twig:Button>
             </div>
         </div>
     {% endif %}

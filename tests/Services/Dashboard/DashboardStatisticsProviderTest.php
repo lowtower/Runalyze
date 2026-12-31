@@ -96,17 +96,20 @@ final class DashboardStatisticsProviderTest extends TestCase
         $this->assertSame([
             [
                 'label' => 'Test statistics',
+                'icon' => 'trophy',
                 'href' => '/plugin/17',
                 'active' => false,
                 'children' => [],
             ],
             [
                 'label' => 'Miscellaneous',
+                'icon' => 'ellipsis',
                 'href' => '',
                 'active' => true,
                 'children' => [
                     [
                         'label' => 'Test statistics',
+                        'icon' => 'trophy',
                         'href' => '/plugin/31',
                         'active' => true,
                     ],
@@ -133,6 +136,7 @@ final class DashboardStatisticsProviderTest extends TestCase
         $statistic = $this->createStub(StatisticsInterface::class);
         $statistic->method('getKey')->willReturn('TestStatistic');
         $statistic->method('getName')->willReturn('Test statistics');
+        $statistic->method('getIcon')->willReturn('trophy');
         $statistics = new StatisticsRegistry([$statistic]);
 
         $routes = new RouteCollection();

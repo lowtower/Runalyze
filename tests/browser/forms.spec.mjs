@@ -301,7 +301,7 @@ test('race statistics sort on a phone without loading Tablesorter', async ({ pag
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/analysis');
     await waitForApplication(page);
-    const raceUrl = await page.locator('#statistics-nav > details').getByRole('link', { name: 'Race results', includeHidden: true }).getAttribute('href');
+    const raceUrl = await page.locator('#statistics-nav').getByRole('link', { name: 'Race results', includeHidden: true }).getAttribute('href');
     const allUrl = new URL(raceUrl, page.url());
     allUrl.searchParams.set('view', 'all');
     await page.goto(allUrl.href);

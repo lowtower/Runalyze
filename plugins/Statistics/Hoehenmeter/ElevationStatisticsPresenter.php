@@ -39,6 +39,11 @@ final readonly class ElevationStatisticsPresenter implements StatisticsInterface
         return $this->translator->trans('Elevation');
     }
 
+    public function getIcon(): string
+    {
+        return 'mountain';
+    }
+
     public function getDescription(?Account $account = null): string
     {
         return $this->translator->trans('Your steepest activities and an overview of your cumulated elevation.');

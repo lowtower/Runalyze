@@ -1,21 +1,15 @@
-{% extends 'settings/base.html.twig' %}
+{# The settings open as a page of their own, only the multi editor and some panels still load them into the overlay. #}
+{% extends 'dashboard/page.html.twig' %}
 
-{% set dashboard_url = app.request.xmlHttpRequest ? null : path('dashboard') %}
 {% set settings_form_class = app.request.xmlHttpRequest ? 'ajax no-automatic-reload ' : '' %}
 
-{% block content %}
-    {% if dashboard_url %}
-        <div class="grid min-w-0 grid-cols-1 items-start xl:grid-cols-[minmax(0,1fr)_21.5rem]">
-            <div id="main" class="min-w-0">
-                {{ parent() }}
-            </div>
+{% block page_content %}
+    <div class="@container max-w-4xl pb-3 text-[0.8125rem] leading-snug{{ app.request.xmlHttpRequest ? ' p-3' }}">
+        {% set actions %}{% block page_action %}{% endblock %}{% endset %}
+        <twig:PageHeader :title="page_title" :back="back|default(null)">{{ actions }}</twig:PageHeader>
 
-            {# The panel request must not share the settings form's request or query parameters. #}
-            {{ include('dashboard/panels-sidebar.html.twig', {}, with_context: false) }}
-        </div>
-        {# A full page already reflects changes. Do not replay old reload commands in the next overlay. #}
-        {% do automaticReloadCommand(app.session.flashBag) %}
-    {% else %}
-        {{ parent() }}
-    {% endif %}
+        {{ include('_include/flash_messages.html.twig') }}
+
+        {% block settings_content %}{% endblock %}
+    </div>
 {% endblock %}
