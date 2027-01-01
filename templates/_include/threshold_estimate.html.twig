@@ -1,0 +1,8 @@
+{# estimate: HeartRateThresholds #}
+{{ 'Rule of thumb without a performance test: %first% and %second% bpm, that is %first_percentage% % and %second_percentage% % of your maximal heart rate of %maximum% bpm.'|trans({
+    '%first%': estimate.first,
+    '%second%': estimate.second,
+    '%first_percentage%': estimate.firstPercentage,
+    '%second_percentage%': estimate.secondPercentage,
+    '%maximum%': estimate.maximum,
+}) }} <a class="d-link" href="{{ path('glossary-intensity-distribution') }}">{{ 'Learn more'|trans }}</a>
