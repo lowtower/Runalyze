@@ -72,9 +72,4 @@ class PosterGeneratedMessage implements MessageInterface
     {
         return true;
     }
-
-    public function getWindowSizeForInternalLink(): string
-    {
-        return 'page';
-    }
 }

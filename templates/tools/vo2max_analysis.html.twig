@@ -3,7 +3,6 @@
 {% block tool_title %}{% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Analyze your %VO2max%{% endtrans %}{% endblock %}
 
 {% block tool_content %}
-    {% set link = app.request.xmlHttpRequest ? 'class="ajax" target="ajax"' : '' %}
     <p class="px-1 pb-2 text-xs text-muted">
         {% trans with {'%VO2max%': 'VO<sub>2</sub>max'} %}Predicting your effective %VO2max% based on your training values is imprecise.
                 This tool lists your races and compares all results with predicted values.
@@ -18,7 +17,7 @@
                 <span class="text-muted"><i class="fa fa-fw fa-arrow-down-wide-short @md:hidden" aria-hidden="true"></i><span class="hidden @md:inline">{{ 'Sort by'|trans }}:</span></span>
                 {% for option in sortings %}
                     {% set active = option == sorting %}
-                    <a href="{{ url('tools-vo2max-analysis', {sort: option.value, ascending: active and not ascending ? 1 : 0}) }}"{% if active %} aria-current="true"{% endif %}{% if app.request.xmlHttpRequest %} target="ajax"{% endif %} class="{{ app.request.xmlHttpRequest ? 'ajax ' }}inline-flex min-h-6 items-center gap-1 rounded-full px-1.5 @md:px-2 text-primary no-underline hover:bg-base-300 aria-[current=true]:bg-primary/10 aria-[current=true]:font-semibold pointer-coarse:min-h-11">
+                    <a href="{{ url('tools-vo2max-analysis', {sort: option.value, ascending: active and not ascending ? 1 : 0}) }}"{% if active %} aria-current="true"{% endif %} class="inline-flex min-h-6 items-center gap-1 rounded-full px-1.5 @md:px-2 text-primary no-underline hover:bg-base-300 aria-[current=true]:bg-primary/10 aria-[current=true]:font-semibold pointer-coarse:min-h-11">
                         {{- option|trans -}}
                         {%- if active %}<i class="fa fa-arrow-{{ ascending ? 'up' : 'down' }}" aria-hidden="true"></i><span class="sr-only"> ({{ (ascending ? 'ascending' : 'descending')|trans }})</span>{% endif -%}
                     </a>
@@ -74,7 +73,7 @@
                     {% for target, control in {(page - 1): {icon: 'left', label: 'Previous page'|trans}, (page + 1): {icon: 'right', label: 'Next page'|trans}} %}
                         {% if loop.last %}<span class="px-1 tabular-nums">{{ page }} / {{ pages }}</span>{% endif %}
                         {% if target >= 1 and target <= pages %}
-                            <a href="{{ url('tools-vo2max-analysis', {sort: sorting.value, ascending: ascending ? 1 : 0, page: target}) }}"{% if app.request.xmlHttpRequest %} target="ajax"{% endif %} class="{{ app.request.xmlHttpRequest ? 'ajax ' }}d-btn d-btn-ghost d-btn-sm d-btn-square pointer-coarse:min-h-11 pointer-coarse:min-w-11" aria-label="{{ control.label }}"><i class="fa fa-fw fa-chevron-{{ control.icon }}" aria-hidden="true"></i></a>
+                            <a href="{{ url('tools-vo2max-analysis', {sort: sorting.value, ascending: ascending ? 1 : 0, page: target}) }}" class="d-btn d-btn-ghost d-btn-sm d-btn-square pointer-coarse:min-h-11 pointer-coarse:min-w-11" aria-label="{{ control.label }}"><i class="fa fa-fw fa-chevron-{{ control.icon }}" aria-hidden="true"></i></a>
                         {% endif %}
                     {% endfor %}
                 </nav>
@@ -103,5 +102,4 @@
         {% endif %}
     </div>
 
-    {% if app.request.xmlHttpRequest %}<template data-runalyze-command="set-overlay-big-size"></template>{% endif %}
 {% endblock %}

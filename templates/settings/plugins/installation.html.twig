@@ -7,7 +7,7 @@
     {% if installed %}
         <twig:Alert type="success">{{ 'The plugin has been successfully installed.'|trans }}</twig:Alert>
         {% if configurable_plugin_id is not null %}
-            <twig:Button variant="outline" small icon="cog" class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}mt-2" data-size="small" href="{{ path('plugin-config', {id: configurable_plugin_id}) }}">{{ 'Configuration'|trans }}</twig:Button>
+            <twig:Button variant="outline" small icon="cog" class="mt-2" href="{{ path('plugin-config', {id: configurable_plugin_id}) }}">{{ 'Configuration'|trans }}</twig:Button>
         {% endif %}
         {% if app.request.xmlHttpRequest %}{{ reload_command }}{% endif %}
     {% else %}

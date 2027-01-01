@@ -4,7 +4,6 @@ import { createNotifications } from './notifications.mjs';
 export function registerNotificationsLifecycle() {
     const notifications = createNotifications({
         fetch: (...args) => window.fetch(...args),
-        overlay: globalThis.Runalyze.Overlay,
         document,
         onEvery: (interval, callback) => pollWhileVisible({
             document,

@@ -1,6 +1,6 @@
 import { redirectToLogin } from './reload-orchestrator.mjs';
 
-export function createNotifications({ fetch, overlay, document, onEvery, now, getNotification, schedule }) {
+export function createNotifications({ fetch, document, onEvery, now, getNotification, schedule }) {
     let lastPollStartedAt = null;
     let pollInFlight = false;
     let initialized = false;
@@ -209,21 +209,15 @@ export function createNotifications({ fetch, overlay, document, onEvery, now, ge
             return;
         }
 
-        if (link.dataset.size === 'page') {
-            if (request) {
-                event.preventDefault();
-                const href = link.href;
-                request.then(result => {
-                    if (result !== 'login') {
-                        document.defaultView.location.assign(href);
-                    }
-                });
-            }
-            return;
+        if (request) {
+            event.preventDefault();
+            const href = link.href;
+            request.then(result => {
+                if (result !== 'login') {
+                    document.defaultView.location.assign(href);
+                }
+            });
         }
-
-        event.preventDefault();
-        overlay.load(link.getAttribute('href'), { size: link.dataset.size || 'normal' });
     }
 
     async function checkForNewMessages() {
@@ -262,13 +256,10 @@ export function createNotifications({ fetch, overlay, document, onEvery, now, ge
                     continue;
                 }
 
-                const row = (message.link === '' ? noLink : (message.size === 'external' ? externalLink : internalLink)).cloneNode(true);
+                const row = (message.link === '' ? noLink : (message.internal ? internalLink : externalLink)).cloneNode(true);
                 if (message.link !== '') {
                     const link = row.querySelector('a');
                     link.setAttribute('href', message.link);
-                    if (message.size !== 'external') {
-                        link.dataset.size = message.size || 'normal';
-                    }
                 }
 
                 row.dataset.id = message.id;

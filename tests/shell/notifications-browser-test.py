@@ -26,7 +26,7 @@ FIXTURE = """
 <div id="full-notifications-list">
     <p><a class="read-all-notifications-link" href="#">Read all</a></p>
     <ul>
-        <li class="is-new" data-id="21"><a class="internal" href="/activity/21">Activity</a></li>
+        <li class="is-new" data-id="21"><a class="internal" href="#activity-21">Activity</a></li>
         <li class="is-new" data-id="22"><span>No link</span></li>
         <li class="is-new" data-id="11"><span>Shared message</span></li>
     </ul>
@@ -95,9 +95,9 @@ try {
     $('#new-notifications-menu').attr('data-notifications-icon', '/subdir/favicon.ico');
 
     const initialMessages = [
-        {id: 11, link: '/activity/11', text: 'Internal', size: 'small', createdAt: 10},
-        {id: 12, link: '', text: 'No link', size: 'external', createdAt: 10},
-        {id: 13, link: '', text: 'Another', size: 'external', createdAt: 10}
+        {id: 11, link: '#activity-11', text: 'Internal', internal: true, createdAt: 10},
+        {id: 12, link: '', text: 'No link', internal: false, createdAt: 10},
+        {id: 13, link: '', text: 'Another', internal: false, createdAt: 10}
     ];
     const notifications = window.notificationsUnderTest;
     equal(Object.keys(notifications).sort().join(','), 'bindToList,init');
@@ -128,9 +128,9 @@ try {
     const listItem = id => $('#full-notifications-list [data-id="' + id + '"]');
     const readAll = $('#full-notifications-list .read-all-notifications-link');
 
-    menuItem(11).find('a').get(0).click();
-    equal(overlays[0].url, '/activity/11');
-    equal(overlays[0].size, 'small');
+    menuItem(11).find('a').attr('data-size', 'big').get(0).click();
+    equal(overlays.length, 0);
+    equal(window.location.hash, '');
     check(0, '11');
     equal(menuItem(11).hasClass('is-new'), true);
     equal(listItem(11).hasClass('is-new'), true);
@@ -138,6 +138,7 @@ try {
     equal(requests.length, 1);
     pendingWrites.shift().reject();
     await flush();
+    equal(window.location.hash, '#activity-11');
     equal(menuItem(11).hasClass('is-new'), true);
     equal(listItem(11).hasClass('is-new'), true);
 
@@ -177,12 +178,14 @@ try {
     equal(pollRequests, 2);
     listItem(21).find('a').get(0).click();
     check(4, '21');
-    equal(overlays[1].url, '/activity/21');
+    equal(overlays.length, 0);
+    equal(window.location.hash, '#activity-11');
     equal(listItem(21).hasClass('is-new'), true);
     pendingWrites.shift().resolve();
     await flush();
     equal(listItem(21).hasClass('is-new'), false);
-    pending.shift().resolve([{id: 21, link: '', text: 'Stale read response', size: 'external', createdAt: 10}]);
+    equal(window.location.hash, '#activity-21');
+    pending.shift().resolve([{id: 21, link: '', text: 'Stale read response', internal: false, createdAt: 10}]);
     await flush();
     equal(menuItem(21).length, 0);
 
@@ -214,7 +217,7 @@ try {
     equal(listItem(22).hasClass('is-new'), false);
     equal($('#new-notifications-menu .notification-message').length, 0);
     equal(readAll.parent().prop('hidden'), true);
-    pending.shift().resolve([{id: 99, link: '', text: 'Stale read-all response', size: 'external', createdAt: 10}]);
+    pending.shift().resolve([{id: 99, link: '', text: 'Stale read-all response', internal: false, createdAt: 10}]);
     await flush();
     equal(menuItem(99).length, 0);
 
@@ -242,7 +245,7 @@ try {
     clock += 60000;
     poll();
     equal(pollRequests, 6);
-    const lateMessage = {id: 9, link: '', text: 'Late commit', size: 'external', createdAt: 10};
+    const lateMessage = {id: 9, link: '', text: 'Late commit', internal: false, createdAt: 10};
     pending.shift().resolve([...initialMessages, lateMessage, lateMessage]);
     await flush();
     equal($('#new-notifications-menu .notification-message').length, 1);
@@ -252,7 +255,7 @@ try {
     clock -= 120000;
     poll();
     equal(pollRequests, 7);
-    pending.shift().resolve([lateMessage, {id: 14, link: '', text: 'Same timestamp', size: 'external', createdAt: 10}]);
+    pending.shift().resolve([lateMessage, {id: 14, link: '', text: 'Same timestamp', internal: false, createdAt: 10}]);
     await flush();
     equal($('#new-notifications-menu .notification-message').length, 2);
     equal(menuItem(14).length, 1);
@@ -263,7 +266,7 @@ try {
     equal(shown.length, 0);
 
     const message = (id, text, age = 0) => ({
-        id, link: '', text, size: 'external', createdAt: Math.floor(clock / 1000) - age
+        id, link: '', text, internal: false, createdAt: Math.floor(clock / 1000) - age
     });
 
     clock += 60000;
@@ -339,7 +342,7 @@ try {
 
     clock += 60000;
     poll();
-    pending.shift().resolve([{id: 36, link: '#native-tools', text: 'Tools page', size: 'page', createdAt: 10}]);
+    pending.shift().resolve([{id: 36, link: '#native-tools', text: 'Tools page', internal: true, createdAt: 10}]);
     await flush();
     const oldOverlayCount = overlays.length;
     const nativeReadIndex = requests.length;
@@ -383,7 +386,6 @@ def run(browser, tags, module, mode):
             + ("""
 window.notificationsUnderTest = createNotifications({
     fetch: (...args) => window.fetch(...args),
-    overlay: window.Runalyze.Overlay,
     document: window.document,
     onEvery: (interval, callback) => window.setInterval(callback, interval * 1000),
     now: () => Date.now(),
@@ -447,7 +449,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             equal(String(url), '/subdir/_internal/notifications?last_request=1');
             polls++;
-            return {ok: true, json: async () => [{id: 11, link: '', text: 'New message', size: 'external', createdAt: 10}]};
+            return {ok: true, json: async () => [{id: 11, link: '', text: 'New message', internal: false, createdAt: 10}]};
         };
         Runalyze.Overlay.load = (url, options) => overlays.push(url);
 
@@ -474,12 +476,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(menu.find('.notification-message').length, 1);
 
         list.find('[data-id="21"] a').get(0).click();
-        equal(overlays.join(','), '/activity/21');
+        equal(overlays.length, 0);
+        equal(window.location.hash, '');
         equal(writes.length, 1);
         equal(writes[0].url, '/subdir/_internal/notifications/read/21');
         equal(writes[0].options.method, 'POST');
         equal(writes[0].options.body.get('_token'), 'fixture-token');
         await flush();
+        equal(window.location.hash, '#activity-21');
 
         $('#ajax').html(listMarkup);
         Runalyze.reinit();

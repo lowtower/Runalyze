@@ -1825,7 +1825,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $id = $this->idOf($this->findPluginOf($this->Account, 'RunalyzePluginPanel_TagsSummary'));
-        $this->assertCount(1, $fragment->filter('a.window[href="/settings/plugins/config?id=' . $id . '"]'));
+        $this->assertCount(1, $fragment->filter('a:not(.window):not([data-size])[href="/settings/plugins/config?id=' . $id . '"]'));
         $this->assertCount(1, $fragment->filter('template[data-runalyze-command="reload-content"]'));
     }
 

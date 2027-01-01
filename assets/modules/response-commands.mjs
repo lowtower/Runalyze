@@ -50,11 +50,6 @@ export function executeResponseCommands({ runalyze, document, fragmentLoader }) 
                     rangeChanges.push(runalyzeRange);
                 }
                 break;
-            case 'set-overlay-big-size':
-                if (source?.closest('#ajax')) {
-                    runalyze.Overlay.setBigSize();
-                }
-                break;
             case 'reset-overlay-classes':
                 runalyze.Overlay.removeClasses();
                 break;

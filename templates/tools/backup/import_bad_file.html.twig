@@ -12,6 +12,6 @@
                 <p>{% trans with {'%runalyzeVersionFile%': runalyzeVersionFile|e, '%runalyzeVersion%': runalyzeVersion} %}RUNALYZE version %runalyzeVersionFile% of your backup file does not match current version v%runalyzeVersion%.{% endtrans %}</p>
             {% endif %}
         </twig:Alert>
-        <a href="{{ url('tools-backup-json') }}" class="underline{{ app.request.xmlHttpRequest ? ' ajax' }}"{% if app.request.xmlHttpRequest %} target="ajax"{% endif %}>{% trans %}back to form{% endtrans %}</a>
+        <a href="{{ url('tools-backup-json') }}" class="underline">{% trans %}back to form{% endtrans %}</a>
     </div>
 {% endblock %}

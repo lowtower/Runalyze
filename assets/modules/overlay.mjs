@@ -101,7 +101,7 @@ export function createOverlay({ $, runalyze, browser }) {
     }
 
     function removeSizeClasses() {
-        $container.removeClass(classes.small).removeClass(classes.big);
+        $container.removeClass(classes.small);
     }
 
     const self = {
@@ -133,27 +133,6 @@ export function createOverlay({ $, runalyze, browser }) {
             return self;
         },
 
-        bindLinks() {
-            // Bind at the existing load-hook position so Feature and Training retain their order.
-            $('a.window, #ajax .glossary a:not(.external)').off('click.overlay').on('click.overlay', function (event) {
-                event.preventDefault();
-
-                const link = $(this);
-                if (link.is('.window')) {
-                    const confirmation = link.data('confirm');
-                    if (confirmation && !browser.confirm(confirmation)) {
-                        return false;
-                    }
-
-                    self.load(link.attr('href'), { size: link.attr('data-size') });
-                } else {
-                    self.load(link.attr('href'));
-                }
-
-                return false;
-            });
-        },
-
         container() {
             return $container;
         },
@@ -178,8 +157,6 @@ export function createOverlay({ $, runalyze, browser }) {
                 removeSizeClasses();
                 if (settings.size === 'small') {
                     $container.addClass(classes.small);
-                } else if (settings.size === 'big') {
-                    $container.addClass(classes.big);
                 }
             }
 
@@ -233,21 +210,8 @@ export function createOverlay({ $, runalyze, browser }) {
             });
         },
 
-        toggleFullscreen() {
-            $container.toggleClass(classes.fullscreen);
-        },
-
         removeClasses() {
             removeSizeClasses();
-            $container.removeClass(classes.fullscreen);
-        },
-
-        setSmallSize() {
-            $container.removeClass(classes.big).removeClass(classes.fullscreen).addClass(classes.small);
-        },
-
-        setBigSize() {
-            $container.addClass(classes.big).removeClass(classes.fullscreen).removeClass(classes.small);
         }
     };
 

@@ -4,7 +4,7 @@
 {% props title, back = null, glossary = null %}
 <header {{ attributes.defaults({class: 'relative z-10 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 in-[#main]:title-row in-[#ajax]:pe-8'}) }}>
     {% if back %}
-        <a class="{{ app.request.xmlHttpRequest ? 'window ' }}d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ back.url }}"><i class="fa fa-chevron-left" aria-hidden="true"></i><span class="sr-only">{{ back.label }}</span></a>
+        <a class="d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ back.url }}"><i class="fa fa-chevron-left" aria-hidden="true"></i><span class="sr-only">{{ back.label }}</span></a>
     {% endif %}
     <h1 class="min-w-0 grow break-words hyphens-auto">{{ title }}</h1>
     {% if glossary %}
