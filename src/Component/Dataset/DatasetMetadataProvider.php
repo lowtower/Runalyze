@@ -18,4 +18,9 @@ interface DatasetMetadataProvider
     public function equipment(int $equipmentid): EquipmentDetails;
 
     public function tag(int $tagid): TagDetails;
+
+    /**
+     * @return array<int, int|float> seconds by heart rate [bpm], empty without usable data
+     */
+    public function heartRateHistogram(int $activityId): array;
 }

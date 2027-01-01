@@ -108,6 +108,14 @@ class DatasetContext
         return $this->Dataview->weather();
     }
 
+    /**
+     * @return int [bpm] value during the activity if it is known, otherwise the current one, 0 if both are unknown
+     */
+    public function maximalHeartRate(): int
+    {
+        return $this->Activity->maxHrUser() ?? (int) $this->viewSettings->athlete()->maximalHR;
+    }
+
     public function dataview(): ActivityDataview
     {
         return $this->Dataview;

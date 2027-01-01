@@ -25,6 +25,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 #### Added
 
 - The best efforts of an activity are stored on import: the best times from 400 m to the marathon and the best distance and measured power from 30 seconds to 2 hours (#877). Pauses count as time. *Calculate missing best efforts* in the database cleanup fills them for existing activities. Migration: `Version20270101150000`.
+- The lists of activities have a column "Intensity", a bar with the share of time in each heart rate zone. It is not selected by default.
 
 #### Changed
 
