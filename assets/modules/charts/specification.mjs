@@ -355,7 +355,14 @@ export function buildChartOptions(specification, colorOf = color => color) {
         color: seriesColors.map(colorOf),
         grid: { left: 8, right: 8, top: specification.showLegend === false || legendSeries.length <= 1 ? 8 : 26,
             bottom: xAxis.name === undefined ? 8 : 35, outerBoundsMode: 'same', outerBoundsContain: 'axisLabel' },
-        xAxis: axisOptions(xAxis),
+        xAxis: {
+            ...axisOptions(xAxis),
+            // Bars would move the start of a numeric axis away from the y-axis.
+            ...(xAxis.containBars === false ? { containShape: false } : {}),
+            ...(xAxis.type === 'value' && xAxis.formatter !== undefined ? {
+                axisPointer: { label: { formatter: ({ value }) => formatChartValue(Number(value), xAxis.formatter) } }
+            } : {})
+        },
         yAxis: yAxes.map(axisOptions),
         series: result,
         legend: {
