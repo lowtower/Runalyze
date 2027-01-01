@@ -38,6 +38,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Changed
 
+- Without thresholds, the statistic *Intensity distribution* and the sport settings suggest starting values for running (82 % and 93 % of the maximal heart rate) and cycling (73 % and 89 %). The glossary names the studies behind them.
 - The sport filter of the statistics shows "All sports" instead of "All".
 - The lists of activities, the calendar and the search results are tables with one column for each value. The columns can be chosen and ordered above the lists; new accounts start with twelve of them. Columns that do not fit are left out, and so are columns without any value.
 - Abbreviated headings of tables show their full name on hover.

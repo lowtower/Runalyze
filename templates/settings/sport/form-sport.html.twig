@@ -26,6 +26,9 @@
                 {% set thresholds_help = 'Heart rates of the two lactate or ventilatory thresholds, for example from a performance test. The intensity distribution uses them as limits of easy, moderate and hard training.'|trans %}
                 {{ form_row(form.firstThreshold, {help: thresholds_help, help_tooltip: true}) }}
                 {{ form_row(form.secondThreshold, {help: thresholds_help, help_tooltip: true}) }}
+                {% if thresholdEstimate and form.firstThreshold.vars.value is empty and form.secondThreshold.vars.value is empty %}
+                    <p class="text-xs text-muted @md:col-span-2">{{ include('_include/threshold_estimate.html.twig', {estimate: thresholdEstimate}, with_context: false) }}</p>
+                {% endif %}
             </div>
             <div class="mt-3 {{ grid }}">
                 {% set heart_rate_help %}
