@@ -25,7 +25,7 @@ export default defineConfig({
         assetsInlineLimit: filePath => [
             resolve('public'),
             resolve('node_modules/leaflet/dist/images'),
-            resolve('lib/material-symbols-rounded'),
+            resolve('assets/icons/material-symbols-rounded'),
             resolve('node_modules/@fortawesome/fontawesome-free/svgs/solid'),
         ].some(directory => resolve(filePath).startsWith(directory + sep)) ? false : undefined,
         license: { fileName: 'third-party-licenses.json' },
@@ -98,7 +98,7 @@ export default defineConfig({
 
                     return { name, version, identifier, path, text };
                 });
-                const materialRoot = 'lib/material-symbols-rounded/';
+                const materialRoot = 'assets/icons/material-symbols-rounded/';
                 const { name, version, identifier, source } = JSON.parse(readFileSync(materialRoot + 'source.json', 'utf8'));
                 const text = readFileSync(materialRoot + 'LICENSE', 'utf8');
                 if (!text.trim()) {

@@ -17,7 +17,7 @@ DIRECTORIES = (
     "usr/local/share/doc",
     "opt/venv",
     "var/www/html/vendor",
-    "var/www/html/lib",
+    "var/www/html/assets/icons/material-symbols-rounded",
     "var/www/html/assets/licenses",
     "var/www/html/public/vendor",
     "var/www/html/data",
@@ -27,7 +27,7 @@ DIRECTORIES = (
 EXPLICIT_FILES = (
     "usr/local/share/doc/runalyze/ttbincnv/runtime-packages.txt",
     "var/www/html/data/email/disposable-domains.source.json",
-    "var/www/html/lib/material-symbols-rounded/source.json",
+    "var/www/html/assets/icons/material-symbols-rounded/source.json",
     "var/www/html/public/build/third-party-licenses.json",
     "var/www/html/public/build/third-party-notices.json",
 )

@@ -113,7 +113,7 @@ button.leaflet-control-zoom-full:focus-visible {
     vertical-align: middle;
     overflow: hidden;
     text-indent: -9999px;
-    background: url("../../lib/leaflet/mapbox-attribution-logo.svg") center / contain no-repeat;
+    background: url("../images/mapbox/mapbox-attribution-logo.svg") center / contain no-repeat;
 }
 .route-line {
     stroke: var(--color-chart-1);
