@@ -18,7 +18,9 @@ export function registerMapLoader(browser = window) {
                 showError();
             } else if (!loading) {
                 loading = import('../runtime/maps.js').then(module => {
-                    initializeMaps = module.initializeMaps;
+                    const maps = module.createMaps(browser);
+                    browser.Runalyze.Maps = maps.runtime;
+                    initializeMaps = maps.initializeMaps;
                     initializeMaps();
                 }).catch(error => {
                     failed = true;

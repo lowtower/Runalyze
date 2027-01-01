@@ -44,10 +44,11 @@ The build configuration, Playwright and shell tests run separately.
 | `assets/modules/application-lifecycle.mjs` | Registers the dashboard, forms, editor, notifications, settings and charts. Sport zone controls and settings fieldsets use native DOM events; the sport-specific global adapter is removed. Password reveal and registration time zone detection only need browser APIs. |
 | `assets/modules/charts/` | Trend analysis imports polynomial regression only after a successful form response. The renderer imports ECharts. The two plot views share D3 array, axis, scale, color, selection and shape modules. |
 
-Check the consumers of `window.$`, `window.jQuery`, `window.Runalyze`,
-`window.L` when splitting entries.
-The lazy map module creates the global map object and both extensions before
-mounting the current map. Chart controls resolve the current map during interaction.
+The map loader creates the map runtime only after a map appears. Route and
+layer factories receive Leaflet and their dependencies as arguments. The
+fullscreen button uses native events. Chart controls resolve `Runalyze.Maps`
+during interaction, including when a chart loads before the map. The map code
+does not require jQuery or publish `window.L` or `window.RunalyzeLeaflet`.
 
 ## Public pages and tests
 

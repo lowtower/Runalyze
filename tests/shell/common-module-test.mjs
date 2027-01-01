@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import * as common from '../../assets/modules/common.mjs';
@@ -10,15 +9,10 @@ import { requestText } from '../../assets/modules/request.mjs';
 import { postConfigurationPreference } from '../../assets/modules/config-preferences.mjs';
 import { pollWhileVisible } from '../../assets/modules/visible-polling.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
+import { createLayers } from '../../assets/modules/leaflet-layers.mjs';
 import { createMapLifecycle, prepareRoute } from '../../assets/modules/map-lifecycle.mjs';
 import { createHookRegistry } from '../../assets/modules/hook-registry.mjs';
 import { createReloadOrchestrator, redirectToLogin, registerLoginRedirect } from '../../assets/modules/reload-orchestrator.mjs';
-
-const root = new URL('../../', import.meta.url);
-
-function read(path) {
-    return readFileSync(new URL(path, root), 'utf8');
-}
 
 function checkDates(api) {
     assert.equal(api.parseDate('2025-02-13').getFullYear(), 2025);
@@ -408,13 +402,8 @@ test('AJAX login redirect accepts a localized same-origin path exactly once', ()
 
 test('map layers only use supported HTTPS endpoints and require provider keys', () => {
     const options = createOptions();
-    const runtime = {};
     const leaflet = { Browser: {retina: false}, tileLayer: (url, settings) => ({url, settings}) };
-    vm.runInNewContext(read('lib/leaflet/runalyze.leaflet.layers.js'), {
-        RunalyzeLeaflet: runtime, Runalyze: {Options: options}, L: leaflet
-    });
-
-    const defaults = runtime.getNewLayers();
+    const defaults = createLayers(leaflet, options);
     assert.deepEqual(Object.keys(defaults), ['OpenStreetMap', 'OpenStreetMap (de)']);
     assert.equal(defaults.OpenStreetMap.url, 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
     assert.equal(defaults['OpenStreetMap (de)'].url, 'https://tile.openstreetmap.de/{z}/{x}/{y}.png');
@@ -424,7 +413,7 @@ test('map layers only use supported HTTPS endpoints and require provider keys', 
         cartoApiKey: 'carto&key', thunderforestApiKey: 'forest&key', mapboxApiKey: 'map&key',
         nokiaAppId: 'old-id', nokiaToken: 'old-token'
     }})});
-    const layers = runtime.getNewLayers();
+    const layers = createLayers(leaflet, options);
     assert.deepEqual(Object.keys(layers), ['OpenStreetMap', 'OpenStreetMap (de)', 'Carto', 'MapboxOutdoor',
         'OpenCycleMap', 'Thunderforest']);
     assert.equal(layers.Carto.url, 'https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key={apikey}');
@@ -442,7 +431,7 @@ test('map layers only use supported HTTPS endpoints and require provider keys', 
         assert.match(layers[name].settings.attribution, /Thunderforest/);
     }
     leaflet.Browser.retina = true;
-    const retina = runtime.getNewLayers();
+    const retina = createLayers(leaflet, options);
     assert.match(retina.Carto.url, /@2x\.png/);
     assert.match(retina.MapboxOutdoor.url, /@2x\?access_token=/);
 });

@@ -177,12 +177,13 @@ async function loadMapRuntime(browser) {
     probe.dataset.runalyzeMap = '{}';
     browser.document.body.append(probe);
     browser.Runalyze.reinit();
-    for (let attempt = 0; !browser.RunalyzeLeaflet?.Routes && attempt < 100; attempt++) {
+    for (let attempt = 0; !browser.Runalyze.Maps?.Routes && attempt < 100; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 25));
     }
     probe.remove();
     browser.Runalyze.reinit();
-    assert(browser.RunalyzeLeaflet?.Routes, 'Deferred map runtime did not load');
+    assert(!browser.L && !browser.RunalyzeLeaflet, 'Map globals leaked');
+    assert(browser.Runalyze.Maps?.Routes, 'Deferred map runtime did not load');
 }
 
 async function checkLeafletMarkers(prefix) {
@@ -198,7 +199,7 @@ async function checkLeafletMarkers(prefix) {
         await loaded;
         const browser = frame.contentWindow;
         await loadMapRuntime(browser);
-        const L = browser.L;
+        const L = browser.Runalyze.Maps.leaflet;
         equal(L.version, '1.9.4', 'Unexpected Leaflet version');
         const map = L.map(frame.contentDocument.getElementById('marker-map')).setView([50, 8], 13);
         try {
@@ -308,7 +309,9 @@ async function checkActivityMap(prefix) {
         const browser = frame.contentWindow;
         const page = frame.contentDocument;
         await loadMapRuntime(browser);
-        const {L, Runalyze, RunalyzeLeaflet: runtime} = browser;
+        const {Runalyze} = browser;
+        const runtime = Runalyze.Maps;
+        const L = runtime.leaflet;
         const host = page.createElement('div');
         host.id = 'container';
         host.style.cssText = 'display:none;min-width:0;padding:0';
@@ -364,7 +367,7 @@ async function checkActivityMap(prefix) {
         const routeBox = routePath.getBBox();
         assert(routeBox.width > 20 && routeBox.height > 20, 'Route collapsed to a point');
 
-        const leaflet = browser.L;
+        const leaflet = browser.Runalyze.Maps.leaflet;
         const routes = runtime.Routes;
         const position = {latlng: leaflet.latLng(positions[0])};
         let touchline;
@@ -483,7 +486,7 @@ async function checkActivityMap(prefix) {
         runtime.enterFullscreen();
         runtime.exitFullscreen();
         assert(enabledMap.scrollWheelZoom.enabled(), 'Fullscreen exit disabled an enabled preference');
-        equal(browser.L === leaflet && browser.RunalyzeLeaflet === runtime && runtime.Routes === routes,
+        equal(browser.Runalyze.Maps.leaflet === leaflet && browser.Runalyze.Maps === runtime && runtime.Routes === routes,
             true, 'Map replacement changed the Leaflet runtime');
 
         const network = page.createElement('div');
