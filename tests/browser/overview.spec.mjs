@@ -122,6 +122,7 @@ test('an activity opens below the week', async ({ page }) => {
 });
 
 test('the whole area of each activity is its link', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 3000 });
     await waitForApplication(page);
     const activities = page.getByRole('list', { name: 'Days of the week' }).getByRole('link');
     await expect(activities).not.toHaveCount(0);
@@ -129,7 +130,6 @@ test('the whole area of each activity is its link', async ({ page }) => {
     for (const activity of await activities.all()) {
         const isOnlyOneOfTheDay = await activity.evaluate((link) => link.closest('li').querySelectorAll('a').length === 1);
         const area = isOnlyOneOfTheDay ? activity.locator('xpath=ancestor::li') : activity;
-        await area.scrollIntoViewIfNeeded();
 
         expect(await area.evaluate((element) => {
             const { left, right, top, bottom } = element.getBoundingClientRect();
