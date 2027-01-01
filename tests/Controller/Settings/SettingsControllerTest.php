@@ -875,6 +875,19 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         ], $this->selectedColumns($this->Client->followRedirect()));
     }
 
+    public function testFiltersAreKeptWhenColumnsAreSaved(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $form = $this->Client->request('GET', '/activities?title=run&opt[title]=like')
+            ->filter('form[action="/settings/dataset/columns"]')
+            ->form();
+
+        $this->Client->submit($form);
+
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertSame('/activities?title=run&opt%5Btitle%5D=like', $this->Client->getResponse()->headers->get('Location'));
+    }
+
     public function testColumnsAreNotSavedWithoutAValidToken(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');

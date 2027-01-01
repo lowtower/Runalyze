@@ -8,6 +8,7 @@ use App\Component\Activity\Weather\Pressure;
 use App\Component\Activity\Weather\WeatherCondition;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Component\Dataset\DatasetKey;
+use DateTimeImmutable;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -38,9 +39,77 @@ class SearchFormFields
             $this->multiSelectField('typeid', $this->options['type'], $this->translator->trans('Type'), $this->translator->trans('Choose activity type(s)')),
             $this->multiSelectField('equipmentid', $this->options['equipment'], $this->translator->trans('Equipment'), $this->translator->trans('Choose equipment')),
             $this->multiSelectField('tagid', $this->options['tag'], $this->translator->trans('Tag'), $this->translator->trans('Choose tag')),
-            $this->stringConditionField('title', $this->translator->trans('Title')),
+            $this->stringConditionField('title', $this->translator->trans('Title'), 'like'),
             $this->notesField(),
         ];
+    }
+
+    /**
+     * Without a selected sport, the filter of the activity list contains all of them.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function filterFields(): array
+    {
+        return [
+            $this->multiSelectField('sportid', $this->options['sport'], $this->translator->trans('Sport'), $this->translator->trans('Choose sport(s)')),
+            ...array_slice($this->mainFields(), 1),
+        ];
+    }
+
+    /**
+     * @return list<array{label: string, text: string, names: list<string>}>
+     */
+    public function activeFilters(): array
+    {
+        $filters = [];
+        foreach ([...$this->filterFields(), ...array_merge(...array_column($this->sections(), 'fields'))] as $field) {
+            $text = $this->textForFilter($field);
+            if ($text !== '') {
+                $filters[] = [
+                    'label' => $field['label'],
+                    'text' => $text,
+                    'names' => match ($field['kind']) {
+                        'time_range' => ['date-from', 'date-to'],
+                        'sort' => ['search-sort-by', 'search-sort-order'],
+                        default => [$field['name']],
+                    },
+                ];
+            }
+        }
+
+        return $filters;
+    }
+
+    /**
+     * @param array<string, mixed> $field
+     */
+    private function textForFilter(array $field): string
+    {
+        return match ($field['kind']) {
+            'multiselect' => implode(', ', array_intersect_key($field['options'], array_flip($field['selected']))),
+            'time_range' => $this->textForTimeRange($field['from'], $field['to']),
+            'sort' => $field['bySelected'] === null && $field['orderSelected'] === null ? '' : ($field['byOptions'][$field['bySelected'] ?? 'time'] ?? '')
+                . ', ' . ($field['orderOptions'][$field['orderSelected'] ?? 'DESC'] ?? $field['orderOptions']['DESC']),
+            'condition' => $field['value'] === '' ? '' : trim(($field['operators'][$field['operator']] ?? '=') . ' ' . $field['value'] . ' ' . $field['unit']),
+            'select' => $field['selected'] === '' ? '' : ($field['options'][$field['selected']] ?? ''),
+            default => $field['value'],
+        };
+    }
+
+    private function textForTimeRange(string $from, string $to): string
+    {
+        [$from, $to] = array_map(
+            static fn (string $date): string => (DateTimeImmutable::createFromFormat('!Y-m-d', $date) ?: null)?->format('d.m.Y') ?? $date,
+            [$from, $to]
+        );
+
+        return match (true) {
+            $from !== '' && $to !== '' => $from . ' – ' . $to,
+            $from !== '' => '≥ ' . $from,
+            $to !== '' => '≤ ' . $to,
+            default => '',
+        };
     }
 
     /**
@@ -377,7 +446,7 @@ class SearchFormFields
     /**
      * @return array<string, mixed>
      */
-    private function stringConditionField(string $name, string $label): array
+    private function stringConditionField(string $name, string $label, string $defaultOperator = 'eq'): array
     {
         return [
             'kind' => 'condition',
@@ -386,7 +455,7 @@ class SearchFormFields
             'unit' => '',
             'value' => $this->filterString($name) ?? '',
             'operators' => $this->stringOperators(),
-            'operator' => $this->filterOperator($name),
+            'operator' => $this->filterOperator($name, $defaultOperator),
             'placeholder' => null,
         ];
     }

@@ -115,6 +115,36 @@ final class DashboardControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $list->filter('#container'));
     }
 
+    public function testActivitiesAreFilteredByTheAddress(): void
+    {
+        $sportId = $this->addSport($this->account);
+        $matchingIds = array_map(
+            fn (int $day): int => $this->addActivity($this->account, $sportId, '2023-01-' . $day, 'Long run ' . $day),
+            range(1, 21)
+        );
+        $otherId = $this->addActivity($this->account, $sportId, '2023-02-01', 'Race');
+        $this->loginClient($this->Client, $this->account, 'default');
+
+        $form = $this->Client->request('GET', '/activities')->filter('form[action="/activities"]');
+        $this->Client->submit($form->form([
+            'title' => 'Long run',
+            'opt[title]' => 'like',
+        ]));
+        $page = $this->Client->followRedirect();
+
+        $this->assertSame('title=Long%20run&opt%5Btitle%5D=like', parse_url($page->getUri() ?? '', PHP_URL_QUERY));
+        $this->assertCount(0, $page->filter('#training_' . $otherId));
+        $this->assertCount(20, $page->filter('#data-browser tr.training'));
+        $this->assertCount(1, $page->filter('a[href="/activities"]')->reduce(static fn ($link): bool => str_contains($link->text(), 'Long run')));
+        $this->assertSame('title=Long%20run&opt%5Btitle%5D=like', $page->filter('input[name="filters"]')->attr('value'));
+
+        $nextPage = $page->filter('#data-browser nav a')->last()->attr('href');
+        $list = $this->Client->xmlHttpRequest('GET', (string) $nextPage);
+
+        $this->assertCount(1, $list->filter('#data-browser-container tr.training'));
+        $this->assertCount(1, $list->filter('#training_' . $matchingIds[0]));
+    }
+
     public function testAnalysisShowsTheStatisticsWithoutTheCalendar(): void
     {
         $this->loginClient($this->Client, $this->account, 'default');
