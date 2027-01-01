@@ -67,12 +67,6 @@ final class DatasetConfigurationLoaderTest extends TestCase
         $this->assertSame(0, $configuration->data()[DatasetKey::Distance->value]['privacy']);
         $this->assertSame([DatasetKey::Duration], $this->loader->load(1, isShared: true)->activeKeys());
         $this->assertSame([DatasetKey::Title], $this->loader->load(2)->allKeys());
-
-        $configuration->activateAllKeys();
-        $this->assertSame($configuration->allKeys(), $configuration->activeKeys());
-        $this->assertTrue($configuration->isActive(DatasetKey::Pace));
-        $configuration->deactivateAllKeys();
-        $this->assertFalse($configuration->isActive(DatasetKey::Pace));
     }
 
     public function testUnknownKeyCannotBeReadForActiveState(): void

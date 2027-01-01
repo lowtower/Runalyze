@@ -1,0 +1,44 @@
+{# Choice of the columns. New columns follow after the selected ones.
+   parameters: values that lead back to the same page #}
+{% set choices = dataset_columns(app.user) %}
+{% set option = 'flex min-h-8 min-w-0 cursor-pointer items-center gap-2 pointer-coarse:min-h-11' %}
+{% set checkbox = 'd-checkbox d-checkbox-sm d-checkbox-primary border-outline' %}
+<details name="page-menu" data-column-menu class="group">
+    <summary class="flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border border-outline bg-base-100 px-3 text-[0.8125rem] font-semibold hover:bg-base-200 pointer-coarse:min-h-11">
+        {{ 'Columns'|trans }}
+        <i class="fa fa-chevron-down text-xs text-muted group-open:rotate-180" aria-hidden="true"></i>
+    </summary>
+    <form method="post" action="{{ path('settings-dataset-columns') }}" class="absolute end-0 top-full flex max-h-[60vh] sm:max-h-[75vh] w-3xl max-w-full flex-col gap-2 rounded-box border border-base-300 bg-base-100 p-3 text-[0.8125rem] shadow-lg">
+        <input type="hidden" name="_token" value="{{ csrf_token('dataset-columns') }}">
+        {% for name, value in parameters|default({}) %}
+            <input type="hidden" name="{{ name }}" value="{{ value }}">
+        {% endfor %}
+        <div class="grid min-h-0 gap-x-6 gap-y-2 overflow-y-auto sm:grid-cols-[17rem_1fr]">
+            <fieldset class="min-w-0">
+                <legend class="font-semibold">{{ 'Selected columns'|trans }}</legend>
+                <ol>
+                    {% for key, label in choices.selected %}
+                        <li class="flex items-center justify-between rounded-field px-1 odd:bg-zebra">
+                            <label class="{{ option }}"><input type="checkbox" name="columns[]" value="{{ key }}" checked class="{{ checkbox }}"><span class="truncate">{{ label }}</span></label>
+                            <twig:RowOrder name="positions[{{ key }}]" :position="loop.index" label="{{ label }}" class="{{ key in choices.fixed ? 'hidden' : 'flex' }} shrink-0 items-center [&>input]:hidden" />
+                        </li>
+                    {% endfor %}
+                </ol>
+            </fieldset>
+            <fieldset class="min-w-0">
+                <legend class="font-semibold">{{ 'Other columns'|trans }}</legend>
+                <ul class="grid grid-cols-2 gap-x-3">
+                    {% for key, label in choices.available %}
+                        <li><label class="{{ option }}"><input type="checkbox" name="columns[]" value="{{ key }}" class="{{ checkbox }}"><span class="min-w-0 break-words">{{ label }}</span></label></li>
+                    {% endfor %}
+                </ul>
+            </fieldset>
+        </div>
+        <p class="text-xs text-muted">{{ 'If there is not enough space, the last columns are left out.'|trans }}</p>
+        <div class="flex flex-wrap items-center gap-2">
+            <twig:Button type="submit" small>{{ 'Save'|trans }}</twig:Button>
+            <twig:Button type="submit" small variant="outline" name="reset" value="1">{{ 'Restore defaults'|trans }}</twig:Button>
+            <a href="{{ path('settings-dataset') }}" class="ms-auto">{{ 'More settings'|trans }}</a>
+        </div>
+    </form>
+</details>

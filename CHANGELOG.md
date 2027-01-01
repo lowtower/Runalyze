@@ -20,6 +20,12 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 > irreversible database migrations, see
 > [Back up and restore](https://github.com/lowtower/Runalyze/wiki/Backup-and-Restore).
 
+### 2027-01-01
+
+#### Changed
+
+- The lists of activities, the calendar and the search results are tables with one column for each value. The columns can be chosen and ordered above the lists; new accounts start with twelve of them. Columns that do not fit are left out, and so are columns without any value.
+
 ### 2026-12-31
 
 #### Added

@@ -52,4 +52,9 @@ final class Route extends AbstractDatasetColumn
     {
         return 'small l';
     }
+
+    public function isText(): bool
+    {
+        return true;
+    }
 }

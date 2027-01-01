@@ -58,4 +58,9 @@ final class MainEquipment extends AbstractEquipment
     {
         return 'small nowrap';
     }
+
+    public function isText(): bool
+    {
+        return true;
+    }
 }

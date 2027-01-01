@@ -92,7 +92,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertFalse($data['all_days_empty']);
 
         $page = $this->render($data);
-        $rows = $page->filter('li.training');
+        $rows = $page->filter('tr.training');
 
         $this->assertCount(1, $rows);
         $this->assertSame('training_' . self::PUBLIC_TRAINING_ID, $rows->attr('id'));
@@ -107,9 +107,9 @@ final class DataBrowserSharedTest extends KernelTestCase
         $data = $this->dataBrowser(true)->templateData($this->sharedActivityUrls());
         $page = $this->render($data);
 
-        $this->assertCount(2, $page->filter('li.training'));
-        $this->assertCount(1, $page->filter('li.training[id] a.training'));
-        $this->assertCount(0, $page->filter('li.training:not([id]) a.training'));
+        $this->assertCount(2, $page->filter('tr.training'));
+        $this->assertCount(1, $page->filter('tr.training[id] a.training'));
+        $this->assertCount(0, $page->filter('tr.training:not([id]) a.training'));
     }
 
     public function testWeatherAttributionFollowsPublicRowsAndTemperatureSummary(): void
@@ -120,7 +120,7 @@ final class DataBrowserSharedTest extends KernelTestCase
 
         $public = $this->render($this->dataBrowser(false)->templateData($this->sharedActivityUrls()));
         $this->assertCount(1, $public->filter('[data-weather-attribution] a[href="https://open-meteo.com/"]'));
-        $this->assertSame('[1]', $public->filter('li.training sup[data-weather-footnote]')->text());
+        $this->assertSame('[1]', $public->filter('tr.training sup[data-weather-footnote]')->text());
         $this->assertCount(0, $public->filter('[data-weather-attribution] a[href="https://meteostat.net/"]'));
 
         $withPrivate = $this->render($this->dataBrowser(true)->templateData($this->sharedActivityUrls()));
@@ -129,7 +129,7 @@ final class DataBrowserSharedTest extends KernelTestCase
 
         $this->connection->executeStatement('UPDATE runalyze_sport SET short = 1 WHERE id = ?', [self::SPORT_ID]);
         $summary = $this->render($this->dataBrowser(false)->templateData($this->sharedActivityUrls()));
-        $this->assertCount(0, $summary->filter('li.training'));
+        $this->assertCount(0, $summary->filter('tr.training'));
         $this->assertSame('[1]', $summary->filter('#data-browser-summary sup[data-weather-footnote]')->text());
         $this->assertCount(1, $summary->filter('[data-weather-attribution] a[href="https://open-meteo.com/"]'));
 
@@ -171,8 +171,8 @@ final class DataBrowserSharedTest extends KernelTestCase
         $data = $this->dataBrowser(true)->templateData($this->sharedActivityUrls());
         $page = $this->render($data);
 
-        $this->assertCount(2, $page->filter('li[class] span[data-runalyze-tooltip][title="Running: 30:00"]'));
-        $this->assertSame([[(string) self::PUBLIC_TRAINING_ID, $this->expectedPublicActivityUrl()]], $page->filter('ol a.training')->extract(['rel', 'data-runalyze-training-url']));
+        $this->assertCount(2, $page->filter('tbody tr span[data-runalyze-tooltip][title="Running: 30:00"]'));
+        $this->assertSame([[(string) self::PUBLIC_TRAINING_ID, $this->expectedPublicActivityUrl()]], $page->filter('tbody a.training')->extract(['rel', 'data-runalyze-training-url']));
     }
 
     private function sharedActivityUrls(): SharedActivityUrlGenerator
@@ -232,7 +232,7 @@ final class DataBrowserSharedTest extends KernelTestCase
         $page = $this->render($this->dataBrowser(false)->templateData());
 
         $this->assertCount(1, $page->filter('nav a.ajax')->reduce(static fn (Crawler $link): bool => $link->text() === $name));
-        $this->assertSame('1x ' . $name, $page->filter('#data-browser-summary li span')->first()->text());
+        $this->assertSame('1x ' . $name, $page->filter('#data-browser-summary th')->first()->text());
     }
 
     public function testTheLinkOfTheSelectedSportRemovesTheFilter(): void
@@ -283,7 +283,6 @@ final class DataBrowserSharedTest extends KernelTestCase
         $this->assertSame('/calendar', $page->filter('#data-browser-calendar form[method="get"]')->attr('action'));
         $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/activity-sum?type=month"]'));
         $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/activity-sum?type=week"]'));
-        $this->assertCount(1, $page->filter('a:not(.window):not(.ajax)[href="/settings/dataset"]'));
         $this->assertCount(1, $page->filter('a.ajax#refreshDataBrowser'));
 
         $data = $this->createBrowser([

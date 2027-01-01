@@ -62,40 +62,55 @@ final class SearchResultsListTest extends TestCase
         }
     }
 
-    public function testValuesAreOrderedByPositionAndEmptyValuesAreLeftOut(): void
+    public function testColumnsWithTheSameHeadingShareItAndValuesAreLabelled(): void
     {
-        $column = static fn (string $label, string $shortLabel, ?int $position): array => [
+        $column = static fn (string $label, ?string $heading, string $role = 'value'): array => [
             'label' => $label,
-            'short_label' => $shortLabel,
-            'position' => $position,
+            'heading' => $heading,
+            'role' => $role,
+            'is_text' => false,
         ];
         $cell = static fn (string $content): array => [
             'class' => '',
             'style' => '',
             'content' => $content,
         ];
-        $list = new Crawler($this->renderTemplate('search/results_list.html.twig', [
+        $table = new Crawler($this->renderTemplate('search/results_list.html.twig', [
             'results' => [
-                'columnLabels' => [
-                    $column('Trend of VO2max', 'VO2max', 2),
-                    $column('Effective VO2max', 'VO2max', 3),
-                    $column('Title', 'Title', 1),
-                    $column('Distance', 'Distance', 0),
-                    $column('Cadence', 'Cad.', null),
-                    $column('Power', 'Power', null),
+                'columns' => [
+                    0 => $column('Title', 'Title', 'title'),
+                    1 => $column('Trend of VO2max', 'VO2max'),
+                    2 => $column('Effective VO2max', null),
+                    4 => $column('Cadence', 'Cad.'),
                 ],
                 'rows' => [[
                     'activityId' => 1,
                     'date' => '31.12.2026',
-                    'cells' => [$cell('+'), $cell('47.83'), $cell(''), $cell('5 km'), $cell('180 spm'), $cell('')],
+                    'cells' => [$cell('<b>Run</b>'), $cell('+'), $cell('47.83'), $cell('unused'), $cell('')],
                 ]],
                 'weatherAttribution' => null,
             ],
         ]));
 
-        $this->assertSame(['Distance', 'VO2max'], $list->filter('li > dl dt')->extract(['_text']));
-        $this->assertSame(['5 km', '+', '47.83'], $list->filter('li > dl dd')->extract(['_text']));
-        $this->assertSame(['Cadence'], $list->filter('details dt')->extract(['_text']));
-        $this->assertSame(['180 spm'], $list->filter('details dd')->extract(['_text']));
+        $this->assertSame(['Date', 'Title', 'VO2max', 'Cad.'], $table->filter('thead th')->each(static fn (Crawler $heading): string => $heading->text()));
+        $this->assertSame('2', $table->filter('thead th')->eq(2)->attr('colspan'));
+        $this->assertSame('31.12.2026', $table->filter('tbody th a[href="activity/1"]')->text());
+        $this->assertSame(
+            ['<b>Run</b>', 'Trend of VO2max +', 'Effective VO2max 47.83', 'Cadence'],
+            $table->filter('tbody td')->each(static fn (Crawler $value): string => $value->text())
+        );
+    }
+
+    public function testThereIsNoTableWithoutResults(): void
+    {
+        $html = $this->renderTemplate('search/results_list.html.twig', [
+            'results' => [
+                'columns' => [],
+                'rows' => [],
+                'weatherAttribution' => null,
+            ],
+        ]);
+
+        $this->assertStringNotContainsString('<table', $html);
     }
 }

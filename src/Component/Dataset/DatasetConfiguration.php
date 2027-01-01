@@ -9,8 +9,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class DatasetConfiguration
 {
-    private bool $showAllKeys = false;
-
     /**
      * @param array<int, array<string, mixed>> $Data
      */
@@ -47,34 +45,34 @@ class DatasetConfiguration
     {
         $keys = [
             DatasetKey::Setting->value => true,
+            DatasetKey::Sport->value => true,
+            DatasetKey::Title->value => true,
+            DatasetKey::Distance->value => true,
+            DatasetKey::Duration->value => true,
+            DatasetKey::Pace->value => true,
+            DatasetKey::Elevation->value => true,
+            DatasetKey::Energy->value => true,
+            DatasetKey::HeartrateAverage->value => true,
+            DatasetKey::VO2maxIcon->value => true,
+            DatasetKey::VO2maxValue->value => true,
+            DatasetKey::Trimp->value => true,
             DatasetKey::Daytime->value => false,
             DatasetKey::SharedLink->value => false,
-            DatasetKey::Weather->value => true,
-            DatasetKey::Temperature->value => true,
+            DatasetKey::Weather->value => false,
+            DatasetKey::Temperature->value => false,
             DatasetKey::HeatIndex->value => false,
             DatasetKey::WindChill->value => false,
             DatasetKey::Wind->value => false,
             DatasetKey::Humidity->value => false,
             DatasetKey::AirPressure->value => false,
-            DatasetKey::Type->value => true,
-            DatasetKey::Sport->value => true,
-            DatasetKey::Distance->value => true,
-            DatasetKey::Duration->value => true,
+            DatasetKey::Type->value => false,
             DatasetKey::ElapsedTime->value => false,
-            DatasetKey::Pace->value => true,
-            DatasetKey::HeartrateAverage->value => true,
             DatasetKey::HeartrateMaximum->value => false,
             DatasetKey::HeartrateAverageActive->value => false,
-            DatasetKey::Elevation->value => true,
-            DatasetKey::ClimbScore->value => true,
+            DatasetKey::ClimbScore->value => false,
             DatasetKey::PercentageHilly->value => false,
             DatasetKey::Gradient->value => false,
-            DatasetKey::Energy->value => true,
-            DatasetKey::Splits->value => true,
-            DatasetKey::Title->value => true,
-            DatasetKey::Trimp->value => true,
-            DatasetKey::VO2maxIcon->value => true,
-            DatasetKey::VO2maxValue->value => false,
+            DatasetKey::Splits->value => false,
             DatasetKey::TrainingPartner->value => false,
             DatasetKey::Route->value => false,
             DatasetKey::Power->value => false,
@@ -82,9 +80,9 @@ class DatasetConfiguration
             DatasetKey::StrideLength->value => false,
             DatasetKey::TotalStrokes->value => false,
             DatasetKey::TotalCycles->value => false,
-            DatasetKey::Groundcontact->value => true,
-            DatasetKey::GroundcontactBalance->value => true,
-            DatasetKey::VerticalOscillation->value => true,
+            DatasetKey::Groundcontact->value => false,
+            DatasetKey::GroundcontactBalance->value => false,
+            DatasetKey::VerticalOscillation->value => false,
             DatasetKey::VerticalRatio->value => false,
             DatasetKey::FlightTime->value => false,
             DatasetKey::FlightRatio->value => false,
@@ -141,16 +139,6 @@ class DatasetConfiguration
         return $this->Data;
     }
 
-    public function activateAllKeys(): void
-    {
-        $this->showAllKeys = true;
-    }
-
-    public function deactivateAllKeys(): void
-    {
-        $this->showAllKeys = false;
-    }
-
     public function isEmpty(): bool
     {
         return $this->Data === [];
@@ -161,10 +149,6 @@ class DatasetConfiguration
      */
     public function activeKeys(): array
     {
-        if ($this->showAllKeys) {
-            return $this->allKeys();
-        }
-
         $activeKeys = [];
         foreach ($this->Data as $keyId => $keyData) {
             if (((bool) $keyData['privacy'] || ! $this->isShared) && $keyData['active'] == 1) {
@@ -193,7 +177,7 @@ class DatasetConfiguration
      */
     public function isActive(DatasetKey $key): bool
     {
-        return $this->keyData($key)['active'] == 1 || $this->showAllKeys;
+        return $this->keyData($key)['active'] == 1;
     }
 
     /**

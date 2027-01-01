@@ -328,7 +328,13 @@ final class DatasetContextTest extends TestCase
     public function testDatasetWeatherCreditsAreDeduplicatedAndVisibleInSearchTable(): void
     {
         $translator = new FakeTranslator();
-        $table = new DatasetTable(DatasetConfiguration::fromRows([], $translator), $translator);
+        $table = new DatasetTable(new DatasetConfiguration([
+            DatasetKey::Temperature->value => [
+                'active' => true,
+                'style' => '',
+                'privacy' => true,
+            ],
+        ]), $translator);
         $rows = [];
         foreach ([WeatherSource::OpenMeteo, WeatherSource::OpenWeatherMap, WeatherSource::OpenMeteo, WeatherSource::MeteostatNet] as $source) {
             $context = $this->createContext([
@@ -344,10 +350,7 @@ final class DatasetContextTest extends TestCase
 
         $html = $this->renderTemplate('search/results_list.html.twig', [
             'results' => [
-                'columnLabels' => array_map(static fn (array $column): array => [
-                    ...$column,
-                    'position' => 0,
-                ], $table->columnLabels()),
+                'columns' => $table->columns(),
                 'rows' => $rows,
                 'weatherAttribution' => $table->weatherAttribution(),
             ],
@@ -504,7 +507,13 @@ final class DatasetContextTest extends TestCase
             ActivityDetails::TIME_IN_SECONDS => 1800,
             ActivityDetails::WEATHER_SOURCE => WeatherSource::OpenMeteo->value,
         ]);
-        $table = new DatasetTable(DatasetConfiguration::fromRows([], $translator), $translator);
+        $table = new DatasetTable(new DatasetConfiguration([
+            DatasetKey::Temperature->value => [
+                'active' => true,
+                'style' => '',
+                'privacy' => true,
+            ],
+        ]), $translator);
         $table->includeWeatherSummarySource($context);
         $this->assertNull($table->weatherAttribution());
         $table->cells($this->createContext([

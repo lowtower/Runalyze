@@ -97,6 +97,14 @@ abstract class AbstractDatasetColumn
         return '';
     }
 
+    /**
+     * Texts are aligned to the left, numbers to the right.
+     */
+    public function isText(): bool
+    {
+        return false;
+    }
+
     public function defaultCssStyle(): string
     {
         return '';

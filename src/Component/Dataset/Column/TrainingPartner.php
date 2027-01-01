@@ -47,4 +47,9 @@ final class TrainingPartner extends AbstractDatasetColumn
     {
         return 'small l';
     }
+
+    public function isText(): bool
+    {
+        return true;
+    }
 }
