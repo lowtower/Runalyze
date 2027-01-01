@@ -8,6 +8,7 @@ export function createOptions() {
     let thunderforestApiKey = '';
     let mapboxApiKey = '';
     const texts = {
+        activityDeleted: 'Activity has been deleted.',
         addTag: 'Add a tag',
         fullscreen: 'Fullscreen',
         loadError: 'There was an error',

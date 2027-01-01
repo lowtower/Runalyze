@@ -111,6 +111,20 @@ final class ExplorerTilesPresenterTest extends AbstractFixturesAwareWebTestCase
         'May' => [3, 0],
         'Jun' => [3, 2],
     ]], 'current year until today')]
+    #[TestWith([12, [
+        'Jul 25' => [2, 0],
+        'Aug 25' => [2, 0],
+        'Sep 25' => [2, 0],
+        'Oct 25' => [2, 0],
+        'Nov 25' => [2, 0],
+        'Dec 25' => [2, 0],
+        'Jan 26' => [2, 0],
+        'Feb 26' => [2, 1],
+        'Mar 26' => [3, 0],
+        'Apr 26' => [3, 0],
+        'May 26' => [3, 0],
+        'Jun 26' => [3, 2],
+    ]], 'rolling year includes the month and year')]
     public function testChartShowsTheGrowthOverTime(int $period, array $expected): void
     {
         $this->addActivity($this->running, '2024-05-01', [[0, 0], [1, 0]]);
