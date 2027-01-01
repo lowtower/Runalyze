@@ -248,19 +248,26 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
         // Low values can have so many days that the line of the needed days would not be visible.
         $interval = max(5, (int) ceil($number * 0.3) * 5);
         $cut = $days[1] > 4 * $interval;
-        // The line of the needed days starts at the origin, so the position of a value is the value itself.
-        $categories = [rtrim('0 ' . $unit)];
         $reached = [];
         $needed = [[0, 0]];
         foreach ($days as $value => $count) {
-            $categories[] = rtrim($value . ' ' . $unit);
             $reached[] = [$value, $count];
             $needed[] = [$value, $value];
         }
 
         $chart = new ChartDefinition('eddington-chart-' . $metric->value, 960, 280, [
-            'type' => 'category',
-            'categories' => $categories,
+            // A category axis would start half a bar left of the first value, not at the origin.
+            'type' => 'value',
+            'containBars' => false,
+            'min' => 0,
+            'minInterval' => 1,
+            'endsWithData' => true,
+            'axisLine' => true,
+            'splitLine' => false,
+            'formatter' => [
+                'decimals' => 0,
+                'unit' => $unit,
+            ],
         ], [[
             'min' => 0,
             'minInterval' => 1,
@@ -276,7 +283,8 @@ final readonly class EddingtonStatisticsPresenter implements StatisticsInterface
                 'type' => 'bar',
                 'color' => ChartColor::Blue,
                 'highlightUntil' => $number,
-                'data' => $reached,
+                // The axis ends at the last value, which would cut its bar in half.
+                'data' => array_slice($reached, 0, -1),
                 'annotations' => $number === 0 ? [] : [[
                     'x' => $number,
                     'y' => min($days[$number], 3.5 * $interval),

@@ -312,6 +312,16 @@ test('draws bars after the highlighted ones in a light color', () => {
     assert.equal(options.series[0].itemStyle.color, 'theme chart-1');
 });
 
+test('starts a numeric axis with bars at its minimum and names its values in the tooltip', () => {
+    const { xAxis } = buildChartOptions({
+        xAxis: { type: 'value', min: 0, containBars: false, formatter: { decimals: 0, unit: 'km' } }, yAxes: [{}],
+        series: [{ name: 'Days', type: 'bar', data: [[1, 3]] }]
+    });
+    assert.equal(xAxis.min, 0);
+    assert.equal(xAxis.containShape, false);
+    assert.equal(xAxis.axisPointer.label.formatter({ value: 1 }), '1 km');
+});
+
 test('draws dotted lines', () => {
     const options = buildChartOptions({
         xAxis: {}, yAxes: [{}],
