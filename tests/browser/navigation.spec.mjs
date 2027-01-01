@@ -396,18 +396,68 @@ test('an activity can be uploaded on a small screen', async ({ page }) => {
 
 for (const [path, name] of [['/calendar', 'Calendar'], ['/activities', 'Activities']]) {
     test(`${name} opens an activity below the list on a small screen`, async ({ page }) => {
+        let activityDate;
+        if (path === '/calendar') {
+            const activity = page.locator('#data-browser tr.training a.training').first();
+            const activityUrl = await activity.evaluate(element => element.href);
+            await page.goto(activityUrl + '/edit');
+            activityDate = await page.locator('#activity_time_date').inputValue();
+            await page.waitForLoadState('networkidle');
+            await page.goto('/dashboard');
+            await waitForApplication(page);
+        }
         await page.setViewportSize(phone);
         await page.getByRole('navigation', { name: 'Quick navigation' }).getByRole('link', { name }).click();
         // A click has no effect before the scripts are loaded.
         await page.waitForURL(new RegExp(`${path}$`));
         await expect(page.getByText('Select an activity to see its details.')).toBeAttached();
 
-        await page.locator('#data-browser .training[id]').first().locator('a.training').first().click();
+        await waitForApplication(page);
+        if (activityDate) {
+            await page.locator('#data-browser-calendar summary').click();
+            await page.getByLabel('Start', { exact: true }).fill(activityDate);
+            await page.getByLabel('End', { exact: true }).fill(activityDate);
+            await page.getByRole('button', { name: 'Show selection' }).click();
+            await waitForApplication(page);
+        }
+        const row = page.locator('#data-browser .training[id]').first();
+        const id = await row.getAttribute('id');
+        await row.locator('a.training').first().press('Enter');
 
         await expect(page.locator('#statistics-inner h1')).toBeVisible();
+        await expect(page.locator('#' + id)).toHaveClass(/highlight/);
+        const previousRow = await page.locator('#' + id).elementHandle();
+        await page.locator('#refreshDataBrowser').click();
+        await expect.poll(() => previousRow.evaluate(element => element.isConnected)).toBe(false);
+        await expect(page.locator('#data-browser-inner.loading')).toHaveCount(0);
+        await expect(page.locator('#' + id)).toHaveClass(/highlight/);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);
     });
 }
+
+test('the activity list privacy menu reloads the row after a confirmed write', async ({ page }) => {
+    await page.goto('/activities');
+    await waitForApplication(page);
+    const row = page.locator('#data-browser .training[id]').filter({ has: page.locator('[data-action="privacy"]') }).first();
+    const id = await row.getAttribute('id');
+    const activity = page.locator('#' + id);
+    const menu = activity.locator('details:has([data-action="privacy"]) > summary');
+    const privacy = activity.locator('[data-action="privacy"]');
+    await menu.click();
+    const before = (await privacy.textContent()).trim();
+    const changePrivacy = async () => {
+        const response = page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/privacy'));
+        await privacy.click();
+        expect((await response).ok()).toBe(true);
+    };
+    await changePrivacy();
+    await expect(privacy).not.toHaveText(before);
+    await expect(page).toHaveURL(/\/activities$/);
+    await waitForApplication(page);
+    await menu.click();
+    await changePrivacy();
+    await expect(privacy).toHaveText(before);
+});
 
 test('the analysis switches between the statistics', async ({ page }) => {
     const statistics = page.locator('#statistics-nav');
