@@ -4,7 +4,8 @@
     <div id="statistic" class="min-w-0">
         {% set title %}{% block pluginTitle %}{% endblock %}{% endset %}
         {% set controls %}{% block filters %}{% endblock %}{% block actions %}{% endblock %}{% endset %}
-        <twig:PageHeader :title="title">
+        {% set glossary = block('glossary') is defined ? block('glossary') : null %}
+        <twig:PageHeader :title="title" :glossary="glossary">
             {{ controls }}
             <twig:Button variant="ghost" small icon="cog" class="d-btn-square" href="{{ path('plugin-config', {id: pluginId}) }}" aria-label="{{ 'Configuration'|trans }}" />
         </twig:PageHeader>

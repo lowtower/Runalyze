@@ -1,6 +1,7 @@
 {% extends 'plugins/statistics/base.html.twig' %}
 
 {% block pluginTitle %}{{ 'Best efforts'|trans }}{% endblock %}
+{% block glossary %}glossary-best-efforts{% endblock %}
 
 {% block filters %}
     {% if sport is not null %}
@@ -35,7 +36,8 @@
                     <twig:Section :title="tabs|length == 1 ? tab.label : null">
                         {% if tab.figure is defined %}
                             <dl class="px-1.5 pt-1">
-                                <twig:Metric label="{{ tab.label }}" value="{{ tab.figure.value }}" unit="{{ tab.figure.unit }}" />
+                                {% set label %}{{ tab.label }} <a class="-my-1 inline-flex size-6 items-center justify-center text-muted no-underline" href="{{ path('glossary-critical-speed') }}"><i class="fa fa-question-circle" aria-hidden="true"></i><span class="sr-only">{{ 'Glossary'|trans }}: {{ tab.label }}</span></a>{% endset %}
+                                <twig:Metric :label="label" value="{{ tab.figure.value }}" unit="{{ tab.figure.unit }}" />
                                 {% if tab.figure.change is not null %}
                                     {% set change = include('activity/value.html.twig', {value: tab.figure.change}, with_context: false)|trim %}
                                     <dd class="mt-1 text-xs text-muted">{{ '%change% compared to %year%'|trans({'%change%': change, '%year%': comparisons[comparison]})|raw }}</dd>
