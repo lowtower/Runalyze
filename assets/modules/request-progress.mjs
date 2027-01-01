@@ -1,3 +1,6 @@
+const trackers = new WeakMap();
+const noop = () => {};
+
 export function createRequestProgress({ indicator, schedule, cancel }) {
     let active = 0;
     let timer;
@@ -44,23 +47,31 @@ export function tracksRequest(url, base) {
     }
 }
 
+export function beginTrackedRequest(document, url) {
+    if (!tracksRequest(url, document.baseURI)) {
+        return noop;
+    }
+
+    return trackers.get(document)?.() ?? noop;
+}
+
 export function registerRequestProgress({ $, document }) {
     const indicator = document.querySelector('[data-runalyze-request-progress]');
-    if (!indicator) {
+    if (!indicator || trackers.has(document)) {
         return;
     }
 
     const begin = createRequestProgress({
         indicator,
-        schedule: (callback, delay) => window.setTimeout(callback, delay),
-        cancel: id => window.clearTimeout(id)
+        schedule: (callback, delay) => document.defaultView.setTimeout(callback, delay),
+        cancel: id => document.defaultView.clearTimeout(id)
     });
+    trackers.set(document, begin);
+
     const pending = new WeakMap();
 
     $(document).on('ajaxSend.requestProgress', (_event, xhr, settings) => {
-        if (tracksRequest(settings.url, document.baseURI)) {
-            pending.set(xhr, begin());
-        }
+        pending.set(xhr, beginTrackedRequest(document, settings.url));
     }).on('ajaxComplete.requestProgress', (_event, xhr) => {
         pending.get(xhr)?.();
         pending.delete(xhr);
