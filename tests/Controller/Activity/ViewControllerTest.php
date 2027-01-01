@@ -521,12 +521,8 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
             'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
         ]);
 
-        $this->assertStatusCode(200, $this->Client);
-        $this->assertStringNotContainsString(
-            'Failed to start the session',
-            (string) $this->Client->getResponse()
-                ->getContent()
-        );
+        $this->assertStatusCode(204, $this->Client);
+        $this->assertSame('', $this->Client->getResponse()->getContent());
 
         $this->getEntityManager()
             ->clear();
