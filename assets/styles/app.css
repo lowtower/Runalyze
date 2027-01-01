@@ -65,10 +65,13 @@
     --border: 1px;
     --depth: 0;
     --noise: 0;
+    --glossary-brightness: 0.7;
+    --map-brightness: 1;
 }
 
 @plugin "daisyui/theme" {
     name: "runalyze-dark";
+    prefersdark: true;
     color-scheme: dark;
     --color-base-100: #0f1a42;
     --color-base-200: #080f2a;
@@ -112,6 +115,8 @@
     --border: 1px;
     --depth: 0;
     --noise: 0;
+    --glossary-brightness: 1.5;
+    --map-brightness: 0.75;
 }
 
 @theme inline reference {
@@ -164,6 +169,11 @@
         text-decoration: underline;
     }
 
+    /* The light text would be invisible without the dark background, which browsers leave out on paper. */
+    [data-theme="runalyze-dark"] {
+        print-color-adjust: exact;
+    }
+
     :focus-visible {
         outline: 3px solid var(--color-secondary);
         outline-offset: 2px;
@@ -190,9 +200,9 @@
             li:not(:last-of-type)::after { content: ", "; }
         }
 
-        /* The bundle has fixed colors: make them darker for text and lighter behind text. */
-        span[style] { filter: brightness(0.7); }
-        td[style] { box-shadow: inset 0 0 0 100vmax rgb(255 255 255 / 0.6); }
+        /* The bundle has fixed colors: adapt them to the background. */
+        span[style] { filter: brightness(var(--glossary-brightness)); }
+        td[style] { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--color-base-100) 60%, transparent); }
 
         :is(th, td) { @apply px-1.5 py-1 text-start align-top wrap-break-word; }
 

@@ -45,7 +45,10 @@ export function registerChartLifecycle() {
 
         observer.disconnect();
         import('./renderer.mjs').then(({ createChart }) => {
-            createChartLifecycle({ registry: createChartRegistry({ createChart, connectControls: connectChartControls }) }).start();
+            const registry = createChartRegistry({ createChart, connectControls: connectChartControls });
+            createChartLifecycle({ registry }).start();
+            // A canvas does not follow the theme by itself.
+            matchMedia('(prefers-color-scheme: dark)').addEventListener('change', registry.recolor);
         }).catch(error => console.error(error));
     }
 

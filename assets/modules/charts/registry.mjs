@@ -83,6 +83,14 @@ export function createChartRegistry({
         return entries.get(element).chart;
     }
 
+    /** Draws all charts again with the colors of the current theme. */
+    function recolor() {
+        for (const [element, { specification }] of [...entries]) {
+            remove(element);
+            mount(element, specification);
+        }
+    }
+
     function clear() {
         for (const element of entries.keys()) {
             remove(element);
@@ -90,5 +98,5 @@ export function createChartRegistry({
         observer.disconnect();
     }
 
-    return { mount, remove, prune, clear, get: element => entries.get(element)?.chart ?? null };
+    return { mount, remove, prune, recolor, clear, get: element => entries.get(element)?.chart ?? null };
 }
