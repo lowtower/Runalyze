@@ -22,6 +22,11 @@ final readonly class ExplorerTiles
     private const float MAXIMAL_LATITUDE = 85.0511;
 
     /**
+     * Mean radius [km]
+     */
+    private const float EARTH_RADIUS = 6371.0;
+
+    /**
      * @var array<int, true> ordered by column and row
      */
     private array $tiles;
@@ -139,6 +144,18 @@ final readonly class ExplorerTiles
         $row = $tile % self::ROWS;
 
         return [$this->latitude($row + $size), $this->longitude($column), $this->latitude($row), $this->longitude($column + $size)];
+    }
+
+    /**
+     * @param int $tile north-western tile
+     * @param int $size number of tiles on each side
+     * @return float length of each side [km], in the middle for the northern and southern one
+     */
+    public function sideLength(int $tile, int $size): float
+    {
+        [$south, , $north] = $this->bounds($tile, $size);
+
+        return deg2rad($north - $south) * self::EARTH_RADIUS;
     }
 
     /**

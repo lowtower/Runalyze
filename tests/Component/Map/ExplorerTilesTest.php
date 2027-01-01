@@ -51,6 +51,19 @@ final class ExplorerTilesTest extends TestCase
         $this->assertEqualsWithDelta(3 * ($north - $south), $north - $tiles->bounds($tile, 3)[0], 0.0001);
     }
 
+    #[TestWith([ExplorerTileSize::Large, 1.489])]
+    #[TestWith([ExplorerTileSize::Small, 0.186])]
+    public function testSideLengthDependsOnTheSizeAndTheLatitude(ExplorerTileSize $size, float $expected): void
+    {
+        $tiles = new ExplorerTiles([], $size);
+        $berlin = $size->containing(ExplorerTiles::visitedBy([52.5163], [13.3777])[0]);
+        $equator = $size->containing(ExplorerTiles::visitedBy([0.01], [13.3777])[0]);
+
+        $this->assertEqualsWithDelta($expected, $tiles->sideLength($berlin, 1), 0.002);
+        $this->assertEqualsWithDelta(3 * $expected, $tiles->sideLength($berlin, 3), 0.005);
+        $this->assertEqualsWithDelta($expected / cos(deg2rad(52.5163)), $tiles->sideLength($equator, 1), 0.005);
+    }
+
     public function testFindsTheLargestSquare(): void
     {
         $tiles = $this->tiles([
