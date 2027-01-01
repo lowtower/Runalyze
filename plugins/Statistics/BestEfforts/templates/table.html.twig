@@ -1,0 +1,28 @@
+<twig:Table compact :caption="tab.label">
+    <thead>
+        <tr>
+            <th scope="col">{{ type == 'distance' ? 'Distance'|trans : 'Duration'|trans }}</th>
+            <th scope="col" class="text-end whitespace-normal">{{ yearLabel }}</th>
+            {% if tab.paceUnit %}<th scope="col" class="text-end whitespace-normal">{{ 'Pace'|trans }} <span class="font-normal">[{{ tab.paceUnit }}]</span></th>{% endif %}
+            <th scope="col" class="text-end">{{ 'Date'|trans }}</th>
+            {% if tab.isCompared %}
+                <th scope="col" class="text-end whitespace-normal">{{ comparedLabel }}</th>
+                <th scope="col" class="text-end">{{ 'Difference'|trans }}</th>
+            {% endif %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in tab.rows %}
+            <tr>
+                <th scope="row">{{ row.label }}</th>
+                <td class="text-end whitespace-nowrap">{{ row.effort.text ?? '–' }}</td>
+                {% if tab.paceUnit %}<td class="text-end whitespace-nowrap">{{ row.effort.pace ?? '–' }}</td>{% endif %}
+                <td class="text-end whitespace-nowrap">{% if row.effort %}<a class="training" rel="{{ row.effort.activity }}" href="{{ path('ActivityShow', {id: row.effort.activity}) }}">{{ row.effort.date }}</a>{% else %}–{% endif %}</td>
+                {% if tab.isCompared %}
+                    <td class="text-end whitespace-nowrap">{% if row.compared %}<a class="training" rel="{{ row.compared.activity }}" title="{{ row.compared.date }}" href="{{ path('ActivityShow', {id: row.compared.activity}) }}">{{ row.compared.text }}</a>{% else %}–{% endif %}</td>
+                    <td class="text-end whitespace-nowrap">{{ row.change is null ? '–' : include('activity/value.html.twig', {value: row.change}, with_context: false) }}</td>
+                {% endif %}
+            </tr>
+        {% endfor %}
+    </tbody>
+</twig:Table>
