@@ -190,6 +190,7 @@ CREATE TABLE IF NOT EXISTS `runalyze_route` (
   `elevation_up` smallint(5) unsigned NOT NULL DEFAULT 0,
   `elevation_down` smallint(5) unsigned NOT NULL DEFAULT 0,
   `geohashes` longtext DEFAULT NULL,
+  `tiles` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`tiles`)),
   `elevations_original` longtext DEFAULT NULL,
   `elevations_corrected` longtext DEFAULT NULL,
   `elevations_source` varchar(255) DEFAULT NULL,

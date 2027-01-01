@@ -783,7 +783,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $form = $page->filter('#main form#database-cleanup:not(.ajax)');
         $this->assertCount(1, $form);
         $this->assertCount(3, $form->filter('label sub'));
-        $this->assertCount(12, $form->filter('input[type="checkbox"]:not([disabled])'));
+        $this->assertCount(13, $form->filter('input[type="checkbox"]:not([disabled])'));
         $this->assertCount(1, $form->filter('button[type="submit"]:not([disabled])'));
 
         $fragment = $client->xmlHttpRequest('GET', '/tools/cleanup');
