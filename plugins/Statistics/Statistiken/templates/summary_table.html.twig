@@ -5,10 +5,10 @@
 {% for row in table.rows|filter(row => row.count > 0 or table.period != 'year') %}
     {% set cells = [] %}
     {% for value in row.cells %}
-        {%- set content %}{{ include('dataset/cell_content.html.twig', {content: value.content}, with_context=false) }}{% endset -%}
+        {%- set content %}{{ include('dataset/cell_content.html.twig', {content: value}, with_context=false) }}{% endset -%}
         {% set filled = content|striptags|trim is not empty or '<i' in content %}
         {% if filled and loop.index0 not in used %}{% set used = used|merge([loop.index0]) %}{% endif %}
-        {% set cells = cells|merge([value|merge({content: filled ? content : ''})]) %}
+        {% set cells = cells|merge([filled ? content : '']) %}
     {% endfor %}
     {% set rows = rows|merge([row|merge({cells})]) %}
 {% endfor %}
@@ -55,11 +55,11 @@
                             </td>
                         {% endif %}
                         {% for index, column in columns %}
-                            {% set value = row.cells[index] %}
-                            <td class="{{ cell }} {{ wrapped }} text-end {{ value.class }}"{% if value.style %} style="{{ value.style }}"{% endif %}>
-                                {%- if value.content is not empty -%}
+                            {% set content = row.cells[index] %}
+                            <td class="{{ cell }} {{ wrapped }} text-end">
+                                {%- if content is not empty -%}
                                     {%- if column.short_label %}<span class="me-1 text-xs text-muted @4xl:hidden">{{ column.short_label }}</span>{% endif -%}
-                                    {{ value.content }}
+                                    {{ content }}
                                 {%- endif -%}
                             </td>
                         {% endfor %}

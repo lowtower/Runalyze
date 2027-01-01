@@ -112,7 +112,7 @@ export function createTraining({ post, runalyze, browser }) {
     };
 
     self.removeHighlighting = function () {
-        for (const row of document.querySelectorAll('#data-browser tr.training, #data-browser li.training')) {
+        for (const row of document.querySelectorAll('#data-browser tr.training')) {
             row.classList.remove('highlight');
         }
     };

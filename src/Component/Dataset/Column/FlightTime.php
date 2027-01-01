@@ -24,9 +24,4 @@ final class FlightTime extends AbstractDatasetColumn
         return $context->dataview()
             ->flightTime();
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

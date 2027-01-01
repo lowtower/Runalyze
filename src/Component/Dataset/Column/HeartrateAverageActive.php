@@ -40,14 +40,4 @@ final class HeartrateAverageActive extends AbstractDatasetColumn
     {
         return SummaryMode::Average;
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
-
-    public function valueDependendCssStyle(DatasetContext $context): ?array
-    {
-        return HeartrateAverage::hrBarCssStyle($context->dataview()->hrAvgActive());
-    }
 }

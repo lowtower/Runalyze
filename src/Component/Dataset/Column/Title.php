@@ -39,8 +39,8 @@ final class Title extends AbstractDatasetColumn
         );
     }
 
-    public function cssClass(): string
+    public function isText(): bool
     {
-        return 'small l';
+        return true;
     }
 }

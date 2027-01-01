@@ -40,14 +40,4 @@ final class HeartrateMaximum extends AbstractDatasetColumn
     {
         return SummaryMode::Maximum;
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
-
-    public function valueDependendCssStyle(DatasetContext $context): ?array
-    {
-        return HeartrateAverage::hrBarCssStyle($context->dataview()->hrMax(), 'bar red');
-    }
 }

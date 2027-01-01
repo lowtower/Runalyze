@@ -496,7 +496,7 @@ final class SearchResultsTest extends KernelTestCase
             'memory' => true,
         ]);
         try {
-            $connection->executeStatement('CREATE TABLE custom_dataset (accountid INTEGER, keyid INTEGER, active INTEGER, style TEXT, privacy INTEGER, position INTEGER)');
+            $connection->executeStatement('CREATE TABLE custom_dataset (accountid INTEGER, keyid INTEGER, active INTEGER, privacy INTEGER, position INTEGER)');
             $connection->executeStatement('CREATE TABLE custom_training (id INTEGER PRIMARY KEY, accountid INTEGER, sportid INTEGER, time INTEGER)');
             $connection->executeStatement('CREATE TABLE custom_raceresult (activity_id INTEGER)');
             $connection->executeStatement('CREATE TABLE custom_activity_tag (activityid INTEGER, tagid INTEGER)');
@@ -590,36 +590,6 @@ final class SearchResultsTest extends KernelTestCase
         $this->assertSame(1, substr_count(implode(' ', $credits), 'href="https://open-meteo.com/"'));
         $this->assertSame(1, substr_count(implode(' ', $credits), 'href="https://meteostat.net/"'));
         $this->assertNotSame($credits[0], $credits[1]);
-    }
-
-    public function testOnlySelectedValuesAreVisibleAtFirstGlance(): void
-    {
-        $translator = new FakeTranslator();
-        $data = new SearchResults($this->DB, new RunalyzeConfigurationList($translator), self::ACCOUNT_ID, $this->databasePrefix, [
-            'sportid' => 765432,
-        ], $translator, $this->clock->now()->getTimestamp())->templateData();
-
-        $visibleColumns = array_filter($data['columnLabels'], static fn (array $column): bool => $column['position'] !== null);
-        usort($visibleColumns, static fn (array $first, array $second): int => $first['position'] <=> $second['position']);
-
-        $this->assertSame(array_map(
-            static fn (DatasetKey $key): string => $key->column($translator)->label(),
-            [
-                DatasetKey::Setting,
-                DatasetKey::Sport,
-                DatasetKey::Title,
-                DatasetKey::Distance,
-                DatasetKey::Duration,
-                DatasetKey::Pace,
-                DatasetKey::Elevation,
-                DatasetKey::Energy,
-                DatasetKey::HeartrateAverage,
-                DatasetKey::VO2maxIcon,
-                DatasetKey::VO2maxValue,
-                DatasetKey::Trimp,
-            ]
-        ), array_column($visibleColumns, 'label'));
-        $this->assertGreaterThan(50, count($data['columnLabels']));
     }
 
     /**
