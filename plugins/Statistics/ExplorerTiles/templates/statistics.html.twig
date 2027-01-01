@@ -6,9 +6,11 @@
 {% block glossary %}glossary-explorer-tiles{% endblock %}
 
 {% block filters %}
+    {# Another sport starts with its own size of the tiles. #}
     {% set parameters = {id: pluginId, sport: filter.sport, jahr: filter.year} %}
     {{ include('plugins/statistics/filter.html.twig', {label: 'Sport'|trans, key: 'sport', options: filter.sports, parameters}, with_context: false) }}
-    {{ include('plugins/statistics/filter.html.twig', {label: 'Time range'|trans, key: 'jahr', options: filter.years, parameters}, with_context: false) }}
+    {{ include('plugins/statistics/filter.html.twig', {label: 'Time range'|trans, key: 'jahr', options: filter.years, parameters: parameters|merge({size})}, with_context: false) }}
+    {{ include('plugins/statistics/filter.html.twig', {label: 'Size of the tiles'|trans, key: 'size', options: sizes, parameters: parameters|merge({size})}, with_context: false) }}
 {% endblock %}
 
 {% block statistic_content %}
@@ -29,7 +31,7 @@
         <twig:Section id="explorer-tiles">
             <dl class="grid grid-cols-3 items-end gap-x-3 px-1.5 pt-1">
                 <twig:Metric label="{{ 'Visited tiles'|trans }}" value="{{ count }}" />
-                <twig:Metric label="{{ 'Largest square'|trans }}" value="{{ square }} × {{ square }}" />
+                <twig:Metric label="{{ 'Largest square'|trans }}" value="{{ square }}×{{ square }}" />
                 <twig:Metric label="{{ 'Largest cluster'|trans }}" value="{{ cluster }}" />
             </dl>
             <ul class="my-2 flex flex-wrap gap-x-4 px-1.5 text-sm text-muted">

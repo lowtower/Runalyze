@@ -9,6 +9,7 @@ use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Date\CalendarNames;
 use App\Component\Map\ExplorerTiles;
+use App\Component\Map\ExplorerTileSize;
 use App\Component\Map\ExplorerTilesUpdater;
 use App\Entity\Account;
 use App\Entity\Plugin;
@@ -27,7 +28,7 @@ final readonly class ExplorerTilesPresenter implements StatisticsInterface
     public const string KEY = 'RunalyzePluginStat_ExplorerTiles';
 
     /**
-     * Tiles around the largest square that the map shows at least
+     * Large tiles around the largest square that the map shows at least
      */
     private const int MINIMAL_MARGIN = 4;
 
@@ -71,6 +72,9 @@ final readonly class ExplorerTilesPresenter implements StatisticsInterface
     {
         $installationId = StatisticsInstallation::requireId($account, $installation, self::KEY);
         $filter = $this->filterFactory->fromQuery($account, $query, defaultYear: StatisticsFilterFactory::ALL);
+        $configuration = $this->configurationManager->getList($account);
+        $size = ExplorerTileSize::tryFrom((int) $query->getString('size'))
+            ?? ($filter['sport'] === $configuration->getGeneral()->getRunningSport() ? ExplorerTileSize::Small : ExplorerTileSize::Large);
 
         // All years highlight the tiles of the current year.
         $today = $this->filterFactory->todayFor($account);
@@ -83,7 +87,8 @@ final readonly class ExplorerTilesPresenter implements StatisticsInterface
         $firstVisits = [];
         foreach ($this->trainingRepository->iterateVisitedTilesFor($account, $filter['sport'] > 0 ? $filter['sport'] : null, $filter['until']) as $time => $activityTiles) {
             $interval = $this->intervalStart(new DateTimeImmutable('@' . $time), $filter['year'])->format('Y-m-d');
-            foreach ($activityTiles as $tile) {
+            foreach ($activityTiles as $smallTile) {
+                $tile = $size->containing($smallTile);
                 if (! isset($knownTiles[$tile]) && ! isset($visitedTiles[$tile])) {
                     $firstVisits[$interval] = ($firstVisits[$interval] ?? 0) + 1;
                 }
@@ -98,23 +103,27 @@ final readonly class ExplorerTilesPresenter implements StatisticsInterface
             }
         }
 
-        $tiles = new ExplorerTiles(array_keys($visitedTiles));
+        $tiles = new ExplorerTiles(array_keys($visitedTiles), $size);
         $square = $tiles->largestSquare();
         $cluster = $tiles->largestCluster();
         // Nothing stands out if all tiles are new.
         $newTiles = $knownTiles === [] ? [] : array_diff_key($visitedTiles, $knownTiles);
-        $configuration = $this->configurationManager->getList($account);
 
         return [
             'pluginId' => $installationId,
             'filter' => $filter,
+            'size' => $size->value,
+            'sizes' => [
+                ExplorerTileSize::Large->value => $this->translator->trans('Large tiles'),
+                ExplorerTileSize::Small->value => $this->translator->trans('Small tiles'),
+            ],
             'count' => $tiles->count(),
             'new' => $newTiles === [] ? null : new SignedDifference(true, '+' . count($newTiles)),
             'newLabel' => $newLabel,
             'square' => $square['size'] ?? 0,
             'cluster' => count($cluster),
-            'layers' => $square === null ? [] : $this->layers($tiles, $newTiles, array_fill_keys($cluster, true), $square),
-            'bounds' => $square === null ? [] : $this->mapBounds($square),
+            'layers' => $square === null ? [] : $this->layers($tiles, $newTiles, array_fill_keys($cluster, true), $square, $size),
+            'bounds' => $square === null ? [] : $this->mapBounds($tiles, $square, self::MINIMAL_MARGIN << ($size->value - ExplorerTileSize::Large->value)),
             'chart' => $square === null ? null : $this->chart($firstVisits, $filter['year'], $filter['from'], $filter['until'], $today),
             'layer' => $configuration->getActivityView()->getMapLayer(),
             'scroll' => $configuration->get('activity-view.TRAINING_MAP_ZOOM_ON_SCROLL') === 'true',
@@ -128,18 +137,18 @@ final readonly class ExplorerTilesPresenter implements StatisticsInterface
      * @param array{tile: int, size: int} $square
      * @return list<array{id: int, segments: list<list<array{float, float}>>, routeOptions: array<string, mixed>}>
      */
-    private function layers(ExplorerTiles $tiles, array $newTiles, array $cluster, array $square): array
+    private function layers(ExplorerTiles $tiles, array $newTiles, array $cluster, array $square, ExplorerTileSize $size): array
     {
         $known = [];
         $connected = [];
         $new = [];
         foreach ($tiles->tiles() as $tile) {
             if (isset($newTiles[$tile])) {
-                $new[] = $this->outline($tile);
+                $new[] = $this->outline($tiles, $tile);
             } elseif (isset($cluster[$tile])) {
-                $connected[] = $this->outline($tile);
+                $connected[] = $this->outline($tiles, $tile);
             } else {
-                $known[] = $this->outline($tile);
+                $known[] = $this->outline($tiles, $tile);
             }
         }
 
@@ -148,7 +157,7 @@ final readonly class ExplorerTilesPresenter implements StatisticsInterface
             [$known, ChartColor::Zone2, 1, 0.45],
             [$connected, ChartColor::Zone4, 1, 0.5],
             [$new, ChartColor::Secondary, 1, 0.75],
-            [[$this->outline($square['tile'], $square['size'])], ChartColor::Zone5, 3, 0.0],
+            [[$this->outline($tiles, $square['tile'], $square['size'])], ChartColor::Zone5, 3, 0.0],
         ] as $index => [$segments, $color, $weight, $fillOpacity]) {
             if ($segments !== []) {
                 $layers[] = [
@@ -161,6 +170,8 @@ final readonly class ExplorerTilesPresenter implements StatisticsInterface
                         'options' => [
                             'color' => 'var(--color-' . $color->value . ')',
                             'weight' => $weight,
+                            // The borders of many small tiles would hide the map.
+                            'opacity' => $size === ExplorerTileSize::Small && $fillOpacity > 0.0 ? 0.3 : 1.0,
                             'fill' => $fillOpacity > 0.0,
                             'fillOpacity' => $fillOpacity,
                         ],
@@ -230,9 +241,9 @@ final readonly class ExplorerTilesPresenter implements StatisticsInterface
     /**
      * @return list<array{float, float}> closed line around the tiles
      */
-    private function outline(int $tile, int $size = 1): array
+    private function outline(ExplorerTiles $tiles, int $tile, int $size = 1): array
     {
-        [$south, $west, $north, $east] = ExplorerTiles::bounds($tile, $size);
+        [$south, $west, $north, $east] = $tiles->bounds($tile, $size);
 
         return [[$north, $west], [$north, $east], [$south, $east], [$south, $west], [$north, $west]];
     }
@@ -243,10 +254,10 @@ final readonly class ExplorerTilesPresenter implements StatisticsInterface
      * @param array{tile: int, size: int} $square
      * @return array{float, float, float, float} south, west, north, east [°]
      */
-    private function mapBounds(array $square): array
+    private function mapBounds(ExplorerTiles $tiles, array $square, int $minimalMargin): array
     {
-        [$south, $west, $north, $east] = ExplorerTiles::bounds($square['tile'], $square['size']);
-        $margin = max(self::MINIMAL_MARGIN, $square['size'] / 2) / $square['size'];
+        [$south, $west, $north, $east] = $tiles->bounds($square['tile'], $square['size']);
+        $margin = max($minimalMargin, $square['size'] / 2) / $square['size'];
         $height = $margin * ($north - $south);
         $width = $margin * ($east - $west);
 

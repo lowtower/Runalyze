@@ -285,7 +285,7 @@ class Route implements IdentifiableEntityInterface, AccountRelatedEntityInterfac
     }
 
     /**
-     * @return list<int>|null visited tiles of the map, null if they are not calculated yet
+     * @return list<int>|null visited small tiles of the map, null if they are not calculated yet
      */
     public function getTiles(): ?array
     {
