@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import * as common from '../../assets/modules/common.mjs';
 import { createOptions, initializeOptions } from '../../assets/modules/options.mjs';
 import { createRequestProgress, registerRequestProgress, tracksRequest } from '../../assets/modules/request-progress.mjs';
-import { requestJson } from '../../assets/modules/request-json.mjs';
+import { requestJson, requestNoContent } from '../../assets/modules/request-json.mjs';
 import { requestText } from '../../assets/modules/request.mjs';
 import { postConfigurationPreference } from '../../assets/modules/config-preferences.mjs';
 import { pollWhileVisible } from '../../assets/modules/visible-polling.mjs';
@@ -759,4 +759,23 @@ test('native HTML requests distinguish no content, failed requests and login nav
     assert.deepEqual(f.redirects, ['https://example.test/runalyze/en/login']);
     assert.equal(f.indicator.hidden, true);
     await assert.rejects(requestText(f.browser, 'https://other.example.test/fragment'), /same-origin/);
+});
+
+
+test('native write requests distinguish confirmed success from login navigation', async () => {
+    const f = requestFixture();
+    for (const response of [new Response('{}'), new Response(null, {status: 204})]) {
+        const pending = requestNoContent(f.browser, 'activity/42/privacy', {method: 'POST', body: new URLSearchParams({_token: 'token & value'})});
+        assert.equal(f.requests.at(-1).options.body.get('_token'), 'token & value');
+        f.requests.at(-1).resolve(response);
+        assert.equal(await pending, true);
+    }
+    const failed = requestNoContent(f.browser, 'activity/42/privacy', {method: 'POST'});
+    f.requests.at(-1).resolve(new Response('Denied', {status: 403}));
+    await assert.rejects(failed, {status: 403});
+    const expired = requestNoContent(f.browser, 'activity/42/privacy', {method: 'POST'});
+    f.requests.at(-1).resolve(new Response('Login', {status: 401, headers: {'X-Runalyze-Login-Url': '/runalyze/en/login'}}));
+    assert.equal(await expired, undefined);
+    assert.deepEqual(f.redirects, ['https://example.test/runalyze/en/login']);
+    assert.equal(f.indicator.hidden, true);
 });
