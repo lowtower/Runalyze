@@ -6,8 +6,8 @@ use App\Component\Activity\ActivityPresentationContext;
 use App\Component\Activity\Data\TrackSeries;
 use App\Component\Activity\Laps\Lap;
 use App\Component\Activity\Laps\Laps;
-use App\Component\Activity\PaceFormatter;
-use App\Component\Activity\Value\Distance;
+use App\Component\Activity\Round\Round;
+use App\Component\Activity\Round\RoundCollection;
 use App\Component\Activity\Value\Elevation;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use ValueError;
@@ -58,86 +58,41 @@ class TableLapsComputed extends TableLapsAbstract
      */
     public function templateData(): array
     {
-        $showCellForHeartrate = $this->Context->trackdata()
-            ->has(TrackSeries::HEARTRATE);
-        $showCellForElevation = $this->Context->hasRoute() && $this->Context->route()
-            ->hasElevations();
-
-        $distanceUnit = $this->Context->viewSettings()->distanceUnitSystem();
-        $paceFormatter = new PaceFormatter($this->Context->sport()->paceUnit);
-
-        $header = [
-            $this->cell($this->translator->trans('Distance')),
-            $this->cell($this->translator->trans('Time')),
-            $this->cell($this->translator->trans('Pace'), $paceFormatter->appendix()),
-        ];
-
-        if ($showCellForHeartrate) {
-            $header[] = $this->cell($this->translator->trans('avg.') . ' ' . $this->translator->trans('bpm'));
-        }
-
-        if ($showCellForElevation) {
-            $header[] = $this->cell($this->translator->trans('elev.'));
-        }
-
-        $header[] = [
-            'content' => '',
-            'range' => [$this->translator->trans('slower'), $this->translator->trans('faster')],
-        ];
-
-        $rows = [];
         $laps = array_values($this->Laps->objects());
-        $deviations = PaceDeviations::percentages(
-            array_map(static fn (Lap $lap): ?int => $lap->paceInSecondsPerKilometer(), $laps),
-            PaceFormatter::secondsPerKilometer($this->Context->trackdata()->totalTime(), $this->Context->trackdata()->totalDistance())
+        $distanceUnit = $this->Context->viewSettings()
+            ->distanceUnitSystem();
+
+        $table = new SplitTable(
+            new RoundCollection(array_map(
+                static fn (Lap $lap): Round => new Round($lap->distance()->kilometer(), $lap->duration()->seconds()),
+                $laps
+            )),
+            $this->Context->sport()
+                ->paceUnit,
+            $this->translator,
+            $distanceUnit
         );
 
-        foreach ($laps as $index => $Lap) {
-            $pace = $Lap->paceInSecondsPerKilometer();
-
-            $cells = [
-                $this->cell($Lap->trackDistance()->string(true, Distance::DEFAULT_DECIMALS_SPLIT_TABLE)),
-                $this->cell($Lap->trackDuration()->string()),
-                $pace === null ? $this->cell('') : $this->cell($paceFormatter->value($pace)),
-            ];
-
-            if ($showCellForHeartrate) {
-                $cells[] = $this->cell((string) $Lap->HRavg()->inBPM());
-            }
-
-            if ($showCellForElevation) {
-                $cells[] = [
-                    'content' => '+' . Elevation::format($Lap->elevationUp(), false, $distanceUnit) . '/-' . Elevation::format($Lap->elevationDown(), false, $distanceUnit),
-                ];
-            }
-
-            $cells[] = [
-                'deviation' => $deviations[$index],
-            ];
-
-            $rows[] = [
-                'cells' => $cells,
-            ];
+        if ($this->Context->trackdata()->has(TrackSeries::HEARTRATE)) {
+            $table->addColumn(
+                $this->translator->trans('avg.') . ' ' . $this->translator->trans('bpm'),
+                $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate'),
+                array_map(static fn (Lap $lap): string => (string) $lap->HRavg()->inBPM(), $laps)
+            );
         }
 
-        return [
-            'header' => $header,
-            'bodies' => [
-                [
-                    'rows' => $rows,
-                ],
-            ],
-        ];
-    }
+        if ($this->Context->hasRoute() && $this->Context->route()->hasElevations()) {
+            $table->addColumn(
+                $this->translator->trans('elev.'),
+                $this->translator->trans('Elevation'),
+                array_map(
+                    static fn (Lap $lap): string => '+' . Elevation::format($lap->elevationUp(), false, $distanceUnit)
+                        . '/-' . Elevation::format($lap->elevationDown(), false, $distanceUnit),
+                    $laps
+                )
+            );
+        }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function cell(string $content, string $unit = ''): array
-    {
-        return [
-            'content' => $content,
-            'unit' => $unit,
-        ];
+        return $table->templateData();
     }
 }
