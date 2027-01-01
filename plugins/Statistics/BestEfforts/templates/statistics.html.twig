@@ -1,6 +1,7 @@
 {% extends 'plugins/statistics/base.html.twig' %}
 
 {% block pluginTitle %}{{ 'Best efforts'|trans }}{% endblock %}
+{% block glossary %}glossary-best-efforts{% endblock %}
 
 {% block filters %}
     {% if sport is not null %}
@@ -33,7 +34,18 @@
             {% for key, tab in tabs %}
                 <div data-runalyze-chart-panel="{{ key }}" class="grid grid-cols-1 gap-2"{% if key != selected %} hidden{% endif %}>
                     <twig:Section :title="tabs|length == 1 ? tab.label : null">
+                        {% if tab.figure is defined %}
+                            <dl class="px-1.5 pt-1">
+                                {% set label %}{{ tab.label }} <a class="-my-1 inline-flex size-6 items-center justify-center text-muted no-underline" href="{{ path('glossary-critical-speed') }}"><i class="fa fa-question-circle" aria-hidden="true"></i><span class="sr-only">{{ 'Glossary'|trans }}: {{ tab.label }}</span></a>{% endset %}
+                                <twig:Metric :label="label" value="{{ tab.figure.value }}" unit="{{ tab.figure.unit }}" />
+                                {% if tab.figure.change is not null %}
+                                    {% set change = include('activity/value.html.twig', {value: tab.figure.change}, with_context: false)|trim %}
+                                    <dd class="mt-1 text-xs text-muted">{{ '%change% compared to %year%'|trans({'%change%': change, '%year%': comparisons[comparison]})|raw }}</dd>
+                                {% endif %}
+                            </dl>
+                        {% endif %}
                         {{ include('_include/chart.html.twig', {chart: tab.chart, full_width: true}, with_context: false) }}
+                        {% if tab.figure is defined %}<p class="px-1.5 pb-1 text-xs text-muted">{{ 'Calculated from your best times over 400 m, 800 m and 5 km, converted to a flat course. In the chart, each month uses the 16 weeks before its end. It shows a trend, not a measured threshold.'|trans }}</p>{% endif %}
                     </twig:Section>
                     <twig:Section>
                         {{ include('@BestEfforts/table.html.twig', {tab, type: key, yearLabel, comparedLabel: comparisons[comparison]}, with_context: false) }}

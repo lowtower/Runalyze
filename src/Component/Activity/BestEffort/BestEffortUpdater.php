@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Component\Activity\BestEffort;
 
+use App\Component\Activity\Data\RouteSeries;
 use App\Component\Activity\Data\TrackSeries;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -24,11 +25,14 @@ class BestEffortUpdater
         private readonly BestEffortCalculator $calculator = new BestEffortCalculator()
     ) {}
 
-    public function update(int $activityId, int $accountId, TrackSeries $series, bool $powerIsEstimated): void
+    /**
+     * @param array<int, float|int|numeric-string|null> $elevations [m]
+     */
+    public function update(int $activityId, int $accountId, TrackSeries $series, bool $powerIsEstimated, array $elevations = []): void
     {
         $this->remove($activityId);
 
-        $results = $this->calculator->calculate($series, ! $powerIsEstimated);
+        $results = $this->calculator->calculate($series, ! $powerIsEstimated, $elevations);
 
         if ($results === []) {
             return;
@@ -61,12 +65,35 @@ class BestEffortUpdater
         $missingBefore = $this->activityIdsWithoutBestEfforts($accountId);
 
         foreach (array_chunk($missingBefore, self::BATCH_SIZE) as $activityIds) {
-            foreach ($this->trackdata($activityIds, $accountId) as $row) {
-                $this->update((int) $row['activityid'], $accountId, TrackSeries::fromDatabase($row), (bool) $row['is_power_calculated']);
-            }
+            $this->updateFromDatabase($activityIds, $accountId);
         }
 
         return count($missingBefore) - count($this->activityIdsWithoutBestEfforts($accountId));
+    }
+
+    public function updateForRoute(int $routeId, int $accountId): void
+    {
+        $this->updateFromDatabase($this->connection->fetchFirstColumn(
+            'SELECT `id` FROM `' . $this->databasePrefix . 'training` WHERE `accountid` = ? AND `routeid` = ?',
+            [$accountId, $routeId],
+            [ParameterType::INTEGER, ParameterType::INTEGER]
+        ), $accountId);
+    }
+
+    /**
+     * @param list<int|string> $activityIds
+     */
+    private function updateFromDatabase(array $activityIds, int $accountId): void
+    {
+        foreach ($this->trackdata($activityIds, $accountId) as $row) {
+            $this->update(
+                (int) $row['activityid'],
+                $accountId,
+                TrackSeries::fromDatabase($row),
+                (bool) $row['is_power_calculated'],
+                RouteSeries::fromDatabase($row)->elevations()
+            );
+        }
     }
 
     /**
@@ -92,9 +119,10 @@ class BestEffortUpdater
     private function trackdata(array $activityIds, int $accountId): array
     {
         return $this->connection->fetchAllAssociative(
-            'SELECT `td`.`activityid`, `td`.`time`, `td`.`distance`, `td`.`power`, `td`.`pauses`, `t`.`is_power_calculated`
+            'SELECT `td`.`activityid`, `td`.`time`, `td`.`distance`, `td`.`power`, `td`.`pauses`, `t`.`is_power_calculated`, `r`.`geohashes`, `r`.`elevations_original`, `r`.`elevations_corrected`
             FROM `' . $this->databasePrefix . 'trackdata` AS `td`
             INNER JOIN `' . $this->databasePrefix . 'training` AS `t` ON `t`.`id` = `td`.`activityid` AND `t`.`accountid` = `td`.`accountid`
+            LEFT JOIN `' . $this->databasePrefix . 'route` AS `r` ON `r`.`id` = `t`.`routeid` AND `r`.`accountid` = `t`.`accountid`
             WHERE `td`.`accountid` = ? AND `td`.`activityid` IN (?)
             ORDER BY `td`.`activityid`',
             [$accountId, $activityIds],

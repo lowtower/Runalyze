@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Component\Activity\BestEffort;
 
+use App\Bridge\Activity\Calculation\GradientCalculator;
 use App\Component\Activity\Data\TrackSeries;
 use App\Component\Math\SubSegmentMaximization;
+use App\Component\Running\Minetti;
 
 /**
  * Finds the best efforts of an activity for fixed distances and durations.
@@ -25,6 +27,11 @@ final readonly class BestEffortCalculator
     public const array DURATIONS = [30, 60, 120, 300, 600, 1200, 1800, 3600, 7200];
 
     /**
+     * The energy cost was measured up to this gradient, steeper values are mostly errors of the elevation [%]
+     */
+    private const float MAXIMAL_GRADIENT = 45.0;
+
+    /**
      * Sums of whole centimeters and hundredths of a second have no rounding errors.
      */
     private const int PRECISION = 100;
@@ -36,9 +43,10 @@ final readonly class BestEffortCalculator
 
     /**
      * @param bool $withPower turn it off if the power is only estimated
+     * @param array<int, float|int|numeric-string|null> $elevations [m], without them the course counts as flat
      * @return list<BestEffortResult>
      */
-    public function calculate(TrackSeries $series, bool $withPower = true): array
+    public function calculate(TrackSeries $series, bool $withPower = true, array $elevations = []): array
     {
         if (! $series->has(TrackSeries::TIME)) {
             return [];
@@ -53,11 +61,15 @@ final readonly class BestEffortCalculator
             $fastest = new SubSegmentMaximization($durations, $distances, $this->scaled(self::DISTANCES));
             $fastest->minimize();
 
+            $fastestOnFlatCourse = new SubSegmentMaximization($this->durationsWithPauses($series, $elevations), $distances, $this->scaled(CriticalSpeed::DISTANCES));
+            $fastestOnFlatCourse->minimize();
+
             $farthest = new SubSegmentMaximization($distances, $durations, $this->scaled(self::DURATIONS));
             $farthest->maximize();
 
             $results = [
                 ...$this->results(BestEffortType::Distance, self::DISTANCES, $fastest),
+                ...$this->results(BestEffortType::GradeAdjusted, CriticalSpeed::DISTANCES, $fastestOnFlatCourse),
                 ...$this->results(BestEffortType::Duration, self::DURATIONS, $farthest),
             ];
         }
@@ -81,12 +93,24 @@ final readonly class BestEffortCalculator
     }
 
     /**
+     * Only the time of the movement is converted to a flat course.
+     *
+     * @param array<int, float|int|numeric-string|null> $elevations [m]
      * @return array<int, int> [s/100]
      */
-    private function durationsWithPauses(TrackSeries $series): array
+    private function durationsWithPauses(TrackSeries $series, array $elevations = []): array
     {
         $times = array_values($series->time());
         $durations = $this->differences($times);
+
+        if (count($elevations) === count($times)) {
+            $minetti = new Minetti();
+            $durations = array_map(
+                static fn (int $duration, float $gradient): int => (int) round($duration * $minetti->getTimeFactor(max(-self::MAXIMAL_GRADIENT, min(self::MAXIMAL_GRADIENT, $gradient)) / 100)),
+                $durations,
+                new GradientCalculator()->calculate($elevations, $series->distance())
+            );
+        }
 
         foreach ($series->pauses() as $pause) {
             $index = array_find_key($times, static fn (float|int|string|null $time): bool => $time > $pause->getTimeIndex());

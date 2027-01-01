@@ -43,7 +43,13 @@ class TrackdataListener
         $accountId = $trackdata->getAccount()?->getId();
 
         if ($activityId !== null && $accountId !== null) {
-            $this->bestEffortUpdater->update($activityId, $accountId, $trackdata->toTrackSeries(), $activity->isPowerCalculated() === true);
+            $this->bestEffortUpdater->update(
+                $activityId,
+                $accountId,
+                $trackdata->toTrackSeries(),
+                $activity->isPowerCalculated() === true,
+                $activity->getRoute()?->getElevations() ?? []
+            );
         }
     }
 }

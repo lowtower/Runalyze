@@ -8,6 +8,7 @@ use App\Component\Activity\BestEffort\BestEffortCalculator;
 use App\Component\Activity\BestEffort\BestEffortType;
 use App\Component\Activity\Data\TrackSeries;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[Group('default')]
@@ -93,6 +94,57 @@ final class BestEffortCalculatorTest extends TestCase
         $this->assertNotContains(BestEffortType::Power, $types);
     }
 
+    #[TestWith([0.0, 80.0])]
+    #[TestWith([0.1, 52.6])]
+    #[TestWith([-0.1, 122.6])]
+    public function testTimesAreConvertedToAFlatCourse(float $gradient, float $time): void
+    {
+        $series = $this->seriesWithSpeeds(array_fill(0, 120, self::FAST));
+        $elevations = array_map(static fn (float|int|string|null $distance): float => 500 + 1000 * (float) $distance * $gradient, $series->distance());
+
+        $this->assertEqualsWithDelta([
+            400 => $time,
+        ], $this->efforts($series, BestEffortType::GradeAdjusted, $elevations), 2.0);
+        $this->assertSame([
+            400 => 80.0,
+        ], $this->efforts($series, BestEffortType::Distance, $elevations));
+    }
+
+    public function testCourseWithoutElevationsCountsAsFlat(): void
+    {
+        $series = $this->seriesWithSpeeds(array_fill(0, 200, self::FAST));
+
+        $flat = [
+            400 => 80.0,
+            800 => 160.0,
+        ];
+        $this->assertSame($flat, $this->efforts($series, BestEffortType::GradeAdjusted));
+        $this->assertSame($flat, $this->efforts($series, BestEffortType::GradeAdjusted, [100, 500]));
+    }
+
+    public function testPausesAreNotConverted(): void
+    {
+        $withoutPause = $this->seriesWithSpeeds(array_fill(0, 80, self::FAST));
+        $withPause = $this->seriesWithSpeeds(array_fill(0, 80, self::FAST), [
+            TrackSeries::PAUSES => '[{"time":40,"duration":90}]',
+        ]);
+        $elevations = range(0, 80);
+
+        $this->assertEqualsWithDelta(
+            $this->efforts($withoutPause, BestEffortType::GradeAdjusted, $elevations)[400] + 90.0,
+            $this->efforts($withPause, BestEffortType::GradeAdjusted, $elevations)[400],
+            0.001
+        );
+    }
+
+    public function testErrorsOfTheElevationAreLimited(): void
+    {
+        $series = $this->seriesWithSpeeds(array_fill(0, 80, self::FAST));
+        $time = fn (int $climbPerSecond): float => $this->efforts($series, BestEffortType::GradeAdjusted, range(0, 80 * $climbPerSecond, $climbPerSecond))[400];
+
+        $this->assertSame($time(10), $time(20));
+    }
+
     public function testActivityWithoutTimeHasNoBestEfforts(): void
     {
         $this->assertSame([], new BestEffortCalculator()->calculate(TrackSeries::fromDatabase([
@@ -138,13 +190,14 @@ final class BestEffortCalculatorTest extends TestCase
     }
 
     /**
+     * @param array<int, float|int> $elevations
      * @return array<int, float>
      */
-    private function efforts(TrackSeries $series, BestEffortType $type): array
+    private function efforts(TrackSeries $series, BestEffortType $type, array $elevations = []): array
     {
         $efforts = [];
 
-        foreach (new BestEffortCalculator()->calculate($series) as $result) {
+        foreach (new BestEffortCalculator()->calculate($series, elevations: $elevations) as $result) {
             if ($result->type === $type) {
                 $efforts[$result->length] = $result->value;
             }

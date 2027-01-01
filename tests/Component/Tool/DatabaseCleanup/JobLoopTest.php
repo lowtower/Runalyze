@@ -412,6 +412,7 @@ final class JobLoopTest extends KernelTestCase
 
         $this->assertSame(['Best efforts have been calculated for 2 activities.'], $this->messagesOfBestEffortJob());
         $this->assertEquals([
+            [1, 'adjusted', 400, 120],
             [1, 'distance', 400, 120],
             [1, 'duration', 30, 120],
             [1, 'duration', 60, 200],
@@ -419,6 +420,7 @@ final class JobLoopTest extends KernelTestCase
             [1, 'power', 30, 200],
             [1, 'power', 60, 166.67],
             [1, 'power', 120, 166.67],
+            [2, 'adjusted', 400, 120],
             [2, 'distance', 400, 120],
             [2, 'duration', 30, 120],
             [2, 'duration', 60, 200],
