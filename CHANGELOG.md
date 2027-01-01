@@ -30,6 +30,8 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 #### Changed
 
 - The lists of activities, the calendar and the search results are tables with one column for each value. The columns can be chosen and ordered above the lists; new accounts start with twelve of them. Columns that do not fit are left out, and so are columns without any value.
+- Abbreviated headings of tables show their full name on hover.
+- The average in the charts of an activity has the main color of the theme.
 
 #### Removed
 

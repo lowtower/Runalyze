@@ -21,6 +21,11 @@ final class Trimp extends AbstractDatasetColumn
         return $this->translator->trans('TRIMP');
     }
 
+    public function fullLabel(): string
+    {
+        return $this->translator->trans('Training impulse');
+    }
+
     public function description(): string
     {
         return $this->translator->trans(

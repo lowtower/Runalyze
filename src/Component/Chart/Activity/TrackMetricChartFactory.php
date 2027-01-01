@@ -479,7 +479,7 @@ final readonly class TrackMetricChartFactory
                 'markings' => [[
                     'axis' => 'y',
                     'from' => $average,
-                    'color' => ChartColor::Muted,
+                    'color' => ChartColor::Primary,
                 ]],
                 'annotations' => $annotations,
             ]],
