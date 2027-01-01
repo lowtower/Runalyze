@@ -122,6 +122,81 @@ test('search result actions preserve filters and confirm activity deletion', asy
     expect(deletes).toEqual([]);
 });
 
+async function createActivityForDeletion(page, title) {
+    await page.goto('/activity/new');
+    await waitForApplication(page);
+    await expect(page.locator('#activity_tag + .ts-wrapper')).toHaveCount(1);
+    await page.locator('#activity_sport').selectOption({ label: 'Running' });
+    await page.getByLabel('Title', { exact: true }).fill(title);
+    await page.getByLabel('Duration', { exact: true }).first().fill('30:00');
+    await page.locator('#activity_distance').fill('5');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('The activity has been successfully created.')).toBeVisible();
+    await waitForApplication(page);
+
+    const row = page.locator('#data-browser tr.training').filter({ hasText: title });
+    await expect(row).toHaveCount(1);
+    return (await row.getAttribute('id')).replace('training_', '');
+}
+
+test('deleting another activity preserves the dashboard selection and uses native page deletion', async ({ page }) => {
+    test.setTimeout(120_000);
+    const first = 'Keep selected for deletion ' + Date.now();
+    const second = 'Delete from list ' + Date.now();
+    const selected = await createActivityForDeletion(page, first);
+    const removed = await createActivityForDeletion(page, second);
+    await page.goto('/activities');
+    await waitForApplication(page);
+    await page.locator('#training_' + selected + ' a.training').first().click();
+    await expect(page.locator('#statistics-inner')).toContainText(first);
+
+    const row = page.locator('#training_' + removed);
+    await row.locator('details:has([data-action="delete"]) > summary').click();
+    page.once('dialog', dialog => dialog.accept());
+    const deletion = page.waitForResponse(response => response.url().endsWith('/activity/' + removed + '/delete'));
+    await row.locator('[data-action="delete"]').click();
+    const response = await deletion;
+    expect(response.status()).toBe(204);
+    expect(response.request().resourceType()).toBe('fetch');
+    expect(new URLSearchParams(response.request().postData()).get('_token')).toBeTruthy();
+    await expect(page.locator('#training_' + removed)).toHaveCount(0);
+    await expect(page.locator('#training_' + selected)).toHaveClass(/highlight/);
+    await expect(page.locator('#statistics-inner')).toContainText(first);
+    await expect(page.locator('[data-runalyze-activity-feedback] [role="status"]')).toHaveText('Activity has been deleted.');
+    await expect(page.locator('#overlay')).toBeHidden();
+
+    await page.goto('/activity/' + selected);
+    await waitForApplication(page);
+    const toolbar = page.locator('#main');
+    await toolbar.locator('details[data-runalyze-menu] > summary[aria-label="Edit"]').click();
+    page.once('dialog', dialog => dialog.accept());
+    const standalone = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/activity/' + selected + '/delete'));
+    await toolbar.getByRole('button', { name: 'Delete activity' }).click();
+    expect((await standalone).isNavigationRequest()).toBe(true);
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await waitForApplication(page);
+    await expect(page.getByText('Activity has been deleted.', { exact: true })).toBeVisible();
+    await expect(page.locator('#training_' + selected)).toHaveCount(0);
+});
+
+test('deleting the selected activity clears dashboard details without an overlay', async ({ page }) => {
+    test.setTimeout(90_000);
+    const title = 'Delete selected ' + Date.now();
+    const id = await createActivityForDeletion(page, title);
+    await page.locator('#training_' + id + ' a.training').first().click();
+    const statistics = page.locator('#statistics-inner');
+    await expect(statistics).toContainText(title);
+    await statistics.locator('details[data-runalyze-menu] > summary[aria-label="Edit"]').click();
+    page.once('dialog', dialog => dialog.accept());
+    const deletion = page.waitForResponse(response => response.url().endsWith('/activity/' + id + '/delete'));
+    await statistics.getByRole('button', { name: 'Delete activity' }).click();
+    expect((await deletion).status()).toBe(204);
+    await expect(page.locator('#training_' + id)).toHaveCount(0);
+    await expect(statistics.locator('em')).toHaveText('Select an activity to see its details.');
+    await expect(page.locator('[data-runalyze-activity-feedback] [role="status"]')).toHaveText('Activity has been deleted.');
+    await expect(page.locator('#overlay')).toBeHidden();
+});
+
 test('analysis forms submit in their tools page', async ({ page }) => {
     const trendRequests = [];
     page.on('request', request => {

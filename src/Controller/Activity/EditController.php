@@ -202,13 +202,12 @@ class EditController extends AbstractController
 
         $this->trainingRepository
             ->remove($activity);
-        $this->automaticReloadFlagSetter
-            ->set(AutomaticReloadFlagSetter::FLAG_ALL);
-
         if ($request->isXmlHttpRequest()) {
-            return $this->render('activity/activity_has_been_removed.html.twig');
+            return new Response(status: Response::HTTP_NO_CONTENT);
         }
 
+        $this->automaticReloadFlagSetter
+            ->set(AutomaticReloadFlagSetter::FLAG_ALL);
         $this->addFlash('success', $this->translator->trans('Activity has been deleted.'));
 
         return $this->redirectToRoute('dashboard');

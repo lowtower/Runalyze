@@ -78,7 +78,8 @@ test('the charts change their colors with the device', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await signIn(page);
     await waitForApplication(page);
-    const chart = page.locator('#panels [data-runalyze-chart] canvas').first();
+    await page.locator('#data-browser tr.training').getByText(editedRunTitle, { exact: true }).click();
+    const chart = page.locator('article .runalyze-chart-frame canvas').first();
     await expect(chart).toBeVisible();
     const light = await chart.evaluate((canvas) => canvas.toDataURL());
 
