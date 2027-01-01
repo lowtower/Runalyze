@@ -186,7 +186,7 @@ final class ExplorerTilesPresenterTest extends AbstractFixturesAwareWebTestCase
         $page = $this->requestPage();
 
         $this->assertSame(['5', '1×1', '1'], $page->filter('#explorer-tiles dd')->each(static fn (Crawler $value): string => $value->text()));
-        $this->assertSame(['Visited before', 'Largest cluster', 'Largest square (1,6 × 1,6 km)'], $page->filter('#explorer-tiles li')->each(static fn (Crawler $entry): string => $entry->text()));
+        $this->assertSame(['Visited before', 'Largest cluster', "Largest square (1,6 × 1,6\u{a0}km)"], $page->filter('#explorer-tiles li')->each(static fn (Crawler $entry): string => $entry->text()));
         $this->assertCount(1, $page->filter('#map-explorer-tiles[data-runalyze-map]'));
         $this->assertCount(0, $page->filter('.d-alert'));
     }
