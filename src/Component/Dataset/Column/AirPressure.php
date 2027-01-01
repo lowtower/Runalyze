@@ -37,9 +37,4 @@ final class AirPressure extends AbstractDatasetColumn
 
         return '';
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

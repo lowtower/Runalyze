@@ -23,6 +23,7 @@ use App\Services\AccountMailer;
 use App\Services\AutomaticReloadFlagSetter;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\Configuration\ConfigurationUpdater;
+use App\Services\Dataset\ColumnSelection;
 use App\Services\UserLocaleSynchronizer;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -37,6 +38,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -258,6 +260,35 @@ class SettingsController extends AbstractController
         }
 
         return $this->redirectToRoute('settings-dataset');
+    }
+
+    /**
+     * Saves the columns from the menu above the lists of activities.
+     *
+     * @throws AccessDeniedException
+     */
+    #[Route(path: '/settings/dataset/columns', name: 'settings-dataset-columns', methods: ['POST'])]
+    #[IsCsrfTokenValid('dataset-columns')]
+    public function datasetColumnsAction(#[CurrentUser] Account $account, Request $request, ColumnSelection $columnSelection): RedirectResponse
+    {
+        if ($request->request->has('reset')) {
+            $columnSelection->reset($account);
+        } else {
+            $positions = $request->request->all('positions');
+            $columns = [];
+            foreach ($request->request->all('columns') as $key) {
+                // New columns have no position yet and follow after all others.
+                $columns[(int) $key] = (int) ($positions[$key] ?? PHP_INT_MAX);
+            }
+            $columnSelection->save($account, $columns);
+        }
+
+        return $request->request->has('start') && $request->request->has('end')
+            ? $this->redirectToRoute('calendar', [
+                'start' => $request->request->getInt('start'),
+                'end' => $request->request->getInt('end'),
+            ], Response::HTTP_SEE_OTHER)
+            : $this->redirectToRoute('activities', status: Response::HTTP_SEE_OTHER);
     }
 
     /**
