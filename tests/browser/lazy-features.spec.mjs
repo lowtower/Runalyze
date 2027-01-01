@@ -42,7 +42,8 @@ test('map and select modules are requested once, after their first fragment', as
         Runalyze.reinit();
     });
     release();
-    await page.waitForFunction(() => window.RunalyzeLeaflet?.Routes && document.querySelector('select').tomselect);
+    await page.waitForFunction(() => window.Runalyze.Maps?.Routes && document.querySelector('select').tomselect);
+    expect(await page.evaluate(() => [typeof window.L, typeof window.RunalyzeLeaflet])).toEqual(['undefined', 'undefined']);
     await expect(page.locator('.ts-wrapper')).toHaveCount(1);
     expect(await page.evaluate(() => Boolean(window.removedSelect.tomselect))).toBe(false);
 
@@ -156,4 +157,32 @@ test('retired table sorting stays absent after fragment replacement', async ({ p
         typeof Runalyze.Tablesorter
     ])).toEqual(Array(6).fill('undefined'));
     expect(requests).toEqual([]);
+});
+
+test('the map loads and toggles fullscreen from the keyboard without jQuery', async ({ page }) => {
+    await page.route('https://*.openstreetmap.org/**', route => route.fulfill({ body: '' }));
+    await openFixture(page);
+    await page.evaluate(() => {
+        const container = document.createElement('div');
+        container.id = 'test-map';
+        container.style.cssText = 'height:300px;width:400px';
+        container.dataset.runalyzeMap = JSON.stringify({
+            routes: [{ id: 1, segments: [[[50, 8], [50.01, 8.01]]] }]
+        });
+        document.querySelector('#main').append(container);
+        Runalyze.reinit();
+        delete window.jQuery;
+        delete window.$;
+    });
+
+    const button = page.locator('#test-map button.leaflet-control-zoom-full');
+    await expect(button).toHaveAccessibleName('Fullscreen');
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await button.press('Enter');
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#test-map')).toHaveClass(/fullscreen/);
+    await button.press('Space');
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#test-map')).not.toHaveClass(/fullscreen/);
+    expect(await page.evaluate(() => [typeof window.$, typeof window.jQuery])).toEqual(['undefined', 'undefined']);
 });
