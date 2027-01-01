@@ -5,7 +5,7 @@
 {% endblock %}
 
 {% block filters %}
-    {% set parameters = {id: pluginId, sport: -1, jahr: period.year} %}
+    {% set parameters = {id: pluginId, jahr: period.year} %}
     {{ include('plugins/statistics/filter.html.twig', {label: 'Time range'|trans, key: 'jahr', options: period.years, parameters, current: yearLabel}, with_context: false) }}
 {% endblock %}
 
