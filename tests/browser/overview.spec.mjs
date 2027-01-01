@@ -49,6 +49,24 @@ test('the order of the panels can be changed with the keyboard', async ({ page }
     await expect(menu).toBeFocused();
 });
 
+test('panel refresh keeps native actions working after replacement', async ({ page }) => {
+    const sports = panel(page, 'Sports');
+    const toggle = sports.getByRole('button', { name: 'Sports', exact: true });
+    const oldToggle = await toggle.elementHandle();
+    const menu = sports.locator('details[data-runalyze-menu] > summary');
+
+    await menu.press('Enter');
+    const panelId = (await sports.getAttribute('id')).slice('panel-'.length);
+    await Promise.all([answerOf(page, '/plugin/' + panelId), page.getByRole('button', { name: 'Update', exact: true }).press('Enter')]);
+    await expect.poll(() => oldToggle.evaluate(element => element.isConnected)).toBe(false);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    await Promise.all([answerOf(page, '/plugin/toggle/'), toggle.press('Enter')]);
+    await expect(sports.locator('.panel-content')).toBeHidden();
+    await Promise.all([answerOf(page, '/plugin/toggle/'), toggle.press('Enter')]);
+    await expect(sports.locator('.panel-content')).toBeVisible();
+});
+
 test('the sports panel switches between the periods', async ({ page }) => {
     const sports = panel(page, 'Sports');
     await expect(sports.locator('#sports_1')).toBeVisible();
