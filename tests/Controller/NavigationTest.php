@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Component\Account\UserRole;
+use App\Component\Tool\Poster\Availability;
 use App\Entity\Account;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use PHPUnit\Framework\Attributes\Group;
@@ -22,12 +23,14 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
     ];
 
     private const array TOOL_PAGES = [
-        '/tools',
         '/tools/trend-analysis',
         '/tools/anova',
         '/tools/vo2max-analysis',
         '/tools/tables',
         '/tools/poster',
+        '/tools/backup',
+        '/tools/backup-import',
+        '/tools/cleanup',
     ];
 
     private const array CONFIGURATION_PAGES = [
@@ -57,6 +60,12 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         $this->loginClient($this->Client, $this->account, 'default');
     }
 
+    private function replacePosterAvailability(string $path): void
+    {
+        $this->Client->disableReboot();
+        self::getContainer()->set(Availability::class, new Availability($path, $path));
+    }
+
     /**
      * @return list<?string>
      */
@@ -69,6 +78,7 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
 
     public function testEveryPageIsReachable(): void
     {
+        $this->replacePosterAvailability(__FILE__);
         $links = $this->linksIn('#navigation');
 
         $this->assertSame([], array_diff([...self::WINDOWS, ...self::TOOL_PAGES, ...self::CONFIGURATION_PAGES, '/dashboard', '/calendar', '/activities', '/search', '/logout'], $links), implode("\n", $links));
@@ -179,16 +189,13 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
 
     public function testToolsUseNativeNavigationAndDashboardPanels(): void
     {
+        $this->replacePosterAvailability(__FILE__);
         new Filesystem()->mkdir(self::getContainer()->getParameter('app.data_directory') . '/backup-tool/backup');
         foreach ([
             ...array_combine(self::TOOL_PAGES, self::TOOL_PAGES),
             '/tools/tables/vo2max-pace' => '/tools/tables',
             '/tools/tables/vo2max' => '/tools/tables',
             '/tools/tables/general-pace' => '/tools/tables',
-            '/tools/backup' => '/tools',
-            '/tools/backup-import' => '/tools',
-            '/tools/cleanup' => '/tools',
-            '/tools/anova' => '/tools/anova',
         ] as $path => $active) {
             $page = $this->Client->request('GET', $path);
 
@@ -199,13 +206,36 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
         }
     }
 
+    public function testTheMenuShowsAllToolsBelowTheirHeadings(): void
+    {
+        $this->replacePosterAvailability(__FILE__);
+        $sections = $this->Client->request('GET', '/activity/multi-editor')->filter('#navigation details[open] [role="group"]');
+
+        $this->assertSame(['Analysis', 'Gimmick', 'Others'], $sections->extract(['aria-label']));
+        $this->assertSame([
+            '/tools/trend-analysis', '/tools/anova', '/tools/vo2max-analysis', '/tools/tables',
+            '/tools/poster',
+            '/tools/backup', '/tools/backup-import', '/tools/cleanup', '/activity/multi-editor',
+        ], $sections->filter('a')->extract(['href']));
+        $this->assertSame(['/activity/multi-editor'], $sections->filter('[aria-current="page"]')->extract(['href']));
+    }
+
+    public function testThePosterIsOnlyInTheMenuIfItCanBeCreated(): void
+    {
+        $this->replacePosterAvailability('/missing');
+
+        $tools = $this->Client->request('GET', '/tools/tables')->filter('#navigation details[open] [role="group"]');
+
+        $this->assertSame(['Analysis', 'Others'], $tools->extract(['aria-label']));
+    }
+
     #[TestWith(['/dashboard'])]
     #[TestWith(['/calendar'])]
     #[TestWith(['/activities'])]
     #[TestWith(['/activity-sum'])]
     #[TestWith(['/analysis'])]
     #[TestWith(['/search'])]
-    #[TestWith(['/tools'])]
+    #[TestWith(['/tools/tables'])]
     #[TestWith(['/activity/new'])]
     #[TestWith(['/settings/general'])]
     #[TestWith(['/dashboard/help'])]
