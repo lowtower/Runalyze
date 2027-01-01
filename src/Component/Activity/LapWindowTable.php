@@ -161,7 +161,7 @@ class LapWindowTable
     }
 
     /**
-     * @return list<array{label: string, field: string|null, sort_label?: string}>
+     * @return list<array{label: string, field: string|null, sort_label?: string, full_label?: string}>
      */
     private function columns(): array
     {
@@ -202,6 +202,7 @@ class LapWindowTable
         if ($this->hasDemandedTime()) {
             $columns[] = [
                 'label' => $differenceLabel,
+                'full_label' => $this->translator->trans('Difference'),
                 'field' => 'timeDifference',
                 'sort_label' => $this->translator->trans('Duration') . ' ' . $differenceLabel,
             ];
@@ -215,6 +216,7 @@ class LapWindowTable
         if ($this->hasDemandedPace()) {
             $columns[] = [
                 'label' => $differenceLabel,
+                'full_label' => $this->translator->trans('Difference'),
                 'field' => 'paceDifference',
                 'sort_label' => $paceLabel . ' ' . $differenceLabel,
             ];
@@ -222,10 +224,12 @@ class LapWindowTable
 
         $columns[] = [
             'label' => $this->translator->trans('avg.') . ' ' . $heartRate,
+            'full_label' => $this->translator->trans('avg.') . ' ' . $this->translator->trans('Heart rate'),
             'field' => 'averageHeartRate',
         ];
         $columns[] = [
             'label' => $this->translator->trans('max.') . ' ' . $heartRate,
+            'full_label' => $this->translator->trans('max.') . ' ' . $this->translator->trans('Heart rate'),
             'field' => 'maxHeartRate',
         ];
         $columns[] = [

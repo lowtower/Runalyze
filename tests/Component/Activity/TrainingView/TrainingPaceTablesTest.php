@@ -71,8 +71,8 @@ final class TrainingPaceTablesTest extends TestCase
         $context->method('viewSettings')->willReturn(new AccountActivityViewSettings(new RunalyzeConfigurationList($translator)));
 
         $laps = new TableLapsComputed($context, $translator)->templateData();
-        $this->assertSame($lap, $laps['bodies'][0]['rows'][0]['cells'][2]['content']);
-        $this->assertSame($lapUnit, $laps['header'][2]['unit']);
+        $this->assertSame($lap, $laps['bodies'][0]['rows'][0]['cells'][3]['content']);
+        $this->assertSame($lapUnit, $laps['header'][3]['unit']);
         $paceZones = new TableZonesPace($context, $translator)->templateData();
         $this->assertNotNull($paceZones);
         $this->assertSame($zone, $paceZones['rows'][1]['zone']);
@@ -191,6 +191,39 @@ final class TrainingPaceTablesTest extends TestCase
         $this->assertStringContainsString('no valid maximum heart rate', $invalidTable->footerHint());
     }
 
+    public function testComputedLapsHaveTheLayoutOfManualLaps(): void
+    {
+        $translator = new FakeTranslator();
+        $trackdata = new TrackSeries([
+            TrackSeries::TIME => [0, 300, 660, 780],
+            TrackSeries::DISTANCE => [0.0, 1.0, 2.0, 2.5],
+            TrackSeries::HEARTRATE => [150, 150, 160, 170],
+        ]);
+        $context = $this->zoneContext(new RunalyzeConfigurationList($translator), new ActivityDetails([
+            ActivityDetails::SPLITS => '1.000|5:00-1.000|6:00-0.500|2:00',
+        ], $translator), $trackdata);
+
+        $computed = new TableLapsComputed($context, $translator)->templateData();
+        $manual = new TableLaps($context, $translator)->templateData();
+        $withoutHeartRate = static function (array $cells): array {
+            unset($cells[5]);
+
+            return array_values($cells);
+        };
+
+        $this->assertSame([
+            'content' => 'avg. bpm',
+            'title' => 'avg. Heart rate',
+        ], $computed['header'][5]);
+        $this->assertSame(['150', '160', '170'], array_map(static fn (array $row): string => $row['cells'][5]['content'], $computed['bodies'][0]['rows']));
+        $this->assertSame($manual['header'], $withoutHeartRate($computed['header']));
+        $this->assertEquals(
+            array_column($manual['bodies'][0]['rows'], 'cells'),
+            array_map($withoutHeartRate, array_column($computed['bodies'][0]['rows'], 'cells'))
+        );
+        $this->assertEquals($manual['bodies'][1], $computed['bodies'][1]);
+    }
+
     public function testComputedLapsAndPausesUseTheAccountSettings(): void
     {
         $translator = new FakeTranslator();
@@ -218,15 +251,15 @@ final class TrainingPaceTablesTest extends TestCase
         $ownerPauses = new TablePauses($ownerContext, $translator)->templateData();
         $viewerPauses = new TablePauses($viewerContext, $translator)->templateData();
 
-        $this->assertStringEndsWith("\u{A0}mi", $ownerLaps['bodies'][0]['rows'][0]['cells'][0]['content']);
-        $this->assertStringEndsWith("\u{A0}km", $viewerLaps['bodies'][0]['rows'][0]['cells'][0]['content']);
+        $this->assertStringEndsWith("\u{A0}mi", $ownerLaps['bodies'][0]['rows'][0]['cells'][1]['content']);
+        $this->assertStringEndsWith("\u{A0}km", $viewerLaps['bodies'][0]['rows'][0]['cells'][1]['content']);
         $this->assertSame("80\u{A0}%", $ownerPauses['bodies'][0]['rows'][0]['cells'][3]['content']);
         $this->assertSame("-13\u{A0}%", $ownerPauses['bodies'][0]['rows'][0]['cells'][4]['content']);
         $this->assertSame("67\u{A0}%", $ownerPauses['bodies'][0]['rows'][0]['cells'][5]['content']);
         $this->assertSame("170\u{A0}bpm", $viewerPauses['bodies'][0]['rows'][0]['cells'][3]['content']);
         $this->assertSame("-20\u{A0}bpm", $viewerPauses['bodies'][0]['rows'][0]['cells'][4]['content']);
         $this->assertSame("150\u{A0}bpm", $viewerPauses['bodies'][0]['rows'][0]['cells'][5]['content']);
-        $this->assertSame($ownerLaps, new TableLapsComputed($ownerContext, $translator)->templateData());
+        $this->assertEquals($ownerLaps, new TableLapsComputed($ownerContext, $translator)->templateData());
         $this->assertSame($ownerPauses, new TablePauses($ownerContext, $translator)->templateData());
 
         $settingsOnlyContext = $this->createStub(ActivityPresentationContext::class);
@@ -236,7 +269,7 @@ final class TrainingPaceTablesTest extends TestCase
         $settingsOnlyContext->method('viewSettings')->willReturn(new AccountActivityViewSettings($owner));
 
         $this->assertSame($ownerPauses, new TablePauses($settingsOnlyContext, $translator)->templateData());
-        $this->assertSame($ownerLaps, new TableLapsComputed($settingsOnlyContext, $translator)->templateData());
+        $this->assertEquals($ownerLaps, new TableLapsComputed($settingsOnlyContext, $translator)->templateData());
         $this->assertEquals(
             new TableZonesHeartrate($ownerContext, $translator)->templateData(),
             new TableZonesHeartrate($settingsOnlyContext, $translator)->templateData()

@@ -20,7 +20,6 @@
             {% endblock %}
         </div>
         {% block panels %}
-            {# The request of the panels must not share the parameters of the page. #}
             {{ include('dashboard/panels-sidebar.html.twig', {}, with_context: false) }}
         {% endblock %}
     </div>

@@ -20,6 +20,11 @@ final class RPE extends AbstractDatasetColumn
         return $this->translator->trans('RPE');
     }
 
+    public function fullLabel(): string
+    {
+        return $this->translator->trans('Rating of perceived exertion');
+    }
+
     public function description(): string
     {
         return $this->translator->trans('Rating of Perceived Exertion or Borg scale, a scale devised to show perceived exertion during exercise');

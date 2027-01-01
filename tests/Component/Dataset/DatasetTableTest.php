@@ -45,6 +45,23 @@ final class DatasetTableTest extends TestCase
         $this->assertCount(3, $cells);
     }
 
+    public function testAbbreviatedHeadingsHaveAFullName(): void
+    {
+        $table = $this->table([DatasetKey::Trimp, DatasetKey::RPE, DatasetKey::Swolf, DatasetKey::Elevation]);
+        $table->cells($this->context([
+            'rpe' => 7,
+            'swolf' => 40,
+            'elevation' => 20,
+        ]));
+        $columns = $table->columns();
+
+        $this->assertSame(['TRIMP', 'RPE', 'Swolf', 'Elev.'], array_column($columns, 'heading'));
+        $this->assertSame(
+            ['Training impulse', 'Rating of perceived exertion', 'Strokes plus seconds per pool length', 'Elevation'],
+            array_column($columns, 'full_label')
+        );
+    }
+
     public function testThereAreNoColumnsWithoutRows(): void
     {
         $this->assertSame([], $this->table([DatasetKey::Distance])->columns());
@@ -60,6 +77,7 @@ final class DatasetTableTest extends TestCase
         $columns = array_values($table->columns());
 
         $this->assertSame(['Distance', 'Effective VO2max icon', 'Effective VO2max'], array_column($columns, 'label'));
+        $this->assertSame(['Distance', 'Effective VO2max', 'Effective VO2max'], array_column($columns, 'full_label'));
         $this->assertSame(['Distance', 'VO<sub>2</sub>max', null], array_map(
             static fn (array $column): ?string => $column['heading'] === null ? null : (string) $column['heading'],
             $columns
