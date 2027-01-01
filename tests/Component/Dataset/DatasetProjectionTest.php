@@ -21,19 +21,16 @@ final class DatasetProjectionTest extends TestCase
             [
                 'keyid' => DatasetKey::VO2maxIcon->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
             [
                 'keyid' => DatasetKey::VO2maxValue->value,
                 'active' => 0,
-                'style' => '',
                 'privacy' => 1,
             ],
             [
                 'keyid' => DatasetKey::Distance->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
         ], $translator);
@@ -52,13 +49,11 @@ final class DatasetProjectionTest extends TestCase
             [
                 'keyid' => DatasetKey::VO2maxIcon->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
             [
                 'keyid' => DatasetKey::VO2maxValue->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
         ], $translator);
@@ -75,19 +70,16 @@ final class DatasetProjectionTest extends TestCase
             [
                 'keyid' => DatasetKey::Temperature->value,
                 'active' => 0,
-                'style' => '',
                 'privacy' => 1,
             ],
             [
                 'keyid' => DatasetKey::Wind->value,
                 'active' => 0,
-                'style' => '',
                 'privacy' => 1,
             ],
             [
                 'keyid' => DatasetKey::Distance->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
         ], $translator);
@@ -95,7 +87,12 @@ final class DatasetProjectionTest extends TestCase
         $this->assertStringNotContainsString('weather_source', $projection->queryToSelectActiveKeys());
         $this->assertSame(1, substr_count($projection->queryToSelectAllKeys(), '`t`.`weather_source`'));
 
-        $configuration->activateAllKeys();
+        $rows = array_map(static fn (DatasetKey $key): array => [
+            'keyid' => $key->value,
+            'active' => 1,
+            'privacy' => 1,
+        ], [DatasetKey::Temperature, DatasetKey::Wind, DatasetKey::Distance]);
+        $projection = new DatasetProjection(DatasetConfiguration::fromRows($rows, $translator), $translator, 'custom_');
         $this->assertSame(1, substr_count($projection->queryToSelectActiveKeys(), '`t`.`weather_source`'));
         $this->assertSame(1, substr_count($projection->queryToSelectActiveKeys(), '`t`.`s`'));
     }
@@ -107,31 +104,26 @@ final class DatasetProjectionTest extends TestCase
             [
                 'keyid' => DatasetKey::CompleteEquipment->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
             [
                 'keyid' => DatasetKey::MainEquipment->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
             [
                 'keyid' => DatasetKey::Tags->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
             [
                 'keyid' => DatasetKey::Route->value,
                 'active' => 0,
-                'style' => '',
                 'privacy' => 1,
             ],
             [
                 'keyid' => DatasetKey::RaceResult->value,
                 'active' => 0,
-                'style' => '',
                 'privacy' => 1,
             ],
         ], $translator);

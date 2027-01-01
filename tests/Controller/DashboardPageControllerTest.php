@@ -178,7 +178,7 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertCount(1, $page->filter('#data-browser-container'));
                 $this->assertSame(gmdate('Y-m-d', $start), $page->filter('#calendar-start')->attr('value'));
                 $this->assertSame(gmdate('Y-m-d', $end), $page->filter('#calendar-end')->attr('value'));
-                $this->assertCount(1, $page->filter('#data-browser-container li.training'));
+                $this->assertCount(1, $page->filter('#data-browser-container tr.training'));
                 $row = $page->filter('#training_' . $activityId);
                 $this->assertCount(1, $row);
                 $this->assertStringContainsString('Own run', $row->text());
@@ -186,7 +186,7 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertStringContainsString('bpm', $row->text());
                 $this->assertCount(0, $page->filter('#training_' . $foreignActivityId));
                 $this->assertStringNotContainsString('Foreign run', $page->filter('#data-browser-container')->text());
-                $this->assertCount(1, $page->filter('#data-browser-summary li'));
+                $this->assertCount(1, $page->filter('#data-browser-summary tr'));
                 $this->assertSame('databrowser' . $query, $page->filter('a[rel="week-link"]')->attr('href'));
             }
 

@@ -40,7 +40,6 @@ final class DatasetKeyTest extends TestCase
         $this->assertStringEndsWith('\\Column\\' . $key->name, $column::class);
         $this->assertNotSame('', $column->label());
         $this->assertStringNotContainsString('<', $column->label());
-        $this->assertStringNotContainsString('<', $column->cssClass() . $column->defaultCssStyle());
     }
 
     #[DataProvider('keys')]

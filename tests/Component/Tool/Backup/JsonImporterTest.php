@@ -631,7 +631,7 @@ final class JsonImporterTest extends KernelTestCase
         $this->DB->executeStatement('INSERT INTO `runalyze_plugin_conf` (`pluginid`, `config`, `value`) VALUES (?, ?, ?)', [$pluginId, 'test_one', 2]);
         $this->DB->executeStatement('INSERT INTO `runalyze_plugin_conf` (`pluginid`, `config`, `value`) VALUES (?, ?, ?)', [$pluginId, 'test_two', 1]);
 
-        $this->DB->executeStatement('INSERT INTO `runalyze_dataset` (`keyid`, `active`, `style`, `position`, `accountid`) VALUES (?, ?, ?, ?, ?)', [1, 1, '', 1, $this->AccountID]);
+        $this->DB->executeStatement('INSERT INTO `runalyze_dataset` (`keyid`, `active`, `position`, `accountid`) VALUES (?, ?, ?, ?)', [1, 1, 1, $this->AccountID]);
 
         // Act
         $Importer = new JsonImporter($this->Base . 'default-update.json.gz', $this->DB, $this->AccountID, $this->Prefix, new \App\Tests\Fake\FakeTranslator());
@@ -646,7 +646,7 @@ final class JsonImporterTest extends KernelTestCase
         $this->assertEquals([1, 42], $this->DB->executeQuery('SELECT `active`, `order` FROM `runalyze_plugin` WHERE `accountid`=' . $this->AccountID . ' AND `key`="RunalyzePluginTool_TEST" LIMIT 1')->fetchNumeric());
         $this->assertEquals('1', $this->DB->executeQuery('SELECT `value` FROM `runalyze_plugin_conf` WHERE `pluginid`=' . $pluginId . ' AND `config`="test_one" LIMIT 1')->fetchOne());
         $this->assertEquals('2', $this->DB->executeQuery('SELECT `value` FROM `runalyze_plugin_conf` WHERE `pluginid`=' . $pluginId . ' AND `config`="test_two" LIMIT 1')->fetchOne());
-        $this->assertEquals([0, 'width:auto;', 42], $this->DB->executeQuery('SELECT `active`, `style`, `position` FROM `runalyze_dataset` WHERE `accountid`=' . $this->AccountID . ' AND `keyid`=1')->fetchNumeric());
+        $this->assertEquals([0, 42], $this->DB->executeQuery('SELECT `active`, `position` FROM `runalyze_dataset` WHERE `accountid`=' . $this->AccountID . ' AND `keyid`=1')->fetchNumeric());
     }
 
     public function testExplicitConfigurationSynchronizationPreparesMissingSettingsForImport(): void

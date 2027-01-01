@@ -37,9 +37,4 @@ final class AverageRespirationRate extends AbstractDatasetColumn
         return (string) $context->activity()
             ->avgRespirationRate();
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

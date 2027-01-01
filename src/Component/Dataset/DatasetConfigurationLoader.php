@@ -21,7 +21,7 @@ final readonly class DatasetConfigurationLoader
     public function load(int $accountId, bool $fallbackToDefault = true, bool $isShared = false): DatasetConfiguration
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT `keyid`, `active`, `style`, `privacy` FROM `' . $this->tablePrefix . 'dataset` WHERE `accountid` = ? ORDER BY `position` ASC',
+            'SELECT `keyid`, `active`, `privacy` FROM `' . $this->tablePrefix . 'dataset` WHERE `accountid` = ? ORDER BY `position` ASC',
             [$accountId],
             [ParameterType::INTEGER]
         );

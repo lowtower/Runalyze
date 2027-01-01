@@ -34,7 +34,6 @@ final class DatasetConfigurationTest extends TestCase
     {
         $row = [
             'active' => 1,
-            'style' => '',
             'privacy' => 1,
         ];
         $configuration = DatasetConfiguration::fromRows([
@@ -49,5 +48,23 @@ final class DatasetConfigurationTest extends TestCase
         ], new FakeTranslator());
 
         $this->assertSame([DatasetKey::Distance], $configuration->activeKeys());
+    }
+
+    public function testOnlyTheMostImportantColumnsAreActiveByDefault(): void
+    {
+        $this->assertSame([
+            DatasetKey::Setting,
+            DatasetKey::Sport,
+            DatasetKey::Title,
+            DatasetKey::Distance,
+            DatasetKey::Duration,
+            DatasetKey::Pace,
+            DatasetKey::Elevation,
+            DatasetKey::Energy,
+            DatasetKey::HeartrateAverage,
+            DatasetKey::VO2maxIcon,
+            DatasetKey::VO2maxValue,
+            DatasetKey::Trimp,
+        ], DatasetConfiguration::fromRows([], new FakeTranslator())->activeKeys());
     }
 }

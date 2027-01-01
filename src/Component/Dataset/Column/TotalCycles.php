@@ -36,9 +36,4 @@ final class TotalCycles extends AbstractDatasetColumn
         return (string) $context->activity()
             ->totalCycles();
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

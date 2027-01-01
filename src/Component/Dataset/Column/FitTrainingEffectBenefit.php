@@ -36,9 +36,4 @@ final class FitTrainingEffectBenefit extends AbstractDatasetColumn
     {
         return new Markup($context->dataview()->fitTrainingEffectBenefit(), 'UTF-8');
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }
