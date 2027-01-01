@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import * as common from '../../assets/modules/common.mjs';
 import { createOptions, initializeOptions } from '../../assets/modules/options.mjs';
-import { createRequestProgress, tracksRequest } from '../../assets/modules/request-progress.mjs';
+import { createRequestProgress, registerRequestProgress, tracksRequest } from '../../assets/modules/request-progress.mjs';
+import { requestJson } from '../../assets/modules/request-json.mjs';
 import { pollWhileVisible } from '../../assets/modules/visible-polling.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
 import { createMapLifecycle, prepareRoute } from '../../assets/modules/map-lifecycle.mjs';
@@ -535,4 +536,132 @@ test('progress tracks same-origin requests but not notification polling or the p
         '/runalyze/_wdt/123', 'https://other.example.test/fragment', 'http://example.test/fragment', 'http://[']) {
         assert.equal(tracksRequest(url, base), false, url);
     }
+});
+
+function requestFixture() {
+    const indicator = { hidden: true };
+    const timers = new Map();
+    const handlers = new Map();
+    const requests = [];
+    const redirects = [];
+    let next = 0;
+    const document = { baseURI: 'https://example.test/runalyze/', querySelector: () => indicator };
+    const browser = {
+        document,
+        location: { href: document.baseURI, origin: 'https://example.test', protocol: 'https:', assign: url => redirects.push(url) },
+        setTimeout(callback, delay) {
+            assert.equal(delay, 150);
+            timers.set(++next, callback);
+            return next;
+        },
+        clearTimeout: id => timers.delete(id),
+        fetch(url, options) {
+            return new Promise((resolve, reject) => {
+                requests.push({url, options, resolve, reject});
+                options.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), {once: true});
+            });
+        }
+    };
+    document.defaultView = browser;
+    const jqueryDocument = {
+        on(name, callback) {
+            handlers.set(name, callback);
+            return this;
+        }
+    };
+    registerRequestProgress({$: () => jqueryDocument, document});
+    return {
+        browser, requests, timers, indicator, redirects,
+        show() {
+            const [id, callback] = [...timers.entries()][0];
+            timers.delete(id);
+            callback();
+        },
+        legacyBegin(xhr, url) {
+            handlers.get('ajaxSend.requestProgress')(null, xhr, {url});
+        },
+        legacyEnd(xhr) {
+            handlers.get('ajaxComplete.requestProgress')(null, xhr);
+        }
+    };
+}
+
+test('native JSON requests share progress with legacy requests until the body is read', async () => {
+    const f = requestFixture();
+    const xhr = {};
+    const native = requestJson(f.browser, '_internal/service/weather?date=2025-2-13T10:0');
+    f.legacyBegin(xhr, 'plugin/1');
+    assert.equal(f.timers.size, 1);
+    f.show();
+    assert.equal(f.indicator.hidden, false);
+    assert.equal(f.requests[0].options.method, 'GET');
+    assert.equal(f.requests[0].options.credentials, 'same-origin');
+    assert.equal(f.requests[0].options.headers['X-Requested-With'], 'XMLHttpRequest');
+
+    let resolveBody;
+    f.requests[0].resolve({
+        ok: true, redirected: false, headers: new Headers(),
+        json: () => new Promise(resolve => { resolveBody = resolve; })
+    });
+    await Promise.resolve();
+    f.legacyEnd(xhr);
+    assert.equal(f.indicator.hidden, false);
+    resolveBody({temperature: 19});
+    assert.deepEqual(await native, {temperature: 19});
+    assert.equal(f.indicator.hidden, true);
+});
+
+test('native JSON request progress releases on cancellation, HTTP errors and malformed bodies', async () => {
+    const f = requestFixture();
+    const controller = new AbortController();
+    const aborted = requestJson(f.browser, '_internal/service/weather', {signal: controller.signal});
+    f.show();
+    controller.abort();
+    await assert.rejects(aborted, {name: 'AbortError'});
+    assert.equal(f.indicator.hidden, true);
+
+    const legacy = {};
+    f.legacyBegin(legacy, 'plugin/1');
+    const failing = requestJson(f.browser, 'activity/1/route-name', {
+        method: 'POST', body: new URLSearchParams({_token: 'token', notes: 'A & B'})
+    });
+    f.show();
+    assert.equal(f.requests[1].options.body.get('_token'), 'token');
+    assert.equal(f.requests[1].options.body.get('notes'), 'A & B');
+    f.requests[1].resolve(new Response('Denied', {status: 403}));
+    await assert.rejects(failing, /403/);
+    assert.equal(f.indicator.hidden, false);
+    f.legacyEnd(legacy);
+    assert.equal(f.indicator.hidden, true);
+
+    const malformed = requestJson(f.browser, 'activity/1/route-name');
+    f.show();
+    f.requests[2].resolve(new Response('Not JSON'));
+    await assert.rejects(malformed, SyntaxError);
+    assert.equal(f.indicator.hidden, true);
+});
+
+test('native polling is excluded and login redirects and same-origin requests are validated', async () => {
+    const f = requestFixture();
+    const poll = requestJson(f.browser, '_internal/notifications?last_request=1');
+    assert.equal(f.timers.size, 0);
+    assert.equal(f.indicator.hidden, true);
+    f.requests[0].resolve(new Response('{}'));
+    await poll;
+    await assert.rejects(requestJson(f.browser, 'https://other.example.test/route-name'), /same-origin/);
+    assert.equal(f.requests.length, 1);
+
+    const invalid = requestJson(f.browser, '_internal/service/weather');
+    f.show();
+    f.requests[1].resolve(new Response('Login', {status: 401, headers: {'X-Runalyze-Login-Url': '//other.example.test/login'}}));
+    await assert.rejects(invalid, /401/);
+    assert.deepEqual(f.redirects, []);
+    assert.equal(f.indicator.hidden, true);
+
+    const expired = requestJson(f.browser, '_internal/service/weather');
+    f.show();
+    f.requests[2].resolve(new Response('Login', {headers: {'X-Runalyze-Login-Url': '/runalyze/en/login'}}));
+    assert.equal(await expired, undefined);
+    assert.deepEqual(f.redirects, ['https://example.test/runalyze/en/login']);
+    assert.equal(f.indicator.hidden, true);
 });

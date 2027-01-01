@@ -86,10 +86,21 @@ try {
     let request;
     let response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
     let networkFailure = false;
-    $.get = (url, callback) => {
+    const flush = async () => {
+        for (let i = 0; i < 12; i++) await Promise.resolve();
+    };
+    const jsonResponse = data => ({ok: true, redirected: false, headers: new Headers(), json: async () => data});
+    const checkHeaders = options => {
+        const headers = new Headers(options.headers);
+        equal(headers.get('X-Requested-With'), 'XMLHttpRequest');
+        equal(headers.get('Accept'), 'application/json');
+        equal(options.credentials, 'same-origin');
+    };
+    window.fetch = (url, options) => {
         request = url;
-        if (!networkFailure) callback(response);
-        return {fail(handler) { if (networkFailure) handler(); }};
+        equal(options.method ?? 'GET', 'GET');
+        checkHeaders(options);
+        return networkFailure ? Promise.reject(new TypeError('Network failure')) : Promise.resolve(jsonResponse(response));
     };
     const activityForm = window.activityFormUnderTest || Runalyze.ActivityForm;
     equal(Object.keys(activityForm).sort().join(','), 'init,setOptions');
@@ -227,6 +238,7 @@ try {
     const weatherButton = document.querySelector('.weatherdata-button-load');
     weatherButton.replaceWith(weatherButton.cloneNode(true));
     document.querySelector('.weatherdata-button-load').click();
+    await flush();
     equal(request, '_internal/service/weather?date=2025-2-13T10:31');
     for (const name of ['elements', 'min', 'i', 'tt']) {
         equal(Object.prototype.hasOwnProperty.call(window, name), globalsBeforeWeather[name]);
@@ -240,6 +252,7 @@ try {
     checkPlaceholder();
     response = {empty: true, sources: [{source: 'openweathermap', reason: 'rate_limited'}]};
     document.querySelector('.weatherdata-button-load').click();
+    await flush();
     equal($('.weatherdata-diagnostics li').length, 1);
     equal($('.weatherdata-diagnostics li').text(), 'OpenWeatherMap: Abfragelimit überschritten');
     checkPlaceholder();
@@ -247,9 +260,11 @@ try {
     for (const emptyResponse of [{empty: true}, {empty: true, sources: []}]) {
         response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
         document.querySelector('.weatherdata-button-load').click();
+        await flush();
         equal($('.weatherdata-diagnostics li').length, 1);
         response = emptyResponse;
         document.querySelector('.weatherdata-button-load').click();
+        await flush();
         equal($('.weatherdata-diagnostics').length, 0);
         equal($('.weatherdata-none-text').prop('hidden'), false);
         checkPlaceholder();
@@ -257,15 +272,18 @@ try {
 
     response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
     document.querySelector('.weatherdata-button-load').click();
+    await flush();
     equal($('.weatherdata-diagnostics li').length, 1);
     networkFailure = true;
     document.querySelector('.weatherdata-button-load').click();
+    await flush();
     equal($('.weatherdata-diagnostics').length, 0);
     equal($('.weatherdata-none-text').prop('hidden'), false);
     checkPlaceholder();
     networkFailure = false;
 
     document.querySelector('.weatherdata-button-load').click();
+    await flush();
     equal($('.weatherdata-diagnostics li').length, 1);
     document.querySelector('.weatherdata-button-remove').click();
     equal($('.weatherdata-diagnostics').length, 0);
@@ -274,11 +292,12 @@ try {
 
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     equal(timezone, window.expectedTimezone);
-    const checkMidpoint = (date, time, duration, expected) => {
+    const checkMidpoint = async (date, time, duration, expected) => {
         $('#activity_time_date').val(date);
         $('#activity_time_time').val(time);
         $('#activity_s').val(duration);
         document.querySelector('.weatherdata-button-load').click();
+        await flush();
         equal(request, '_internal/service/weather?date=' + expected);
     };
     for (const [duration, expected] of [
@@ -293,11 +312,11 @@ try {
         ['1e20', '10:0'],
         ['', '10:0']
     ]) {
-        checkMidpoint('2025-02-13', '10:00', duration, '2025-2-13T' + expected);
+        await checkMidpoint('2025-02-13', '10:00', duration, '2025-2-13T' + expected);
     }
-    checkMidpoint('2025-02-13', '10:00:45', '30', '2025-2-13T10:1');
-    checkMidpoint('2025-02-13', '23:50', '30:00', '2025-2-14T0:5');
-    checkMidpoint('2025-02-13', '10:00', '2d 02:00:00', '2025-2-14T11:0');
+    await checkMidpoint('2025-02-13', '10:00:45', '30', '2025-2-13T10:1');
+    await checkMidpoint('2025-02-13', '23:50', '30:00', '2025-2-14T0:5');
+    await checkMidpoint('2025-02-13', '10:00', '2d 02:00:00', '2025-2-14T11:0');
 
     const transitions = {
         UTC: [
@@ -313,7 +332,7 @@ try {
             ['2025-11-02', '00:45', '4:00:00', '2025-11-2T1:45']
         ]
     };
-    for (const scenario of transitions[timezone]) checkMidpoint(...scenario);
+    for (const scenario of transitions[timezone]) await checkMidpoint(...scenario);
 
     const formatDate = date => date.getFullYear() + '-' + (date.getMonth() + 1) +
         '-' + date.getDate() + 'T' + date.getHours() + ':' + date.getMinutes();
@@ -321,13 +340,15 @@ try {
     $('#activity_s').val('4:00:00');
     const before = formatDate(new Date());
     document.querySelector('.weatherdata-button-load').click();
+    await flush();
     const after = formatDate(new Date());
     equal([before, after].some(value => request === '_internal/service/weather?date=' + value), true);
-    checkMidpoint('2025-02-13', '10:00', '1:02:59', '2025-2-13T10:31');
+    await checkMidpoint('2025-02-13', '10:00', '1:02:59', '2025-2-13T10:31');
 
     const markup = '<b data-weather-test>untrusted</b>';
     response = {empty: true, sources: [{source: markup, reason: markup}]};
     document.querySelector('.weatherdata-button-load').click();
+    await flush();
     equal($('.weatherdata-diagnostics li').text(), markup + ': ' + markup);
     equal($('.weatherdata-diagnostics strong').text(), markup);
     equal($('[data-weather-test]').length, 0);
@@ -335,6 +356,7 @@ try {
     response = {empty: false, weatherid: 1, temperature: 18, source: {id: 2, name: markup},
         location: {name: markup}};
     document.querySelector('.weatherdata-button-load').click();
+    await flush();
     equal($('.weatherdata-source').text(), 'Source of weather data: internal database (' + markup + ')');
     equal($('[data-weather-test]').length, 0);
     equal($('#activity_temperature').val(), '18');
@@ -354,6 +376,7 @@ try {
     ]) {
         response.location = location;
         document.querySelector('.weatherdata-button-load').click();
+        await flush();
         equal($('.weatherdata-source').text(), 'Source of weather data: internal database' + (expected ? ' (' + expected + ')' : ''));
     }
 
@@ -371,6 +394,7 @@ try {
         response.source = {id, name: markup};
         response.location = {};
         document.querySelector('.weatherdata-button-load').click();
+        await flush();
         equal($('.weatherdata-source').text(), label ? 'Source of weather data: ' + label : '');
         equal($('.weatherdata-source a').length, url ? 1 : 0);
         if (url) equal($('.weatherdata-source a').attr('href'), url);
@@ -382,24 +406,31 @@ try {
     for (const fail of [false, true]) {
         networkFailure = fail;
         change($('#activity_time_date')[0]);
+        await flush();
         equal($('.weatherdata-source').prop('hidden'), false);
         equal($('#activity_temperature').val(), '18');
         equal($('.weatherdata-loading-text').prop('hidden'), true);
     }
     document.querySelector('.weatherdata-button-load').click();
+    await flush();
     equal($('.weatherdata-source').prop('hidden'), true);
     equal($('.weatherdata-button-edit').prop('hidden'), false);
     equal($('.weatherdata-diagnostics').length, 0);
     checkPlaceholder();
-    const originalPost = $.post;
+    const checkDeferred = (resolve, reject) => ({
+        async resolve(data) { resolve(jsonResponse(data)); await flush(); },
+        async reject() { reject(new TypeError('Network failure')); await flush(); },
+        async malformed() { resolve({...jsonResponse(null), json: async () => { throw new SyntaxError('Not JSON'); }}); await flush(); }
+    });
     let routeNameRequest;
-    $.post = (url, data) => {
-        routeNameRequest = $.Deferred();
+    window.fetch = (url, options) => new Promise((resolve, reject) => {
         equal(url, '/activity/1/route-name');
-        equal(data._token, 'route-token');
-        equal(data.notes, 'My note');
-        return routeNameRequest.promise();
-    };
+        equal(options.method, 'POST');
+        checkHeaders(options);
+        equal(options.body.get('_token'), 'route-token');
+        equal(options.body.get('notes'), 'My note');
+        routeNameRequest = checkDeferred(resolve, reject);
+    });
     const checkRouteName = (name, notes, status) => {
         equal($('#activity_routename').val(), name);
         equal($('#activity_notes').val(), notes);
@@ -414,22 +445,24 @@ try {
     const startedRequest = routeNameRequest;
     document.querySelector('.route-name-load').click();
     equal(routeNameRequest, startedRequest);
-    routeNameRequest.reject();
+    await routeNameRequest.reject();
     checkRouteName('Old name', 'My note', 'Failed');
     document.querySelector('.route-name-load').click();
-    routeNameRequest.resolve({message: 'Not found'});
+    await routeNameRequest.malformed();
+    checkRouteName('Old name', 'My note', 'Failed');
+    document.querySelector('.route-name-load').click();
+    await routeNameRequest.resolve({message: 'Not found'});
     checkRouteName('Old name', 'My note', 'Not found');
     document.querySelector('.route-name-load').click();
-    routeNameRequest.resolve({routeName: '<b>New</b> name', notes: 'My note and hut', message: 'Filled in'});
+    await routeNameRequest.resolve({routeName: '<b>New</b> name', notes: 'My note and hut', message: 'Filled in'});
     checkRouteName('<b>New</b> name', 'My note and hut', 'Filled in');
-    $.post = originalPost;
 
     const pending = [];
-    $.get = (url, callback) => {
-        const entry = {resolve: callback};
-        pending.push(entry);
-        return {fail(handler) { entry.reject = handler; }};
-    };
+    window.fetch = (url, options) => new Promise((resolve, reject) => {
+        checkHeaders(options);
+        equal(options.method ?? 'GET', 'GET');
+        pending.push(checkDeferred(resolve, reject));
+    });
     const loadWeather = () => {
         document.querySelector('.weatherdata-button-load').click();
         return pending.shift();
@@ -447,34 +480,34 @@ try {
 
     let older = loadWeather();
     let newer = loadWeather();
-    newer.resolve(weatherResponse(21, 5));
-    older.resolve(weatherResponse(11, 4));
+    await newer.resolve(weatherResponse(21, 5));
+    await older.resolve(weatherResponse(11, 4));
     checkWeather(21, 'Open-Meteo (CC BY 4.0)');
 
     older = loadWeather();
     newer = loadWeather();
-    older.reject();
+    await older.reject();
     equal($('.weatherdata-loading-text').prop('hidden'), false);
     equal($('.weatherdata-none-text').prop('hidden'), true);
-    newer.resolve(weatherResponse(22, 4));
+    await newer.resolve(weatherResponse(22, 4));
     checkWeather(22, 'Meteostat (CC BY 4.0)');
 
     older = loadWeather();
     newer = loadWeather();
-    newer.resolve(weatherResponse(23, 5));
-    older.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]});
+    await newer.resolve(weatherResponse(23, 5));
+    await older.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]});
     checkWeather(23, 'Open-Meteo (CC BY 4.0)');
 
     older = loadWeather();
     newer = loadWeather();
-    newer.resolve(weatherResponse(24, 4));
-    older.reject();
+    await newer.resolve(weatherResponse(24, 4));
+    await older.reject();
     checkWeather(24, 'Meteostat (CC BY 4.0)');
 
     older = loadWeather();
     newer = loadWeather();
-    newer.reject();
-    older.resolve(weatherResponse(10, 5));
+    await newer.reject();
+    await older.resolve(weatherResponse(10, 5));
     equal($('.weatherdata-source').prop('hidden'), true);
     equal($('.weatherdata-none-text').prop('hidden'), false);
     equal($('.weatherdata-loading-text').prop('hidden'), true);
@@ -495,21 +528,21 @@ try {
         entry => entry.resolve({empty: true, sources: [{source: 'darksky', reason: 'no_data'}]}),
         entry => entry.reject()
     ]) {
-        loadWeather().resolve(weatherResponse(25, 5));
+        await loadWeather().resolve(weatherResponse(25, 5));
         const outstanding = loadWeather();
         document.querySelector('.weatherdata-button-remove').click();
         checkRemovedWeather();
-        complete(outstanding);
+        await complete(outstanding);
         checkRemovedWeather();
     }
 
     older = loadWeather();
     document.querySelector('.weatherdata-button-remove').click();
     newer = loadWeather();
-    older.resolve(weatherResponse(13, 4));
+    await older.resolve(weatherResponse(13, 4));
     equal($('.weatherdata-loading-text').prop('hidden'), false);
     equal($('#activity_temperature').val(), '');
-    newer.resolve(weatherResponse(26, 5));
+    await newer.resolve(weatherResponse(26, 5));
     checkWeather(26, 'Open-Meteo (CC BY 4.0)');
 
     for (const complete of [
@@ -525,12 +558,12 @@ try {
         activityForm.init(replacementForm, {isNew: false, loadWeather: false});
         equal(pending.length, 0);
         checkWeather(33, '© OpenWeather (ODbL)');
-        complete(outstanding);
+        await complete(outstanding);
         checkWeather(33, '© OpenWeather (ODbL)');
         equal($('#activity_weatherSource').val(), '1');
         equal($('.weatherdata-none-text').prop('hidden'), true);
     }
-    loadWeather().resolve(weatherResponse(34, 5));
+    await loadWeather().resolve(weatherResponse(34, 5));
     checkWeather(34, 'Open-Meteo (CC BY 4.0)');
     for (const [id, label] of [[2, 'internal database'], [3, 'Powered by Dark Sky'],
         [4, 'Meteostat (CC BY 4.0)'], [5, 'Open-Meteo (CC BY 4.0)']]) {
@@ -547,7 +580,7 @@ try {
     equal(pending.length, 0);
     change(currentForm.find('#activity_time_date').val('2025-02-14')[0]);
     equal(pending.length, 1);
-    pending.shift().resolve(weatherResponse(36, 5));
+    await pending.shift().resolve(weatherResponse(36, 5));
     checkWeather(36, 'Open-Meteo (CC BY 4.0)');
 
 
