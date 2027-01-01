@@ -53,7 +53,7 @@ final class HeartRateChartFactoryTest extends TestCase
         $this->assertSame([180, 160, 140, 120], array_column(array_slice($spec['series'][0]['markings'], 0, 4), 'to'));
         $this->assertEqualsWithDelta(135.0, $spec['series'][0]['markings'][4]['from'], PHP_FLOAT_EPSILON);
         $this->assertSame('avg: 135 bpm', $spec['series'][0]['annotations'][0]['text']);
-        $this->assertSame(['zone-5', 'zone-4', 'zone-3', 'zone-2', 'muted'], array_column($spec['series'][0]['markings'], 'color'));
+        $this->assertSame(['zone-5', 'zone-4', 'zone-3', 'zone-2', 'primary'], array_column($spec['series'][0]['markings'], 'color'));
         $this->assertTrue($spec['series'][0]['smooth']);
         $this->assertTrue($spec['selection']);
         $this->assertArrayNotHasKey('route', $spec);

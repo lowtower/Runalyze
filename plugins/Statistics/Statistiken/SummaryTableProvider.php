@@ -171,6 +171,7 @@ final readonly class SummaryTableProvider
             'hasRunningAverages' => $runningAverages,
             'columns' => array_map(static fn (AbstractDatasetColumn $column): array => [
                 'label' => $column->label(),
+                'full_label' => $column->fullLabel(),
                 'short_label' => $column->shortLabel(),
             ], $columns),
             'rows' => $rows,

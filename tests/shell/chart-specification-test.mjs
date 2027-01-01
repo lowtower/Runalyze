@@ -368,10 +368,12 @@ test('maps text annotations to the transformed axis without changing raw values'
             name: 'Pace', data: [[1000, 300000]],
             annotations: [{ x: 1000, y: 300000, text: 'avg: 5:00', offsetX: 2, offsetY: 3 }]
         }]
-    });
+    }, color => color);
     assert.deepEqual(options.series[0].markPoint.data, [{
         name: 'avg: 5:00', coord: [1000, 1 / 300000], label: { offset: [2, 3] }
     }]);
+    assert.equal(options.series[0].markPoint.label.color, 'primary-content');
+    assert.equal(options.series[0].markPoint.label.backgroundColor, 'primary');
     assert.equal(options.series[0].markPoint.label.formatter({ name: '<script>text</script>' }), '<script>text</script>');
 });
 

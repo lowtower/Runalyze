@@ -87,6 +87,14 @@ abstract class AbstractDatasetColumn
         return $this->label();
     }
 
+    /**
+     * Name without abbreviations, explains the heading of a table.
+     */
+    public function fullLabel(): string
+    {
+        return $this->label();
+    }
+
     public function description(): string
     {
         return '';

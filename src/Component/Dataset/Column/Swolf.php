@@ -20,6 +20,11 @@ final class Swolf extends AbstractDatasetColumn
         return $this->translator->trans('Swolf');
     }
 
+    public function fullLabel(): string
+    {
+        return $this->translator->trans('Strokes plus seconds per pool length');
+    }
+
     public function contentFor(DatasetContext $context): string
     {
         return (string) $context->activity()
