@@ -1,40 +1,5 @@
-import { renderLoadError } from './load-div.mjs';
-
-const redirectingBrowsers = new WeakSet();
-
-export function redirectToLogin(browser, path) {
-    if (redirectingBrowsers.has(browser)) {
-        return true;
-    }
-
-    if (typeof path !== 'string' || !/^\/(?![\/\\])/.test(path) || /[\u0000-\u0020\\]/.test(path)) {
-        return false;
-    }
-
-    let url;
-    try {
-        url = new URL(path, browser.location.href);
-    } catch {
-        return false;
-    }
-
-    if (url.origin !== browser.location.origin || !['http:', 'https:'].includes(url.protocol)
-        || !url.pathname.endsWith('/login') || url.search || url.hash) {
-        return false;
-    }
-
-    redirectingBrowsers.add(browser);
-    browser.location.assign(url.href);
-    return true;
-}
-
-export function registerLoginRedirect({ $, browser }) {
-    // The final login response after a firewall redirect can also reach
-    // JSON requests and fragment loaders that discard the response body.
-    $(browser.document).on('ajaxComplete.runalyzeLoginRedirect', (_event, xhr) => {
-        redirectToLogin(browser, xhr.getResponseHeader('X-Runalyze-Login-Url'));
-    });
-}
+import { fetchFragment, renderLoadError, replaceFragment } from './load-div.mjs';
+export { redirectToLogin, registerLoginRedirect } from './login-redirect.mjs';
 
 export function createReloadOrchestrator({ $, runalyze, browser }) {
     let dashboardToken;
@@ -43,61 +8,54 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
         browser.location.reload();
     }
 
-    function reloadContent() {
-        const container = $("#container");
-
-        if (!container.length) {
+    async function reloadContent() {
+        const document = browser.document;
+        const container = document.getElementById('container');
+        if (!container) {
             return;
         }
 
         const token = {};
         dashboardToken = token;
-        const isCurrent = () => dashboardToken === token && container[0] === $('#container')[0];
-        const e = container.addClass(runalyze.Options.loadingClass());
-        let url = (container.data('runalyze-content-url') || 'dashboard') + '?';
+        const isCurrent = () => dashboardToken === token && container === document.getElementById('container');
+        container.classList.add(runalyze.Options.loadingClass());
+        const url = new URL(container.dataset.runalyzeContentUrl || 'dashboard', document.baseURI);
         const db = runalyze.DataBrowser.currentTimes();
 
         if (runalyze.Statistics.showsTraining()) {
-            url = url + 'id=' + runalyze.Statistics.currentId();
+            url.searchParams.set('id', runalyze.Statistics.currentId());
         }
-
         if (db.start && db.end) {
-            url = url + '&start=' + db.start + '&end=' + db.end;
+            url.searchParams.set('start', db.start);
+            url.searchParams.set('end', db.end);
         }
-
         if (db.page) {
-            url = url + '&page=' + db.page;
+            url.searchParams.set('page', db.page);
         }
 
-        url = url + '#container > *';
-
-        $.ajax({
-            url: url
-        }).done(function (data) {
-            if (!isCurrent()) {
-                return;
-            }
-
-            // Match loadDiv's fragment selection: do not execute response scripts.
-            const content = $('<div>').append($.parseHTML(data)).find('#container > *');
-            if (!isCurrent()) {
-                return;
-            }
-            container.html(content);
-            if (!isCurrent()) {
-                return;
-            }
-
-            runalyze.init();
+        let nodes;
+        try {
+            nodes = await fetchFragment(browser, url.href, null, '#container > *');
+        } catch (error) {
             if (isCurrent()) {
-                e.hide().removeClass(runalyze.Options.loadingClass()).fadeIn();
+                renderLoadError(container, error, runalyze.Options.text('loadError'));
+                container.classList.remove(runalyze.Options.loadingClass());
             }
-        }).fail(function (xhr) {
-            if (isCurrent()) {
-                renderLoadError($, container, xhr, runalyze.Options.text('loadError'));
-                container.removeClass(runalyze.Options.loadingClass());
-            }
-        });
+            return;
+        }
+        if (!isCurrent()) {
+            return;
+        }
+        if (nodes === undefined) {
+            container.classList.remove(runalyze.Options.loadingClass());
+            return;
+        }
+        replaceFragment(container, nodes);
+        runalyze.init();
+        if (isCurrent()) {
+            container.classList.remove(runalyze.Options.loadingClass());
+            $(container).hide().fadeIn();
+        }
     }
 
     function reloadAllPlugins(id) {

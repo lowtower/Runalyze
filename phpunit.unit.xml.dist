@@ -63,6 +63,7 @@
             <file>tests/Component/Activity/DataBrowserLinkerTest.php</file>
             <file>tests/Component/Activity/ActivityLinkerTest.php</file>
             <file>tests/Component/Activity/DbalActivityPresentationDataProviderTest.php</file>
+            <file>tests/Component/Search/ActivityFiltersTest.php</file>
             <file>tests/Component/Search/SearchFormFieldsTest.php</file>
             <file>tests/Component/Search/SearchLinkTest.php</file>
             <file>tests/Component/Dataset/DatasetConfigurationLoaderTest.php</file>
@@ -262,6 +263,7 @@
             <file>src/Component/Activity/DbalActivityPresentationDataProvider.php</file>
             <file>src/Services/Activity/ActivityArchive.php</file>
             <file>src/Services/Activity/ActivityPresentationContextFactory.php</file>
+            <file>src/Component/Search/ActivityFilters.php</file>
             <file>src/Component/Search/SearchFormFields.php</file>
             <file>src/Component/Search/SearchLink.php</file>
             <file>src/Component/Activity/RaceResultDataview.php</file>

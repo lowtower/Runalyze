@@ -6,6 +6,7 @@ import * as common from '../../assets/modules/common.mjs';
 import { createOptions, initializeOptions } from '../../assets/modules/options.mjs';
 import { createRequestProgress, registerRequestProgress, tracksRequest } from '../../assets/modules/request-progress.mjs';
 import { requestJson } from '../../assets/modules/request-json.mjs';
+import { requestText } from '../../assets/modules/request.mjs';
 import { postConfigurationPreference } from '../../assets/modules/config-preferences.mjs';
 import { pollWhileVisible } from '../../assets/modules/visible-polling.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
@@ -240,14 +241,13 @@ test('reload orchestration resolves the current runtime dependencies and public 
     assert.deepEqual(calls, ['data-browser', 'training', 'page', ['override', 4]]);
 });
 
-test('dashboard reload does not send requests without a dashboard container', () => {
-    const $ = selector => {
-        assert.equal(selector, '#container');
-        return { length: 0 };
+test('dashboard reload does not send requests without a dashboard container', async () => {
+    const browser = {
+        document: { getElementById(id) { assert.equal(id, 'container'); return null; } },
+        fetch: () => assert.fail('Unexpected dashboard request')
     };
-    $.ajax = () => assert.fail('Unexpected dashboard request');
-    const orchestrator = createReloadOrchestrator({ $, runalyze: {} });
-    orchestrator.reloadContent();
+    const orchestrator = createReloadOrchestrator({ browser, runalyze: {} });
+    await orchestrator.reloadContent();
 });
 
 test('declarative routes resolve only known marker and formatter descriptors', () => {
@@ -706,4 +706,57 @@ test('native configuration preferences preserve CSRF, shared-view exclusions and
     await expired;
     assert.deepEqual(f.redirects, ['https://example.test/runalyze/en/login']);
     assert.equal(f.indicator.hidden, true);
+});
+
+
+test('native HTML requests retain progress through body reading and same-origin redirects', async () => {
+    const f = requestFixture();
+    const xhr = {};
+    const pending = requestText(f.browser, 'activity/42/edit', {method: 'POST', body: new URLSearchParams([['tag', 'A & B'], ['tag', 'C']])});
+    f.legacyBegin(xhr, 'plugin/1');
+    f.show();
+    const {options, resolve} = f.requests[0];
+    assert.equal(options.headers.Accept, 'text/html, */*; q=0.01');
+    assert.equal(options.mode, 'same-origin');
+    assert.equal(options.credentials, 'same-origin');
+    assert.equal(options.body.toString(), 'tag=A+%26+B&tag=C');
+    let read;
+    resolve({ok: true, redirected: true, status: 200, headers: new Headers(), text: () => new Promise(done => { read = done; })});
+    await Promise.resolve();
+    f.legacyEnd(xhr);
+    assert.equal(f.indicator.hidden, false);
+    read('<form>Next activity</form>');
+    assert.equal(await pending, '<form>Next activity</form>');
+    assert.equal(f.indicator.hidden, true);
+});
+
+test('native HTML requests distinguish no content, failed requests and login navigation', async () => {
+    const f = requestFixture();
+    for (const status of [204, 304]) {
+        const pending = requestText(f.browser, 'fragment');
+        f.requests.at(-1).resolve(new Response(null, {status}));
+        assert.equal(await pending, null);
+        assert.equal(f.timers.size, 0);
+    }
+    const failed = requestText(f.browser, 'fragment');
+    f.show();
+    f.requests.at(-1).resolve(new Response('Failure', {status: 503, statusText: 'Unavailable'}));
+    await assert.rejects(failed, {status: 503, statusText: 'Unavailable'});
+    assert.equal(f.indicator.hidden, true);
+    const network = requestText(f.browser, 'fragment');
+    f.show();
+    f.requests.at(-1).reject(new TypeError('Network failure'));
+    await assert.rejects(network, TypeError);
+    assert.equal(f.indicator.hidden, true);
+    const invalid = requestText(f.browser, 'fragment');
+    f.requests.at(-1).resolve(new Response('Login', {status: 401, headers: {'X-Runalyze-Login-Url': '//other.example.test/login'}}));
+    await assert.rejects(invalid, {status: 401});
+    assert.deepEqual(f.redirects, []);
+    const expired = requestText(f.browser, 'fragment');
+    f.show();
+    f.requests.at(-1).resolve({ok: false, status: 401, headers: new Headers({'X-Runalyze-Login-Url': '/runalyze/en/login'}), text: () => assert.fail('Login body must not be inserted')});
+    assert.equal(await expired, undefined);
+    assert.deepEqual(f.redirects, ['https://example.test/runalyze/en/login']);
+    assert.equal(f.indicator.hidden, true);
+    await assert.rejects(requestText(f.browser, 'https://other.example.test/fragment'), /same-origin/);
 });

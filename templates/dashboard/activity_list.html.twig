@@ -7,11 +7,22 @@
     <span class="text-[0.8125rem] text-muted">{{ results.foundText }}</span>
     <nav aria-label="{{ 'Activities'|trans }}" class="flex">
         {% for key, link in links %}
-            <a class="ajax inline-flex size-8 items-center justify-center rounded-full text-base-content hover:bg-base-300 pointer-coarse:size-11"{% if key == 'refresh' %} id="refreshDataBrowser"{% endif %} href="{{ path('activities-list', {page: link.page}) }}" data-target="data-browser-inner"><i class="fa fa-{{ link.icon }}" aria-hidden="true"></i><span class="sr-only">{{ link.label }}</span></a>
+            <a class="ajax inline-flex size-8 items-center justify-center rounded-full text-base-content hover:bg-base-300 pointer-coarse:size-11"{% if key == 'refresh' %} id="refreshDataBrowser"{% endif %} href="{{ path('activities-list', filters|merge({page: link.page})) }}" data-target="data-browser-inner"><i class="fa fa-{{ link.icon }}" aria-hidden="true"></i><span class="sr-only">{{ link.label }}</span></a>
         {% endfor %}
     </nav>
-    {{ include('dataset/column_menu.html.twig', with_context: false) }}
+    <div class="flex gap-1.5">
+        {{ include('dashboard/activity_filter.html.twig', {form: filter_form, count: active_filters|length}, with_context: false) }}
+        {{ include('dataset/column_menu.html.twig', {parameters: {filters: filters|url_encode}}, with_context: false) }}
+    </div>
 </twig:PageHeader>
+{% if active_filters is not empty %}
+    <ul class="flex flex-wrap items-center gap-1.5 pb-2 text-[0.8125rem]" aria-label="{{ 'Filter'|trans }}">
+        {% for filter in active_filters %}
+            <li><a href="{{ path('activities', filter.remaining) }}" class="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-outline bg-base-100 px-2.5 text-base-content no-underline hover:bg-base-200 pointer-coarse:min-h-11"><span class="sr-only">{{ 'Remove'|trans }}: </span><span><span class="text-muted">{{ filter.label }}</span> {{ filter.text }}</span><i class="fa fa-times text-xs text-muted" aria-hidden="true"></i></a></li>
+        {% endfor %}
+        <li><a href="{{ path('activities') }}" class="inline-flex min-h-7 items-center px-1 pointer-coarse:min-h-11">{{ 'Reset filters'|trans }}</a></li>
+    </ul>
+{% endif %}
 <div id="data-browser-container" class="pb-2">
     {{ include('search/results_list.html.twig', {results: results, highlightable: true}, with_context: false) }}
 </div>
