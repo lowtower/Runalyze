@@ -57,13 +57,16 @@ final class AerobicDecouplingTest extends TestCase
         $this->assertEqualsWithDelta(0.0, $decoupling?->percentage(), 0.01);
     }
 
-    public function testRatioIsSplitIntoIntervals(): void
+    public function testCourseComparesEachMinuteWithTheFirstHalf(): void
     {
-        $decoupling = AerobicDecoupling::ofPace($this->track(array_fill(0, 360, 3.0), array_fill(0, 360, 150)));
+        $decoupling = AerobicDecoupling::ofPace($this->track(array_fill(0, 360, 3.0), [...array_fill(0, 180, 140), ...array_fill(0, 180, 150)]));
 
         $this->assertInstanceOf(AerobicDecoupling::class, $decoupling);
-        $this->assertSame(range(120, 3600, 120), array_keys($decoupling->outputPerHeartRate));
-        $this->assertEqualsWithDelta(array_fill(0, 30, 0.02), array_values($decoupling->outputPerHeartRate), 0.0001);
+        $this->assertSame(range(30, 3570, 60), array_keys($decoupling->course));
+        [$course, $heartRates] = [array_column($decoupling->course, 0), array_column($decoupling->course, 1)];
+        $this->assertEqualsWithDelta([...array_fill(0, 25, 0.0), ...array_fill(0, 25, 6.67)], [...array_slice($course, 0, 25), ...array_slice($course, 35)], 0.01);
+        $this->assertEqualsWithDelta([...array_fill(0, 25, 0.0), ...array_fill(0, 25, 7.14)], [...array_slice($heartRates, 0, 25), ...array_slice($heartRates, 35)], 0.01);
+        $this->assertEqualsWithDelta([3.75, 3.90], $decoupling->course[30 * 60 + 30], 0.01, 'average of five minutes from the first and six from the second half');
     }
 
     public function testShortActivityHasNoValue(): void

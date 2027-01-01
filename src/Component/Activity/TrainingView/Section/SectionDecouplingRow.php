@@ -78,10 +78,10 @@ class SectionDecouplingRow extends TrainingViewSectionRow
 
     protected function setPlot(): void
     {
-        $first = $this->decoupling->firstOutputPerHeartRate();
+        $percentage = $this->decoupling->percentage();
         $half = intdiv($this->decoupling->duration, 2);
         $end = $this->decoupling->duration;
-        $point = fn (int $seconds, ?float $value): array => [1000 * $seconds, $value === null ? null : round($this->inUnit($value), 3)];
+        $point = static fn (int $seconds, ?float $value): array => [1000 * $seconds, $value === null ? null : round($value, 1)];
         $id = 'decoupling_' . $this->Context->activity()->id();
 
         $this->Plot = new ActivityChart('decoupling', $id, new ChartDefinition($id, 600, 190, [
@@ -93,22 +93,26 @@ class SectionDecouplingRow extends TrainingViewSectionRow
             ],
         ], [[
             'formatter' => [
-                'unit' => $this->isPower ? $this->unit() : $this->distanceUnit()->elevationUnit(),
-                'decimals' => 2,
+                'unit' => '%',
+                'decimals' => 1,
             ],
         ]], [[
-            'name' => $this->isPower ? $this->translator->trans('Power per heart rate') : $this->translator->trans('Distance per heartbeat'),
+            'name' => $this->translator->trans('Aerobic decoupling'),
             'color' => ChartColor::Zone3,
-            'data' => array_map($point, array_keys($this->decoupling->outputPerHeartRate), $this->decoupling->outputPerHeartRate),
+            'data' => array_map($point, array_keys($this->decoupling->course), array_column($this->decoupling->course, 0)),
+        ], [
+            'name' => $this->translator->trans('Heart rate'),
+            'color' => ChartColor::Orange,
+            'data' => array_map($point, array_keys($this->decoupling->course), array_column($this->decoupling->course, 1)),
         ], [
             'name' => $this->translator->trans('Average'),
             'color' => ChartColor::Primary,
-            'data' => [$point(0, $first), $point($half, $first), $point($half, null), $point($half, $this->decoupling->secondOutputPerHeartRate()), $point($end, $this->decoupling->secondOutputPerHeartRate())],
+            'data' => [$point(0, 0.0), $point($half, 0.0), $point($half, null), $point($half, $percentage), $point($end, $percentage)],
         ], [
-            'name' => '−' . self::GOOD_BELOW . "\u{A0}%",
+            'name' => self::GOOD_BELOW . "\u{A0}%",
             'color' => ChartColor::Muted,
             'dotted' => true,
-            'data' => [$point($half, $first * (1 - self::GOOD_BELOW / 100)), $point($end, $first * (1 - self::GOOD_BELOW / 100))],
+            'data' => [$point(0, self::GOOD_BELOW), $point($end, self::GOOD_BELOW)],
         ]]));
     }
 

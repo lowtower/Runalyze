@@ -32,6 +32,15 @@ final readonly class AerobicDecoupling
      */
     private const int SMOOTHING_DURATION = 30;
 
+    private const int SECONDS_PER_MINUTE = 60;
+
+    /**
+     * Minutes before and after each point of the course that are part of its average
+     *
+     * @see https://forum.intervals.icu/t/differences-in-decoupling-on-activity-power/1389
+     */
+    private const int COURSE_SMOOTHING = 5;
+
     /**
      * The energy cost was measured up to this gradient, steeper values are mostly errors of the elevation [%]
      */
@@ -42,7 +51,7 @@ final readonly class AerobicDecoupling
      * @param float $secondOutput [m/s or W]
      * @param float $firstHeartRate [bpm]
      * @param float $secondHeartRate [bpm]
-     * @param array<int, float> $outputPerHeartRate by the end of each interval [s]
+     * @param array<int, array{float, float}> $course decoupling and change of the heart rate compared with the first half [%] by time [s]
      */
     private function __construct(
         public float $firstOutput,
@@ -50,7 +59,7 @@ final readonly class AerobicDecoupling
         public float $firstHeartRate,
         public float $secondHeartRate,
         public int $duration,
-        public array $outputPerHeartRate
+        public array $course
     ) {}
 
     /**
@@ -122,10 +131,9 @@ final readonly class AerobicDecoupling
             return null;
         }
 
-        $chartInterval = intdiv($total, self::MINIMAL_DURATION) * 60 + 60;
         $halves = [[0, 0.0, 0.0], [0, 0.0, 0.0]];
         $smoothed = [];
-        $intervals = [];
+        $minutes = [];
         $time = 0;
         foreach (array_values($series->heartRate()) as $index => $heartRate) {
             $middle = $time + intdiv($durations[$index], 2);
@@ -136,7 +144,7 @@ final readonly class AerobicDecoupling
 
             self::add($halves[2 * $middle < $total ? 0 : 1], $durations[$index], $work[$index], (float) $heartRate);
             self::add($smoothed[intdiv($middle, self::SMOOTHING_DURATION)], $durations[$index], $work[$index], (float) $heartRate);
-            self::add($intervals[intdiv($middle, $chartInterval)], $durations[$index], $work[$index], (float) $heartRate);
+            self::add($minutes[intdiv($middle, self::SECONDS_PER_MINUTE)], $durations[$index], $work[$index], (float) $heartRate);
         }
 
         [[$firstDuration, $firstWork, $firstBeats], [$secondDuration, $secondWork, $secondBeats]] = $halves;
@@ -148,20 +156,13 @@ final readonly class AerobicDecoupling
             return null;
         }
 
-        $outputPerHeartRate = [];
-        foreach ($intervals as $number => [, $intervalWork, $beats]) {
-            if ($beats > 0.0) {
-                $outputPerHeartRate[min($total, ($number + 1) * $chartInterval)] = $intervalWork / $beats;
-            }
-        }
-
         return new self(
             $firstWork / $firstDuration,
             $secondWork / $secondDuration,
             $firstBeats / $firstDuration,
             $secondBeats / $secondDuration,
             $total,
-            $outputPerHeartRate
+            self::course($minutes, $firstWork / $firstBeats, $firstBeats / $firstDuration)
         );
     }
 
@@ -172,6 +173,27 @@ final readonly class AerobicDecoupling
     private static function add(?array &$sum, int $duration, float $work, float $heartRate): void
     {
         $sum = [($sum[0] ?? 0) + $duration, ($sum[1] ?? 0.0) + $work, ($sum[2] ?? 0.0) + $heartRate * $duration];
+    }
+
+    /**
+     * @param array<int, array{int, float, float}> $minutes
+     * @return array<int, array{float, float}> moving averages of the decoupling and of the change of the heart rate [%] by time [s]
+     */
+    private static function course(array $minutes, float $firstOutputPerHeartRate, float $firstHeartRate): array
+    {
+        $course = [];
+        foreach (array_keys($minutes) as $minute) {
+            $window = array_intersect_key($minutes, array_flip(range($minute - self::COURSE_SMOOTHING, $minute + self::COURSE_SMOOTHING)));
+            $beats = array_sum(array_column($window, 2));
+            $outputPerHeartRate = array_sum(array_column($window, 1)) / $beats;
+            $heartRate = $beats / array_sum(array_column($window, 0));
+            $course[$minute * self::SECONDS_PER_MINUTE + intdiv(self::SECONDS_PER_MINUTE, 2)] = [
+                100 * (1 - $outputPerHeartRate / $firstOutputPerHeartRate),
+                100 * ($heartRate / $firstHeartRate - 1),
+            ];
+        }
+
+        return $course;
     }
 
     /**

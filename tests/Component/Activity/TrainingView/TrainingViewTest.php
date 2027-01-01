@@ -780,9 +780,10 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertSame($rows, array_map(static fn (array $row): array => array_column($row['cells'], 'content'), $data['info']['table']['bodies'][0]['rows']));
 
         $chart = json_decode((string) $data['plot']['plot']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
-        $this->assertCount(30, $chart['series'][0]['data']);
-        $this->assertSame([0, 1800000, 1800000, 1800000, 3600000], array_column($chart['series'][1]['data'], 0));
-        $this->assertEqualsWithDelta($chart['series'][1]['data'][0][1] * 0.95, $chart['series'][2]['data'][0][1], 0.001);
+        $this->assertSame(['Aerobic decoupling', 'Heart rate', 'Average', "5\u{A0}%"], array_column($chart['series'], 'name'));
+        $this->assertSame([6.7, 7.1], [$chart['series'][0]['data'][59][1], $chart['series'][1]['data'][59][1]]);
+        $this->assertEquals([[0, 0], [1800000, 0], [1800000, null], [1800000, 6.7], [3600000, 6.7]], $chart['series'][2]['data']);
+        $this->assertEquals([[0, 5], [3600000, 5]], $chart['series'][3]['data']);
     }
 
     public function testEstimatedPowerShowsNoDecoupling(): void
