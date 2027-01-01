@@ -1,5 +1,5 @@
-{# zones: list of {start, end, text, color, percentage}, lowest zone first #}
-{% set labels = zones|map(zone => (zone.text ? zone.text ~ ', ') ~ zone.start ~ '–' ~ zone.end ~ ' bpm: ' ~ zone.percentage|round ~ ' %') %}
+{# zones: list of {label, color, percentage}, easiest zone first #}
+{% set labels = zones|map(zone => zone.label ~ ': ' ~ zone.percentage|round ~ ' %') %}
 <span role="img" aria-label="{{ labels|join('; ') }}" data-runalyze-tooltip title="{{ labels|map(label => label|e)|join('<br>') }}" class="inline-flex h-2.5 w-20 gap-px overflow-hidden rounded-sm align-middle @3xl:w-25">
     {%- for zone in zones -%}
         <span class="h-full" style="width: {{ zone.percentage|round(1) }}%; background: {{ zone.color ?? 'var(--color-base-300)' }}"></span>

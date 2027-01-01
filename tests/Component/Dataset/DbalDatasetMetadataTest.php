@@ -100,6 +100,35 @@ final class DbalDatasetMetadataTest extends TestCase
         yield 'activity of another account' => [[], '5|10', '120|130', 20];
     }
 
+    /**
+     * @param array<int, int> $expected
+     */
+    #[DataProvider('distanceSeries')]
+    public function testPaceHistogramOfAnActivity(array $expected, ?string $time, ?string $distance, int $accountId = 10): void
+    {
+        $this->connection->executeStatement('CREATE TABLE custom_trackdata (activityid INTEGER, accountid INTEGER, time TEXT, distance TEXT)');
+        $this->connection->executeStatement('INSERT INTO custom_trackdata VALUES (42, ?, ?, ?)', [$accountId, $time, $distance]);
+
+        $this->assertEquals($expected, new DbalDatasetMetadata($this->connection, 10, 'custom_')->paceHistogram(42));
+    }
+
+    /**
+     * @return iterable<string, array{0: array<int, int>, 1: string|null, 2: string|null, 3?: int}>
+     */
+    public static function distanceSeries(): iterable
+    {
+        $time = implode('|', range(30, 600, 30));
+        $distance = implode('|', [...range(0.1, 1.1, 0.1), ...range(1.15, 1.55, 0.05)]);
+
+        yield 'seconds by average pace of ten points' => [[
+            300 => 300,
+            600 => 300,
+        ], $time, $distance];
+        yield 'no distance' => [[], $time, null];
+        yield 'no time' => [[], null, $distance];
+        yield 'activity of another account' => [[], $time, $distance, 20];
+    }
+
     public function testActivityWithoutTrackDataHasNoHeartRateHistogram(): void
     {
         $this->connection->executeStatement('CREATE TABLE custom_trackdata (activityid INTEGER, accountid INTEGER, time TEXT, heartrate TEXT)');
