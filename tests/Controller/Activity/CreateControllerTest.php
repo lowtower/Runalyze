@@ -226,11 +226,35 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $secondFile = $this->copyFixtureIntoImportDirectory('create_test_' . uniqid('', true) . '.fit', 'fit/FR630-with-lth.fit');
         $this->loginClient($this->Client, $this->Account, 'default');
 
-        $this->requestImportForm('/activity/upload?files=' . $firstFile . ';' . $secondFile);
+        $url = '/activity/upload?files=' . $firstFile . ';' . $secondFile;
+        $this->requestImportForm($url);
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(2, $this->Client->getCrawler()->filter('#multi-import-table[data-runalyze-multi-import] tbody input[type="checkbox"][aria-label]'));
+        $selection = $this->Client->getCrawler()->filter('#multi-import-table[data-runalyze-multi-import] tbody input[type="checkbox"][aria-label]');
+        $this->assertCount(2, $selection);
+        $this->assertCount(2, $selection->filter('[checked]'));
         $this->assertStringNotContainsString('var $table =', $this->responseContent());
+
+        $hash = $selection->first()->attr('value');
+        $token = $this->Client->getCrawler()->filter('input[name="multi_importer[_token]"]')->attr('value');
+        $this->assertIsString($hash);
+        $this->assertIsString($token);
+        $this->Client->request('POST', '/activity/multi-import', [
+            'multi_importer' => [
+                '_token' => $token,
+                'activity' => [$hash],
+            ],
+        ]);
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertSame(1, $this->activityCount());
+
+        $firstFile = $this->copyFixtureIntoImportDirectory('create_test_' . uniqid('', true) . '.fit');
+        $secondFile = $this->copyFixtureIntoImportDirectory('create_test_' . uniqid('', true) . '.fit', 'fit/FR630-with-lth.fit');
+        $this->requestImportForm('/activity/upload?files=' . $firstFile . ';' . $secondFile);
+        $this->assertStatusCode(200, $this->Client);
+        $table = $this->Client->getCrawler()->filter('#multi-import-table');
+        $this->assertCount(1, $table->filter('tbody tr.possible-duplicate input[type="checkbox"]:not([checked])'));
+        $this->assertCount(1, $table->filter('tbody tr:not(.possible-duplicate) input[type="checkbox"][checked]'));
     }
 
     private function activityCache(): ActivityCache
