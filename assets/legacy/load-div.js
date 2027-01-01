@@ -1,3 +1,9 @@
-import { installLoadDiv } from '../modules/load-div.mjs';
+import { createFragmentLoader, installLoadDiv } from '../modules/load-div.mjs';
 
-installLoadDiv({ $: window.jQuery, runalyze: window.Runalyze, browser: window });
+export const fragmentLoader = createFragmentLoader({
+    browser: window,
+    runalyze: window.Runalyze,
+    reveal: target => window.jQuery(target).hide().fadeIn()
+});
+
+installLoadDiv({ $: window.jQuery, loader: fragmentLoader });

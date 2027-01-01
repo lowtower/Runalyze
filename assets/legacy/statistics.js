@@ -1,9 +1,10 @@
+import { fragmentLoader } from './load-div.js';
 import { createStatistics } from '../modules/statistics.mjs';
 import { initializeDashboardStatistics } from '../modules/dashboard-lifecycle.mjs';
 
 const runalyze = window.Runalyze;
 runalyze.Statistics = createStatistics({
-    $: window.jQuery,
+    fragmentLoader,
     runalyze,
     document: window.document
 });

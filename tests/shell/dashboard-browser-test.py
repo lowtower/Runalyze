@@ -70,6 +70,7 @@ function captureFragmentRequests(requests) {
 
 CHECKS = """
 (async () => {
+const fixtureFetch = window.fetch;
 try {
     const $ = window.jQuery;
     $.fx.off = true;
@@ -486,38 +487,50 @@ try {
         overlay.container().empty();
     }
     windowLink.remove();
-    loads.length = 0;
+    const nativeRequests = [];
+    captureFragmentRequests(nativeRequests);
+    const assertNative = async (target, url) => {
+        equal(nativeRequests.at(-1).url, url);
+        equal(nativeRequests.at(-1).options.method, 'GET');
+        equal(document.getElementById(target).classList.contains(Runalyze.Options.loadingClass()), true);
+        await nativeRequests.at(-1).resolve(null, 204);
+        equal(document.getElementById(target).classList.contains(Runalyze.Options.loadingClass()), false);
+    };
 
     const { DataBrowser, Panels, Statistics, Training } = Runalyze;
     equal(Runalyze.Options.isSharedView(), false);
     equal(Statistics.currentUrl(), '');
     equal(Statistics.currentId(), '');
     const trainingLink = document.querySelector('a.training');
-    const beforeModifiedClick = loads.length;
+    const beforeModifiedClick = nativeRequests.length;
     const modifiedClick = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
     trainingLink.dispatchEvent(modifiedClick);
     equal(modifiedClick.defaultPrevented, false);
-    equal(loads.length, beforeModifiedClick);
+    equal(nativeRequests.length, beforeModifiedClick);
+    const beforeLegacy = loads.length;
     trainingLink.click();
-    equal(loads.length, 1);
-    equal(loads.at(-1).target, 'statistics-inner');
+    equal(loads.length, beforeLegacy);
+    equal(nativeRequests.length, 1);
+    await assertNative('statistics-inner', '/activity/42');
     equal(Statistics.showsTraining(), true);
     equal(Statistics.currentId(), '42');
     equal($('#training_42').hasClass('highlight'), true);
-    const beforeRefresh = loads.length;
+    const beforeRefresh = nativeRequests.length;
     document.getElementById('statistics-refresh').click();
-    equal(loads.length, beforeRefresh + 1);
-    equal(loads.at(-1).url, 'activity/42');
+    equal(nativeRequests.length, beforeRefresh + 1);
+    await assertNative('statistics-inner', '/activity/42');
     const refreshedButton = document.createElement('button');
     refreshedButton.dataset.runalyzeStatisticsReload = '';
     refreshedButton.textContent = 'Refresh';
     document.getElementById('statistics-refresh').replaceWith(refreshedButton);
     refreshedButton.click();
-    equal(loads.length, beforeRefresh + 2);
+    equal(nativeRequests.length, beforeRefresh + 2);
+    await assertNative('statistics-inner', '/activity/42');
     $('#training_42').replaceWith($('#training_42').clone().removeClass('highlight'));
-    const beforeReplacementLink = loads.length;
+    const beforeReplacementLink = nativeRequests.length;
     document.querySelector('#training_42 a.training').click();
-    equal(loads.length, beforeReplacementLink + 1);
+    equal(nativeRequests.length, beforeReplacementLink + 1);
+    await assertNative('statistics-inner', '/activity/42');
     Runalyze.reinit();
     equal($('#training_42').hasClass('highlight'), true);
     equal(DataBrowser.currentTimes().start, '100');
@@ -531,6 +544,9 @@ try {
     Runalyze.Overlay.load = (url, settings, data) => writes.push({url, settings, data});
     const captureWrites = requests => {
         window.fetch = (url, options) => {
+            if (options.method === 'GET') {
+                return previousFetch(url, options);
+            }
             equal(options.method, 'POST');
             equal(options.credentials, 'same-origin');
             equal(options.mode, 'same-origin');
@@ -600,6 +616,7 @@ try {
     equal(writes.at(-1).url, '/subdir/activity/42/privacy');
     await writes.at(-1).resolve();
     equal(refreshes, 4);
+    await assertNative('statistics-inner', '/activity/42');
     document.getElementById('toolbar-delete').click();
     equal(writes.at(-1).url, '/subdir/activity/42/delete');
     let deleted = 0;
@@ -674,52 +691,86 @@ try {
     window.fetch = previousFetch;
     $.ajax = previousAjax;
     Panels.load(1);
-    equal(loads.at(-1).target, 'panel-1');
-    equal(loads.at(-1).url, 'plugin/1');
-    const before = loads.length;
+    await assertNative('panel-1', '/plugin/1');
+    const before = nativeRequests.length;
     Panels.reloadAll('skip');
-    equal(loads.length, before + 1);
-    equal(loads.at(-1).target, 'panel-1');
+    equal(nativeRequests.length, before + 1);
+    await assertNative('panel-1', '/plugin/1');
     Panels.reloadAll();
-    equal(loads.at(-1).target, 'panels');
-    equal(loads.at(-1).url, '_internal/plugin/all-panels');
+    await assertNative('panels', '/_internal/plugin/all-panels');
     Runalyze.reinit();
     Runalyze.reinit();
-    const beforePluginReload = loads.length;
+    const beforePluginReload = nativeRequests.length;
     document.querySelector('#panel-1 [data-runalyze-plugin-reload] i').click();
-    equal(loads.length, beforePluginReload + 1);
-    equal(loads.at(-1).target, 'panel-1');
-    equal(loads.at(-1).url, 'plugin/1');
+    equal(nativeRequests.length, beforePluginReload + 1);
+    await assertNative('panel-1', '/plugin/1');
     const replacementReload = $('<span data-runalyze-plugin-reload="1">Reload</span>');
     $('#panel-1 [data-runalyze-plugin-reload]').replaceWith(replacementReload);
     replacementReload[0].click();
-    equal(loads.length, beforePluginReload + 2);
-    equal(loads.at(-1).target, 'panel-1');
+    equal(nativeRequests.length, beforePluginReload + 2);
+    await assertNative('panel-1', '/plugin/1');
     for (const id of ['', '0', '-1', '1.5', 'invalid', '9007199254740992']) {
         replacementReload.attr('data-runalyze-plugin-reload', id)[0].click();
     }
-    equal(loads.length, beforePluginReload + 2);
+    equal(nativeRequests.length, beforePluginReload + 2);
+    Panels.load(1);
+    const stalePanel = nativeRequests.at(-1);
+    Panels.load(1);
+    await nativeRequests.at(-1).resolve('<p>Current panel</p>');
+    await stalePanel.rejectHttp(503, 'Obsolete panel error');
+    equal($('#panel-1').text(), 'Current panel');
+    equal($('#panel-1').hasClass(Runalyze.Options.loadingClass()), false);
+    Panels.load(1);
+    const detachedPanel = nativeRequests.at(-1);
+    const oldPanel = document.getElementById('panel-1');
+    Panels.reloadAll();
+    await nativeRequests.at(-1).resolve('<div id="panel-1" class="panel">Replacement panel</div>');
+    equal(oldPanel.isConnected, false);
+    await detachedPanel.resolve('<p>Detached response</p>');
+    equal($('#panel-1').text(), 'Replacement panel');
+    equal(oldPanel.textContent, 'Current panel');
     $('#statistics-inner').replaceWith('<div id="statistics-inner"></div>');
     Runalyze.reinit();
     Runalyze.reinit();
     equal(Runalyze.Statistics, Statistics);
     Statistics.load('activity/42?tab=details');
     equal(Statistics.currentId(), '42');
+    await assertNative('statistics-inner', '/activity/42?tab=details');
     Statistics.reload();
-    equal(loads.at(-1).target, 'statistics-inner');
-    equal(loads.at(-1).url, 'activity/42?tab=details');
+    await assertNative('statistics-inner', '/activity/42?tab=details');
+    $.fn.loadDiv = originalLoadDiv;
+    const statisticsTarget = $('#statistics-inner');
+    Statistics.load('activity/41');
+    const obsoleteNative = nativeRequests.at(-1);
+    statisticsTarget.loadDiv('activity/42', null, {latestOnly: true});
+    await nativeRequests.at(-1).resolve('<p>Latest legacy fragment</p>');
+    await obsoleteNative.resolve('<p>Obsolete native fragment</p>');
+    equal(statisticsTarget.text(), 'Latest legacy fragment');
+    statisticsTarget.loadDiv('activity/41', null, {latestOnly: true});
+    const obsoleteLegacy = nativeRequests.at(-1);
+    Statistics.load('activity/42');
+    await nativeRequests.at(-1).resolve('<p>Latest native fragment</p>');
+    await obsoleteLegacy.rejectHttp(500, 'Obsolete error');
+    equal(statisticsTarget.text(), 'Latest native fragment');
+    Statistics.load('activity/42');
+    const invalidatedNative = nativeRequests.at(-1);
+    statisticsTarget.invalidateLoadDiv();
+    await invalidatedNative.resolve('<p>Invalidated native fragment</p>');
+    equal(statisticsTarget.text(), 'Latest native fragment');
+    equal(statisticsTarget.hasClass(Runalyze.Options.loadingClass()), false);
+    $.fn.loadDiv = savedLoadDiv;
     let overlayCloses = 0;
     Runalyze.Overlay.close = () => { overlayCloses++; };
     $('#statistics-inner').append('<div id="shared-row"><a id="shared-training" class="training" rel="43" href="shared/43" data-runalyze-training-url="shared/43">Shared run</a><a id="close-overlay-training" class="training" rel="42" data-runalyze-close-overlay>Run</a></div>');
     Runalyze.reinit();
     Runalyze.reinit();
-    const beforeNewTab = loads.length;
+    const beforeNewTab = nativeRequests.length;
     $('#shared-row').trigger('click');
-    equal(loads.length, beforeNewTab);
+    equal(nativeRequests.length, beforeNewTab);
     document.getElementById('shared-training').click();
-    equal(loads.at(-1).url, 'shared/43');
+    await assertNative('statistics-inner', '/shared/43');
     document.getElementById('close-overlay-training').click();
-    equal(loads.at(-1).url, 'activity/42');
+    await assertNative('statistics-inner', '/activity/42');
     equal(overlayCloses, 1);
     const reloadDashboard = Runalyze.reloadContent;
     let dashboardReloads = 0;
@@ -735,10 +786,10 @@ try {
     $('#statistics-inner, #refreshDataBrowser').remove();
     Statistics.resetUrl();
     Statistics.init();
-    const beforeMissing = loads.length;
+    const beforeMissing = nativeRequests.length;
     Statistics.reload();
     Statistics.load(undefined);
-    equal(loads.length, beforeMissing);
+    equal(nativeRequests.length, beforeMissing);
     equal(Statistics.showsTraining(), false);
     equal(Statistics.currentId(), '');
     equal(Training.isUrl(undefined), false);
@@ -747,7 +798,7 @@ try {
 
     Runalyze.reloadContent = reloadDashboard;
     const originalInit = Runalyze.init;
-    const originalFetch = window.fetch;
+    const originalFetch = fixtureFetch;
     const dashboardRequests = [];
     let dashboardInits = 0;
     Runalyze.init = () => {
@@ -758,6 +809,7 @@ try {
     $('#container').append('<a id="refreshDataBrowser" href="?start=100&end=200">Refresh</a>');
     $('#container').append('<div id="statistics-inner"></div>');
     Statistics.load('activity/42');
+    await dashboardRequests.at(-1).resolve(null, 204);
     Runalyze.reloadContent();
     equal(dashboardRequests.at(-1).url, '/dashboard?id=42&start=100&end=200');
     equal($('#container').hasClass(Runalyze.Options.loadingClass()), true);
@@ -944,6 +996,7 @@ try {
     window.fetch = originalFetch;
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
+    window.fetch = fixtureFetch;
     document.getElementById('result').textContent = error.stack || String(error);
 }
 })();

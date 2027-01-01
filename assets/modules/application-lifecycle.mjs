@@ -10,14 +10,14 @@ import { registerDashboardLifecycle } from './dashboard-lifecycle.mjs';
 import { registerChartLifecycle } from './charts/register.mjs';
 import { registerMapLoader } from './map-loader.mjs';
 
-export function registerApplicationLifecycle() {
+export function registerApplicationLifecycle(fragmentLoader) {
     registerActivityFormLifecycle();
     registerActivityFieldsetControls();
     registerMultiEditorLifecycle();
     registerNotificationsLifecycle();
     registerSettingsUiLifecycle();
     registerFieldsetControls(document, (key, expanded) => globalThis.Runalyze.Config.setActivityFormLegend(key, expanded));
-    registerFeatureLifecycle();
+    registerFeatureLifecycle(fragmentLoader);
     registerDashboardLifecycle();
     registerChartLifecycle();
     registerMapLoader();
