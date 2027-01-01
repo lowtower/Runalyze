@@ -35,8 +35,7 @@ class BestEffortReader
                 ) AS `place`
                 ' . $this->effortsOfSports() . '
                 AND `t`.`sportid` = :sport AND `be`.`type` IN (:types)'
-                . ($from === null ? '' : ' AND `t`.`time` >= :from')
-                . ($until === null ? '' : ' AND `t`.`time` < :until') . '
+                . $this->period($from, $until) . '
             ) AS `ranking`
             WHERE `place` = 1
             ORDER BY `length`',
@@ -46,12 +45,7 @@ class BestEffortReader
                 'distance' => BestEffortType::Distance->value,
                 'duration' => BestEffortType::Duration->value,
                 'types' => array_column($types, 'value'),
-                ...($from === null ? [] : [
-                    'from' => $from,
-                ]),
-                ...($until === null ? [] : [
-                    'until' => $until,
-                ]),
+                ...$this->periodParameters($from, $until),
             ],
             [
                 'types' => ArrayParameterType::STRING,
@@ -68,6 +62,41 @@ class BestEffortReader
         }
 
         return $best;
+    }
+
+    /**
+     * Best times of each activity, sorted by the time of the activity.
+     *
+     * @param list<int> $distances [m]
+     * @param int|null $from first timestamp of the period
+     * @param int|null $until first timestamp after the period
+     * @return list<array{length: int, value: float, time: int}>
+     */
+    public function findTimes(int $accountId, int $sportId, array $distances, ?int $from = null, ?int $until = null): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT `be`.`length`, `be`.`value`, `t`.`time` ' . $this->effortsOfSports() . '
+            AND `t`.`sportid` = :sport AND `be`.`type` = :distance AND `be`.`length` IN (:lengths)'
+            . $this->period($from, $until) . '
+            ORDER BY `t`.`time`, `t`.`id`, `be`.`length`',
+            [
+                'account' => $accountId,
+                'sport' => $sportId,
+                'distance' => BestEffortType::Distance->value,
+                'duration' => BestEffortType::Duration->value,
+                'lengths' => $distances,
+                ...$this->periodParameters($from, $until),
+            ],
+            [
+                'lengths' => ArrayParameterType::INTEGER,
+            ]
+        );
+
+        return array_map(static fn (array $row): array => [
+            'length' => (int) $row['length'],
+            'value' => (float) $row['value'],
+            'time' => (int) $row['time'],
+        ], $rows);
     }
 
     /**
@@ -105,6 +134,23 @@ class BestEffortReader
             [$accountId],
             [ParameterType::INTEGER]
         ) !== false;
+    }
+
+    private function period(?int $from, ?int $until): string
+    {
+        return ($from === null ? '' : ' AND `t`.`time` >= :from')
+            . ($until === null ? '' : ' AND `t`.`time` < :until');
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function periodParameters(?int $from, ?int $until): array
+    {
+        return array_filter([
+            'from' => $from,
+            'until' => $until,
+        ], static fn (?int $time): bool => $time !== null);
     }
 
     private function effortsOfSports(): string
