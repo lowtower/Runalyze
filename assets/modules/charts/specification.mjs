@@ -329,9 +329,10 @@ export function buildChartOptions(specification, colorOf = color => color) {
                     label: {
                         show: true,
                         position: 'top',
-                        color: colorOf('base-100'),
-                        backgroundColor: colorOf('base-content'),
-                        padding: [1, 3],
+                        color: colorOf('primary-content'),
+                        backgroundColor: colorOf('primary'),
+                        borderRadius: 8,
+                        padding: [3, 7],
                         fontSize: 11,
                         formatter: params => params.name
                     },

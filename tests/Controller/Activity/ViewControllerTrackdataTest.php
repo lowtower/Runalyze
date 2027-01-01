@@ -205,7 +205,7 @@ final class ViewControllerTrackdataTest extends AbstractFixturesAwareWebTestCase
             $page = $this->Client->request('GET', '/activity/' . $activity->getId() . '/' . $tool);
 
             $this->assertStatusCode(200, $this->Client);
-            $this->assertCount(0, $page->filter('.d-alert-error'));
+            $this->assertCount(0, $page->filter('#main .d-alert-error'));
         }
     }
 

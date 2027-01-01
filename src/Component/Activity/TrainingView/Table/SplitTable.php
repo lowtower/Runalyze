@@ -23,6 +23,11 @@ final class SplitTable
      */
     private array $Halfs = [];
 
+    /**
+     * @var list<array{content: string, title: string, values: list<string>}>
+     */
+    private array $additionalColumns = [];
+
     private readonly PaceFormatter $paceFormatter;
 
     private int $demandedPace = 0;
@@ -86,6 +91,18 @@ final class SplitTable
     }
 
     /**
+     * @param list<string> $values one for each split
+     */
+    public function addColumn(string $heading, string $fullHeading, array $values): void
+    {
+        $this->additionalColumns[] = [
+            'content' => $heading,
+            'title' => $fullHeading,
+            'values' => $values,
+        ];
+    }
+
+    /**
      * Data for the twig template `activity/training_view/table.html.twig`
      *
      * @return array<string, mixed>
@@ -137,7 +154,14 @@ final class SplitTable
                 ...$this->cell($this->translator->trans('Pace')),
                 'unit' => $this->paceFormatter->appendix(),
             ],
-            $this->cell($this->translator->trans('diff')),
+            [
+                ...$this->cell($this->translator->trans('diff')),
+                'title' => $this->translator->trans('Difference'),
+            ],
+            ...array_map(static fn (array $column): array => [
+                'content' => $column['content'],
+                'title' => $column['title'],
+            ], $this->additionalColumns),
         ];
     }
 
@@ -156,7 +180,7 @@ final class SplitTable
 
         $showOnlyActive = $this->Splits->hasActiveAndInactiveRounds() && $this->Splits->hasActiveRounds(2);
 
-        foreach ($this->Splits as $Split) {
+        foreach ($this->Splits as $index => $Split) {
             if ($showOnlyActive && ! $Split->isActive()) {
                 $followsRest = $i > 0;
 
@@ -178,6 +202,7 @@ final class SplitTable
                     $this->cell(Duration::format($Split->getDuration())),
                     $hasDistance ? $this->cell($this->paceFormatter->value($pace)) : $this->cell(''),
                     $this->cell($hasDistance ? $this->paceDifference($pace) : ''),
+                    ...array_map(fn (array $column): array => $this->cell($column['values'][$index] ?? ''), $this->additionalColumns),
                 ],
             ];
             $followsRest = false;

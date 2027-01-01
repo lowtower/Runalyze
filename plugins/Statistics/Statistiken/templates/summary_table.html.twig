@@ -25,7 +25,7 @@
                 <th scope="col" class="{{ cell }} text-end" title="{{ 'Activities'|trans }}"><span aria-hidden="true">#</span><span class="sr-only">{{ 'Activities'|trans }}</span></th>
                 {% if table.hasRunningAverages %}<th scope="col" class="{{ cell }} text-end">{{ 'Average'|trans }}</th>{% endif %}
                 {% for column in columns %}
-                    <th scope="col" class="{{ cell }} text-end" title="{{ column.label }}">{{ column.short_label ?: column.label }}</th>
+                    <th scope="col" class="{{ cell }} text-end" title="{{ column.full_label }}">{{ column.short_label ?: column.label }}</th>
                 {% endfor %}
             </tr>
         </thead>

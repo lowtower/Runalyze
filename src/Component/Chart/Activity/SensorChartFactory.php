@@ -294,7 +294,7 @@ final readonly class SensorChartFactory
                     $seriesMarkings[] = [
                         'axis' => 'y',
                         'from' => $average,
-                        'color' => ChartColor::Muted,
+                        'color' => ChartColor::Primary,
                     ];
                     $annotations[] = [
                         'x' => $data[0][0],
