@@ -21,11 +21,11 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
 {
     private const string PLUGIN_KEY = 'RunalyzePluginPanel_Rechenspiele';
 
-    private const array SETTING_KEYS = [
-        'show_trimpvalues',
-        'show_trimpvalues_extra',
-        'show_vo2max',
-        'show_basicendurance',
+    private const array DEFAULT_SETTINGS = [
+        'show_trimpvalues' => '1',
+        'show_trimpvalues_extra' => '0',
+        'show_vo2max' => '1',
+        'show_basicendurance' => '1',
     ];
 
     public function __construct(
@@ -84,8 +84,8 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
         $stored = $this->configurationStorage->loadForPlugins([$id])[$id] ?? [];
         $settings = [];
 
-        foreach (self::SETTING_KEYS as $key) {
-            $settings[$key] = ($stored[$key] ?? '1') === '1';
+        foreach (self::DEFAULT_SETTINGS as $key => $default) {
+            $settings[$key] = ($stored[$key] ?? $default) === '1';
         }
 
         return $settings;
@@ -105,7 +105,7 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
 
         $stored = $this->configurationStorage->loadForPlugins([$id])[$id] ?? [];
 
-        foreach (self::SETTING_KEYS as $key) {
+        foreach (array_keys(self::DEFAULT_SETTINGS) as $key) {
             $value = isset($data[$key]) && $data[$key] === '1' ? '1' : '0';
 
             if (array_key_exists($key, $stored)) {
@@ -151,7 +151,7 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
         $pluginId = $installation->getId();
         assert($pluginId !== null);
 
-        $configuration = $this->configurationStorage->loadForPlugins([$pluginId])[$pluginId] ?? [];
+        $configuration = ($this->configurationStorage->loadForPlugins([$pluginId])[$pluginId] ?? []) + self::DEFAULT_SETTINGS;
         $accountConfiguration = $this->configurationManager->getList($account);
         $data = $accountConfiguration->getData();
         $vo2maxCategory = $accountConfiguration->getVO2max();
@@ -169,10 +169,10 @@ final readonly class RechenspielePanelPresenter implements PanelInterface, Panel
             (int) $accountConfiguration->get('data.MAX_CTL')
         );
 
-        $showLoad = ($configuration['show_trimpvalues'] ?? '1') === '1';
-        $showExtra = ($configuration['show_trimpvalues_extra'] ?? '1') === '1';
-        $showVO2max = ($configuration['show_vo2max'] ?? '1') === '1';
-        $showEndurance = ($configuration['show_basicendurance'] ?? '1') === '1';
+        $showLoad = $configuration['show_trimpvalues'] === '1';
+        $showExtra = $configuration['show_trimpvalues_extra'] === '1';
+        $showVO2max = $configuration['show_vo2max'] === '1';
+        $showEndurance = $configuration['show_basicendurance'] === '1';
         $loadPercent = $accountConfiguration->get('trimp.TRIMP_MODEL_IN_PERCENT') === 'true';
         $balancePercent = $accountConfiguration->get('trimp.TSB_IN_PERCENT') === 'true';
         $positiveBalance = $load['tsb_percent'] > 0;
