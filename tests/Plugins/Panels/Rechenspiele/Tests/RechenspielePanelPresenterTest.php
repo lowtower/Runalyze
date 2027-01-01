@@ -112,6 +112,31 @@ final class RechenspielePanelPresenterTest extends TestCase
         $this->assertSame('+0', $result['rows'][2]['value']);
     }
 
+    public function testHidesMonotonyAndTrainingStrainByDefault(): void
+    {
+        $account = $this->account(12);
+
+        $labels = array_column($this->presenter()->present($account, $this->installation($account))['rows'], 'label');
+
+        $this->assertContains('Fatigue', $labels);
+        $this->assertNotContains('Monotony', $labels);
+        $this->assertNotContains('Training strain', $labels);
+    }
+
+    public function testShowsMonotonyAndTrainingStrainIfEnabled(): void
+    {
+        $account = $this->account(12);
+
+        $result = $this->presenter(null, [
+            'show_trimpvalues' => '0',
+            'show_trimpvalues_extra' => '1',
+            'show_vo2max' => '0',
+            'show_basicendurance' => '0',
+        ])->present($account, $this->installation($account));
+
+        $this->assertSame(['Monotony', 'Training strain'], array_column($result['rows'], 'label'));
+    }
+
     public function testRespectsAbsoluteLoadAndPercentageBalanceConfiguration(): void
     {
         $account = $this->account(12);
@@ -186,7 +211,7 @@ final class RechenspielePanelPresenterTest extends TestCase
         $result = $this->presenter()->getConfigurationData($account, $this->installation($account));
 
         $this->assertTrue($result['show_trimpvalues']);
-        $this->assertTrue($result['show_trimpvalues_extra']);
+        $this->assertFalse($result['show_trimpvalues_extra']);
         $this->assertTrue($result['show_vo2max']);
         $this->assertTrue($result['show_basicendurance']);
     }
