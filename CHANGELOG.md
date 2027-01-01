@@ -47,6 +47,11 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - All statistics share the chosen sport and period until the logout.
 - The checkboxes of the database cleanup are aligned in both columns.
 
+#### Fixed
+
+- Saving several pace zones with an invalid pace shows the messages next to the fields instead of an error page. The fields show the complete unit, e.g. min/km, and accept whole minutes, so 6 becomes 6:00.
+- "Pace" is translated with "Tempo" everywhere in German.
+
 #### Removed
 
 - The values of the dataset have no CSS styles anymore. Styles of existing accounts are deleted. Migration: `Version20270101140000`.

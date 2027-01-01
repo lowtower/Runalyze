@@ -665,6 +665,20 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
             'name' => 'Tempo',
             'pace' => '4:30',
         ]], 'Please enter a speed such as 12.5.'];
+        yield 'several paces for a sport with speed' => [[[
+            'name' => 'Easy',
+            'pace' => '6:00',
+        ], [
+            'name' => 'Tempo',
+            'pace' => '4:30',
+        ]], 'Please enter a speed such as 12.5.'];
+        yield 'several missing paces' => [[[
+            'name' => 'Easy',
+            'pace' => '',
+        ], [
+            'name' => 'Tempo',
+            'pace' => '',
+        ]], 'This value should not be blank.'];
         yield 'missing pace' => [[[
             'name' => 'Tempo',
             'pace' => '',
@@ -680,6 +694,33 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
             'name' => 'Interval',
             'pace' => '10.0',
         ]], 'Each pace zone needs a different pace.'];
+    }
+
+    /**
+     * @param list<string> $bounds
+     */
+    #[DataProvider('invalidHeartRateZones')]
+    public function testInvalidHeartRateZonesAreNotSaved(array $bounds): void
+    {
+        $sport = $this->persistSportForAccount($this->Account, 'Sport with zones');
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $form = $this->getFormByName($this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/edit'), 'sport');
+        $values = $form->getPhpValues();
+        $values['sport']['hrZoneBounds'] = $bounds;
+
+        $this->Client->request('POST', $form->getUri(), $values);
+
+        $this->assertStatusCode(200, $this->Client);
+        $this->assertSame([], $this->findFresh(Sport::class, $this->idOf($sport))?->getHrZoneBounds() ?? []);
+    }
+
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
+    public static function invalidHeartRateZones(): iterable
+    {
+        yield 'several bounds without a number' => [['Easy', 'Tempo']];
+        yield 'several empty bounds' => [['', '']];
     }
 
     /**
