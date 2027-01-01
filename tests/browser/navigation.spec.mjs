@@ -573,8 +573,8 @@ test('notification reads use native requests and wait for confirmation', async (
     await expect(page.locator('[data-runalyze-request-progress]')).toBeHidden();
 
     await poll.fulfill({ json: [
-        { id: 21, link: '', text: 'Read this notification', size: 'external', createdAt: 10 },
-        { id: 22, link: '/notifications', text: 'Open notifications', size: 'page', createdAt: 10 }
+        { id: 21, link: '', text: 'Read this notification', internal: false, createdAt: 10 },
+        { id: 22, link: '/notifications', text: 'Open notifications', internal: true, createdAt: 10 }
     ] });
     const menu = page.locator('#new-notifications-menu');
     const badge = menu.locator('.new-notifications-indicator');
@@ -592,13 +592,38 @@ test('notification reads use native requests and wait for confirmation', async (
     await writes[0].fulfill({ json: {} });
     await expect(row).not.toHaveClass(/is-new/);
 
-    await menu.getByRole('link', { name: 'Open notifications', exact: true }).click();
+    const link = menu.getByRole('link', { name: 'Open notifications', exact: true });
+    await link.evaluate(element => { element.dataset.size = 'big'; });
+    const destination = page.waitForRequest(request => new URL(request.url()).pathname === '/notifications');
+    await link.click();
     await expect.poll(() => writes.length).toBe(2);
     await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.locator('#overlay')).toBeHidden();
     await writes[1].fulfill({ json: {} });
+    expect((await destination).isNavigationRequest()).toBe(true);
     await expect(page).toHaveURL(/\/notifications$/);
     await waitForApplication(page);
     await expect(page.locator('#main #full-notifications-list')).toBeVisible();
+});
+
+test('a former window link opens the VO2max analysis as a normal page', async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.evaluate(() => {
+        const link = document.createElement('a');
+        link.className = 'window';
+        link.dataset.size = 'big';
+        link.href = '/tools/vo2max-analysis';
+        link.textContent = 'Former analysis window';
+        document.querySelector('#container').prepend(link);
+        Runalyze.reinit();
+    });
+    const destination = page.waitForRequest(request => new URL(request.url()).pathname === '/tools/vo2max-analysis');
+    await page.getByRole('link', { name: 'Former analysis window' }).click();
+    expect((await destination).isNavigationRequest()).toBe(true);
+    await expect(page).toHaveURL(/\/tools\/vo2max-analysis$/);
+    await waitForApplication(page);
+    await expect(page.locator('#main #tools-page')).toBeVisible();
+    await expect(page.locator('#overlay')).toBeHidden();
 });
 
 test('native notification polling handles an expired session', async ({ page }) => {

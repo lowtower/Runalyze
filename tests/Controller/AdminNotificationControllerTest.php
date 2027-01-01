@@ -42,7 +42,8 @@ final class AdminNotificationControllerTest extends AbstractFixturesAwareWebTest
         $this->assertCount(1, $messages);
         $this->assertSame('Update <today>', $messages[0]['text']);
         $this->assertSame('https://example.org/news', $messages[0]['link']);
-        $this->assertSame('external', $messages[0]['size']);
+        $this->assertFalse($messages[0]['internal']);
+        $this->assertArrayNotHasKey('size', $messages[0]);
 
         $this->Client->submit($row->filter('form button')->form());
         $this->assertStatusCode(303, $this->Client);

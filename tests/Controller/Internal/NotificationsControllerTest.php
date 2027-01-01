@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller\Internal;
 
 use App\Component\Account\UserRole;
+use App\Component\Notifications\Message\BackupReadyMessage;
 use App\Component\Notifications\Message\TemplateBasedMessage;
 use App\Entity\Account;
 use App\Entity\Notification;
@@ -244,11 +245,27 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
                 'id' => $id,
                 'link' => 'https://github.com/lowtower/Runalyze',
                 'text' => 'foobar',
-                'size' => 'external',
+                'internal' => false,
                 'createdAt' => 10,
             ]]),
             $client->getResponse()
                 ->getContent()
         );
+    }
+
+    public function testInternalNotificationLinksAreMarkedAsInternal(): void
+    {
+        $notification = Notification::createFromMessage(new BackupReadyMessage(), $this->Account, 10);
+        $this->NotificationRepository->save($notification);
+        $client = $this->makeClient();
+        $this->loginClient($client, $this->getDefaultAccount(), 'default');
+        $client->request('GET', '/_internal/notifications');
+
+        $this->assertStatusCode(200, $client);
+        $messages = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertCount(1, $messages);
+        $this->assertSame('/tools/backup', $messages[0]['link']);
+        $this->assertTrue($messages[0]['internal']);
+        $this->assertArrayNotHasKey('size', $messages[0]);
     }
 }

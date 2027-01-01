@@ -90,7 +90,7 @@ class NotificationsController extends AbstractController
                 'id' => $notification->getId(),
                 'link' => $message->hasLink() ? $message->getLink($this->router) : '',
                 'text' => $message->getText($this->translator),
-                'size' => $message->isLinkInternal() ? $message->getWindowSizeForInternalLink() : 'external',
+                'internal' => $message->isLinkInternal(),
                 'createdAt' => $notification->getCreatedAt(),
             ];
         }

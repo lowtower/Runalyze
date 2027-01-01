@@ -9,7 +9,7 @@
         <ul id="sports" class="zebra">
             {% for sport in sports %}
                 {# @var sport \App\Entity\Sport #}
-                <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" :name="sport.name" icon="{{ sport.img }}" :edit="url('sport-edit', {id: sport.id})" :search="url('search', {get: 'true', sportid: sport.id})">
+                <twig:ListItem :name="sport.name" icon="{{ sport.img }}" :edit="url('sport-edit', {id: sport.id})" :search="url('search', {get: 'true', sportid: sport.id})">
                     <twig:block name="details">
                         {% if sport.main %}<span>{{ 'Main sport'|trans }}</span>{% endif %}
                         {% if sport.distances %}<span>{{ sport.speedUnit.label }}</span>{% endif %}
@@ -47,6 +47,6 @@
                 </form>
             {% endif %}
         {% endfor %}
-        <twig:Button variant="outline" small icon="plus" class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ url('sport-add-custom') }}">{{ 'Add a custom sport'|trans }}</twig:Button>
+        <twig:Button variant="outline" small icon="plus" href="{{ url('sport-add-custom') }}">{{ 'Add a custom sport'|trans }}</twig:Button>
     </div>
 {% endblock %}

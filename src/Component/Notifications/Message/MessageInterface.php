@@ -26,9 +26,4 @@ interface MessageInterface
     public function getLink(RouterInterface $router): string;
 
     public function isLinkInternal(): bool;
-
-    /**
-     * @return string 'page' for native navigation, 'big' or 'small' for overlays, otherwise default overlay size
-     */
-    public function getWindowSizeForInternalLink(): string;
 }
