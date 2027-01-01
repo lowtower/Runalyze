@@ -237,6 +237,37 @@ test('backup upload opens a native import preview', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test('activity field changes recalculate pace and track manually entered calories', async ({ page }) => {
+    await page.goto('/activity/new');
+    await waitForApplication(page);
+    await page.waitForFunction(() => window.Runalyze?.ActivityForm);
+    await page.locator('#activity_sport').selectOption({ label: 'Running' });
+
+    const duration = page.locator('#activity_s');
+    const distance = page.locator('#activity_distance');
+    await duration.fill('50:00');
+    await duration.press('Tab');
+    await distance.fill('10.00');
+    await distance.press('Tab');
+    await expect(page.locator('#activity_pace')).toHaveValue('5:00');
+    await expect(page.locator('#activity_kcalSource')).toHaveValue('estimated');
+
+    const calories = page.locator('#activity_kcal');
+    await calories.fill('123');
+    await calories.press('Tab');
+    await expect(page.locator('#activity_kcalSource')).toHaveValue('manual');
+
+    await duration.fill('1:00:00');
+    await duration.press('Tab');
+    await expect(page.locator('#activity_pace')).toHaveValue('6:00');
+    await expect(page.locator('#activity_kcalSource')).toHaveValue('estimated');
+
+    await page.locator('#activity_is_race').check();
+    await expect(page.locator('#activity_is_track')).toBeVisible();
+    await page.locator('#activity_is_race').uncheck();
+    await expect(page.locator('#activity_is_track')).toBeHidden();
+});
+
 test('an activity with a new lap can be saved', async ({ page }) => {
     await page.goto('/activity/new');
     await waitForApplication(page);
