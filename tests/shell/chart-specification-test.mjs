@@ -242,9 +242,13 @@ test('registry waits for visibility, reuses instances and disposes detached elem
     assert.equal(chart.disposed, true);
     assert.equal(observed.has(first), false);
     assert.equal(registry.get(first), null);
-    registry.clear();
+    registry.recolor();
+    const recolored = registry.get(replacement);
+    assert.notEqual(recolored, next);
     assert.equal(next.disposed, true);
-    assert.deepEqual(disconnected, [chart, next]);
+    registry.clear();
+    assert.equal(recolored.disposed, true);
+    assert.deepEqual(disconnected, [chart, next, recolored]);
     assert.equal(observed.size, 0);
 });
 

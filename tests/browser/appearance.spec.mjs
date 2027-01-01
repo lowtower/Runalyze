@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { editedRunTitle, expect, signIn, test } from './support.mjs';
+import { editedRunTitle, expect, signIn, test, waitForApplication } from './support.mjs';
 
 const luminance = (hex) => {
     const [red, green, blue] = (hex.length === 4 ? hex.replace(/[^#]/g, '$&$&') : hex).match(/[^#]{2}/g)
@@ -25,6 +25,13 @@ const colorOf = (page, name) => page.evaluate(
     (property) => getComputedStyle(document.documentElement).getPropertyValue(property).trim(),
     `--color-${name}`,
 );
+
+const chooseTheme = async (page, theme) => {
+    await page.goto('/settings/general');
+    await waitForApplication(page);
+    await page.locator('select[name="COLOR_THEME"]').selectOption(theme);
+    await Promise.all([page.waitForNavigation(), page.locator('main form [type="submit"]').click()]);
+};
 
 test('shows the dashboard and an activity', async ({ page }) => {
     await signIn(page);
@@ -55,10 +62,42 @@ for (const [theme, surface] of [['runalyze', '#fff'], ['runalyze-dark', '#0f1a42
     });
 }
 
-test('the light theme is the default, also with a dark system setting', async ({ page }) => {
-    await page.emulateMedia({ colorScheme: 'dark' });
+test('the theme and the logo follow the device by default', async ({ page }) => {
     await page.goto('/en/login');
+    const logo = page.getByRole('img', { name: 'Runalyze Next' });
 
+    for (const [colorScheme, surface, file] of [['light', '#fff', /logo\.svg/], ['dark', '#0f1a42', /logo-dark\.svg/]]) {
+        await page.emulateMedia({ colorScheme });
+
+        expect(await colorOf(page, 'base-100')).toBe(surface);
+        await expect.poll(() => logo.evaluate((image) => image.currentSrc)).toMatch(file);
+    }
+});
+
+test('the charts change their colors with the device', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await signIn(page);
+    await waitForApplication(page);
+    await page.locator('#data-browser tr.training').getByText(editedRunTitle, { exact: true }).click();
+    const chart = page.locator('article .runalyze-chart-frame canvas').first();
+    await expect(chart).toBeVisible();
+    const light = await chart.evaluate((canvas) => canvas.toDataURL());
+
+    await page.emulateMedia({ colorScheme: 'dark' });
+
+    await expect.poll(() => chart.evaluate((canvas) => canvas.toDataURL())).not.toBe(light);
+});
+
+test('the account can choose a theme that differs from the device', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await signIn(page);
+
+    try {
+        await chooseTheme(page, 'dark');
+        expect(await colorOf(page, 'base-100')).toBe('#0f1a42');
+    } finally {
+        await chooseTheme(page, 'system');
+    }
     expect(await colorOf(page, 'base-100')).toBe('#fff');
 });
 
