@@ -19,9 +19,11 @@ FIXTURE = """
  data-activity-form-visibility-url="/settings/activity-form/field-visibility"
  data-activity-form-visibility-token="fixture-csrf-token">
 <select id="activity_sport"><option value="1" data-energy="600" data-internal="1"
- data-equipment-types="[]" data-speed="0" data-power="0" data-outside="1"
- data-distances="1" data-privacy="0" data-activity-type="">Running</option></select>
-<div class="w50"><select id="activity_type"><option value="">None</option></select></div>
+ data-equipment-types="[1]" data-speed="0" data-power="0" data-outside="1"
+ data-distances="1" data-privacy="0" data-activity-type="11">Running</option></select>
+<div class="w50"><select id="activity_type"><option value="">None</option><option value="11" data-sport="1">Run type</option><option value="12" data-sport="1">Other run type</option><option value="21" data-sport="2">Bike type</option></select></div>
+<input id="activity_is_public" type="checkbox"><input id="run-specific" class="only-specific-sports only-sport-1"><input id="bike-specific" class="only-specific-sports only-sport-2">
+<div class="only-running">Running only</div><div class="only-not-running">Not running</div><div class="only-power">Power</div>
 <input id="activity_time_date" value="2025-02-13">
 <input id="activity_time_time" value="10:00">
 <input id="activity_distance" value="10">
@@ -33,15 +35,15 @@ FIXTURE = """
 <input id="activity_pace"><span id="pace-unit"></span>
 <input id="activity_is_race" type="checkbox">
 <div class="only-race">Race</div>
-<fieldset id="fieldset-equipment"><legend data-activity-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="fieldset-equipment">Equipment</button></legend></fieldset>
+<fieldset id="fieldset-equipment"><legend data-activity-fieldset-toggle=""><button type="button" aria-expanded="true" aria-controls="fieldset-equipment">Equipment</button></legend><div id="activity_equipment" class="depends-on-date"><div id="run-equipment-wrapper"><div id="activity_equipment_1"><label><input type="checkbox">Shoes</label></div></div><div id="bike-equipment-wrapper"><select id="activity_equipment_2"><option value="">None</option><option value="2" data-end="2025-02-13">Bike</option></select></div></div></fieldset>
 <input id="activity_routename" value="Old name">
 <textarea id="activity_notes">My note</textarea>
 <button type="button" class="route-name-load" data-url="/activity/1/route-name" data-csrf-token="route-token"
  data-loading-text="Searching" data-error-text="Failed">Find</button><small class="route-name-status"></small>
 <fieldset id="fieldset-weather"><legend data-activity-fieldset-toggle="WEATHER"><button type="button" aria-expanded="true" aria-controls="fieldset-weather"><span>Weather</span></button></legend>
-<select id="activity_weatherid"><option value="1">Unknown</option></select>
+<select id="activity_weatherid"><option value="1">Unknown</option><option value="2">Sunny</option></select>
 <input id="activity_weatherSource" name="activity[weatherSource]">
-<div class="weatherdata-fields"><input id="activity_temperature" data-is-fahrenheit="0"></div>
+<div class="weatherdata-fields"><input id="activity_temperature" data-is-fahrenheit="0"><input id="activity_wind_speed" data-base-unit-factor="0.5"><input id="activity_wind_deg"><input id="activity_humidity"><input id="activity_pressure"></div>
 <span class="weatherdata-source"></span>
 <template data-weather-attribution="1">Source of weather data: © <a href="https://openweathermap.org/">OpenWeather</a> (ODbL)</template>
 <template data-weather-attribution="2">Source of weather data: internal database</template>
@@ -71,6 +73,7 @@ FIXTURE = """
 <button type="button" class="alternate-splits-active">Alternate active</button>
 <button type="button" class="alternate-splits-rest">Alternate rest</button>
 </fieldset>
+<fieldset id="fieldset-remove-data-series"><label><input id="remove-checked" type="checkbox" checked>Removed</label><label><input id="remove-unchecked" type="checkbox">Retained</label></fieldset>
 <input type="hidden" id="activity_next-multi-editor" value="">
 <input type="submit" value="Save">
 </form>
@@ -105,16 +108,33 @@ try {
     const activityForm = window.activityFormUnderTest || Runalyze.ActivityForm;
     equal(Object.keys(activityForm).sort().join(','), 'init,setOptions');
     const activityFormTemplate = $('#activity').clone();
-    const initialize = () => initializeActivityForm({ $, activityForm });
+    const initialize = () => initializeActivityForm({ document, activityForm });
     $('#activity_temperature').val('  ');
     equal([...new FormData(document.getElementById('activity')).keys()].some(name => name.includes('__name__')), false);
-    initialize();
+    const originalAlias = window.$;
+    try {
+        window.jQuery = undefined;
+        window.$ = undefined;
+        initialize();
+    } finally {
+        window.jQuery = $;
+        window.$ = originalAlias;
+    }
     equal($('#activity_temperature').val(), '');
     equal($('.weatherdata-none-text').prop('hidden'), false);
     equal($('#activity_pace').val(), '5:00');
     equal($('#pace-unit').text(), '/km');
     equal($('#activity_kcal').val(), '500');
     equal($('#activity_kcalSource').val(), 'estimated');
+    equal(document.getElementById('activity_type').value, '11');
+    equal(document.querySelector('option[value="21"]').disabled, true);
+    equal(document.getElementById('run-equipment-wrapper').hidden, false);
+    equal(document.getElementById('bike-equipment-wrapper').hidden, true);
+    equal(document.getElementById('run-specific').disabled, false);
+    equal(document.getElementById('bike-specific').disabled, true);
+    equal(document.getElementById('remove-checked').parentElement.hidden, true);
+    equal(document.getElementById('remove-checked').disabled, false);
+    equal(document.getElementById('remove-unchecked').parentElement.hidden, false);
     const change = element => element.dispatchEvent(new Event('change', {bubbles: true}));
     const originalCalories = document.getElementById('activity_kcal');
     const replacementCalories = originalCalories.cloneNode(true);
@@ -135,11 +155,38 @@ try {
     equal($('#activity_kcalSource').val(), 'estimated');
     const sport = document.getElementById('activity_sport');
     const bike = new Option('Biking', '2');
-    Object.assign(bike.dataset, {energy: '400', internal: '2', equipmentTypes: '[]', speed: '6',
-        power: '1', outside: '1', distances: '1', privacy: '1', activityType: ''});
+    Object.assign(bike.dataset, {energy: '400', internal: '2', equipmentTypes: '[2]', speed: '6',
+        power: '1', outside: '1', distances: '1', privacy: '1', activityType: '21'});
     sport.add(bike);
+    const externalSportControl = document.createElement('input');
+    externalSportControl.className = 'only-specific-sports only-sport-2';
+    externalSportControl.disabled = true;
+    externalSportControl.style.display = 'none';
+    document.body.append(externalSportControl);
     sport.value = '2';
     change(sport);
+    equal(externalSportControl.disabled, true);
+    equal(getComputedStyle(externalSportControl).display, 'none');
+    externalSportControl.remove();
+    equal(document.getElementById('activity_type').value, '21');
+    equal(document.querySelector('option[value="11"]').disabled, true);
+    equal(document.querySelector('option[value="21"]').disabled, false);
+    equal(document.getElementById('run-specific').disabled, true);
+    equal(document.getElementById('bike-specific').disabled, false);
+    equal(document.querySelector('.only-running').hidden, true);
+    equal(document.querySelector('.only-not-running').hidden, false);
+    equal(document.querySelector('.only-power').hidden, false);
+    equal(document.getElementById('run-equipment-wrapper').hidden, true);
+    equal(document.getElementById('bike-equipment-wrapper').hidden, false);
+    equal(document.getElementById('activity_is_public').checked, false);
+    const bikeEquipment = document.getElementById('activity_equipment_2');
+    bikeEquipment.value = '2';
+    change($('#activity_time_date').val('2025-02-14')[0]);
+    equal(bikeEquipment.options[1].disabled, true);
+    equal(bikeEquipment.value, '');
+    change($('#activity_time_date').val('2025-02-13')[0]);
+    equal(bikeEquipment.options[1].disabled, false);
+    equal(bikeEquipment.value, '');
     equal($('#activity_pace').val(), '10.0');
     equal($('#pace-unit').text(), 'km/h');
     equal($('#activity_kcal').val(), '400');
@@ -147,6 +194,18 @@ try {
     change(sport);
     equal($('#activity_pace').val(), '6:00');
     equal($('#activity_kcal').val(), '600');
+    equal(document.getElementById('activity_is_public').checked, true);
+    equal(document.getElementById('activity_type').value, '11');
+    activityForm.setOptions({isNew: false});
+    document.getElementById('activity_type').value = '12';
+    change(sport);
+    equal(document.getElementById('activity_type').value, '12');
+    sport.value = '2';
+    change(sport);
+    equal(document.getElementById('activity_type').value, '');
+    activityForm.setOptions({isNew: true});
+    sport.value = '1';
+    change(sport);
     change($('#activity_pulseAvg').val('150')[0]);
     equal($('#activity_kcal').val(), '600');
     activityForm.setOptions({heartRateEnergyModel: {offset: -500, slope: 9}});
@@ -363,6 +422,19 @@ try {
     equal($('.weatherdata-source').prop('hidden'), false);
     equal($('.weatherdata-diagnostics').length, 0);
     checkPlaceholder();
+    const temperatureField = document.getElementById('activity_temperature');
+    temperatureField.dataset.isFahrenheit = '1';
+    Object.assign(response, {weatherid: 2, temperature: 20, wind_speed: 4, wind_deg: 90, humidity: 58, pressure: 1014});
+    document.querySelector('.weatherdata-button-load').click();
+    await flush();
+    equal(temperatureField.value, '68');
+    equal(document.getElementById('activity_weatherid').value, '2');
+    equal(document.getElementById('activity_wind_speed').value, '8');
+    equal(document.getElementById('activity_wind_deg').value, '90');
+    equal(document.getElementById('activity_humidity').value, '58');
+    equal(document.getElementById('activity_pressure').value, '1014');
+    temperatureField.dataset.isFahrenheit = '0';
+    Object.assign(response, {weatherid: 1, temperature: 18});
 
     for (const [location, expected] of [
         [{lat: 52.26, lng: 10.52}, '52.26 °N, 10.52 °E'],
@@ -555,7 +627,7 @@ try {
         replacementForm.find('#activity_temperature').val('33');
         replacementForm.find('#activity_weatherSource').val('1');
         $('#activity').replaceWith(replacementForm);
-        activityForm.init(replacementForm, {isNew: false, loadWeather: false});
+        activityForm.init(replacementForm[0], {isNew: false, loadWeather: false});
         equal(pending.length, 0);
         checkWeather(33, '© OpenWeather (ODbL)');
         await complete(outstanding);
@@ -571,12 +643,12 @@ try {
         replacementForm.find('#activity_temperature').val('35');
         replacementForm.find('#activity_weatherSource').val(String(id));
         $('#activity').replaceWith(replacementForm);
-        activityForm.init(replacementForm, {isNew: false, loadWeather: false});
+        activityForm.init(replacementForm[0], {isNew: false, loadWeather: false});
         checkWeather(35, label);
     }
     const currentForm = $('#activity');
-    activityForm.init(currentForm, {isNew: false, loadWeather: true});
-    activityForm.init(currentForm, {isNew: false, loadWeather: true});
+    activityForm.init(currentForm[0], {isNew: false, loadWeather: true});
+    activityForm.init(currentForm[0], {isNew: false, loadWeather: true});
     equal(pending.length, 0);
     change(currentForm.find('#activity_time_date').val('2025-02-14')[0]);
     equal(pending.length, 1);
@@ -710,20 +782,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal($('#activity_kcal').val(), '500');
 
         const configRequests = [];
-        const originalConfigAjax = $.ajax;
+        const originalConfigFetch = window.fetch;
         equal(typeof Runalyze.toggleFieldset, 'undefined');
-        $.ajax = function(settings) {
-            if (typeof settings === 'string' && settings.startsWith('call/ajax.change.Config.php?')) {
-                throw new Error('Legacy configuration GET used');
+        window.fetch = function(url, options) {
+            if (url === '/settings/activity-form/field-visibility') {
+                equal(options.method, 'POST');
+                equal(options.credentials, 'same-origin');
+                equal(new Headers(options.headers).get('X-Requested-With'), 'XMLHttpRequest');
+                equal(options.body.get('_token'), 'fixture-csrf-token');
+                equal(options.body.get('key'), 'WEATHER');
+                configRequests.push(options.body.get('value'));
+                return Promise.resolve(new Response(null, {status: 204}));
             }
-            if (settings.url === '/settings/activity-form/field-visibility') {
-                equal(settings.type, 'POST');
-                equal(settings.data._token, 'fixture-csrf-token');
-                equal(settings.data.key, 'WEATHER');
-                configRequests.push(settings.data.value);
-                return $.Deferred().resolve().promise();
-            }
-            return originalConfigAjax.apply(this, arguments);
+            return originalConfigFetch.apply(this, arguments);
         };
         try {
             const weather = $('#fieldset-weather');
@@ -790,7 +861,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             equal(configRequests.length, 2);
             $('#unrelated-fieldset').remove();
         } finally {
-            $.ajax = originalConfigAjax;
+            window.fetch = originalConfigFetch;
         }
 
         $('#activity_kcal').val('123');
@@ -1016,9 +1087,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         const mapLayerRequests = [];
-        $.ajax = settings => {
-            mapLayerRequests.push(settings);
-            return $.Deferred().resolve().promise();
+        const originalPreferencesFetch = window.fetch;
+        window.fetch = (url, options) => {
+            equal(options.method, 'POST');
+            equal(options.credentials, 'same-origin');
+            equal(new Headers(options.headers).get('X-Requested-With'), 'XMLHttpRequest');
+            mapLayerRequests.push({url, type: options.method, data: Object.fromEntries(options.body)});
+            return Promise.resolve(new Response(null, {status: 204}));
         };
         try {
             Runalyze.Config.setLeafletLayer('OpenStreetMap (de)');
@@ -1074,7 +1149,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             equal(mapLayerRequests.length, 2);
             generalFieldset.remove();
         } finally {
-            $.ajax = originalAjax;
+            window.fetch = originalPreferencesFetch;
         }
         document.getElementById('result').textContent = 'passed';
     } catch (error) {

@@ -1,7 +1,7 @@
 import { beginTrackedRequest } from './request-progress.mjs';
 import { redirectToLogin } from './reload-orchestrator.mjs';
 
-export async function requestJson(browser, url, { method = 'GET', body, signal } = {}) {
+async function request(browser, url, { method = 'GET', body, signal, accept }, read) {
     const document = browser.document;
     const target = new URL(url, document.baseURI);
     if (target.origin !== browser.location.origin || target.protocol !== browser.location.protocol) {
@@ -15,7 +15,7 @@ export async function requestJson(browser, url, { method = 'GET', body, signal }
             body,
             signal,
             credentials: 'same-origin',
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            headers: { Accept: accept, 'X-Requested-With': 'XMLHttpRequest' }
         });
         if (redirectToLogin(browser, response.headers.get('X-Runalyze-Login-Url'))) {
             return undefined;
@@ -24,12 +24,26 @@ export async function requestJson(browser, url, { method = 'GET', body, signal }
             throw new Error('Request failed: ' + response.status);
         }
 
+        return await read(response);
+    } finally {
+        finish();
+    }
+}
+
+export function requestJson(browser, url, options = {}) {
+    return request(browser, url, { ...options, accept: 'application/json' }, async response => {
         const data = await response.json();
         if (!data || typeof data !== 'object' || Array.isArray(data)) {
             throw new TypeError('Expected a JSON object');
         }
         return data;
-    } finally {
-        finish();
-    }
+    });
+}
+
+export function requestNoContent(browser, url, options) {
+    return request(browser, url, { ...options, accept: '*/*' }, async response => {
+        if (response.status !== 204) {
+            await response.text();
+        }
+    });
 }
