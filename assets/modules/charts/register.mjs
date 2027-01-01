@@ -26,7 +26,7 @@ export function selectChartTab(button) {
     }
 }
 
-export function registerChartLifecycle() {
+export function registerChartLifecycle(getLeaflet) {
     registerAnalysisForms();
     registerClimbScoreLifecycle();
     registerRacePerformanceLifecycle();
@@ -45,7 +45,10 @@ export function registerChartLifecycle() {
 
         observer.disconnect();
         import('./renderer.mjs').then(({ createChart }) => {
-            const registry = createChartRegistry({ createChart, connectControls: connectChartControls });
+            const registry = createChartRegistry({
+                createChart,
+                connectControls: (element, chart, specification) => connectChartControls(element, chart, specification, { getLeaflet })
+            });
             createChartLifecycle({ registry }).start();
             // A canvas does not follow the theme by itself.
             matchMedia('(prefers-color-scheme: dark)').addEventListener('change', registry.recolor);
