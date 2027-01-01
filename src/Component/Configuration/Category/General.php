@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Component\Configuration\Category;
 
+use App\Component\Configuration\Parameter\ColorTheme;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use App\Component\Configuration\Parameter\EnergyUnit;
 use App\Component\Configuration\Parameter\HeartRateUnit;
@@ -23,6 +24,7 @@ class General extends AbstractFormCategory
     public function getDefaultVariables(): array
     {
         return [
+            'COLOR_THEME' => ColorTheme::SYSTEM,
             'WEEK_START' => '1',
             'DISTANCE_UNIT_SYSTEM' => 'metric',
             'WEIGHT_UNIT' => 'kg',
@@ -32,6 +34,14 @@ class General extends AbstractFormCategory
             'MAINSPORT' => '1',
             'RUNNINGSPORT' => '1',
         ];
+    }
+
+    public function getColorTheme(): ColorTheme
+    {
+        $theme = new ColorTheme($this->translator);
+        $theme->set($this->Variables['COLOR_THEME']);
+
+        return $theme;
     }
 
     public function getWeekStart(): WeekStart
@@ -98,6 +108,12 @@ class General extends AbstractFormCategory
             'general',
             $this->translator->trans('General settings'),
             [
+                new SettingsField(
+                    'COLOR_THEME',
+                    $this->getColorTheme(),
+                    $this->translator->trans('Color theme'),
+                    reloadFlag: ReloadFlag::PAGE
+                ),
                 new SettingsField(
                     'WEEK_START',
                     $this->getWeekStart(),

@@ -41,6 +41,31 @@
 }
 
 /* Own RUNALYZE-specific styles */
+.leaflet-container {
+    background: var(--color-base-300);
+}
+.leaflet-tile-pane {
+    filter: brightness(var(--map-brightness));
+}
+.leaflet-bar a,
+.leaflet-bar a:is(:hover, :focus),
+.leaflet-bar a.leaflet-disabled,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-control-layers,
+.leaflet-control-layers-expanded,
+.leaflet-container .leaflet-control-attribution,
+.leaflet-control-scale-line {
+    border-color: var(--color-outline);
+    background-color: var(--color-base-100);
+    color: var(--color-base-content);
+    text-shadow: none;
+}
+.leaflet-bar a.leaflet-disabled {
+    color: var(--color-outline);
+}
+.leaflet-container .leaflet-control-attribution a {
+    color: var(--color-primary);
+}
 .leaflet-control-layers-list {
     max-height: 250px;
     overflow-x: auto;
@@ -59,9 +84,9 @@ button.leaflet-control-zoom-full {
     height: 26px;
     padding: 0;
     border: 0;
-    border-bottom: 1px solid #ccc;
-    background: white;
-    color: black;
+    border-bottom: 1px solid var(--color-outline);
+    background-color: var(--color-base-100);
+    color: var(--color-base-content);
     cursor: pointer;
 }
 .leaflet-touch button.leaflet-control-zoom-full {
@@ -69,7 +94,11 @@ button.leaflet-control-zoom-full {
     height: 30px;
 }
 button.leaflet-control-zoom-full:hover {
-    background: #f4f4f4;
+    background-color: var(--color-base-200);
+}
+button.leaflet-control-zoom-full:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -3px;
 }
 .leaflet-control-zoom-full i {
     width: 100%;
@@ -169,6 +198,7 @@ path.leaflet-interactive:focus {
 
 @media (pointer: coarse) {
     .leaflet-touch .leaflet-bar a,
+    .leaflet-touch button.leaflet-control-zoom-full,
     .leaflet-touch .leaflet-control-layers-toggle,
     .leaflet-control-layers-toggle::before {
         width: 44px;

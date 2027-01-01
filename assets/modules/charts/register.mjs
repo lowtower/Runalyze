@@ -50,6 +50,8 @@ export function registerChartLifecycle(getLeaflet) {
                 connectControls: (element, chart, specification) => connectChartControls(element, chart, specification, { getLeaflet })
             });
             createChartLifecycle({ registry }).start();
+            // A canvas does not follow the theme by itself.
+            matchMedia('(prefers-color-scheme: dark)').addEventListener('change', registry.recolor);
         }).catch(error => console.error(error));
     }
 
