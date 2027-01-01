@@ -167,6 +167,7 @@ class Registration
             ['RunalyzePluginStat_Hoehenmeter', 'stat', 1, 10],
             ['RunalyzePluginStat_Tag', 'stat', 1, 11],
             ['RunalyzePluginStat_Eddington', 'stat', 1, 12],
+            ['RunalyzePluginStat_BestEfforts', 'stat', 1, 13],
             ['RunalyzePluginPanel_Ziele', 'panel', 0, 6],
         ];
 
