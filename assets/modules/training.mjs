@@ -3,18 +3,15 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
-export function createTraining({ $, runalyze, browser }) {
-
+export function createTraining({ post, runalyze, browser }) {
     const self = {};
-
-    const options = {
-        url:                'activity/',
-        highlightClass:        'highlight'
-    };
+    const document = browser.document;
+    let initialized = false;
+    const activityPage = () => document.querySelector('[data-runalyze-activity-page]');
 
     function writeRequest(action, id) {
-        const template = $('meta[name="runalyze-activity-' + action + '-url"]').attr('content');
-        const token = $('meta[name="runalyze-activity-' + action + '-token"]').attr('content');
+        const template = document.querySelector('meta[name="runalyze-activity-' + action + '-url"]')?.content;
+        const token = document.querySelector('meta[name="runalyze-activity-' + action + '-token"]')?.content;
 
         if (!template || !token || !/^\d+$/.test(String(id)) || runalyze.Options.isSharedView()) {
             return null;
@@ -28,56 +25,72 @@ export function createTraining({ $, runalyze, browser }) {
         return { url, data: { _token: token } };
     }
 
-    function activityPage() {
-        return browser.document.querySelector('[data-runalyze-activity-page]');
-    }
-
-    self.initLinks = function () {
-        $("a.training").off("click").on('click', function (e){
-            e.preventDefault();
-            if (this.hasAttribute('data-runalyze-close-overlay')) {
-                runalyze.Overlay.close();
-            }
-            self.load($(this).attr("rel"), this.dataset.runalyzeTrainingUrl);
-            return false;
-        });
-
-        $('[data-runalyze-activity-action]').off('click.training').on('click.training', function (event) {
+    function handleClick(event) {
+        const action = event.target.closest('[data-runalyze-activity-action]');
+        if (action) {
             event.preventDefault();
-            const element = $(this);
-            const id = element.data('activityid');
-
-            if (element.data('runalyze-activity-action') === 'delete') {
-                self.deleteActivity(id, element.data('confirm'), { useOverlay: true });
-            } else if (element.data('runalyze-activity-action') === 'privacy') {
+            const { activityid: id, runalyzeActivityAction: type } = action.dataset;
+            if (type === 'delete') {
+                self.deleteActivity(id, action.dataset.confirm, { useOverlay: true });
+            } else if (type === 'privacy') {
                 self.changePrivacyOfActivity(id, {
-                    success: function () {
+                    success() {
                         self.reload();
                         runalyze.DataBrowser.reload();
                     }
                 });
             }
-        });
-    };
-
-    self.load = function (id, sharedUrl) {
-        var $w = $(browser);
-        var $inner = $("#statistics-inner");
-        var $stats = $("#statistics");
-
-        if ($inner.length && $w.scrollTop() + $w.height() < $inner.offset().top) {
-            $('html, body').stop().animate({
-                scrollTop: ($stats.length ? $stats : $inner).offset().top - 43
-            }, 1000);
-        }
-
-        if (activityPage() || !$inner.length) {
-            browser.location.assign(new URL(sharedUrl || self.url(id), browser.document.baseURI).href);
             return;
         }
 
-        runalyze.Statistics.load( sharedUrl || self.url(id) );
+        const link = event.target.closest('a.training');
+        if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+            || event.shiftKey || event.altKey || link.hasAttribute('download')
+            || (link.target && link.target !== '_self')) {
+            return;
+        }
 
+        const id = link.getAttribute('rel');
+        if (!id || !/^\d+$/.test(id)) {
+            return;
+        }
+
+        if (link.hasAttribute('data-runalyze-close-overlay')) {
+            runalyze.Overlay.close();
+        }
+
+        // Real links already target the activity page outside a dashboard list.
+        if (link.hasAttribute('href') && (activityPage() || !document.querySelector('#statistics-inner'))) {
+            return;
+        }
+
+        event.preventDefault();
+        self.load(id, link.dataset.runalyzeTrainingUrl);
+    }
+
+    self.initLinks = function () {
+        if (!initialized) {
+            document.addEventListener('click', handleClick);
+            initialized = true;
+        }
+    };
+
+    self.load = function (id, sharedUrl) {
+        const inner = document.getElementById('statistics-inner');
+        if (activityPage() || !inner) {
+            browser.location.assign(new URL(sharedUrl || self.url(id), document.baseURI).href);
+            return;
+        }
+
+        if (inner.getBoundingClientRect().top > browser.innerHeight) {
+            const stats = document.getElementById('statistics') || inner;
+            browser.scrollTo({
+                top: browser.scrollY + stats.getBoundingClientRect().top - 43,
+                behavior: browser.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+            });
+        }
+
+        runalyze.Statistics.load(sharedUrl || self.url(id));
         self.removeHighlighting();
         self.addHighlighting(id);
     };
@@ -91,19 +104,21 @@ export function createTraining({ $, runalyze, browser }) {
     };
 
     self.isUrl = function (urlToCheck) {
-        return typeof urlToCheck === 'string' && urlToCheck.startsWith(options.url);
+        return typeof urlToCheck === 'string' && urlToCheck.startsWith('activity/');
     };
 
     self.url = function (id) {
-        return options.url + id.toString();
+        return 'activity/' + id.toString();
     };
 
     self.removeHighlighting = function () {
-        $("#data-browser").find("tr.training, li.training").removeClass( options.highlightClass );
+        for (const row of document.querySelectorAll('#data-browser tr.training, #data-browser li.training')) {
+            row.classList.remove('highlight');
+        }
     };
 
     self.addHighlighting = function (id) {
-        $("#training_"+id).addClass( options.highlightClass );
+        document.getElementById('training_' + id)?.classList.add('highlight');
     };
 
     self.deleteActivity = function (id, confirmMsg, settings) {
@@ -112,20 +127,19 @@ export function createTraining({ $, runalyze, browser }) {
             return false;
         }
 
-        settings = $.extend({}, {size:'small', useOverlay: false}, settings);
-
+        settings = { size: 'small', useOverlay: false, ...settings };
         if (settings.useOverlay) {
             runalyze.Overlay.load(request.url, settings, request.data);
             return false;
         }
 
-        $.ajax(request.url, $.extend({}, settings, { type: 'POST', data: request.data }));
+        post(request.url, { ...settings, type: 'POST', data: request.data });
     };
 
     self.changePrivacyOfActivity = function (id, settings) {
         const request = writeRequest('privacy', id);
         if (request) {
-            $.ajax(request.url, $.extend({}, settings, { type: 'POST', data: request.data }));
+            post(request.url, { ...settings, type: 'POST', data: request.data });
         }
     };
 
