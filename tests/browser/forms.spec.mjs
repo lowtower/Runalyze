@@ -523,7 +523,11 @@ test('the native multi editor saves and continues with the next activity', async
     await expect(form).toBeVisible();
     const second = list.locator('[data-activity]').nth(1);
     const secondId = await second.getAttribute('data-activity');
+    const saveRequest = page.waitForRequest(request => request.method() === 'POST' && /\/activity\/\d+\/edit$/.test(new URL(request.url()).pathname));
     await form.getByRole('button', { name: 'Save and continue', exact: true }).click();
+    const saved = await saveRequest;
+    expect(saved.resourceType()).toBe('fetch');
+    expect(saved.headers()['x-requested-with']).toBe('XMLHttpRequest');
     await expect(form).toHaveAttribute('data-activity-form-multi-id', secondId);
     await expect(second.getByRole('button').first()).toHaveAttribute('aria-current', 'true');
     await expect(page).toHaveURL(/\/activity\/multi-editor$/);

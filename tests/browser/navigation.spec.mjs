@@ -661,6 +661,71 @@ test('request progress follows concurrent requests and ignores background pollin
     await expect(progress).toBeHidden();
 });
 
+test('fragment Fetch retains the latest response, form fields and shared progress', async ({ page }) => {
+    const pending = new Map();
+    await page.route('**/fragment-fixture/*', route => {
+        pending.set(new URL(route.request().url()).pathname.split('/').pop(), route);
+    });
+    const target = page.locator('#fragment-fixture');
+    const progress = page.locator('[data-runalyze-request-progress]');
+    await page.evaluate(() => {
+        const target = document.createElement('div');
+        target.id = 'fragment-fixture';
+        document.body.append(target);
+        window.fragmentCompletions = 0;
+        const settings = {latestOnly: true, success: () => { window.fragmentCompletions++; }};
+        window.jQuery(target).loadDiv('fragment-fixture/old', null, settings);
+        window.jQuery(target).loadDiv('fragment-fixture/current .selected', null, settings);
+        window.jQuery.get('fragment-fixture/legacy');
+    });
+    await expect.poll(() => pending.size).toBe(3);
+    for (const name of ['old', 'current']) {
+        expect(pending.get(name).request().resourceType()).toBe('fetch');
+        expect(pending.get(name).request().headers()['x-requested-with']).toBe('XMLHttpRequest');
+    }
+    expect(pending.get('legacy').request().resourceType()).toBe('xhr');
+    await expect(progress).toBeVisible();
+    await pending.get('current').fulfill({contentType: 'text/html', body: '<p class="selected">Current</p><p>Excluded</p><script>window.fragmentScriptExecuted = true</script>'});
+    await expect(target).toHaveText('Current');
+    await expect(target).not.toHaveClass(/loading/);
+    await expect(progress).toBeVisible();
+    await pending.get('old').fulfill({contentType: 'text/html', body: '<p>Stale</p>'});
+    await expect(progress).toBeVisible();
+    await pending.get('legacy').fulfill({body: 'Done'});
+    await expect(progress).toBeHidden();
+    await expect(target).toHaveText('Current');
+    expect(await page.evaluate(() => ({completions: window.fragmentCompletions, script: window.fragmentScriptExecuted}))).toEqual({completions: 1, script: undefined});
+
+    await target.evaluate(element => {
+        window.jQuery(element).loadDiv('fragment-fixture/post', [
+            {name: '_token', value: 'fixture token'}, {name: 'tag', value: 'A & B'}, {name: 'tag', value: 'C'}
+        ], {success: () => { window.fragmentCompletions++; }});
+    });
+    await expect.poll(() => pending.has('post')).toBe(true);
+    const request = pending.get('post').request();
+    expect(request.method()).toBe('POST');
+    expect(request.resourceType()).toBe('fetch');
+    expect(request.headers()['content-type']).toContain('application/x-www-form-urlencoded');
+    expect([...new URLSearchParams(request.postData())]).toEqual([['_token', 'fixture token'], ['tag', 'A & B'], ['tag', 'C']]);
+    await pending.get('post').fulfill({status: 204});
+    await expect(target).not.toHaveClass(/loading/);
+    await expect(target).toHaveText('Current');
+    expect(await page.evaluate(() => window.fragmentCompletions)).toBe(2);
+});
+
+test('a dashboard reload uses Fetch without changing the page URL', async ({ page }) => {
+    const container = page.locator('#container');
+    const old = await container.locator(':scope > *').first().elementHandle();
+    const request = page.waitForRequest(request => request.resourceType() === 'fetch' && new URL(request.url()).pathname === '/dashboard');
+    await page.evaluate(() => { void window.Runalyze.reloadContent(); });
+    expect((await request).headers()['x-requested-with']).toBe('XMLHttpRequest');
+    await expect.poll(() => old.evaluate(element => element.isConnected)).toBe(false);
+    await expect(container).not.toHaveClass(/loading/);
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await waitForApplication(page);
+    await expect(page.locator('#panels > .panel').first()).toBeVisible();
+});
+
 test('the calendar works without JavaScript', async ({ page, browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState(), baseURL: new URL(page.url()).origin });
     const plain = await context.newPage();
