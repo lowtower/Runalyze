@@ -46,7 +46,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - With a mouse, the menu on wide screens only shows its icons. Next to them it opens the entries of the item below the mouse. It stays open next to the page if the page belongs to one of its groups.
 - The statistics are entries of the menu below "Analysis" instead of tabs above each statistic. Statistics plugins need the new method `getIcon()`.
 - The overview shows the route of an activity as the background of its day, so it is larger. The whole area opens the activity. Each activity has the symbol of its sport and its duration.
-- The totals of the week contain all sports, with one row for each sport. The weekly goal names its sport.
+- The totals of the week contain all sports, with one row for each sport. The bar of the weekly goal names its sport, the distance and the goal.
 - A new button next to "Add" hides the column with the panels, the browser remembers it.
 - Buttons, links, the logo and the favicon use the darker blue of the menu in the light theme. Buttons in emails use the same blue.
 - [Server backups](docs/lamp-installation.md#back-up) no longer contain the timezone index and downloaded terrain tiles. The restore steps create the index again.
