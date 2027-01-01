@@ -76,7 +76,6 @@
             <file>tests/Component/Dataset/DatasetConfigurationTest.php</file>
             <file>tests/Component/Dataset/Column/PaceTest.php</file>
             <file>tests/Component/Dataset/Column/RaceResultTest.php</file>
-            <file>tests/Component/Dataset/Column/HeartrateAverageTest.php</file>
             <file>tests/Component/Dataset/Column/SplitsTest.php</file>
             <file>tests/Component/Dataset/Column/UserTextEscapingTest.php</file>
             <directory suffix="Test.php">tests/Component/Activity/Laps</directory>
