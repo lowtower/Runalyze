@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { fileURLToPath } from 'node:url';
-import { editedRunTitle, expect, signIn, test, waitForApplication } from './support.mjs';
+import { editedRunTitle, expect, signIn, test, waitForApplication, waitForForm } from './support.mjs';
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
@@ -904,7 +904,7 @@ test('equipment categories and objects can be managed on a phone without an over
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/settings/equipment');
-    await waitForApplication(page);
+    await waitForForm(page);
     const main = page.locator('main#page');
     await main.getByRole('link', { name: 'Add an equipment category' }).click();
     await expect(main.getByRole('heading', { name: 'Add an equipment category' })).toBeVisible();
@@ -914,50 +914,52 @@ test('equipment categories and objects can be managed on a phone without an over
     await page.locator('.ts-dropdown').getByRole('option', { name: 'Running', exact: true }).click();
     await main.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(main.getByRole('heading', { name: 'Edit equipment category' })).toBeVisible();
-    await waitForApplication(page);
+    await waitForForm(page);
     const categoryUrl = page.url();
 
     await main.getByRole('link', { name: 'Add an equipment object' }).click();
     await expect(main.getByRole('heading', { name: 'Add an equipment object' })).toBeVisible();
+    await waitForForm(page);
     await main.getByLabel('Name', { exact: true }).fill('Mobile equipment item');
     await main.getByLabel('prev. distance', { exact: true }).fill('10');
     await main.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page).toHaveURL(categoryUrl);
     await expect(main.getByRole('link', { name: 'Mobile equipment item' })).toBeVisible();
-    await waitForApplication(page);
+    await waitForForm(page);
 
     await page.goto(categoryUrl.replace(/\/edit$/, '/table'));
-    await waitForApplication(page);
+    await waitForForm(page);
     await expect(main.getByRole('heading', { name: 'Your equipment: Mobile equipment category' })).toBeVisible();
     await expect(main.getByText('There are no equipment objects for this category.')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await main.getByRole('link', { name: 'back to list' }).click();
     await expect(page).toHaveURL(categoryUrl);
-    await waitForApplication(page);
+    await waitForForm(page);
     await main.getByRole('link', { name: 'Mobile equipment item', exact: true }).click();
     await expect(main.getByRole('heading', { name: 'Edit equipment' })).toBeVisible();
+    await waitForForm(page);
     await main.getByLabel('Name', { exact: true }).fill('Mobile equipment renamed');
     await main.getByRole('button', { name: 'Update', exact: true }).click();
     await expect(page).toHaveURL(categoryUrl);
     const item = main.getByRole('link', { name: 'Mobile equipment renamed' });
     await expect(item).toBeVisible();
     const remove = main.getByRole('button', { name: 'Delete: Mobile equipment renamed' });
-    await waitForApplication(page);
+    await waitForForm(page);
     page.once('dialog', dialog => dialog.dismiss());
     await remove.click();
     await expect(item).toBeVisible();
     page.once('dialog', dialog => dialog.accept());
     await remove.click();
     await expect(item).toHaveCount(0);
-    await waitForApplication(page);
+    await waitForForm(page);
 
     await main.getByRole('link', { name: 'back to list' }).click();
     await expect(page).toHaveURL(/\/settings\/equipment$/);
-    await waitForApplication(page);
+    await waitForForm(page);
     page.once('dialog', dialog => dialog.accept());
     await main.getByRole('button', { name: 'Delete: Mobile equipment category' }).click();
     await expect(main.getByRole('link', { name: 'Mobile equipment category' })).toHaveCount(0);
-    await waitForApplication(page);
+    await waitForForm(page);
     await expect(page.locator('#overlay')).toBeHidden();
 });
 
