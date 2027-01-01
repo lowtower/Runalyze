@@ -32,6 +32,7 @@ final class PaceTypeTest extends TestCase
     public static function validPaces(): iterable
     {
         yield 'min/km' => [PaceUnit::SecondsPerKilometer, '4:30', 270.0, '4:30'];
+        yield 'whole minutes' => [PaceUnit::SecondsPerKilometer, '6', 360.0, '6:00'];
         yield 'min/mi' => [PaceUnit::SecondsPerMile, '7:00', 260.976, '7:00'];
         yield 'min/100m' => [PaceUnit::SecondsPer100m, '1:45', 1050.0, '1:45'];
         yield 'km/h with a point' => [PaceUnit::KilometerPerHour, '28.5', 126.316, '28.5'];
@@ -57,6 +58,7 @@ final class PaceTypeTest extends TestCase
         yield 'pace instead of a speed' => [PaceUnit::KilometerPerHour, '4:30'];
         yield 'too many seconds' => [PaceUnit::SecondsPerKilometer, '4:60'];
         yield 'zero pace' => [PaceUnit::SecondsPerKilometer, '0:00'];
+        yield 'zero minutes' => [PaceUnit::SecondsPerKilometer, '0'];
         yield 'zero speed' => [PaceUnit::KilometerPerHour, '0'];
         yield 'negative speed' => [PaceUnit::KilometerPerHour, '-5'];
         yield 'text' => [PaceUnit::KilometerPerHour, 'fast'];
