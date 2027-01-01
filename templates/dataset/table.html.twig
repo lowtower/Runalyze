@@ -40,7 +40,7 @@
             {% for index, column in columns %}
                 {% if column.heading is not null %}
                     {% set shares_heading = columns[index + 1] is defined and columns[index + 1].heading is null %}
-                    <th scope="col" class="{{ cell_padding }} font-normal {{ cell_class[index] }}"{% if shares_heading %} colspan="2"{% endif %}>
+                    <th scope="col" class="{{ cell_padding }} font-normal {{ cell_class[index] }}"{% if shares_heading %} colspan="2"{% endif %}{% if column.heading ~ '' and column.full_label != column.heading|striptags %} title="{{ column.full_label }}"{% endif %}>
                         {%- if column.heading ~ '' and column.role != 'sport' -%}
                             {{ column.heading }}
                         {%- else -%}

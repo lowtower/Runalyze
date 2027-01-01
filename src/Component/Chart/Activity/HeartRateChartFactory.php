@@ -140,7 +140,7 @@ final readonly class HeartRateChartFactory
             $markings[] = [
                 'axis' => 'y',
                 'from' => $average,
-                'color' => ChartColor::Muted,
+                'color' => ChartColor::Primary,
             ];
             $annotations[] = [
                 'x' => $points[0][0],

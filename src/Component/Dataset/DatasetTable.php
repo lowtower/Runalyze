@@ -79,7 +79,7 @@ class DatasetTable
      * Columns with at least one value, so the cells of all rows have to be created before.
      * The keys are the indexes of the cells. A column without a heading shares the one of the column before.
      *
-     * @return array<int, array{label: string, heading: string|Markup|null, role: 'sport'|'title'|'value'|'menu', is_text: bool}>
+     * @return array<int, array{label: string, heading: string|Markup|null, full_label: string, role: 'sport'|'title'|'value'|'menu', is_text: bool}>
      */
     public function columns(): array
     {
@@ -90,6 +90,7 @@ class DatasetTable
             $columns[$index] = [
                 'label' => $column->label(),
                 'heading' => $key === DatasetKey::VO2maxValue && $previousKey === DatasetKey::VO2maxIcon ? null : $column->shortLabel(),
+                'full_label' => $column->fullLabel(),
                 'role' => match ($key) {
                     DatasetKey::Sport => 'sport',
                     DatasetKey::Title => 'title',
