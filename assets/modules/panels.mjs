@@ -3,27 +3,42 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
-export function createPanels({ $, runalyze }) {
+export function createPanels({ $, runalyze, document }) {
     const self = {};
     let writePending = false;
+    let initialized = false;
 
     const actions = {
-        toggle: ($panel) => {
-            const $content = $panel.children('.panel-content');
-            const hidden = !$content.prop('hidden');
+        toggle(panel) {
+            const content = panel.querySelector(':scope > .panel-content');
+            if (!content) {
+                return;
+            }
 
-            $content.prop('hidden', hidden);
-            $panel.find('[data-runalyze-panel-action="toggle"]').attr('aria-expanded', String(!hidden));
+            content.hidden = !content.hidden;
+            for (const toggle of panel.querySelectorAll('[data-runalyze-panel-action="toggle"]')) {
+                toggle.setAttribute('aria-expanded', String(!content.hidden));
+            }
         },
-        'move-up': ($panel) => $panel.prev('.panel').before($panel),
-        'move-down': ($panel) => $panel.next('.panel').after($panel)
+        'move-up'(panel) {
+            const previous = panel.previousElementSibling;
+            if (previous?.matches('.panel')) {
+                previous.before(panel);
+            }
+        },
+        'move-down'(panel) {
+            const next = panel.nextElementSibling;
+            if (next?.matches('.panel')) {
+                next.after(panel);
+            }
+        }
     };
 
-    const idOf = ($panel) => $panel.attr('id').substring('panel-'.length);
+    const idOf = panel => panel.id.match(/^panel-([1-9]\d*)$/)?.[1];
 
     function write(action, id, onSuccess) {
-        const url = $('meta[name="runalyze-panel-' + action + '-url"]').attr('content');
-        const token = $('meta[name="runalyze-panel-write-token"]').attr('content');
+        const url = document.querySelector('meta[name="runalyze-panel-' + action + '-url"]')?.content;
+        const token = document.querySelector('meta[name="runalyze-panel-write-token"]')?.content;
 
         if (writePending || !url || !token || !id || runalyze.Options.isSharedView()) {
             return;
@@ -41,35 +56,62 @@ export function createPanels({ $, runalyze }) {
         });
     }
 
-    self.init = function () {
-        const selector = '[data-runalyze-panel-action]';
+    function handleClick(event) {
+        if (event.defaultPrevented) {
+            return;
+        }
 
-        $(document).off('click.panels', selector).on('click.panels', selector, function () {
-            const $panel = $(this).closest('.panel');
-            const action = this.dataset.runalyzePanelAction;
+        const button = event.target.closest('[data-runalyze-panel-action]');
+        const panel = button?.closest('#panels .panel');
+        const action = button?.dataset.runalyzePanelAction;
+        if (!panel || button.disabled || !Object.hasOwn(actions, action)) {
+            return;
+        }
 
-            write(action, idOf($panel), () => {
-                actions[action]($panel);
+        event.preventDefault();
+        write(action, idOf(panel), () => {
+            if (!panel.isConnected) {
+                return;
+            }
 
-                // Moving an element in the document takes the focus from its menu.
-                if (action !== 'toggle') {
-                    $panel.find('.panel-heading [data-runalyze-menu] > summary').trigger('focus');
-                }
-            });
+            actions[action](panel);
+
+            // Moving an element in the document takes the focus from its menu.
+            if (action !== 'toggle') {
+                panel.querySelector('.panel-heading [data-runalyze-menu] > summary')?.focus();
+            }
         });
+    }
+
+    self.init = function () {
+        if (!initialized) {
+            document.addEventListener('click', handleClick);
+            initialized = true;
+        }
     };
 
     self.load = function (id) {
-        $('#panel-' + id).loadDiv('plugin/' + id);
+        const panel = document.getElementById('panel-' + id);
+        if (panel) {
+            $(panel).loadDiv('plugin/' + id);
+        }
     };
 
     self.reloadAll = function (dontclass) {
+        const container = document.getElementById('panels');
+        if (!container) {
+            return;
+        }
+
         if (typeof dontclass === 'undefined') {
-            $('#panels').loadDiv('_internal/plugin/all-panels');
+            $(container).loadDiv('_internal/plugin/all-panels');
         } else {
-            $('#panels').find('div.panel').not('.' + dontclass).each(function () {
-                self.load(idOf($(this)));
-            });
+            for (const panel of container.querySelectorAll('div.panel')) {
+                const id = idOf(panel);
+                if (id && !panel.classList.contains(dontclass)) {
+                    self.load(id);
+                }
+            }
         }
     };
 

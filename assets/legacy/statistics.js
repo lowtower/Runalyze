@@ -4,8 +4,9 @@ import { initializeDashboardStatistics } from '../modules/dashboard-lifecycle.mj
 const runalyze = window.Runalyze;
 runalyze.Statistics = createStatistics({
     $: window.jQuery,
-    runalyze
+    runalyze,
+    document: window.document
 });
 
 runalyze.addInitHook('init-statistics', runalyze.Statistics.init);
-runalyze.addLoadHook('init-statistics', () => initializeDashboardStatistics(window.jQuery, runalyze));
+runalyze.addLoadHook('init-statistics', () => initializeDashboardStatistics(window.document, runalyze));
