@@ -166,6 +166,45 @@ final class HeartRateZonesTest extends TestCase
         ];
     }
 
+    public function testSharesOfZonesInAnActivity(): void
+    {
+        $shares = new HeartRateZones(null, null, 200)->shares([
+            90 => 30,
+            130 => 90,
+            141 => 60,
+            145 => 120,
+        ]);
+
+        $this->assertSame([10.0, 30.0, 60.0], array_column($shares, 'percentage'));
+        $this->assertSame([81, 121, 141], array_column($shares, 'start'));
+        $this->assertSame([100, 140, 160], array_column($shares, 'end'));
+        $this->assertSame([null, 'var(--color-zone-2)', 'var(--color-zone-3)'], array_column($shares, 'color'));
+    }
+
+    public function testSportZonesWithoutColorsGetThemeColorsInTheSharesOfAnActivity(): void
+    {
+        $shares = new HeartRateZones(null, ['Easy:130', 'Hard:165:#ff0000', '180'], 200)->shares([
+            100 => 10,
+            130 => 10,
+            170 => 10,
+            185 => 10,
+        ]);
+
+        $this->assertSame(['', 'Easy', 'Hard', ''], array_column($shares, 'text'));
+        $this->assertSame([null, 'var(--color-zone-2)', '#ff0000', 'var(--color-zone-5)'], array_column($shares, 'color'));
+        $this->assertSame([129, 164, 179, 185], array_column($shares, 'end'));
+    }
+
+    public function testActivityWithoutTimeHasNoShares(): void
+    {
+        $zones = new HeartRateZones(null, null, 200);
+
+        $this->assertSame([], $zones->shares([]));
+        $this->assertSame([], $zones->shares([
+            120 => 0,
+        ]));
+    }
+
     /**
      * @param array<int, numeric-string>|null $deviceBounds
      * @param array<int, string|null>|null $sportBounds

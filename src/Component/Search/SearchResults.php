@@ -212,7 +212,7 @@ class SearchResults
 				`t`.`id`,
 				`t`.`time`
 				' . (
-                $this->multiEditorRequested() ? '' : ', ' . $this->datasetProjection->queryToSelectAllKeys() . ' ' . $this->datasetProjection->queryToSelectJoinedFields()
+                $this->multiEditorRequested() ? '' : ', ' . $this->datasetProjection->queryToSelectActiveKeys() . ' ' . $this->datasetProjection->queryToSelectJoinedFields()
             ) . '
 				' . $this->columnFromRaceResultIfRequired() . '
 			FROM `' . $this->tablePrefix . 'training` AS `t`
