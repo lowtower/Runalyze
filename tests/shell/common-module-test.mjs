@@ -6,6 +6,7 @@ import * as common from '../../assets/modules/common.mjs';
 import { createOptions, initializeOptions } from '../../assets/modules/options.mjs';
 import { createRequestProgress, registerRequestProgress, tracksRequest } from '../../assets/modules/request-progress.mjs';
 import { requestJson } from '../../assets/modules/request-json.mjs';
+import { postConfigurationPreference } from '../../assets/modules/config-preferences.mjs';
 import { pollWhileVisible } from '../../assets/modules/visible-polling.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
 import { createMapLifecycle, prepareRoute } from '../../assets/modules/map-lifecycle.mjs';
@@ -662,6 +663,47 @@ test('native polling is excluded and login redirects and same-origin requests ar
     f.show();
     f.requests[2].resolve(new Response('Login', {headers: {'X-Runalyze-Login-Url': '/runalyze/en/login'}}));
     assert.equal(await expired, undefined);
+    assert.deepEqual(f.redirects, ['https://example.test/runalyze/en/login']);
+    assert.equal(f.indicator.hidden, true);
+});
+
+
+test('native configuration preferences preserve CSRF, shared-view exclusions and request completion', async () => {
+    const f = requestFixture();
+    const preference = {
+        browser: f.browser, url: 'settings/activity-form/field-visibility', token: 'token & value',
+        data: {key: 'WEATHER', value: 'false'}, isSharedView: () => false
+    };
+    await postConfigurationPreference({...preference, token: ''});
+    await postConfigurationPreference({...preference, url: ''});
+    await postConfigurationPreference({...preference, isSharedView: () => true});
+    assert.equal(f.requests.length, 0);
+
+    const pending = postConfigurationPreference(preference);
+    const xhr = {};
+    f.legacyBegin(xhr, 'plugin/1');
+    f.show();
+    assert.equal(f.indicator.hidden, false);
+    assert.equal(f.requests[0].options.method, 'POST');
+    assert.equal(f.requests[0].options.credentials, 'same-origin');
+    assert.equal(f.requests[0].options.headers['X-Requested-With'], 'XMLHttpRequest');
+    assert.deepEqual(Object.fromEntries(f.requests[0].options.body), {key: 'WEATHER', value: 'false', _token: 'token & value'});
+    f.requests[0].resolve(new Response(null, {status: 204}));
+    await pending;
+    assert.equal(f.indicator.hidden, false);
+    f.legacyEnd(xhr);
+    assert.equal(f.indicator.hidden, true);
+
+    const failed = postConfigurationPreference(preference);
+    f.show();
+    f.requests[1].resolve(new Response('Denied', {status: 403}));
+    await failed;
+    assert.equal(f.indicator.hidden, true);
+
+    const expired = postConfigurationPreference(preference);
+    f.show();
+    f.requests[2].resolve(new Response('Login', {status: 401, headers: {'X-Runalyze-Login-Url': '/runalyze/en/login'}}));
+    await expired;
     assert.deepEqual(f.redirects, ['https://example.test/runalyze/en/login']);
     assert.equal(f.indicator.hidden, true);
 });
