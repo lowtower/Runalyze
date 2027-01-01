@@ -30,7 +30,7 @@
     </div>
 
     {% if sports|length > 1 %}
-        <table class="w-fit text-xs tabular-nums max-sm:w-full">
+        <table class="w-fit text-xs tabular-nums">
             <thead class="sr-only">
                 <tr>
                     {% for label in ['Sport', 'Activities', 'Distance', 'Time', 'Elevation', 'TRIMP'] %}<th scope="col">{{ label|trans }}</th>{% endfor %}
