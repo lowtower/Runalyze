@@ -38,22 +38,8 @@ export function updateMultiEditorContinuation(form, navigation, continueLabel) {
     }
 }
 
-export function initializeActivityForm({ document = globalThis.document, activityForm }) {
-    const form = document.querySelector('#activity[data-activity-form]');
-    if (!form) {
-        return;
-    }
-
-    const { activityFormIsNew, activityFormCalculateCalories, activityFormHeartRateEnergyModel, activityFormLoadWeather, activityFormWeatherReasons, activityFormMultiId, activityFormContinueLabel } = form.dataset;
-
-    activityForm.init(form, {
-        isNew: activityFormIsNew === 'true',
-        calculateCalories: activityFormCalculateCalories === 'true',
-        heartRateEnergyModel: activityFormHeartRateEnergyModel ? JSON.parse(activityFormHeartRateEnergyModel) : null,
-        loadWeather: activityFormLoadWeather === 'true',
-        weatherReasons: activityFormWeatherReasons ? JSON.parse(activityFormWeatherReasons) : {}
-    });
-
+function prepareMultiEditor(form, document) {
+    const { activityFormMultiId, activityFormContinueLabel } = form.dataset;
     if (activityFormMultiId) {
         const navigation = document.getElementById('multi-editor-navigation');
         markCurrentActivity(navigation, Array.from(navigation?.querySelectorAll('[data-activity]') ?? [])
@@ -62,9 +48,38 @@ export function initializeActivityForm({ document = globalThis.document, activit
     }
 }
 
+function initializeEnhancements(form, activityForm) {
+    const { activityFormIsNew, activityFormCalculateCalories, activityFormHeartRateEnergyModel, activityFormLoadWeather, activityFormWeatherReasons } = form.dataset;
+
+    activityForm.init(form, {
+        isNew: activityFormIsNew === 'true',
+        calculateCalories: activityFormCalculateCalories === 'true',
+        heartRateEnergyModel: activityFormHeartRateEnergyModel ? JSON.parse(activityFormHeartRateEnergyModel) : null,
+        loadWeather: activityFormLoadWeather === 'true',
+        weatherReasons: activityFormWeatherReasons ? JSON.parse(activityFormWeatherReasons) : {}
+    });
+}
+
+export function initializeActivityForm({ document = globalThis.document, activityForm }) {
+    const form = document.querySelector('#activity[data-activity-form]');
+    if (form) {
+        prepareMultiEditor(form, document);
+        initializeEnhancements(form, activityForm);
+    }
+}
+
 export function registerActivityFormLifecycle() {
+    let preparedForm = null;
     let initializedForm = null;
     let loading;
+    let failed = false;
+
+    const showError = form => {
+        const alert = form.querySelector('[data-activity-form-load-error]');
+        if (alert) {
+            alert.hidden = false;
+        }
+    };
 
     const initialize = () => {
         const form = document.querySelector('#activity[data-activity-form]');
@@ -72,14 +87,32 @@ export function registerActivityFormLifecycle() {
             return;
         }
 
+        if (form !== preparedForm) {
+            prepareMultiEditor(form, document);
+            preparedForm = form;
+        }
+
         const activityForm = globalThis.Runalyze?.ActivityForm;
         if (!activityForm) {
-            loading ??= import('../legacy/activity-form.js').then(initialize).catch(error => console.error(error));
+            if (failed) {
+                showError(form);
+            } else {
+                loading ??= import('../legacy/activity-form.js').then(initialize, error => {
+                    failed = true;
+                    console.error(error);
+                    initialize();
+                });
+            }
             return;
         }
 
-        initializeActivityForm({ document, activityForm });
         initializedForm = form;
+        try {
+            initializeEnhancements(form, activityForm);
+        } catch (error) {
+            showError(form);
+            console.error(error);
+        }
     };
 
     document.addEventListener('runalyze:before-load-hooks', initialize);
