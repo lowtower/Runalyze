@@ -4,6 +4,7 @@ namespace App\Component\Tool\Poster;
 
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
+use Twig\Attribute\AsTwigFunction;
 
 class Availability
 {
@@ -18,6 +19,7 @@ class Availability
         protected string $Python3Path
     ) {}
 
+    #[AsTwigFunction(name: 'poster_available')]
     public function isAvailable(): bool
     {
         return $this->isPythonAvailable() && $this->isRsvgConverterAvailable();

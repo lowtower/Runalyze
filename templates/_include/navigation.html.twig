@@ -28,15 +28,7 @@
         {% else %}
             <twig:Navigation:Group id="statistics-nav" label="{{ 'Analysis'|trans }}" icon="chart-simple" :open="statistic_shown">
                 {% for statistic in statistics %}
-                    {% if statistic.children is empty %}
-                        <twig:Navigation:Item href="{{ statistic.href }}" icon="{{ statistic.icon }}" :active="statistic.active">{{ statistic.label }}</twig:Navigation:Item>
-                    {% else %}
-                        <twig:Navigation:Group name="statistics" label="{{ statistic.label }}" icon="{{ statistic.icon }}" :open="statistic.active">
-                            {% for child in statistic.children %}
-                                <twig:Navigation:Item href="{{ child.href }}" icon="{{ child.icon }}" :active="child.active">{{ child.label }}</twig:Navigation:Item>
-                            {% endfor %}
-                        </twig:Navigation:Group>
-                    {% endif %}
+                    <twig:Navigation:Item href="{{ statistic.href }}" icon="{{ statistic.icon }}" :active="statistic.active">{{ statistic.label }}</twig:Navigation:Item>
                 {% endfor %}
             </twig:Navigation:Group>
         {% endif %}
@@ -45,16 +37,27 @@
         {% set tool_route = app.current_route|default('') %}
         {% if tool_route starts with 'tools-tables' %}
             {% set tool_route = 'tools-tables' %}
-        {% elseif tool_route starts with 'tools-backup' or tool_route == 'tools-cleanup' %}
-            {% set tool_route = 'tools' %}
+        {% elseif tool_route starts with 'tools-backup-json' %}
+            {% set tool_route = 'tools-backup-json' %}
         {% endif %}
-        <twig:Navigation:Group label="{{ 'Tools'|trans }}" icon="tachometer-alt" :open="tool_route in ['tools-trend-analysis', 'tools-anova', 'tools-vo2max-analysis', 'tools-tables', 'poster', 'tools']">
-            <twig:Navigation:Item href="{{ path('tools-trend-analysis') }}" icon="chart-line" :active="tool_route == 'tools-trend-analysis'">{{ 'Trend analysis'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('tools-anova') }}" icon="chart-column" :active="tool_route == 'tools-anova'">{{ 'ANOVA'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('tools-vo2max-analysis') }}" icon="heart-pulse" :active="tool_route == 'tools-vo2max-analysis'">{{ 'Analyze your VO2max'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('tools-tables') }}" icon="table" :active="tool_route == 'tools-tables'">{{ 'Running tables'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('poster') }}" icon="image" :active="tool_route == 'poster'">{{ 'Poster generator'|trans }}</twig:Navigation:Item>
-            <twig:Navigation:Item href="{{ path('tools') }}" icon="ellipsis" :active="tool_route == 'tools'">{{ 'More'|trans }}</twig:Navigation:Item>
+        <twig:Navigation:Group label="{{ 'Tools'|trans }}" icon="tachometer-alt" :open="tool_route starts with 'tools-' or tool_route in ['poster', 'multi-editor']">
+            <twig:Navigation:Section label="{{ 'Analysis'|trans }}">
+                <twig:Navigation:Item href="{{ path('tools-trend-analysis') }}" icon="chart-line" :active="tool_route == 'tools-trend-analysis'">{{ 'Trend analysis'|trans }}</twig:Navigation:Item>
+                <twig:Navigation:Item href="{{ path('tools-anova') }}" icon="chart-column" :active="tool_route == 'tools-anova'">{{ 'ANOVA'|trans }}</twig:Navigation:Item>
+                <twig:Navigation:Item href="{{ path('tools-vo2max-analysis') }}" icon="heart-pulse" :active="tool_route == 'tools-vo2max-analysis'">{{ 'Analyze your VO2max'|trans }}</twig:Navigation:Item>
+                <twig:Navigation:Item href="{{ path('tools-tables') }}" icon="table" :active="tool_route == 'tools-tables'">{{ 'Running tables'|trans }}</twig:Navigation:Item>
+            </twig:Navigation:Section>
+            {% if poster_available() %}
+                <twig:Navigation:Section label="{{ 'Gimmick'|trans }}">
+                    <twig:Navigation:Item href="{{ path('poster') }}" icon="image" :active="tool_route == 'poster'">{{ 'Poster generator'|trans }}</twig:Navigation:Item>
+                </twig:Navigation:Section>
+            {% endif %}
+            <twig:Navigation:Section label="{{ 'Others'|trans }}">
+                <twig:Navigation:Item href="{{ path('tools-backup') }}" icon="download" :active="tool_route == 'tools-backup'">{{ 'Database export'|trans }}</twig:Navigation:Item>
+                <twig:Navigation:Item href="{{ path('tools-backup-json') }}" icon="upload" :active="tool_route == 'tools-backup-json'">{{ 'Database import'|trans }}</twig:Navigation:Item>
+                <twig:Navigation:Item href="{{ path('tools-cleanup') }}" icon="broom" :active="tool_route == 'tools-cleanup'">{{ 'Database cleanup'|trans }}</twig:Navigation:Item>
+                <twig:Navigation:Item href="{{ path('multi-editor') }}" icon="pencil" :active="tool_route == 'multi-editor'">{{ 'Multi editor'|trans }}</twig:Navigation:Item>
+            </twig:Navigation:Section>
         </twig:Navigation:Group>
 
         {% set configuration_route = app.current_route %}

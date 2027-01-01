@@ -188,7 +188,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->request('GET', '/analysis?pluginid=' . $id);
         $this->assertStatusCode(200, $this->Client);
         $html = (string) $this->Client->getResponse()->getContent();
-        $this->assertStringContainsString('Miscellaneous', $html);
+        $this->assertStringNotContainsString('/plugin/' . $id . '"', $this->Client->getCrawler()->filter('#statistics-nav')->html());
         $this->assertStringContainsString('monthly-statistics', $html);
 
         $this->Client->xmlHttpRequest('GET', '/plugin/' . $id . '?sport=all&dat=n');
