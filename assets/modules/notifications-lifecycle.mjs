@@ -1,29 +1,33 @@
+import { pollWhileVisible } from './visible-polling.mjs';
+import { createNotifications } from './notifications.mjs';
+
 export function registerNotificationsLifecycle() {
-    const initializedLists = new WeakSet();
+    const notifications = createNotifications({
+        fetch: (...args) => window.fetch(...args),
+        overlay: globalThis.Runalyze.Overlay,
+        document,
+        onEvery: (interval, callback) => pollWhileVisible({
+            document,
+            setInterval: (tick, delay) => window.setInterval(tick, delay),
+            clearInterval: id => window.clearInterval(id)
+        }, interval, callback),
+        now: () => Date.now(),
+        getNotification: () => window.isSecureContext ? window.Notification : undefined,
+        schedule: (callback, delay) => window.setTimeout(callback, delay)
+    });
 
     const initialize = () => {
-        const $ = globalThis.jQuery;
-        const notifications = globalThis.Runalyze?.Notifications;
-        if (typeof $?.fn?.jquery !== 'string' || typeof notifications?.init !== 'function') {
-            return;
-        }
-
         if (!document.querySelector('#new-notifications-menu[data-notifications-since]')) {
             return;
         }
 
         notifications.init();
-
-        const list = document.querySelector('#full-notifications-list[data-notifications-list]');
-        if (list && !initializedLists.has(list)) {
-            initializedLists.add(list);
-            notifications.bindToList(list);
-        }
+        notifications.bindToList(document.querySelector('#full-notifications-list[data-notifications-list]'));
     };
 
     document.addEventListener('runalyze:before-load-hooks', initialize);
 
-    if (typeof globalThis.jQuery?.fn?.jquery === 'string' && globalThis.Runalyze?.isReady?.()) {
+    if (globalThis.Runalyze.isReady()) {
         initialize();
     }
 }
