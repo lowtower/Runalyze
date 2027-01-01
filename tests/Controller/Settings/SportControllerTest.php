@@ -495,12 +495,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $form[$this->findFieldName($form, '[name]')] = 'My Custom Sport';
         $form[$this->findFieldName($form, '[img]')] = 'icons8-Swimming';
 
-        $formName = $form->getName();
-        $values = $form->getPhpValues();
-        unset($values[$formName]['hrZoneBounds']['__name__'], $values[$formName]['paceZones']['__name__']);
-
-        $files = $form->getPhpFiles();
-        $this->Client->request('POST', $form->getUri(), $values, $files);
+        $this->Client->submit($form);
 
         $this->assertStatusCode(302, $this->Client);
 
@@ -566,12 +561,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('January', $crawler->filter('#sport_seasonStart option[selected]')->text());
         $form[$this->findFieldName($form, '[seasonStart]')] = '11';
 
-        $formName = $form->getName();
-        $values = $form->getPhpValues();
-        unset($values[$formName]['hrZoneBounds']['__name__'], $values[$formName]['paceZones']['__name__']);
-
-        $files = $form->getPhpFiles();
-        $this->Client->request('POST', $form->getUri(), $values, $files);
+        $this->Client->submit($form);
 
         $this->assertStatusCode(302, $this->Client);
 
@@ -665,7 +655,6 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $form = $this->getFormByName($this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/edit'), 'sport');
 
         $values = $form->getPhpValues();
-        unset($values['sport']['hrZoneBounds']);
         $values['sport']['paceZones'] = $zones;
 
         $this->Client->request('POST', $form->getUri(), $values);
@@ -681,12 +670,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $form[$this->findFieldName($form, '[name]')] = '';
 
-        $formName = $form->getName();
-        $values = $form->getPhpValues();
-        unset($values[$formName]['hrZoneBounds']['__name__'], $values[$formName]['paceZones']['__name__']);
-
-        $files = $form->getPhpFiles();
-        $this->Client->request('POST', $form->getUri(), $values, $files);
+        $this->Client->submit($form);
 
         $this->assertStatusCode(200, $this->Client);
 
