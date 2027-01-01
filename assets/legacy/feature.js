@@ -1,4 +1,4 @@
-import { fragmentLoader } from './load-div.js';
+import { fragmentLoader } from './runalyze-core.js';
 import { createFeature } from '../modules/feature.mjs';
 
 const runalyze = window.Runalyze;

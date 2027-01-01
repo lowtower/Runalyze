@@ -364,13 +364,8 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
             'HTTP_X-Requested-With' => 'XMLHttpRequest',
         ] : []);
 
-        if ($ajax) {
-            $this->assertStatusCode(200, $this->Client);
-            $this->assertCount(1, $this->Client->getCrawler()->filter('template[data-runalyze-command="close-overlay"]'));
-        } else {
-            $this->assertStatusCode(302, $this->Client);
-            $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
-        }
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
         $this->assertSame(1, $this->activityCount());
         $this->assertNull($this->activityCache()->get($this->Account, $ownerHash));
         $this->assertInstanceOf(Training::class, $this->activityCache()->get($foreignAccount, $foreignHash));
@@ -583,7 +578,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
 
     #[TestWith([false])]
     #[TestWith([true])]
-    public function testSuccessfulActivityCreationReturnsToTheAppropriateLayout(bool $ajax): void
+    public function testSuccessfulActivityCreationRedirectsToTheDashboard(bool $ajax): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
         $form = $this->activityFormFrom($this->Client->request('GET', '/activity/new'));
@@ -594,16 +589,11 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         ] : []);
 
         $this->assertSame(1, $this->activityCount());
-        if ($ajax) {
-            $this->assertStatusCode(200, $this->Client);
-            $this->assertCount(1, $this->Client->getCrawler()->filter('template[data-runalyze-command="close-overlay"]'));
-        } else {
-            $this->assertStatusCode(302, $this->Client);
-            $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
-            $this->assertStringContainsString('The activity has been successfully created.', $this->Client->followRedirect()->text());
-            $week = $this->Client->xmlHttpRequest('GET', '/dashboard/week');
-            $this->assertCount(0, $week->filter('template[data-runalyze-command="reload-content"]'));
-        }
+        $this->assertStatusCode(302, $this->Client);
+        $this->assertSame('/dashboard', $this->Client->getResponse()->headers->get('Location'));
+        $this->assertStringContainsString('The activity has been successfully created.', $this->Client->followRedirect()->text());
+        $week = $this->Client->xmlHttpRequest('GET', '/dashboard/week');
+        $this->assertCount(0, $week->filter('template[data-runalyze-command="reload-content"]'));
     }
 
     public function testNewActivityIsSavedWithRouteAndRaceResult(): void

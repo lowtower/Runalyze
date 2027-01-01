@@ -8,7 +8,7 @@
     {% set grid = 'grid grid-cols-1 gap-x-4 gap-y-2 @md:grid-cols-2' %}
 
     <div id="SportForm">
-    {{ form_start(form, {attr: {class: settings_form_class ~ 'rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0'}}) }}
+    {{ form_start(form, {attr: {class: 'rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0'}}) }}
         {{ form_errors(form) }}
 
         <twig:FormSection id="sport_general" title="{{ 'General settings'|trans }}">
@@ -105,7 +105,7 @@
                                 {% if hasTrainings[type.id] is defined %}
                                     <twig:LockedDelete reason="{{ 'Activity type cannot be deleted.'|trans }} {{ 'You have activities associated with this type.'|trans }}" />
                                 {% else %}
-                                    <twig:DeleteButton :ajax="app.request.xmlHttpRequest" :action="url('sport-type-delete', {id: type.id})" token="deleteSportType" :name="type.name" />
+                                    <twig:DeleteButton :action="url('sport-type-delete', {id: type.id})" token="deleteSportType" :name="type.name" />
                                 {% endif %}
                             </twig:block>
                         </twig:ListItem>
@@ -116,7 +116,7 @@
         <twig:Button variant="outline" small icon="plus" href="{{ url('sport-type-add', {sportid: sport.id}) }}">{{ 'Add activity type'|trans }}</twig:Button>
 
         {% if sport.trainings is empty and config().general.getMainSport != sport.id %}
-            <twig:DangerZone :ajax="app.request.xmlHttpRequest" :action="url('sport-delete', {id: sport.id})" token="deleteSport" />
+            <twig:DangerZone :action="url('sport-delete', {id: sport.id})" token="deleteSport" />
         {% endif %}
     {% endif %}
 {% endblock %}

@@ -80,10 +80,6 @@ export function createTraining({ runalyze, browser }) {
             return;
         }
 
-        if (link.hasAttribute('data-runalyze-close-overlay')) {
-            runalyze.Overlay.close();
-        }
-
         // Real links already target the activity page outside a dashboard list.
         if (link.hasAttribute('href') && (activityPage() || !document.querySelector('#statistics-inner'))) {
             return;

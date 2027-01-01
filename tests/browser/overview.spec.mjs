@@ -60,7 +60,7 @@ test('the order of the panels can be changed with the keyboard', async ({ page }
 test('panel refresh keeps native actions working after replacement', async ({ page }) => {
     await waitForApplication(page);
     await page.evaluate(() => {
-        window.jQuery.fn.loadDiv = () => { throw new Error('Fragment navigation must not use the jQuery adapter'); };
+        if (window.jQuery.fn.loadDiv !== undefined) throw new Error('Retired jQuery fragment adapter still loaded');
     });
     const sports = panel(page, 'Sports');
     const toggle = sports.getByRole('button', { name: 'Sports', exact: true });
@@ -110,7 +110,7 @@ test('the week is accessible', async ({ page }) => {
 test('the week changes without reloading the page and stays selected', async ({ page }) => {
     await waitForApplication(page);
     await page.evaluate(() => {
-        window.jQuery.fn.loadDiv = () => { throw new Error('Fragment navigation must not use the jQuery adapter'); };
+        if (window.jQuery.fn.loadDiv !== undefined) throw new Error('Retired jQuery fragment adapter still loaded');
     });
     const heading = page.locator('#data-browser h1');
     await expect(heading).toHaveText('This week');
@@ -130,7 +130,7 @@ test('the week changes without reloading the page and stays selected', async ({ 
 test('an activity opens below the week', async ({ page }) => {
     await waitForApplication(page);
     await page.evaluate(() => {
-        window.jQuery.fn.loadDiv = () => { throw new Error('Fragment navigation must not use the jQuery adapter'); };
+        if (window.jQuery.fn.loadDiv !== undefined) throw new Error('Retired jQuery fragment adapter still loaded');
     });
     const activity = page.locator('#data-browser tr.training a').first();
     const title = await activity.textContent();

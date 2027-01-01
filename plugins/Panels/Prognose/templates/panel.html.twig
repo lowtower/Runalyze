@@ -15,7 +15,7 @@
                 <span class="min-w-0">
                     <span class="font-semibold">{{ distance(row.distance) }}</span>
                     {% if row.pbActivityId is not null %}
-                        <span class="text-xs whitespace-nowrap text-muted">{{ 'Best time'|trans }} <a class="training" href="{{ url('ActivityShow', {id: row.pbActivityId}) }}" rel="{{ row.pbActivityId }}" data-runalyze-close-overlay>{{ row.pbSeconds|duration }}</a></span>
+                        <span class="text-xs whitespace-nowrap text-muted">{{ 'Best time'|trans }} <a class="training" href="{{ url('ActivityShow', {id: row.pbActivityId}) }}" rel="{{ row.pbActivityId }}">{{ row.pbSeconds|duration }}</a></span>
                     {% endif %}
                 </span>
                 <span class="whitespace-nowrap">

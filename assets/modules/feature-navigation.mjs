@@ -87,7 +87,7 @@ export function createFeatureNavigation({ fragmentLoader, browser }) {
             return;
         }
 
-        void fragmentLoader.load([target], href, link.getAttribute('data-size') ?? undefined);
+        void fragmentLoader.load([target], href);
     }
 
     return {

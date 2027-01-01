@@ -19,7 +19,7 @@
                 {{ 'This value is calculated with your current configuration. The saved value may be outdated.'|trans }}
             </p>
             {% if apply_url is not null %}
-                <form class="{{ app.request.xmlHttpRequest ? 'ajax no-automatic-reload ' }}flex justify-end p-1.5" action="{{ apply_url }}" method="post">
+                <form class="flex justify-end p-1.5" action="{{ apply_url }}" method="post">
                     <input type="hidden" name="_token" value="{{ csrf_token('activity-elevation') }}">
                     <twig:Button type="submit" small variant="outline">{{ 'apply data'|trans }}</twig:Button>
                 </form>

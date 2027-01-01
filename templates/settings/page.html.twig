@@ -1,7 +1,5 @@
-{# The settings open as a page of their own, only the multi editor and some panels still load them into the overlay. #}
+{# Settings open as pages of their own. #}
 {% extends 'dashboard/page.html.twig' %}
-
-{% set settings_form_class = app.request.xmlHttpRequest ? 'ajax no-automatic-reload ' : '' %}
 
 {% block page_content %}
     <div class="@container max-w-4xl pb-3 text-[0.8125rem] leading-snug{{ app.request.xmlHttpRequest ? ' p-3' }}">

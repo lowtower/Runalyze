@@ -11,7 +11,7 @@
             <ul id="tags" class="zebra">
                 {% for tag in tags %}
                     <twig:ListItem :name="tag.tag" :edit="url('settings-tags-edit', {id: tag.id})" :search="url('search', {get: 'true', tagid: tag.id})">
-                        <twig:block name="actions"><twig:DeleteButton :ajax="app.request.xmlHttpRequest" :action="url('settings-tags-delete', {id: tag.id})" token="deleteTag" :name="tag.tag" /></twig:block>
+                        <twig:block name="actions"><twig:DeleteButton :action="url('settings-tags-delete', {id: tag.id})" token="deleteTag" :name="tag.tag" /></twig:block>
                     </twig:ListItem>
                 {% endfor %}
             </ul>

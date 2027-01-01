@@ -6,7 +6,7 @@
 @import "./icons.css" layer(components);
 @import "./charts.css" layer(components);
 @import "./maps.css" layer(components);
-@import "./overlay.css" layer(components);
+@import "./feedback.css" layer(components);
 @source "../../templates/**/*.twig";
 @source "../../plugins/**/*.twig";
 @source "../modules";

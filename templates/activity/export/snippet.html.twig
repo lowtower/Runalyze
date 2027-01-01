@@ -22,7 +22,7 @@
         <p id="activity-export-help" class="text-xs text-muted">{{ 'Add this code to your blog/website.'|trans }}</p>
     </div>
     {% if is_iframe %}
-        <form class="flex flex-wrap items-end gap-2{{ app.request.xmlHttpRequest ? ' ajax no-automatic-reload' }}" action="{{ action }}" method="get">
+        <form class="flex flex-wrap items-end gap-2" action="{{ action }}" method="get">
             {% for name, field in {width: {label: 'Width'|trans, value: width}, height: {label: 'Height'|trans, value: height}} %}
                 <div class="flex flex-col gap-0.5">
                     <label for="activity-export-{{ name }}" class="font-semibold">{{ field.label }}</label>

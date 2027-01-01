@@ -89,35 +89,17 @@ export function createFragmentLoader({ browser, runalyze, reveal }) {
                 replaceFragment(target, nodes);
             }
         }
-        // The legacy callback is a completion callback, including on HTTP errors.
+        // The completion callback also runs on HTTP errors.
         for (const target of targets) {
             runalyze.reinit();
             if (!isCurrent()) {
                 return;
             }
             target.classList.remove(runalyze.Options.loadingClass());
-            if (target.id === 'ajax') {
-                runalyze.Overlay.addCloseButton();
-            } else {
-                reveal(target);
-            }
+            reveal(target);
             settings?.success?.();
         }
     }
 
     return { load, invalidate };
-}
-
-export function installLoadDiv({ $, loader }) {
-    $.fn.extend({
-        invalidateLoadDiv() {
-            return this.each(function () {
-                loader.invalidate(this);
-            });
-        },
-        loadDiv(url, data, settings) {
-            void loader.load(this.toArray(), url, data, settings);
-            return this;
-        }
-    });
 }

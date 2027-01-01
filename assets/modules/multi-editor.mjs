@@ -4,20 +4,13 @@ export function registerMultiEditorLifecycle(fragmentLoader) {
     const initialized = new WeakSet();
 
     const initialize = () => {
-        const overlay = globalThis.Runalyze?.Overlay;
-        const nativeContainer = document.getElementById('multi-editor-form');
-        const navigation = document.querySelector(nativeContainer
-            ? '#multi-editor-navigation[data-multi-editor]' : '#ajax-navigation[data-multi-editor]');
-        const container = nativeContainer || overlay?.container()?.[0];
-        const outer = document.getElementById('ajax-outer');
-        if (!navigation || initialized.has(navigation) || container == null || (!nativeContainer && !outer)) {
+        const container = document.getElementById('multi-editor-form');
+        const navigation = document.querySelector('#multi-editor-navigation[data-multi-editor]');
+        if (!navigation || initialized.has(navigation) || !container) {
             return;
         }
 
         initialized.add(navigation);
-        if (!nativeContainer) {
-            outer.append(navigation);
-        }
         navigation.hidden = false;
 
         // Above the form, the open list would push the form out of the screen.
@@ -38,19 +31,8 @@ export function registerMultiEditorLifecycle(fragmentLoader) {
             );
         };
 
-        const onSuccess = () => {
-            updateContinuation();
-            for (const link of document.querySelectorAll('#ajax-prev, #ajax-next')) {
-                link.remove();
-            }
-        };
-
-        const loadActivity = (url, size) => {
-            if (nativeContainer) {
-                void fragmentLoader.load([nativeContainer], url + '?multi=1', null, { success: onSuccess, latestOnly: true });
-            } else {
-                overlay.load(url, { success: onSuccess, size, latestOnly: true });
-            }
+        const loadActivity = url => {
+            void fragmentLoader.load([container], url + '?multi=1', null, { success: updateContinuation, latestOnly: true });
         };
 
         navigation.addEventListener('click', event => {
@@ -76,7 +58,7 @@ export function registerMultiEditorLifecycle(fragmentLoader) {
             placeholder.className = 'panel-content';
             placeholder.style.minHeight = '400px';
             container.append(placeholder);
-            loadActivity(first.dataset.editUrl, 'small');
+            loadActivity(first.dataset.editUrl);
         }
     };
 

@@ -23,7 +23,7 @@
                         {% elseif hasTrainings[sport.id] is defined %}
                             <twig:LockedDelete reason="{{ 'Sport cannot be deleted.'|trans }} {{ 'You have activities associated with this type.'|trans }}" />
                         {% else %}
-                            <twig:DeleteButton :ajax="app.request.xmlHttpRequest" :action="url('sport-delete', {id: sport.id})" token="deleteSport" :name="sport.name" />
+                            <twig:DeleteButton :action="url('sport-delete', {id: sport.id})" token="deleteSport" :name="sport.name" />
                         {% endif %}
                     </twig:block>
                 </twig:ListItem>
@@ -38,14 +38,10 @@
     <div class="flex flex-wrap gap-2">
         {% for id, name in freeInternalTypes %}
             {% set add_label = 'Add "%s"'|trans({'%s': name}) %}
-            {% if app.request.xmlHttpRequest %}
-                <twig:Button variant="outline" small icon="plus" data-runalyze-post-url="{{ url('sport-add', {internalType: id}) }}" data-target="ajax" data-csrf-token="{{ csrf_token('sport-add') }}" aria-label="{{ add_label }}">{{ name }}</twig:Button>
-            {% else %}
-                <form action="{{ path('sport-add', {internalType: id}) }}" method="post">
-                    <input type="hidden" name="_token" value="{{ csrf_token('sport-add') }}">
-                    <twig:Button variant="outline" small icon="plus" type="submit" aria-label="{{ add_label }}">{{ name }}</twig:Button>
-                </form>
-            {% endif %}
+            <form action="{{ path('sport-add', {internalType: id}) }}" method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token('sport-add') }}">
+                <twig:Button variant="outline" small icon="plus" type="submit" aria-label="{{ add_label }}">{{ name }}</twig:Button>
+            </form>
         {% endfor %}
         <twig:Button variant="outline" small icon="plus" href="{{ url('sport-add-custom') }}">{{ 'Add a custom sport'|trans }}</twig:Button>
     </div>

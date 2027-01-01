@@ -1,37 +1,32 @@
 {% extends 'dashboard/page.html.twig' %}
 
 {% block page_content %}
-    {% if not app.request.xmlHttpRequest %}
-        <div class="grid min-w-0 items-start gap-2 lg:grid-cols-[12rem_minmax(0,1fr)]">
-    {% endif %}
-    {# The legacy fragment moves its list into the overlay; the page keeps it beside the form. #}
-    <div id="{{ app.request.xmlHttpRequest ? 'ajax-navigation' : 'multi-editor-navigation' }}" class="min-w-0 text-[0.8125rem] leading-snug in-[#main]:xl:mt-3" data-multi-editor="true" data-multi-editor-continue-label="{{ 'Save and continue'|trans }}" hidden>
-        <details class="group rounded-box border border-base-300 bg-base-100" open>
-            <summary class="flex min-h-9 cursor-pointer list-none items-center gap-2 px-3 text-[0.9375rem] font-semibold pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
-                <h2 class="grow">{{ 'Multi editor'|trans }}</h2>
-                <span class="multi-edit-position text-xs font-normal text-muted tabular-nums"></span>
-                <i class="fa fa-chevron-down text-xs text-muted transition-transform group-not-open:-rotate-90" aria-hidden="true"></i>
-            </summary>
+    <div class="grid min-w-0 items-start gap-2 lg:grid-cols-[12rem_minmax(0,1fr)]">
+        <div id="multi-editor-navigation" class="min-w-0 text-[0.8125rem] leading-snug in-[#main]:xl:mt-3" data-multi-editor="true" data-multi-editor-continue-label="{{ 'Save and continue'|trans }}" hidden>
+            <details class="group rounded-box border border-base-300 bg-base-100" open>
+                <summary class="flex min-h-9 cursor-pointer list-none items-center gap-2 px-3 text-[0.9375rem] font-semibold pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+                    <h2 class="grow">{{ 'Multi editor'|trans }}</h2>
+                    <span class="multi-edit-position text-xs font-normal text-muted tabular-nums"></span>
+                    <i class="fa fa-chevron-down text-xs text-muted transition-transform group-not-open:-rotate-90" aria-hidden="true"></i>
+                </summary>
 
-            <ol class="multi-edit-list flex flex-col">
-                {% for preview in previews %}
-                    {# @var preview \App\Component\Activity\ActivityPreview #}
-                    <li data-activity="{{ preview.activityId }}" data-edit-url="{{ path('activity-edit', {'id': preview.activityId}) }}" class="flex items-center border-t border-base-300 even:bg-zebra [&.edited]:text-muted [&.highlight]:bg-primary [&.highlight]:text-primary-content [&.highlight_.text-muted]:text-inherit{{ loop.first ? ' highlight' }}">
-                        <button type="button" class="multi-edit-open flex min-h-9 min-w-0 grow cursor-pointer items-center gap-2 py-1 ps-3 text-start pointer-coarse:min-h-11"{% if loop.first %} aria-current="true"{% endif %}>
-                            {% if preview.sportIcon %}<span data-runalyze-tooltip title="{{ preview.sportName }}"><i class="{{ preview.sportIcon }}" aria-hidden="true"></i><span class="sr-only">{{ preview.sportName }}</span></span>{% else %}{{ preview.sportName }}{% endif %}
-                            <span class="min-w-0 grow">
-                                {{ preview.dateTime|date('d.m.Y', false) }} <span class="text-xs text-muted">{{ preview.dateTime|date('H:i', false) }}</span>
-                                <span class="block text-xs text-muted">{{ preview.duration|duration }} {{ preview.distance > 0 ? distance(preview.distance) : '' }} {{ include('activity/form/preview_icons.html.twig', {preview}, with_context=false) }}</span>
-                            </span>
-                        </button>
-                        <button type="button" class="multi-edit-remove-link d-btn d-btn-ghost d-btn-sm d-btn-square text-inherit hover:text-base-content pointer-coarse:size-11" title="{{ 'Remove from the list'|trans }}"><i class="fa fa-times" aria-hidden="true"></i><span class="sr-only">{{ 'Remove from the list'|trans }}</span></button>
-                    </li>
-                {% endfor %}
-            </ol>
-        </details>
-    </div>
-    {% if not app.request.xmlHttpRequest %}
-            <div id="multi-editor-form" class="min-w-0 *:pt-0"></div>
+                <ol class="multi-edit-list flex flex-col">
+                    {% for preview in previews %}
+                        {# @var preview \App\Component\Activity\ActivityPreview #}
+                        <li data-activity="{{ preview.activityId }}" data-edit-url="{{ path('activity-edit', {'id': preview.activityId}) }}" class="flex items-center border-t border-base-300 even:bg-zebra [&.edited]:text-muted [&.highlight]:bg-primary [&.highlight]:text-primary-content [&.highlight_.text-muted]:text-inherit{{ loop.first ? ' highlight' }}">
+                            <button type="button" class="multi-edit-open flex min-h-9 min-w-0 grow cursor-pointer items-center gap-2 py-1 ps-3 text-start pointer-coarse:min-h-11"{% if loop.first %} aria-current="true"{% endif %}>
+                                {% if preview.sportIcon %}<span data-runalyze-tooltip title="{{ preview.sportName }}"><i class="{{ preview.sportIcon }}" aria-hidden="true"></i><span class="sr-only">{{ preview.sportName }}</span></span>{% else %}{{ preview.sportName }}{% endif %}
+                                <span class="min-w-0 grow">
+                                    {{ preview.dateTime|date('d.m.Y', false) }} <span class="text-xs text-muted">{{ preview.dateTime|date('H:i', false) }}</span>
+                                    <span class="block text-xs text-muted">{{ preview.duration|duration }} {{ preview.distance > 0 ? distance(preview.distance) : '' }} {{ include('activity/form/preview_icons.html.twig', {preview}, with_context=false) }}</span>
+                                </span>
+                            </button>
+                            <button type="button" class="multi-edit-remove-link d-btn d-btn-ghost d-btn-sm d-btn-square text-inherit hover:text-base-content pointer-coarse:size-11" title="{{ 'Remove from the list'|trans }}"><i class="fa fa-times" aria-hidden="true"></i><span class="sr-only">{{ 'Remove from the list'|trans }}</span></button>
+                        </li>
+                    {% endfor %}
+                </ol>
+            </details>
         </div>
-    {% endif %}
+        <div id="multi-editor-form" class="min-w-0 *:pt-0"></div>
+    </div>
 {% endblock %}

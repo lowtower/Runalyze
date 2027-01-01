@@ -6,7 +6,7 @@ export function executeResponseCommands({ runalyze, document, fragmentLoader }) 
             continue;
         }
 
-        const { runalyzeCommand, runalyzePluginId, runalyzeEditUrl, runalyzeElevationUrl, runalyzeRange } = element.dataset;
+        const { runalyzeCommand, runalyzePluginId, runalyzeEditUrl, runalyzeRange } = element.dataset;
         const source = element.parentElement;
         // Consume before executing: a synchronous reload/reinit must not repeat it.
         element.remove();
@@ -34,14 +34,15 @@ export function executeResponseCommands({ runalyze, document, fragmentLoader }) 
             case 'reload-page':
                 runalyze.reloadPage();
                 break;
-            case 'refresh-activity-overlay': {
+            case 'refresh-activity': {
                 const multiEditor = source?.closest('#multi-editor-form');
                 if (multiEditor) {
-                    void fragmentLoader.load([multiEditor], runalyzeEditUrl + '?multi=1', null, {latestOnly: true});
+                    // A correction from the previous activity must not interrupt a new selection.
+                    if (!multiEditor.classList.contains(runalyze.Options.loadingClass()) && source.closest('#gps-results')) {
+                        void fragmentLoader.load([multiEditor], runalyzeEditUrl + '?multi=1', null, {latestOnly: true});
+                    }
                 } else if (source?.closest('#main[data-runalyze-dashboard-url]') && source.closest('#gps-results')) {
                     document.defaultView.location.reload();
-                } else {
-                    runalyze.Overlay.refreshActivity(source, runalyzeEditUrl, runalyzeElevationUrl);
                 }
                 break;
             }
@@ -49,12 +50,6 @@ export function executeResponseCommands({ runalyze, document, fragmentLoader }) 
                 if (runalyzeRange === 'week' || runalyzeRange === 'month') {
                     rangeChanges.push(runalyzeRange);
                 }
-                break;
-            case 'reset-overlay-classes':
-                runalyze.Overlay.removeClasses();
-                break;
-            case 'close-overlay':
-                runalyze.Overlay.close();
                 break;
         }
     }
