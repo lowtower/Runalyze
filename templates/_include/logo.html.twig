@@ -1,4 +1,4 @@
 {# optional: class, url, title and compact (smaller) #}
 <a class="logo min-w-0 {{ class|default }}" href="{{ url|default(url('base_url')) }}"{% if title|default %} title="{{ title }}"{% endif %}>
-    <img src="{{ asset('assets/images/runalyze-logo.svg') }}" width="556" height="65" alt="Runalyze Next" class="block h-auto w-full {{ compact|default(false) ? 'max-w-32' : 'max-w-52' }}">
+    {{ include('_include/logo_image.html.twig', {class: compact|default(false) ? 'max-w-32' : 'max-w-52'}, with_context: false) }}
 </a>

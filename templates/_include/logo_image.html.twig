@@ -1,0 +1,7 @@
+{# optional: class #}
+{% set theme = config().general.colorTheme.themeName %}
+{% set dark_logo = asset('assets/images/runalyze-logo-dark.svg') %}
+<picture>
+    {% if theme is null %}<source media="(prefers-color-scheme: dark)" srcset="{{ dark_logo }}">{% endif %}
+    <img src="{{ theme == 'runalyze-dark' ? dark_logo : asset('assets/images/runalyze-logo.svg') }}" width="556" height="65" alt="Runalyze Next" class="block h-auto w-full {{ class|default('max-w-52') }}">
+</picture>

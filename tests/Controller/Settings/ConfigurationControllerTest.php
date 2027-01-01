@@ -10,6 +10,7 @@ use App\Entity\Sport;
 use App\Repository\ConfRepository;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\DomCrawler\Crawler;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -104,6 +105,20 @@ final class ConfigurationControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('#submit-info'));
     }
 
+    #[TestWith(['dark', 'runalyze-dark'])]
+    #[TestWith(['light', 'runalyze'])]
+    #[TestWith(['system', null])]
+    public function testPagesUseTheColorThemeOfTheAccount(string $setting, ?string $theme): void
+    {
+        self::getContainer()->get(ConfRepository::class)->updateOrInsert($this->Account, 'general', 'COLOR_THEME', $setting);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->request('GET', '/settings/general');
+
+        $this->assertSame($theme, $page->filter('html')->attr('data-theme'));
+        $this->assertSame($setting, $page->filter('select[name="COLOR_THEME"] option[selected]')->attr('value'));
+    }
+
     public function testChangedGeneralSettingsResetOnlyTheCachedValuesOfTheAccount(): void
     {
         $otherAccount = $this->registerUniqueAccount();
@@ -196,11 +211,11 @@ final class ConfigurationControllerTest extends AbstractFixturesAwareWebTestCase
 
         $form = $page->filter('form#config_tab_general');
         $this->assertCount(1, $form);
-        $this->assertCount(52, $form->filter('select, input:not([type="hidden"]):not([type="submit"])'));
+        $this->assertCount(53, $form->filter('select, input:not([type="hidden"]):not([type="submit"])'));
         $this->assertCount(17, $form->filter('input[type="checkbox"]'));
         $this->assertCount(17, $form->filter('input[type="hidden"][name$="_sent"]'));
         $this->assertCount(0, $form->filter('[name="RUNNINGSPORT"]'));
-        $this->assertCount(21, $form->filter('select'));
+        $this->assertCount(22, $form->filter('select'));
         $this->assertCount(1, $form->filter('button[data-runalyze-tooltip][aria-label="Help: for weather: Location"]'));
         $this->assertSame('m', $form->filter('#VO2MAX_CORRECTION_POSITIVE_ELEVATION + span')->text());
 
