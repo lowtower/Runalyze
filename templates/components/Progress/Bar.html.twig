@@ -8,5 +8,6 @@
     success: 'd-progress-success',
     warning: 'd-progress-warning',
     error: 'd-progress-error',
+    inverted: 'text-neutral-content',
 } %}
 <progress {{ attributes.defaults({class: 'd-progress ' ~ colors[color]}) }}{% if value is not null %} value="{{ min(value, max) }}"{% endif %} max="{{ max }}"></progress>
