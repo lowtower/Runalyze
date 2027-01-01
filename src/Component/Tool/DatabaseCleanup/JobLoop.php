@@ -5,6 +5,7 @@ namespace App\Component\Tool\DatabaseCleanup;
 use App\Component\Account\Athlete;
 use App\Component\Account\Gender;
 use App\Component\Activity\ActivityCalculator;
+use App\Component\Activity\BestEffort\BestEffortUpdater;
 use App\Component\Activity\Data\ActivityDetails;
 use App\Component\Activity\Data\RouteSeries;
 use App\Component\Activity\Data\TrackSeries;
@@ -26,6 +27,8 @@ class JobLoop extends Job
     public const string VO2MAX = 'activityVO2max';
 
     public const string TRIMP = 'activityTrimp';
+
+    public const string BEST_EFFORTS = 'activityBestEfforts';
 
     /**
      * Track data of all activities of a large account do not fit into memory.
@@ -64,6 +67,17 @@ class JobLoop extends Job
         if ($recalculateActivities) {
             $this->runActivityLoop();
         }
+
+        if ($this->isRequested(self::BEST_EFFORTS)) {
+            $this->calculateMissingBestEfforts();
+        }
+    }
+
+    private function calculateMissingBestEfforts(): void
+    {
+        $number = new BestEffortUpdater($this->connection, $this->DatabasePrefix)->calculateMissing($this->AccountId);
+
+        $this->addMessage(sprintf($this->translator->trans('Best efforts have been calculated for %d activities.'), $number));
     }
 
     protected function runRouteLoop(): void

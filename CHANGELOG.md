@@ -20,6 +20,12 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 > irreversible database migrations, see
 > [Back up and restore](https://github.com/lowtower/Runalyze/wiki/Backup-and-Restore).
 
+### 2027-01-01
+
+#### Added
+
+- The best efforts of an activity are stored on import: the best times from 400 m to the marathon and the best distance and measured power from 30 seconds to 2 hours (#877). Pauses count as time. *Calculate missing best efforts* in the database cleanup fills them for existing activities. Migration: `Version20270101150000`.
+
 ### 2026-12-31
 
 #### Added

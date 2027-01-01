@@ -19,6 +19,7 @@ If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-an
 
 - Run `php bin/download-data.php places` once on LAMP. It downloads about 200,000 settlements from [GeoNames](https://www.geonames.org/) and stores them in `data/places.sqlite`. Imports use this index for the titles of activities without a title in the file. Without the index, the title is the name of the sport. The Docker setup downloads the index at startup.
 - `Version20261231120000` adds the column `file_name` to the activities. Titles of existing activities do not change.
+- `Version20270101150000` adds the table `best_effort`. Run *Calculate missing best efforts* in the database cleanup once to fill it for existing activities. Backups do not contain this table, so run it after importing a backup too.
 - `Version20261228160000` adds the column `season_start` to the sports. Existing sports get January, so their season is the calendar year.
 
 ## Updating to the state of 2026-12-30 or later
