@@ -92,6 +92,20 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
         );
     }
 
+    public function testEachActivityOfADayHasItsOwnLinkWithSportDistanceAndDuration(): void
+    {
+        $cycling = $this->findSportOf($this->account, InternalSport::Cycling);
+        $run = $this->addActivity($this->running, '2020-03-02', 'Morning run', 10.0);
+        $ride = $this->addActivity($cycling, '2020-03-02', 'Evening ride', 30.0);
+
+        $links = $this->requestWeek('2020-03-05')->filter('ol')->first()->filter('li')->first()->filter('a');
+
+        $this->assertSame(['/activity/' . $run, '/activity/' . $ride], $links->extract(['href']));
+        $this->assertSame([$this->running->getImg(), $cycling->getImg()], $links->filter('i')->extract(['class']));
+        $this->assertStringContainsString('10.0 km 1:00:00 6:00', $links->first()->text());
+        $this->assertStringContainsString('30.0 km 1:00:00', $links->last()->text());
+    }
+
     public function testAReachedGoalIsNamed(): void
     {
         $this->setGoal('ziel_woche', '40');
@@ -109,7 +123,9 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
         $week = $this->requestWeek('2020-03-05');
 
         $this->assertStringContainsString('25% of your weekly goal', $week->text());
-        $this->assertStringContainsString('All sports: 2x, 2:00:00', $week->text());
+        $this->assertSame('70.0 km', str_replace("\u{00a0}", ' ', $week->filter('section p')->first()->text()));
+        $this->assertCount(2, $week->filter('section table')->first()->filter('tbody tr'));
+        $this->assertStringContainsString('Latest activity, Tue, Mar 3', $week->filter('section')->first()->text());
     }
 
     #[TestWith(['0', Plugin::STATE_ACTIVE])]

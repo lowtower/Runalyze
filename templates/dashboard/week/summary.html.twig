@@ -1,20 +1,22 @@
 {% set latest = week.latestActivity %}
+{% set totals = week.totals %}
+{% set sports = week.totalsBySport %}
 <section aria-label="{{ 'Weekly summary'|trans }}" class="flex flex-col gap-2 rounded-box bg-neutral px-4 py-3 text-white">
     <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <p class="font-display text-4xl leading-none tabular-nums">{{ distance(week.distance, decimals: 1).value }}<span class="text-lg"> {{ distance(0).unit }}</span></p>
+        <p class="font-display text-4xl leading-none tabular-nums">{{ distance(totals.distance, decimals: 1).value }}<span class="text-lg"> {{ distance(0).unit }}</span></p>
         <dl class="flex flex-wrap gap-x-5 gap-y-2">
-            <twig:Metric label="{{ 'Time'|trans }}" value="{{ week.duration|duration }}" compact inverted />
-            <twig:Metric label="{{ 'Activities'|trans }}" value="{{ week.sportActivities|length }}" compact inverted />
-            <twig:Metric label="{{ 'Elevation'|trans }}" value="{{ elevation(week.elevation).value }}" unit="{{ elevation(0).unit }}" compact inverted />
-            <twig:Metric label="{{ 'TRIMP'|trans }}" value="{{ week.trimp }}" compact inverted />
+            <twig:Metric label="{{ 'Time'|trans }}" value="{{ totals.duration|duration }}" compact inverted />
+            <twig:Metric label="{{ 'Activities'|trans }}" value="{{ totals.count }}" compact inverted />
+            <twig:Metric label="{{ 'Elevation'|trans }}" value="{{ elevation(totals.elevation).value }}" unit="{{ elevation(0).unit }}" compact inverted />
+            <twig:Metric label="{{ 'TRIMP'|trans }}" value="{{ totals.trimp }}" compact inverted />
         </dl>
 
         {% if latest %}
             {% set sketch = route_sketch(latest.geohashes) %}
             <div class="ms-auto flex min-w-0 items-center gap-3 max-sm:hidden">
                 <div class="min-w-0">
-                    <h2 class="wrap-anywhere"><a class="training inline-flex items-center gap-1.5 text-white no-underline hover:underline pointer-coarse:min-h-11" rel="{{ latest.id }}" href="{{ path('ActivityShow', {id: latest.id}) }}">{{ latest.title }} <i class="fa fa-chevron-right text-xs" aria-hidden="true"></i></a></h2>
-                    <p class="text-xs text-neutral-content">{{ latest.time|local_date('EEEMMMd') }}</p>
+                    <p class="text-xs text-neutral-content">{{ 'Latest activity'|trans }}, {{ latest.time|local_date('EEEMMMd') }}</p>
+                    <h2 class="wrap-anywhere"><a class="training inline-flex items-center gap-1.5 text-white no-underline hover:underline pointer-coarse:min-h-11" rel="{{ latest.id }}" href="{{ path('ActivityShow', {id: latest.id}) }}"><i class="{{ latest.sportIcon }}" aria-hidden="true"></i> {{ latest.title }} <i class="fa fa-chevron-right text-xs" aria-hidden="true"></i></a></h2>
                     <p class="text-xs tabular-nums">
                         {%- if latest.hasDistance %}{{ distance(latest.distance, decimals: 1) }}, {% endif %}{{ latest.duration|duration }}
                         {%- if latest.pace %}, {{ pace(latest.pace, latest.paceUnit) }}{% endif -%}
@@ -27,11 +29,34 @@
         {% endif %}
     </div>
 
-    <div class="flex flex-wrap justify-between gap-x-6 text-xs text-neutral-content">
-        <p>
-            {%- if week.goal is null -%}
-                {{ week.sportName }}
-            {%- elseif week.remainingDistance > 0 -%}
+    {% if sports|length > 1 %}
+        <table class="w-fit text-xs tabular-nums max-sm:w-full">
+            <thead class="sr-only">
+                <tr>
+                    {% for label in ['Sport', 'Activities', 'Distance', 'Time', 'Elevation', 'TRIMP'] %}<th scope="col">{{ label|trans }}</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for sport in sports %}
+                    <tr class="*:py-0.5 *:not-first:ps-3 *:not-first:text-end *:not-first:whitespace-nowrap sm:*:not-first:ps-5">
+                        <th scope="row" class="text-start font-semibold wrap-anywhere"><i class="{{ sport.icon }}" aria-hidden="true"></i> {{ sport.name }}</th>
+                        <td class="max-sm:hidden">{{ sport.totals.count }}x</td>
+                        <td>{% if sport.totals.distance > 0 %}{{ distance(sport.totals.distance, decimals: 1) }}{% endif %}</td>
+                        <td>{{ sport.totals.duration|duration }}</td>
+                        <td>{% if sport.totals.elevation > 0 %}{{ elevation(sport.totals.elevation) }}{% endif %}</td>
+                        <td><span class="text-neutral-content" aria-hidden="true">{{ 'TRIMP'|trans }}</span> {{ sport.totals.trimp }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% elseif sports and week.goal is null %}
+        <p class="text-xs font-semibold"><i class="{{ sports[0].icon }}" aria-hidden="true"></i> {{ sports[0].name }}</p>
+    {% endif %}
+
+    {% if week.goal is not null %}
+        <p class="text-xs text-neutral-content">
+            {{ week.sportName }}:
+            {% if week.remainingDistance > 0 -%}
                 {{ '%percent%% of your weekly goal of %goal%, %remaining% to go'|trans({
                     '%percent%': week.goalPercentage,
                     '%goal%': distance(week.goal, decimals: 0),
@@ -39,15 +64,9 @@
                 }) }}
             {%- else -%}
                 {{ 'Weekly goal of %goal% reached (%percent%%)'|trans({'%percent%': week.goalPercentage, '%goal%': distance(week.goal, decimals: 0)}) }}
-            {%- endif -%}
+            {%- endif %}
         </p>
-        {% if week.hasOtherSports %}
-            <p>{{ 'All sports'|trans }}: {{ week.activities|length }}x, {{ week.duration(true)|duration }}, {{ 'TRIMP'|trans }} {{ week.trimp(true) }}</p>
-        {% endif %}
-    </div>
-
-    {% if week.goal is not null %}
-        {% set total = max(week.goal, week.distance) %}
+        {% set total = max(week.goal, week.goalDistance) %}
         {% set offset = 0 %}
         <svg class="h-2 w-full rounded-full bg-white/20 text-white" role="img" aria-label="{{ '%percent% of the weekly goal'|trans({'%percent%': week.goalPercentage ~ '%'}) }}">
             {% for activity in week.sportActivities|filter(activity => activity.hasDistance) %}

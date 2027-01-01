@@ -1,25 +1,31 @@
+{# The route is the background of its activity and the whole area is the link. The only activity of a day uses the whole day, several ones share it. #}
 <ol aria-label="{{ 'Days of the week'|trans }}" class="grid grid-cols-7 gap-1 sm:gap-2">
     {% for day in days %}
-        <li class="flex min-w-0 flex-col gap-1 rounded-field border px-0.5 py-1.5 sm:p-2 {{ day.activities ? 'border-base-300 bg-base-100' : 'border-dashed border-outline text-muted' }}"{% if day.isToday %} aria-current="date"{% endif %}>
+        <li class="relative isolate flex min-w-0 flex-col gap-1 rounded-field border px-0.5 py-1.5 sm:p-2 {{ day.activities ? 'border-base-300 bg-base-100 [text-shadow:0_0_2px_var(--color-base-100),0_0_3px_var(--color-base-100),0_0_5px_var(--color-base-100)]' : 'border-dashed border-outline text-muted' }}"{% if day.isToday %} aria-current="date"{% endif %}>
             <p class="flex justify-center gap-1 sm:justify-between">
                 <span class="font-semibold{{ day.isToday ? ' text-primary underline underline-offset-4' : '' }}"><span aria-hidden="true">{{ day.date|local_date('ccc') }}</span><span class="sr-only">{{ day.date|local_date('ccccMMMMd') }}</span></span>
                 <span class="text-xs text-muted max-lg:hidden" aria-hidden="true">{{ day.date|local_date('MMMd') }}</span>
             </p>
             {% for activity in day.activities %}
                 {% set sketch = route_sketch(activity.geohashes) %}
-                <a class="training flex min-h-7 flex-col items-center sm:pointer-coarse:min-h-11 rounded-selector text-base-content no-underline hover:bg-base-200 sm:items-start" rel="{{ activity.id }}" href="{{ path('ActivityShow', {id: activity.id}) }}">
-                    <span class="sr-only">{{ activity.title }}:</span>
+                <a class="training flex min-h-7 flex-col items-center justify-end text-base-content no-underline outline-none after:absolute after:inset-0 after:rounded-field hover:after:bg-primary/10 focus-visible:after:outline-2 focus-visible:after:outline-primary sm:items-start sm:pointer-coarse:min-h-11{{ sketch ? ' min-h-16 sm:min-h-24' }}{{ day.activities|length > 1 ? ' relative -mx-0.5 grow px-0.5 not-first-of-type:border-t not-first-of-type:border-base-300 last:-mb-1.5 last:pb-1.5 sm:-mx-2 sm:px-2 sm:last:-mb-2 sm:last:pb-2' : ' max-h-16 grow sm:max-h-24' }}" rel="{{ activity.id }}" href="{{ path('ActivityShow', {id: activity.id}) }}">
+                    <span class="sr-only">{{ activity.title }}, {{ activity.sportName }}:</span>
                     {% if sketch %}
-                        <svg viewBox="-6 -6 112 112" class="my-1 h-8 w-full text-info sm:h-10" aria-hidden="true"><path d="{{ sketch }}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        <svg viewBox="-6 -6 112 112" class="absolute inset-x-0 top-0 -z-10 h-full max-h-24 w-full sm:max-h-32 text-info/40" aria-hidden="true"><path d="{{ sketch }}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     {% endif %}
-                    <span class="font-semibold tabular-nums max-sm:text-xs">
-                        {%- if activity.hasDistance -%}
-                            {{ distance(activity.distance, decimals: 1).value }}<span class="max-sm:sr-only"> {{ distance(0).unit }}</span>
-                        {%- else -%}
-                            {{ activity.duration|duration }}
-                        {%- endif -%}
+                    <span class="flex flex-col items-center font-semibold tabular-nums max-sm:text-xs sm:flex-row sm:gap-1">
+                        <i class="{{ activity.sportIcon }}" aria-hidden="true"></i>
+                        <span>
+                            {%- if activity.hasDistance -%}
+                                {{ distance(activity.distance, decimals: 1).value }}<span class="max-sm:sr-only"> {{ distance(0).unit }}</span>
+                            {%- else -%}
+                                {{ activity.duration|duration }}
+                            {%- endif -%}
+                        </span>
                     </span>
-                    {% if activity.pace %}<span class="text-xs text-muted tabular-nums max-sm:hidden">{{ pace(activity.pace, activity.paceUnit) }}</span>{% endif %}
+                    {% if activity.hasDistance %}
+                        <span class="flex flex-wrap gap-x-2 text-xs text-muted tabular-nums max-sm:hidden"><span>{{ activity.duration|duration }}</span> <span>{{ pace(activity.pace, activity.paceUnit) }}</span></span>
+                    {% endif %}
                 </a>
             {% else %}
                 <p class="text-xs max-sm:sr-only">{% if not day.isFuture and not day.isToday %}{{ 'Rest day'|trans }}{% endif %}</p>

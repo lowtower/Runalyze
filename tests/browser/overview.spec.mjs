@@ -121,6 +121,25 @@ test('an activity opens below the week', async ({ page }) => {
     expect(new URL(page.url()).pathname).toBe('/dashboard');
 });
 
+test('the whole area of each activity is its link', async ({ page }) => {
+    await waitForApplication(page);
+    const activities = page.getByRole('list', { name: 'Days of the week' }).getByRole('link');
+    await expect(activities).not.toHaveCount(0);
+
+    for (const activity of await activities.all()) {
+        const isOnlyOneOfTheDay = await activity.evaluate((link) => link.closest('li').querySelectorAll('a').length === 1);
+        const area = isOnlyOneOfTheDay ? activity.locator('xpath=ancestor::li') : activity;
+        await area.scrollIntoViewIfNeeded();
+
+        expect(await area.evaluate((element) => {
+            const { left, right, top, bottom } = element.getBoundingClientRect();
+            const points = [[left + 6, top + 6], [right - 6, top + 6], [(left + right) / 2, (top + bottom) / 2], [left + 6, bottom - 6], [right - 6, bottom - 6]];
+
+            return [...new Set(points.map(([x, y]) => document.elementFromPoint(x, y).closest('a')?.href))];
+        })).toEqual([await activity.evaluate((link) => link.href)]);
+    }
+});
+
 test('the week fits on a small phone', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
 

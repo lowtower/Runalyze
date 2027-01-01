@@ -12,7 +12,7 @@ final readonly class WeekOverview
 {
     /**
      * @param list<ActivitySummary> $activities in chronological order
-     * @param int $sportId sport of the goal and the totals
+     * @param int $sportId sport of the goal
      * @param ?float $goal [km]
      */
     public function __construct(
@@ -76,9 +76,29 @@ final readonly class WeekOverview
         return array_values(array_filter($this->activities, fn (ActivitySummary $activity): bool => $activity->sportId === $this->sportId));
     }
 
-    public function hasOtherSports(): bool
+    public function totals(): ActivityTotals
     {
-        return count($this->sportActivities()) < count($this->activities);
+        return ActivityTotals::of($this->activities);
+    }
+
+    /**
+     * @return list<SportTotals> longest duration first
+     */
+    public function totalsBySport(): array
+    {
+        $activitiesBySport = [];
+
+        foreach ($this->activities as $activity) {
+            $activitiesBySport[$activity->sportId][] = $activity;
+        }
+
+        $sports = array_map(
+            static fn (array $activities): SportTotals => new SportTotals($activities[0]->sportName, $activities[0]->sportIcon, ActivityTotals::of($activities)),
+            array_values($activitiesBySport)
+        );
+        usort($sports, static fn (SportTotals $first, SportTotals $second): int => $second->totals->duration <=> $first->totals->duration);
+
+        return $sports;
     }
 
     public function latestActivity(): ?ActivitySummary
@@ -89,35 +109,14 @@ final readonly class WeekOverview
     /**
      * @return float [km]
      */
-    public function distance(): float
+    public function goalDistance(): float
     {
-        return array_sum(array_map(static fn (ActivitySummary $activity): float => $activity->distance ?? 0.0, $this->sportActivities()));
-    }
-
-    /**
-     * @return float [s]
-     */
-    public function duration(bool $allSports = false): float
-    {
-        return array_sum(array_map(static fn (ActivitySummary $activity): float => $activity->duration, $allSports ? $this->activities : $this->sportActivities()));
-    }
-
-    /**
-     * @return int [m]
-     */
-    public function elevation(): int
-    {
-        return array_sum(array_map(static fn (ActivitySummary $activity): int => $activity->elevation ?? 0, $this->sportActivities()));
-    }
-
-    public function trimp(bool $allSports = false): int
-    {
-        return array_sum(array_map(static fn (ActivitySummary $activity): int => $activity->trimp ?? 0, $allSports ? $this->activities : $this->sportActivities()));
+        return ActivityTotals::of($this->sportActivities())->distance;
     }
 
     public function goalPercentage(): ?int
     {
-        return $this->goal === null ? null : (int) floor(100 * $this->distance() / $this->goal);
+        return $this->goal === null ? null : (int) floor(100 * $this->goalDistance() / $this->goal);
     }
 
     /**
@@ -125,6 +124,6 @@ final readonly class WeekOverview
      */
     public function remainingDistance(): float
     {
-        return max(0.0, ($this->goal ?? 0.0) - $this->distance());
+        return max(0.0, ($this->goal ?? 0.0) - $this->goalDistance());
     }
 }
