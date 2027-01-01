@@ -124,7 +124,7 @@ final class SubSegmentMaximization
                 $this->CurrentSum[$t] += $deltaData;
                 $this->CurrentLength[$t] += $deltaLength;
 
-                if ($this->CurrentLength[$t] >= $this->SegmentLengths[$t]) {
+                while ($this->CurrentLength[$t] >= $this->SegmentLengths[$t]) {
                     $overlengthFactor = $this->SegmentLengths[$t] / $this->CurrentLength[$t];
 
                     if ($this->CurrentSum[$t] * $overlengthFactor * $this->MinimizationFactor > $this->DataMax[$t] * $this->MinimizationFactor) {
@@ -133,11 +133,9 @@ final class SubSegmentMaximization
                         $this->DataMaxToIndex[$t] = $i;
                     }
 
-                    do {
-                        $this->CurrentSum[$t] -= $this->Data[$this->StartIndex[$t]];
-                        $this->CurrentLength[$t] -= $this->IndexData[$this->StartIndex[$t]];
-                        $this->StartIndex[$t]++;
-                    } while ($this->CurrentLength[$t] >= $this->SegmentLengths[$t]);
+                    $this->CurrentSum[$t] -= $this->Data[$this->StartIndex[$t]];
+                    $this->CurrentLength[$t] -= $this->IndexData[$this->StartIndex[$t]];
+                    $this->StartIndex[$t]++;
                 }
             }
         }
