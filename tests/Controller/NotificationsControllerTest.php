@@ -61,7 +61,9 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
         $crawler = $this->Client->request('GET', '/notifications');
 
         $this->assertStatusCode(200, $this->Client);
+        $this->assertSame('/_internal/notifications', $crawler->filter('meta[name="runalyze-notifications-list-url"]')->attr('content'));
         $this->assertSame('1', $crawler->filter('#new-notifications-menu')->attr('data-notifications-since'));
+        $this->assertCount(1, $crawler->filter('#new-notifications-menu summary .new-notifications-indicator[hidden]'));
         $this->assertCount(1, $crawler->filter('#new-notifications-menu button[type="button"][data-notifications-permission]'));
         $this->assertCount(1, $crawler->filter('#main #full-notifications-list[data-notifications-list]'));
         $this->assertCount(1, $crawler->filter('#panels'));

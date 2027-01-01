@@ -1,66 +1,61 @@
-export function createNotifications({ $, overlay, document, onEvery, now, getNotification, schedule }) {
-    const self = {};
-    let notificationSince = 1;
+import { redirectToLogin } from './reload-orchestrator.mjs';
+
+export function createNotifications({ fetch, overlay, document, onEvery, now, getNotification, schedule }) {
     let lastPollStartedAt = null;
     let pollInFlight = false;
     let initialized = false;
     const seenIds = new Set();
     const confirmedReadIds = new Set();
-    const pendingReadIds = new Set();
+    const pendingReadIds = new Map();
     let readAllPending = false;
     let readGeneration = 0;
-    let activeList = $();
+    let activeList;
     let permissionPending = false;
+    let menu;
+    let newIndicator;
+    let noNewMessage;
+    let internalLink;
+    let externalLink;
+    let noLink;
+    let permissionButton;
 
-    const elements = {
-        menu: [],
-        newIndicator: [],
-        noNewMessage: [],
-        internalLink: [],
-        externalLink: [],
-        noLink: []
-    };
+    const meta = name => document.querySelector('meta[name="runalyze-notifications-' + name + '"]')?.content;
+    const rows = root => root?.querySelectorAll('li[data-id]') || [];
+    const readId = row => Number(row.dataset.id);
+    const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+    const loginRedirect = response => redirectToLogin(document.defaultView, response.headers?.get('X-Runalyze-Login-Url'));
 
-    function initElements() {
-        elements.menu = $('#new-notifications-menu');
-        elements.newIndicator = elements.menu.find('.new-notifications-indicator');
-        elements.noNewMessage = elements.menu.find('.no-notifications-messages');
-        elements.internalLink = $('#tpl-notification-message-with-internal-link').remove().prop('hidden', false).removeAttr('id');
-        elements.externalLink = $('#tpl-notification-message-with-external-link').remove().prop('hidden', false).removeAttr('id');
-        elements.noLink = $('#tpl-notification-message-without-link').remove().prop('hidden', false).removeAttr('id');
-
-        bindNotificationLinks();
-        bindPermissionControl();
+    function takeTemplate(id) {
+        const template = document.getElementById(id);
+        template.remove();
+        template.hidden = false;
+        template.removeAttribute('id');
+        return template;
     }
 
     function updatePermissionControl() {
         const Notification = getNotification();
-        const button = elements.menu.find('[data-notifications-permission]');
         const canRequest = Notification?.permission === 'default' && typeof Notification.requestPermission === 'function';
-        button.parent().prop('hidden', !canRequest);
-        button.prop('disabled', permissionPending);
+        permissionButton.parentElement.hidden = !canRequest;
+        permissionButton.disabled = permissionPending;
     }
 
-    function bindPermissionControl() {
-        const button = elements.menu.find('[data-notifications-permission]');
-        button.on('click.notifications', async function () {
-            const Notification = getNotification();
-            if (permissionPending || Notification?.permission !== 'default' || typeof Notification.requestPermission !== 'function') {
-                return;
-            }
+    async function requestPermission() {
+        const Notification = getNotification();
+        if (permissionPending || Notification?.permission !== 'default' || typeof Notification.requestPermission !== 'function') {
+            return;
+        }
 
-            permissionPending = true;
-            updatePermissionControl();
-            try {
-                await Notification.requestPermission();
-            } catch {
-                // Permission requests may be rejected by the browser.
-            } finally {
-                permissionPending = false;
-                updatePermissionControl();
-            }
-        });
+        permissionPending = true;
         updatePermissionControl();
+        try {
+            await Notification.requestPermission();
+        } catch {
+            // Permission requests may be rejected by the browser.
+        } finally {
+            permissionPending = false;
+            updatePermissionControl();
+        }
     }
 
     function showDesktopNotification(message) {
@@ -73,7 +68,7 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
         try {
             const notification = new Notification('RUNALYZE', {
                 body: message.text,
-                icon: elements.menu.attr('data-notifications-icon') || undefined,
+                icon: menu.dataset.notificationsIcon || undefined,
                 timestamp: message.createdAt * 1000
             });
             schedule(() => notification.close(), 3500);
@@ -82,40 +77,52 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
         }
     }
 
-    function initCronjob() {
-        onEvery(60, checkForNewMessages);
-    }
-
     function postReadRequest(preference, id) {
-        const url = document.querySelector('meta[name="runalyze-notifications-' + preference + '-url"]')?.content;
-        const token = document.querySelector('meta[name="runalyze-notifications-read-token"]')?.content;
+        const url = meta(preference + '-url');
+        const token = meta('read-token');
         if (!url || !token) {
             return;
         }
 
-        return $.ajax({
-            url: id === undefined ? url : url.replace('notification-id', encodeURIComponent(String(id))),
-            type: 'POST',
-            data: { _token: token }
-        });
-    }
-
-    function matchingRows(rows, id) {
-        return rows.filter(function () {
-            return $(this).data('id') === id;
-        });
+        return fetch(id === undefined ? url : url.replace('notification-id', encodeURIComponent(String(id))), {
+            method: 'POST',
+            body: new URLSearchParams({ _token: token }),
+            headers,
+            keepalive: true
+        }).then(async response => {
+            if (loginRedirect(response)) {
+                return 'login';
+            }
+            if (!response.ok || response.redirected) {
+                return false;
+            }
+            await response.json();
+            return true;
+        }).catch(() => false);
     }
 
     function syncListReadState() {
-        activeList.find('.is-new[data-id]').each(function () {
-            if (confirmedReadIds.has($(this).data('id'))) {
-                $(this).removeClass('is-new');
+        for (const row of rows(activeList)) {
+            if (confirmedReadIds.has(readId(row))) {
+                row.classList.remove('is-new');
             }
-        });
+        }
+
+        const readAllLink = activeList?.querySelector('.read-all-notifications-link');
+        if (readAllLink) {
+            readAllLink.parentElement.hidden = !activeList.querySelector('.is-new');
+        }
+    }
+
+    function checkNewState() {
+        newIndicator.hidden = !menu.querySelector('.notification-message.is-new');
     }
 
     function markRead(id) {
-        if (id === undefined || confirmedReadIds.has(id) || pendingReadIds.has(id) || readAllPending) {
+        if (pendingReadIds.has(id)) {
+            return pendingReadIds.get(id);
+        }
+        if (!Number.isInteger(id) || confirmedReadIds.has(id) || readAllPending) {
             return;
         }
 
@@ -124,29 +131,43 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
             return;
         }
 
-        pendingReadIds.add(id);
         readGeneration++;
-        request.done(function () {
-            confirmedReadIds.add(id);
-            matchingRows(elements.menu.find('.notification-message'), id).removeClass('is-new');
-            syncListReadState();
-            checkNewState();
-        }).always(function () {
-            pendingReadIds.delete(id);
-        });
-
-        return request;
+        const completion = request.then(success => {
+            if (success === true) {
+                confirmedReadIds.add(id);
+                for (const row of rows(menu)) {
+                    if (readId(row) === id) {
+                        row.classList.remove('is-new');
+                    }
+                }
+                syncListReadState();
+                checkNewState();
+            }
+            return success;
+        }).finally(() => pendingReadIds.delete(id));
+        pendingReadIds.set(id, completion);
+        return completion;
     }
 
-    function markAllRead() {
+    function clearMenu() {
+        for (const row of rows(menu)) {
+            row.remove();
+        }
+        noNewMessage.hidden = false;
+        newIndicator.hidden = true;
+    }
+
+    async function markAllRead() {
         if (readAllPending || pendingReadIds.size) {
             return;
         }
 
         const ids = new Set(seenIds);
-        activeList.find('.is-new[data-id]').each(function () {
-            ids.add($(this).data('id'));
-        });
+        for (const row of rows(activeList)) {
+            if (row.classList.contains('is-new')) {
+                ids.add(readId(row));
+            }
+        }
 
         const request = postReadRequest('read-all');
         if (!request) {
@@ -155,53 +176,57 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
 
         readAllPending = true;
         readGeneration++;
-        request.done(function () {
-            for (const id of ids) {
-                confirmedReadIds.add(id);
-            }
-
-            syncListReadState();
-            if (!activeList.find('.is-new').length) {
-                activeList.find('.read-all-notifications-link').parent().hide();
-            }
-            clearMenu();
-        }).always(function () {
-            readAllPending = false;
-        });
-    }
-
-    function bindReadLinks(rows) {
-        rows.off('click.notifications').on('click.notifications', function () {
-            if ($(this).hasClass('is-new')) {
-                markRead($(this).data('id'));
-            }
-        });
-
-        rows.find('a.internal').off('click.notifications').on('click.notifications', function (event) {
-            const row = $(this).closest('li');
-            const request = row.hasClass('is-new') ? markRead(row.data('id')) : undefined;
-
-            if ($(this).data('size') === 'page') {
-                if (request && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-                    const href = this.href;
-                    request.always(() => document.defaultView.location.assign(href));
-                    return false;
+        try {
+            if (await request === true) {
+                for (const id of ids) {
+                    confirmedReadIds.add(id);
                 }
-
-                return;
+                syncListReadState();
+                clearMenu();
             }
-
-            overlay.load($(this).attr('href'), { size: $(this).data('size') || 'normal' });
-            return false;
-        });
+        } finally {
+            readAllPending = false;
+        }
     }
 
-    function bindNotificationLinks() {
-        bindReadLinks(elements.menu.find('.notification-message'));
-        overlay.bindLinks();
+    function handleClick(event) {
+        const target = event.target;
+        const readAllLink = target.closest('.read-all-notifications-link');
+        if (activeList?.contains(readAllLink)) {
+            event.preventDefault();
+            markAllRead();
+            return;
+        }
+
+        const row = target.closest('li[data-id]');
+        if (!row || (!menu.contains(row) && !activeList?.contains(row))) {
+            return;
+        }
+
+        const request = row.classList.contains('is-new') ? markRead(readId(row)) : undefined;
+        const link = target.closest('a.internal');
+        if (!link || !row.contains(link) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+            return;
+        }
+
+        if (link.dataset.size === 'page') {
+            if (request) {
+                event.preventDefault();
+                const href = link.href;
+                request.then(result => {
+                    if (result !== 'login') {
+                        document.defaultView.location.assign(href);
+                    }
+                });
+            }
+            return;
+        }
+
+        event.preventDefault();
+        overlay.load(link.getAttribute('href'), { size: link.dataset.size || 'normal' });
     }
 
-    function checkForNewMessages() {
+    async function checkForNewMessages() {
         updatePermissionControl();
         const startedAt = Math.floor(now() / 1000);
         const elapsed = startedAt - lastPollStartedAt;
@@ -209,103 +234,89 @@ export function createNotifications({ $, overlay, document, onEvery, now, getNot
             return;
         }
 
+        const url = meta('list-url');
+        if (!url) {
+            return;
+        }
+
         pollInFlight = true;
         lastPollStartedAt = startedAt;
         const generation = readGeneration;
 
-        // Keep the unread query's lower bound stable: a later commit can have an older creation timestamp.
-        $.getJSON('_internal/notifications?last_request=' + notificationSince).always(function () {
-            pollInFlight = false;
-        }).done(function (data) {
-            if (generation !== readGeneration) {
+        try {
+            // Keep the unread query's lower bound stable: a later commit can have an older creation timestamp.
+            const response = await fetch(url + '?' + new URLSearchParams({ last_request: menu.dataset.notificationsSince || '1' }), {
+                method: 'GET',
+                headers
+            });
+            if (loginRedirect(response) || !response.ok || response.redirected) {
+                return;
+            }
+            const data = await response.json();
+            if (generation !== readGeneration || !Array.isArray(data)) {
                 return;
             }
 
-            $.each(data, function (key, val) {
-                if (seenIds.has(val.id) || confirmedReadIds.has(val.id)) {
-                    return;
+            for (const message of data) {
+                if (seenIds.has(message.id) || confirmedReadIds.has(message.id)) {
+                    continue;
                 }
 
-                let li;
-
-                if ('' == val.link) {
-                    li = elements.noLink.clone();
-                } else if ('external' == val.size) {
-                    li = elements.externalLink.clone();
-                    li.find('a').attr('href', val.link);
-                } else {
-                    li = elements.internalLink.clone();
-                    li.find('a').attr('href', val.link).data('size', val.size || 'normal');
+                const row = (message.link === '' ? noLink : (message.size === 'external' ? externalLink : internalLink)).cloneNode(true);
+                if (message.link !== '') {
+                    const link = row.querySelector('a');
+                    link.setAttribute('href', message.link);
+                    if (message.size !== 'external') {
+                        link.dataset.size = message.size || 'normal';
+                    }
                 }
 
-                li.data('id', val.id);
-                li.find('span:not(.no-link)').text(val.text);
+                row.dataset.id = message.id;
+                row.querySelector('span:not(.no-link)').textContent = message.text;
+                noNewMessage.after(row);
+                noNewMessage.hidden = true;
+                seenIds.add(message.id);
 
-                li.insertAfter(elements.noNewMessage);
-                elements.noNewMessage.prop('hidden', true);
-                seenIds.add(val.id);
-
-                showDesktopNotification(val);
-            });
+                showDesktopNotification(message);
+            }
 
             checkNewState();
-            bindNotificationLinks();
-        });
+        } catch {
+            // A failed poll leaves the existing unread state intact.
+        } finally {
+            pollInFlight = false;
+        }
     }
 
-    function checkNewState() {
-        const status = elements.menu.find('.notification-message.is-new').length == 0;
+    return {
+        init() {
+            if (initialized) {
+                return;
+            }
 
-        elements.newIndicator.prop('hidden', status);
-    }
+            menu = document.getElementById('new-notifications-menu');
+            if (!menu) {
+                return;
+            }
 
-    function clearMenu() {
-        elements.menu.find('.notification-message').remove();
-        elements.noNewMessage.prop('hidden', false);
-        elements.newIndicator.prop('hidden', true);
-    }
+            newIndicator = menu.querySelector('.new-notifications-indicator');
+            noNewMessage = menu.querySelector('.no-notifications-messages');
+            internalLink = takeTemplate('tpl-notification-message-with-internal-link');
+            externalLink = takeTemplate('tpl-notification-message-with-external-link');
+            noLink = takeTemplate('tpl-notification-message-without-link');
+            permissionButton = menu.querySelector('[data-notifications-permission]');
+            permissionButton.addEventListener('click', requestPermission);
+            document.addEventListener('click', handleClick);
 
-    self.init = function() {
-        if (initialized) {
-            return;
-        }
+            initialized = true;
+            onEvery(60, checkForNewMessages);
+            checkNewState();
+            checkForNewMessages();
+        },
 
-        const menu = document.getElementById('new-notifications-menu');
-        if (!menu) {
-            return;
-        }
-
-        const initialRequestTime = menu.dataset.notificationsSince;
-        if (initialRequestTime !== undefined) {
-            notificationSince = Number(initialRequestTime);
-        }
-
-        initElements();
-        initialized = true;
-        initCronjob();
-        checkNewState();
-        checkForNewMessages(); // As long as base_logged_in.twig.html does not include current notifications
-    };
-
-    self.setLastRequestTime = function (timestamp) {
-        notificationSince = timestamp;
-    };
-
-    self.bindToList = function (selector) {
-        activeList = $(selector);
-        syncListReadState();
-        bindReadLinks(activeList.find('li[data-id]'));
-
-        const readAllLink = activeList.find('.read-all-notifications-link');
-        readAllLink.off('click.notifications').on('click.notifications', function (event) {
-            event.preventDefault();
-            markAllRead();
-        });
-
-        if (!activeList.find('.is-new').length) {
-            readAllLink.parent().hide();
+        bindToList(list) {
+            activeList = list;
+            syncListReadState();
         }
     };
-
-    return self;
 }

@@ -518,6 +518,61 @@ test('help and notifications open as native pages on a phone', async ({ page }) 
     }
 });
 
+test('notification reads use native requests and wait for confirmation', async ({ page }) => {
+    let poll;
+    const writes = [];
+    await page.route('**/_internal/notifications?last_request=1', route => {
+        if (poll) return route.fulfill({ json: [] });
+        poll = route;
+    });
+    await page.route('**/_internal/notifications/read/*', route => { writes.push(route); });
+    await page.goto('/dashboard');
+    await waitForApplication(page);
+    await expect.poll(() => Boolean(poll)).toBe(true);
+    expect(poll.request().resourceType()).toBe('fetch');
+    expect(poll.request().headers()['x-requested-with']).toBe('XMLHttpRequest');
+    await expect(page.locator('[data-runalyze-request-progress]')).toBeHidden();
+
+    await poll.fulfill({ json: [
+        { id: 21, link: '', text: 'Read this notification', size: 'external', createdAt: 10 },
+        { id: 22, link: '/notifications', text: 'Open notifications', size: 'page', createdAt: 10 }
+    ] });
+    const menu = page.locator('#new-notifications-menu');
+    const badge = menu.locator('.new-notifications-indicator');
+    await expect(badge).toBeVisible();
+    await menu.locator('summary').click();
+
+    const row = menu.locator('[data-id="21"]');
+    await row.click();
+    await expect.poll(() => writes.length).toBe(1);
+    expect(writes[0].request().method()).toBe('POST');
+    expect(writes[0].request().resourceType()).toBe('fetch');
+    expect(new URLSearchParams(writes[0].request().postData()).get('_token'))
+        .toBe(await page.locator('meta[name="runalyze-notifications-read-token"]').getAttribute('content'));
+    await expect(row).toHaveClass(/is-new/);
+    await writes[0].fulfill({ json: {} });
+    await expect(row).not.toHaveClass(/is-new/);
+
+    await menu.getByRole('link', { name: 'Open notifications', exact: true }).click();
+    await expect.poll(() => writes.length).toBe(2);
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await writes[1].fulfill({ json: {} });
+    await expect(page).toHaveURL(/\/notifications$/);
+    await waitForApplication(page);
+    await expect(page.locator('#main #full-notifications-list')).toBeVisible();
+});
+
+test('native notification polling handles an expired session', async ({ page }) => {
+    await page.route('**/_internal/notifications?last_request=1', route => route.fulfill({
+        headers: { 'X-Runalyze-Login-Url': '/en/login' },
+        body: 'Login required'
+    }));
+    await page.route('**/en/login', route => route.fulfill({ body: 'Session expired' }));
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/en\/login$/);
+    await expect(page.getByText('Session expired')).toBeVisible();
+});
+
 test('request progress follows concurrent requests and ignores background polling', async ({ page }) => {
     const progress = page.locator('[data-runalyze-request-progress]');
     await expect(progress).toHaveCount(1);
