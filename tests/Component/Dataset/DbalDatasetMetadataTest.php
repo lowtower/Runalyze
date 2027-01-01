@@ -19,6 +19,7 @@ use App\Tests\Fake\FakeTranslator;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -69,6 +70,41 @@ final class DbalDatasetMetadataTest extends TestCase
         $this->assertSame('Foreign equipment', $viewer->equipment(6)->name);
         $this->assertSame('Foreign tag', $viewer->tag(8)->name);
         $this->assertNull($viewer->sport(1)->id);
+    }
+
+    /**
+     * @param array<int, int> $expected
+     */
+    #[DataProvider('heartRateSeries')]
+    public function testHeartRateHistogramOfAnActivity(array $expected, ?string $time, ?string $heartRate, int $accountId = 10): void
+    {
+        $this->connection->executeStatement('CREATE TABLE custom_trackdata (activityid INTEGER, accountid INTEGER, time TEXT, heartrate TEXT)');
+        $this->connection->executeStatement('INSERT INTO custom_trackdata VALUES (42, ?, ?, ?)', [$accountId, $time, $heartRate]);
+
+        $this->assertSame($expected, new DbalDatasetMetadata($this->connection, 10, 'custom_')->heartRateHistogram(42));
+    }
+
+    /**
+     * @return iterable<string, array{0: array<int, int>, 1: string|null, 2: string|null, 3?: int}>
+     */
+    public static function heartRateSeries(): iterable
+    {
+        yield 'seconds by ascending heart rate, missing values are ignored' => [[
+            120 => 15,
+            140 => 5,
+        ], '5|10|15|20|30', '120|140||0|120'];
+        yield 'no heart rate' => [[], '5|10', null];
+        yield 'no time' => [[], null, '120|130'];
+        yield 'time is not ascending' => [[], '10|5', '120|130'];
+        yield 'more heart rates than points in time' => [[], '5', '120|130'];
+        yield 'activity of another account' => [[], '5|10', '120|130', 20];
+    }
+
+    public function testActivityWithoutTrackDataHasNoHeartRateHistogram(): void
+    {
+        $this->connection->executeStatement('CREATE TABLE custom_trackdata (activityid INTEGER, accountid INTEGER, time TEXT, heartrate TEXT)');
+
+        $this->assertSame([], new DbalDatasetMetadata($this->connection, 10, 'custom_')->heartRateHistogram(42));
     }
 
     public function testSportOrderingRemainsExplicitAfterMetadataWasLoaded(): void
