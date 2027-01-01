@@ -19,6 +19,6 @@ export function registerApplicationLifecycle(fragmentLoader) {
     registerFieldsetControls(document, (key, expanded) => globalThis.Runalyze.Config.setActivityFormLegend(key, expanded));
     registerFeatureLifecycle(fragmentLoader);
     registerDashboardLifecycle();
-    registerChartLifecycle();
+    registerChartLifecycle(() => globalThis.Runalyze.Maps);
     registerMapLoader();
 }

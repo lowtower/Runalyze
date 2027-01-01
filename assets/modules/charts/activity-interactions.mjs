@@ -98,7 +98,7 @@ export function connectRangeSelection(element, chart, specification, frame, even
 }
 
 export function connectRouteMarker(element, chart, specification, {
-    getLeaflet = () => globalThis.RunalyzeLeaflet
+    getLeaflet = () => undefined
 } = {}) {
     const route = specification.route;
     if (!route || !Number.isInteger(route.activityId) || route.activityId <= 0
