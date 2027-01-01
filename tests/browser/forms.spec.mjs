@@ -508,6 +508,38 @@ test('a help icon works on a touchscreen and retains a native title without Java
     }
 });
 
+test('sport zone prototypes are not submitted when JavaScript is disabled', async ({ page, browser }) => {
+    await page.goto('/settings/sport');
+    await page.getByRole('link', { name: 'Running', exact: true }).click();
+    await waitForApplication(page);
+
+    const context = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() });
+    try {
+        const plain = await context.newPage();
+        await plain.goto(page.url());
+        const form = plain.locator('form[name="sport"]');
+        await expect(form.locator('template.bound-prototype')).toHaveCount(2);
+        const names = await form.evaluate(element => [...new FormData(element).keys()]);
+        expect(names.filter(name => name.includes('__name__'))).toEqual([]);
+    } finally {
+        await context.close();
+    }
+});
+
+test('general settings sections open exclusively with the keyboard', async ({ page }) => {
+    await page.goto('/settings/general');
+    await waitForApplication(page);
+    const legends = page.locator('#main legend[data-runalyze-fieldset-exclusive] > button');
+    await expect(legends.first()).toHaveAttribute('aria-expanded', 'true');
+    await expect(legends.nth(1)).toHaveAttribute('aria-expanded', 'false');
+    await legends.nth(1).press('Enter');
+    await expect(legends.first()).toHaveAttribute('aria-expanded', 'false');
+    await expect(legends.nth(1)).toHaveAttribute('aria-expanded', 'true');
+    await expect(legends.nth(1)).toBeFocused();
+    await legends.nth(1).press('Space');
+    await expect(legends.nth(1)).toHaveAttribute('aria-expanded', 'true');
+});
+
 test('zones and the icon of a sport can be changed', async ({ page }) => {
     await page.goto('/settings/sport');
     await page.getByRole('link', { name: 'Running', exact: true }).click();
@@ -521,6 +553,15 @@ test('zones and the icon of a sport can be changed', async ({ page }) => {
     await expect(zones.getByRole('textbox', { name: 'Name' }).last()).toHaveValue('Tempo');
     await expect(zones.getByRole('listitem')).toHaveCount(count + 2);
     await zones.getByRole('button', { name: 'Remove' }).last().click();
+    await expect(zones.getByRole('listitem')).toHaveCount(count + 1);
+    const heartRate = page.getByRole('group', { name: 'Heart rate zones' });
+    const heartRateCount = await heartRate.getByRole('listitem').count();
+    await heartRate.getByRole('button', { name: 'add new zone', exact: true }).click();
+    await heartRate.getByRole('textbox').last().fill('165');
+    await heartRate.getByRole('button', { name: 'Copy' }).last().press('Enter');
+    await expect(heartRate.getByRole('textbox').last()).toHaveValue('165');
+    await heartRate.getByRole('button', { name: 'Remove' }).last().press('Enter');
+    await expect(heartRate.getByRole('listitem')).toHaveCount(heartRateCount + 1);
     await expect(zones.getByRole('listitem')).toHaveCount(count + 1);
 
     const icon = page.locator('summary[aria-label^="Icon"]');

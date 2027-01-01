@@ -3,16 +3,18 @@ export function setFieldsetExpanded(fieldset, expanded) {
     fieldset.querySelector(':scope > legend > button[aria-expanded]')?.setAttribute('aria-expanded', String(expanded));
 }
 
-export function initializeFieldsetControls({ $, runalyze, browser }) {
-    const selector = 'fieldset > legend[data-runalyze-fieldset-toggle]';
-    $(browser.document).off('click.runalyzeFieldset', selector).on('click.runalyzeFieldset', selector, function (event) {
-        const fieldset = this.parentElement;
+export function registerFieldsetControls(root, savePreference) {
+    root.addEventListener('click', event => {
+        const legend = event.target instanceof Element
+            ? event.target.closest('fieldset > legend[data-runalyze-fieldset-toggle]')
+            : null;
+        const fieldset = legend?.parentElement;
         if (!fieldset?.matches('fieldset')) {
             return;
         }
 
         event.preventDefault();
-        if (this.hasAttribute('data-runalyze-fieldset-exclusive')) {
+        if (legend.hasAttribute('data-runalyze-fieldset-exclusive')) {
             for (const sibling of fieldset.parentElement.children) {
                 if (sibling !== fieldset && sibling.matches('fieldset')) {
                     setFieldsetExpanded(sibling, false);
@@ -23,9 +25,9 @@ export function initializeFieldsetControls({ $, runalyze, browser }) {
             setFieldsetExpanded(fieldset, fieldset.classList.contains('collapsed'));
         }
 
-        const key = this.dataset.runalyzeFieldsetToggle;
+        const key = legend.dataset.runalyzeFieldsetToggle;
         if (key) {
-            runalyze.Config.setActivityFormLegend(key, !fieldset.classList.contains('collapsed'));
+            savePreference(key, !fieldset.classList.contains('collapsed'));
         }
     });
 }
