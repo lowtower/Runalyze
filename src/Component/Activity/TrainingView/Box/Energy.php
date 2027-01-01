@@ -27,7 +27,8 @@ class Energy extends ValueBox
             $Context->activity()
                 ->energySource() === EnergySource::Estimated
                 ? IconRenderer::render('fa-calculator unimportant atRight', $translator->trans('This value has been estimated.'))
-                : ''
+                : '',
+            'energy'
         );
     }
 }

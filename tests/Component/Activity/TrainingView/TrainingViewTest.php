@@ -916,6 +916,7 @@ final class TrainingViewTest extends KernelTestCase
                     if ($tab['key'] === 'fitdetails') {
                         $values = array_column($tab['table']['rows'], 'value', 'desc');
                         $this->assertSame($expected, $values['New lactate threshold (bpm | pace):']);
+                        $this->assertSame('lactate-threshold', array_column($tab['table']['rows'], 'glossary', 'desc')['New lactate threshold (bpm | pace):']);
                         return;
                     }
                 }

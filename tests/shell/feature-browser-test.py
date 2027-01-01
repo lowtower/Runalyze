@@ -376,15 +376,19 @@ try {
         document.querySelector(selector).dispatchEvent(event);
         return event.defaultPrevented;
     };
+    captureNative();
+    const beforeForm = nativeRequests.length;
     allow = false;
     equal(submit('#feature-form'), true);
+    equal(nativeRequests.length, beforeForm);
     equal(requests.length, 0);
     allow = true;
     equal(submit('#feature-form'), true);
-    equal(requests.length, 1);
-    equal(requests[0].target, 'ajax');
-    equal(requests[0].url, '/save');
-    equal(JSON.stringify(requests[0].data), JSON.stringify([{name: 'name', value: 'run'}, {name: 'name', value: 'again'}, {name: 'check', value: 'yes'}, {name: 'notes', value: 'one\\r\\ntwo'}, {name: 'submit', value: 'submit'}]));
+    equal(requests.length, 0);
+    equal(nativeRequests.length, beforeForm + 1);
+    equal(JSON.stringify([...nativeRequests.at(-1).options.body]), JSON.stringify([['name', 'run'], ['name', 'again'], ['check', 'yes'], ['notes', 'one\\r\\ntwo'], ['submit', 'submit']]));
+    await assertNative('ajax', '/save', 'POST');
+    equal(reloads, 1);
     const confirmationForm = $('<form data-confirm="Delete?" id="native-confirm"><button>Delete</button></form>').appendTo('#container');
     allow = false;
     equal(submit('#native-confirm'), true);
@@ -393,16 +397,15 @@ try {
     confirmationForm.remove();
 
     $('<button type="button" id="post-button" data-runalyze-post-url="/post?strategy=none" data-target="ajax" data-csrf-token="secret">Post</button>').appendTo('#container');
-    captureNative();
     $('#post-button')[0].click();
-    equal(requests.length, 1);
-    equal(nativeRequests.length, 2);
+    equal(requests.length, 0);
+    equal(nativeRequests.length, beforeForm + 2);
     equal(nativeRequests.at(-1).options.body.get('_token'), 'secret');
     await assertNative('ajax', '/post?strategy=none', 'POST');
     $('#post-button').removeAttr('data-csrf-token');
     click('#post-button');
-    equal(requests.length, 1);
-    equal(nativeRequests.length, 2);
+    equal(requests.length, 0);
+    equal(nativeRequests.length, beforeForm + 2);
     $('#post-button').remove();
 
     const beforeNavigation = nativeRequests.length;
@@ -420,11 +423,11 @@ try {
     equal($('#publicList').text(), 'Public list');
     click('#noop');
     equal(nativeRequests.length, beforeNavigation + 2);
-    equal(requests.length, 1);
-    window.fetch = originalFetch;
+    equal(requests.length, 0);
     equal(reloads, 1);
     $('#feature-form').addClass('no-automatic-reload');
     equal(submit('#feature-form'), true);
+    await assertNative('ajax', '/save', 'POST');
     equal(reloads, 1);
     $('#ajax').html('<form class="ajax" id="search" action="/search"><input type="hidden" name="id" value="42"><input type="hidden" name="page" value="1"><input name="distance" value="5"><input type="checkbox" name="send-to-multi-editor" value="1"><input type="submit"></form><div id="searchResult"><table><tbody><tr id="search-row" data-activity-result><td><div class="submenu"><span id="privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div>');
     let privacyChanges = 0;
@@ -442,12 +445,12 @@ try {
     };
     // The form and result were inserted without another lifecycle hook.
     equal(submit('#search'), true);
-    equal(requests.at(-1).target, 'searchResult');
-    equal(requests.at(-1).url, '/search?pager=true');
-    const beforePrivacy = requests.length;
+    await assertNative('searchResult', '/search?pager=true', 'POST');
+    const beforePrivacy = nativeRequests.length;
     document.getElementById('privacy-action').click();
     equal(privacyChanges, 1);
-    equal(requests.length, beforePrivacy + 1);
+    equal(nativeRequests.length, beforePrivacy + 1);
+    await assertNative('searchResult', '/search?pager=true', 'POST');
     document.getElementById('delete-action').click();
     equal(deletions, 1);
     equal($('#search-row').length, 0);
@@ -458,36 +461,34 @@ try {
             '</div>');
         initialize();
     };
-    const assertSearchPage = (selector, page) => {
-        const before = requests.length;
+    const assertSearchPage = async (selector, page) => {
+        const before = nativeRequests.length;
         click(selector);
-        equal(requests.length, before + 1);
-        equal(requests.at(-1).target, 'searchResult');
-        equal(requests.at(-1).url, '/search?pager=true');
-        equal(requests.at(-1).data.find(field => field.name === 'page').value, String(page));
-        equal(requests.at(-1).data.find(field => field.name === 'distance').value, '5');
+        equal(nativeRequests.length, before + 1);
+        equal(nativeRequests.at(-1).options.body.get('page'), String(page));
+        equal(nativeRequests.at(-1).options.body.get('distance'), '5');
+        await assertNative('searchResult', '/search?pager=true', 'POST');
     };
     renderSearchPage(null, 2);
     initialize();
     initialize();
-    assertSearchPage('#search-next i', 2);
-    assertSearchPage('#search-next i', 2);
+    await assertSearchPage('#search-next i', 2);
+    await assertSearchPage('#search-next i', 2);
     renderSearchPage(1, 3);
     $('#search input[name="page"]').val('1');
-    assertSearchPage('#search-next', 3);
+    await assertSearchPage('#search-next', 3);
     renderSearchPage(2, null);
-    assertSearchPage('#search-back', 2);
+    await assertSearchPage('#search-back', 2);
     renderSearchPage(0, 'invalid');
-    const beforeInvalidPage = requests.length;
+    const beforeInvalidPage = nativeRequests.length;
     click('#search-back');
     click('#search-next');
-    equal(requests.length, beforeInvalidPage);
+    equal(nativeRequests.length, beforeInvalidPage);
     equal($('#search input[name="page"]').val(), '2');
 
     $('#search input[type=checkbox]').prop('checked', true);
     equal(submit('#search'), true);
-    equal(requests.at(-1).target, 'ajax');
-    equal(requests.at(-1).url, '/search');
+    await assertNative('ajax', '/search', 'POST');
     equal(reloads, 1);
 
     $('#ajax').empty();
@@ -509,9 +510,11 @@ try {
 
     $('#ajax').html('<form class="ajax" id="tool" action="/tool"><input type="submit"></form><div id="pluginTool"></div>');
     equal(submit('#tool'), true);
-    equal(requests.at(-1).target, 'pluginTool');
-    equal(requests.at(-1).url, '/tool');
+    await assertNative('pluginTool', '/tool', 'POST', '<p>Tool result</p>');
+    equal($('#pluginTool').text(), 'Tool result');
     equal(reloads, 2);
+    equal(requests.length, 0);
+    window.fetch = originalFetch;
 
     const uploadMarkup = '<div id="upload-container" data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-csrf-token="activity-token" data-import-url="/fixture/import" data-upload-error="Upload failed"><label id="file-upload">Upload<input type="file" data-extensions=".fit,.gpx" multiple></label></div>';
     const NativeXhr = window.XMLHttpRequest;

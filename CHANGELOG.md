@@ -31,6 +31,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - New statistic *Best efforts*: a curve and a table of the best paces for distances and durations in running and of the highest power in cycling, for one period and compared with another one (#877). Existing accounts install it in the plugin settings.
 - The statistic *Best efforts* shows the critical speed in running: the speed that can be sustained for a long time, estimated from the best times over 400 m, 800 m and 5 km, with its trend per month (#877). Uphill and downhill are converted to a flat course. Migration: `Version20270101170000`, run *Calculate missing best efforts* in the database cleanup afterwards.
 - The glossary explains the Eddington number, the best efforts, the critical speed and the grade adjusted pace. The statistics and the activity page link to it.
+- All entries of the glossary are available in English and German, the note about missing translations is gone. New entries explain the lactate threshold, the recovery time, the sweat loss, the energy and the detection of activity types, and the FIT details link to them.
 
 #### Changed
 
