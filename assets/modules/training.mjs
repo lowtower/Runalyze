@@ -9,6 +9,8 @@ export function createTraining({ runalyze, browser }) {
     const self = {};
     const document = browser.document;
     let initialized = false;
+    // Keep successful deletions guarded while the refreshed list is still loading.
+    const requestedDeletes = new Set();
     const activityPage = () => document.querySelector('[data-runalyze-activity-page]');
 
     function writeRequest(action, id) {
@@ -54,7 +56,7 @@ export function createTraining({ runalyze, browser }) {
             event.preventDefault();
             const { activityid: id, runalyzeActivityAction: type } = action.dataset;
             if (type === 'delete') {
-                self.deleteActivity(id, action.dataset.confirm, { useOverlay: true });
+                self.deleteActivity(id, action.dataset.confirm, { navigate: Boolean(activityPage()) });
             } else if (type === 'privacy') {
                 self.changePrivacyOfActivity(id, {
                     success() {
@@ -144,19 +146,80 @@ export function createTraining({ runalyze, browser }) {
         document.getElementById('training_' + id)?.classList.add('highlight');
     };
 
-    self.deleteActivity = function (id, confirmMsg, settings) {
+    function showDeletionFeedback(message, error = false) {
+        let feedback = document.querySelector('[data-runalyze-activity-feedback]');
+        if (!feedback) {
+            feedback = document.createElement('div');
+            feedback.dataset.runalyzeActivityFeedback = '';
+            feedback.className = 'px-2 sm:px-3 not-empty:mb-2';
+            (document.getElementById('page') || document.body).prepend(feedback);
+        }
+
+        const alert = document.createElement('div');
+        alert.className = 'd-alert d-alert-soft text-[1em] ' + (error ? 'd-alert-error' : 'd-alert-success');
+        alert.setAttribute('role', error ? 'alert' : 'status');
+        alert.textContent = message;
+        feedback.replaceChildren(alert);
+    }
+
+    function submitDeletion(request) {
+        const url = new URL(request.url, document.baseURI);
+        if (url.origin !== browser.location.origin || url.protocol !== browser.location.protocol) {
+            return false;
+        }
+
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = url.href;
+        form.hidden = true;
+        const token = document.createElement('input');
+        token.type = 'hidden';
+        token.name = '_token';
+        token.value = request.data._token;
+        form.append(token);
+        document.body.append(form);
+        form.submit();
+        return true;
+    }
+
+    self.deleteActivity = function (id, confirmMsg, settings = {}) {
+        const key = String(id);
         const request = writeRequest('delete', id);
-        if (!request || (confirmMsg && !browser.confirm(confirmMsg))) {
+        if (!request || requestedDeletes.has(key) || (confirmMsg && !browser.confirm(confirmMsg))) {
             return false;
         }
 
-        settings = { size: 'small', useOverlay: false, ...settings };
-        if (settings.useOverlay) {
-            runalyze.Overlay.load(request.url, settings, request.data);
+        requestedDeletes.add(key);
+        if (settings.navigate) {
+            if (!submitDeletion(request)) {
+                requestedDeletes.delete(key);
+            }
             return false;
         }
 
-        return writeActivity(request, settings);
+        document.querySelector('[data-runalyze-activity-feedback]')?.replaceChildren();
+        return writeActivity(request, {
+            beforeSend: settings.beforeSend,
+            success() {
+                showDeletionFeedback(runalyze.Options.text('activityDeleted'));
+                if (settings.success) {
+                    settings.success();
+                } else {
+                    if (runalyze.Statistics.currentId() === key) {
+                        runalyze.Statistics.resetUrl();
+                        self.removeHighlighting();
+                    }
+                    runalyze.reloadContent();
+                }
+            },
+            error(error) {
+                requestedDeletes.delete(key);
+                if (error) {
+                    showDeletionFeedback(runalyze.Options.text('loadError'), true);
+                }
+                settings.error?.(error);
+            }
+        });
     };
 
     self.changePrivacyOfActivity = function (id, settings) {

@@ -534,7 +534,7 @@ try {
     equal(refreshes, 1);
     let allowed = false;
     window.confirm = () => allowed;
-    Runalyze.Overlay.load = (url, settings, data) => writes.push({url, settings, data});
+    Runalyze.Overlay.load = () => { throw new Error('Deleting an activity must not open an overlay'); };
     const captureWrites = requests => {
         window.fetch = (url, options) => {
             if (options.method === 'GET') {
@@ -576,8 +576,12 @@ try {
     document.getElementById('delete').click();
     equal(writes.length, 1);
     equal(writes.at(-1).url, '/subdir/activity/42/delete');
-    equal(writes.at(-1).settings.useOverlay, true);
-    equal(writes.at(-1).data._token, 'delete-token');
+    equal(writes.at(-1).options.body.get('_token'), 'delete-token');
+    document.getElementById('delete').click();
+    document.getElementById('toolbar-delete').click();
+    equal(writes.length, 1);
+    await writes.at(-1).rejectHttp();
+    equal(document.querySelector('[data-runalyze-activity-feedback] [role="alert"]').textContent, Runalyze.Options.text('loadError'));
     document.getElementById('privacy').click();
     equal(writes.length, 2);
     equal(writes.at(-1).url, '/subdir/activity/42/privacy');
@@ -610,14 +614,42 @@ try {
     await writes.at(-1).resolve();
     equal(refreshes, 4);
     await assertNative('statistics-inner', '/activity/42');
+    const reloadAfterDelete = Runalyze.reloadContent;
+    const selectionAfterDelete = [];
+    Runalyze.reloadContent = () => selectionAfterDelete.push(Statistics.currentId());
+
+    // Deleting another activity preserves the currently viewed activity.
+    document.getElementById('delete').dataset.activityid = '43';
+    document.getElementById('delete').click();
+    equal(writes.at(-1).url, '/subdir/activity/43/delete');
+    await writes.at(-1).resolve(null, 204);
+    equal(selectionAfterDelete.join(','), '42');
+    equal(document.querySelector('[data-runalyze-activity-feedback] [role="status"]').textContent, Runalyze.Options.text('activityDeleted'));
+    document.getElementById('delete').dataset.activityid = '42';
+
+    // Only the deleted selection is cleared when reloading the dashboard.
     document.getElementById('toolbar-delete').click();
     equal(writes.at(-1).url, '/subdir/activity/42/delete');
+    await writes.at(-1).rejectNetwork();
+    equal(selectionAfterDelete.length, 1);
+    equal(Statistics.currentId(), '42');
+    document.getElementById('toolbar-delete').click();
+    await writes.at(-1).resolve(null, 204);
+    equal(selectionAfterDelete.join(','), '42,');
+    equal(Statistics.currentId(), '');
+    equal($('#training_42').hasClass('highlight'), false);
+    const afterDelete = writes.length;
+    document.getElementById('toolbar-delete').click();
+    document.getElementById('delete').click();
+    equal(writes.length, afterDelete);
+    Runalyze.reloadContent = reloadAfterDelete;
+
     let deleted = 0;
-    Training.deleteActivity(42, 'Delete?', { success: () => deleted++ });
+    Training.deleteActivity(44, 'Delete?', { success: () => deleted++ });
     equal(writes.at(-1).options.method, 'POST');
     equal(writes.at(-1).options.body.get('_token'), 'delete-token');
     equal(deleted, 0);
-    await writes.at(-1).resolve('<p>Removed</p>');
+    await writes.at(-1).resolve(null, 204);
     equal(deleted, 1);
     const beforeBlockedActivity = writes.length;
     $('meta[name="runalyze-activity-privacy-token"]').removeAttr('content');
@@ -766,16 +798,6 @@ try {
     await assertNative('statistics-inner', '/activity/42');
     equal(overlayCloses, 1);
     const reloadDashboard = Runalyze.reloadContent;
-    let dashboardReloads = 0;
-    Runalyze.reloadContent = () => { dashboardReloads++; };
-    $('#statistics-inner').append('<div id="multi-edit-42"></div><div data-runalyze-activity-removed data-runalyze-multi-editor-id="42"></div>');
-    $('#statistics-inner').append('<div id="multi-edit-43"></div><div data-runalyze-activity-removed data-runalyze-multi-editor-id="43"></div>');
-    Runalyze.reinit();
-    Runalyze.reinit();
-    equal($('#multi-edit-42, #multi-edit-43').length, 0);
-    equal(document.querySelectorAll('[data-runalyze-activity-removed]').length, 0);
-    equal(Statistics.currentUrl(), '');
-    equal(dashboardReloads, 1);
     $('#statistics-inner, #refreshDataBrowser').remove();
     Statistics.resetUrl();
     Statistics.init();

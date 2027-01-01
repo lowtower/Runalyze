@@ -467,6 +467,21 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertNull($this->getTrainingRepository()->find($activityId));
     }
 
+    public function testDeleteActionRejectsAnInvalidCsrfToken(): void
+    {
+        $activity = $this->createTrainingForAccount($this->Account, time());
+        $activityId = $this->idOf($activity);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->Client->xmlHttpRequest('POST', '/activity/' . $activityId . '/delete', [
+            '_token' => 'invalid',
+        ]);
+
+        $this->assertStatusCode(403, $this->Client);
+        $this->getEntityManager()->clear();
+        $this->assertInstanceOf(Training::class, $this->getTrainingRepository()->find($activityId));
+    }
+
     public function testDeleteActionReturns404ForAnActivityBelongingToAnotherAccount(): void
     {
         $otherAccount = $this->registerUniqueAccount();
