@@ -6,8 +6,7 @@
             <twig:Button href="{{ path('search') }}" variant="ghost" icon="search" class="d-btn-square xl:hidden"><span class="sr-only">{{ 'Search'|trans }}</span></twig:Button>
 
             {# assets/modules/notifications.mjs fills the menu and toggles the attribute "hidden". #}
-            <twig:Menu id="new-notifications-menu" label="{{ 'Notifications'|trans }}" icon="bell" variant="ghost" iconOnly menuClass="absolute end-0 top-full" data-notifications-since="1" data-notifications-icon="{{ asset('favicon.ico') }}">
-                <twig:block name="badge"><span class="new-notifications-indicator pointer-events-none absolute end-2 top-2 size-2.5 rounded-full bg-secondary" hidden></span></twig:block>
+            <twig:Menu id="new-notifications-menu" label="{{ 'Notifications'|trans }}" icon="bell" variant="ghost" iconOnly menuClass="absolute end-0 top-full" badgeClass="new-notifications-indicator pointer-events-none absolute end-2 top-2 size-2.5 rounded-full bg-secondary" data-notifications-since="1" data-notifications-icon="{{ asset('favicon.ico') }}">
                 <li class="no-notifications-messages p-3 text-muted">{{ 'No new notifications'|trans }}</li>
                 <li id="tpl-notification-message-with-internal-link" class="notification-message is-new" hidden><a class="internal min-h-11 text-base-content no-underline" href=""><span></span></a></li>
                 <li id="tpl-notification-message-with-external-link" class="notification-message is-new" hidden><a class="min-h-11 text-base-content no-underline" href="" target="_blank"><span></span></a></li>

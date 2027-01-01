@@ -9,7 +9,7 @@ import { pollWhileVisible } from '../../assets/modules/visible-polling.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
 import { createMapLifecycle, prepareRoute } from '../../assets/modules/map-lifecycle.mjs';
 import { createHookRegistry } from '../../assets/modules/hook-registry.mjs';
-import { createReloadOrchestrator, registerLoginRedirect } from '../../assets/modules/reload-orchestrator.mjs';
+import { createReloadOrchestrator, redirectToLogin, registerLoginRedirect } from '../../assets/modules/reload-orchestrator.mjs';
 
 const root = new URL('../../', import.meta.url);
 
@@ -398,7 +398,8 @@ test('AJAX login redirect accepts a localized same-origin path exactly once', ()
         finish(path);
         assert.deepEqual(calls, [], String(path));
     }
-    finish('/runalyze/de/login');
+    assert.equal(redirectToLogin(browser, '//evil.test/en/login'), false);
+    assert.equal(redirectToLogin(browser, '/runalyze/de/login'), true);
     finish('/runalyze/en/login');
     assert.deepEqual(calls, ['https://example.test/runalyze/de/login']);
 });

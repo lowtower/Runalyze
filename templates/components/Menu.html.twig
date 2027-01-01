@@ -1,8 +1,8 @@
-{% props label, icon = null, variant = 'outline', iconOnly = false, small = false, buttonClass = '', labelClass = '', menuClass = '' %}
+{% props label, icon = null, variant = 'outline', iconOnly = false, small = false, buttonClass = '', labelClass = '', menuClass = '', badgeClass = '' %}
 <details name="application-menu" data-runalyze-menu {{ attributes.defaults({class: 'relative inline-block text-base-content'}) }}>
     <twig:Button :variant :icon :small summary aria-label="{{ label }}" class="{{ (iconOnly ? 'd-btn-square ' : '') ~ buttonClass }}">
         {%- if iconOnly %}<span class="sr-only">{{ label }}</span>{% else %}<span{% if labelClass %} class="{{ labelClass }}"{% endif %}>{{ label }}</span> <i class="fa fa-chevron-down" aria-hidden="true"></i>{% endif -%}
-        {% block badge %}{% endblock %}
+        {% if badgeClass %}<span class="{{ badgeClass }}" aria-hidden="true" hidden></span>{% endif %}
     </twig:Button>
     <ul data-runalyze-menu-content class="d-menu z-10 w-max min-w-48 max-w-[calc(100vw-2rem)] flex-nowrap rounded-box border border-base-300 bg-base-100 {{ small ? 'text-sm' : 'text-base' }} shadow-lg {{ menuClass }}">
         {% block content %}{% endblock %}

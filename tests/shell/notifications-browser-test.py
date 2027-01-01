@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 FIXTURE = """
 <!doctype html><meta charset="utf-8">
+<meta name="runalyze-notifications-list-url" content="/subdir/_internal/notifications">
 <meta name="runalyze-notifications-read-url" content="/subdir/_internal/notifications/read/notification-id">
 <meta name="runalyze-notifications-read-all-url" content="/subdir/_internal/notifications/read/all">
 <meta name="runalyze-notifications-read-token" content="fixture-token">
@@ -42,12 +43,21 @@ try {
     const requests = [];
     const overlays = [];
     const pendingWrites = [];
-    $.ajax = settings => {
-        requests.push(settings);
-        const request = $.Deferred();
-        pendingWrites.push(request);
-        return request.promise();
+    const flush = async () => {
+        for (let i = 0; i < 20; i++) await Promise.resolve();
     };
+    const pending = [];
+    let pollRequests = 0;
+    window.fetch = (url, options) => new Promise((resolve, reject) => {
+        if (options.method === 'POST') {
+            requests.push({url: String(url), options});
+            pendingWrites.push({resolve: () => resolve({ok: true, json: async () => ({})}), reject: () => resolve({ok: false}), networkError: reject});
+        } else {
+            pollRequests++;
+            equal(String(url), '/subdir/_internal/notifications?last_request=1');
+            pending.push({resolve: data => resolve({ok: true, json: async () => data}), reject});
+        }
+    });
     let poll;
     let registrations = 0;
     const setInterval = window.setInterval;
@@ -83,23 +93,14 @@ try {
     }
     Object.defineProperty(window, 'Notification', {configurable: true, writable: true, value: FakeNotification});
     $('#new-notifications-menu').attr('data-notifications-icon', '/subdir/favicon.ico');
-    const pending = [];
-    let pollRequests = 0;
-    $.getJSON = url => {
-        pollRequests++;
-        equal(url, '_internal/notifications?last_request=1');
-        const request = $.Deferred();
-        pending.push(request);
-        return request.promise();
-    };
+
     const initialMessages = [
         {id: 11, link: '/activity/11', text: 'Internal', size: 'small', createdAt: 10},
         {id: 12, link: '', text: 'No link', size: 'external', createdAt: 10},
         {id: 13, link: '', text: 'Another', size: 'external', createdAt: 10}
     ];
-    const notifications = window.notificationsUnderTest || Runalyze.Notifications;
-    equal(Object.keys(notifications).sort().join(','), 'bindToList,init,setLastRequestTime');
-    notifications.setLastRequestTime(1);
+    const notifications = window.notificationsUnderTest;
+    equal(Object.keys(notifications).sort().join(','), 'bindToList,init');
     notifications.init();
     equal(typeof poll, 'function');
     equal(pollRequests, 1);
@@ -108,106 +109,119 @@ try {
     poll();
     equal(pollRequests, 1);
     pending.shift().resolve(initialMessages);
+    await flush();
     poll();
     equal(pollRequests, 1);
     equal($('#new-notifications-menu .notification-message').length, 3);
     const menuItem = id => $('#new-notifications-menu .notification-message').filter(function () {
-        return $(this).data('id') === id;
+        return Number(this.dataset.id) === id;
     });
     const check = (index, suffix) => {
         equal(requests[index].url, '/subdir/_internal/notifications/read/' + suffix);
-        equal(requests[index].type, 'POST');
-        equal(requests[index].data._token, 'fixture-token');
+        equal(requests[index].options.method, 'POST');
+        equal(requests[index].options.body.get('_token'), 'fixture-token');
+        equal(requests[index].options.keepalive, true);
+        equal(requests[index].options.headers['X-Requested-With'], 'XMLHttpRequest');
     };
 
-    notifications.bindToList('#full-notifications-list');
+    notifications.bindToList(document.getElementById('full-notifications-list'));
     const listItem = id => $('#full-notifications-list [data-id="' + id + '"]');
     const readAll = $('#full-notifications-list .read-all-notifications-link');
 
-    menuItem(11).find('a').trigger('click');
+    menuItem(11).find('a').get(0).click();
     equal(overlays[0].url, '/activity/11');
     equal(overlays[0].size, 'small');
     check(0, '11');
     equal(menuItem(11).hasClass('is-new'), true);
     equal(listItem(11).hasClass('is-new'), true);
-    listItem(11).trigger('click');
+    listItem(11).get(0).click();
     equal(requests.length, 1);
     pendingWrites.shift().reject();
+    await flush();
     equal(menuItem(11).hasClass('is-new'), true);
     equal(listItem(11).hasClass('is-new'), true);
 
-    listItem(11).trigger('click');
+    listItem(11).get(0).click();
     check(1, '11');
     pendingWrites.shift().resolve();
+    await flush();
     equal(menuItem(11).hasClass('is-new'), false);
     equal(listItem(11).hasClass('is-new'), false);
 
-    menuItem(12).trigger('click');
+    menuItem(12).get(0).click();
     check(2, '12');
-    menuItem(12).trigger('click');
-    readAll.trigger('click');
+    menuItem(12).get(0).click();
+    readAll.get(0).click();
     equal(requests.length, 3);
     clock += 60000;
     poll();
     equal(pollRequests, 1);
     pendingWrites.shift().resolve();
+    await flush();
     equal(menuItem(12).hasClass('is-new'), false);
 
     const token = $('meta[name="runalyze-notifications-read-token"]');
     token.removeAttr('content');
-    menuItem(13).trigger('click');
-    readAll.trigger('click');
+    menuItem(13).get(0).click();
+    readAll.get(0).click();
     equal(requests.length, 3);
     equal(menuItem(13).hasClass('is-new'), true);
     token.attr('content', 'fixture-token');
-    menuItem(13).trigger('click');
+    menuItem(13).get(0).click();
     check(3, '13');
     pendingWrites.shift().resolve();
+    await flush();
     equal(menuItem(13).hasClass('is-new'), false);
 
     poll();
     equal(pollRequests, 2);
-    listItem(21).find('a').trigger('click');
+    listItem(21).find('a').get(0).click();
     check(4, '21');
     equal(overlays[1].url, '/activity/21');
     equal(listItem(21).hasClass('is-new'), true);
     pendingWrites.shift().resolve();
+    await flush();
     equal(listItem(21).hasClass('is-new'), false);
     pending.shift().resolve([{id: 21, link: '', text: 'Stale read response', size: 'external', createdAt: 10}]);
+    await flush();
     equal(menuItem(21).length, 0);
 
-    listItem(22).trigger('click');
+    listItem(22).get(0).click();
     check(5, '22');
-    pendingWrites.shift().reject();
+    pendingWrites.shift().networkError();
+    await flush();
     equal(listItem(22).hasClass('is-new'), true);
 
     clock += 60000;
     poll();
     equal(pollRequests, 3);
-    readAll.trigger('click');
+    readAll.get(0).click();
     check(6, 'all');
-    readAll.trigger('click');
-    listItem(22).trigger('click');
+    readAll.get(0).click();
+    listItem(22).get(0).click();
     equal(requests.length, 7);
     equal(listItem(22).hasClass('is-new'), true);
     pendingWrites.shift().reject();
+    await flush();
     equal(listItem(22).hasClass('is-new'), true);
     equal($('#new-notifications-menu .notification-message').length, 3);
-    equal(readAll.parent().css('display') === 'none', false);
+    equal(readAll.parent().prop('hidden'), false);
 
-    readAll.trigger('click');
+    readAll.get(0).click();
     check(7, 'all');
     pendingWrites.shift().resolve();
+    await flush();
     equal(listItem(22).hasClass('is-new'), false);
     equal($('#new-notifications-menu .notification-message').length, 0);
-    equal(readAll.parent().css('display'), 'none');
+    equal(readAll.parent().prop('hidden'), true);
     pending.shift().resolve([{id: 99, link: '', text: 'Stale read-all response', size: 'external', createdAt: 10}]);
+    await flush();
     equal(menuItem(99).length, 0);
 
     const replacement = $('#full-notifications-list').clone();
     replacement.find('li[data-id]').addClass('is-new');
     $('#full-notifications-list').replaceWith(replacement);
-    notifications.bindToList(replacement);
+    notifications.bindToList(replacement[0]);
     equal(replacement.find('.is-new').length, 0);
 
     clock += 60000;
@@ -217,10 +231,12 @@ try {
     poll();
     equal(pollRequests, 4);
     pending.shift().reject();
+    await flush();
 
     poll();
     equal(pollRequests, 5);
     pending.shift().resolve([]);
+    await flush();
     equal($('#new-notifications-menu .notification-message').length, 0);
 
     clock += 60000;
@@ -228,6 +244,7 @@ try {
     equal(pollRequests, 6);
     const lateMessage = {id: 9, link: '', text: 'Late commit', size: 'external', createdAt: 10};
     pending.shift().resolve([...initialMessages, lateMessage, lateMessage]);
+    await flush();
     equal($('#new-notifications-menu .notification-message').length, 1);
     equal(menuItem(9).length, 1);
     equal(menuItem(9).text(), 'Late commit');
@@ -236,6 +253,7 @@ try {
     poll();
     equal(pollRequests, 7);
     pending.shift().resolve([lateMessage, {id: 14, link: '', text: 'Same timestamp', size: 'external', createdAt: 10}]);
+    await flush();
     equal($('#new-notifications-menu .notification-message').length, 2);
     equal(menuItem(14).length, 1);
 
@@ -251,20 +269,21 @@ try {
     clock += 60000;
     poll();
     pending.shift().resolve([message(30, 'Default permission')]);
+    await flush();
     equal(permissionRequests, 0);
     equal(shown.length, 0);
 
-    permissionButton.trigger('click');
+    permissionButton.get(0).click();
     equal(permissionRequests, 1);
     equal(permissionButton.prop('disabled'), true);
-    permissionButton.trigger('click');
+    permissionButton.get(0).click();
     equal(permissionRequests, 1);
     permissionResult.reject(new Error('Permission rejected'));
     await Promise.resolve();
     equal(permissionButton.prop('disabled'), false);
     equal(permissionButton.parent().prop('hidden'), false);
 
-    permissionButton.trigger('click');
+    permissionButton.get(0).click();
     equal(permissionRequests, 2);
     FakeNotification.permission = 'denied';
     permissionResult.resolve('denied');
@@ -273,6 +292,7 @@ try {
     clock += 60000;
     poll();
     pending.shift().resolve([message(31, 'Denied permission')]);
+    await flush();
     equal(permissionRequests, 2);
     equal(shown.length, 0);
 
@@ -280,8 +300,9 @@ try {
     clock += 60000;
     poll();
     pending.shift().resolve([]);
+    await flush();
     equal(permissionButton.parent().prop('hidden'), false);
-    permissionButton.trigger('click');
+    permissionButton.get(0).click();
     equal(permissionRequests, 3);
     FakeNotification.permission = 'granted';
     permissionResult.resolve('granted');
@@ -297,6 +318,7 @@ try {
         recent,
         recent
     ]);
+    await flush();
     equal(permissionRequests, 3);
     equal(shown.length, 1);
     equal(shown[0].title, 'RUNALYZE');
@@ -310,6 +332,7 @@ try {
     clock += 60000;
     poll();
     pending.shift().resolve([message(35, 'No API')]);
+    await flush();
     equal(permissionButton.parent().prop('hidden'), true);
     equal(shown.length, 1);
     equal(menuItem(35).length, 1);
@@ -317,12 +340,14 @@ try {
     clock += 60000;
     poll();
     pending.shift().resolve([{id: 36, link: '#native-tools', text: 'Tools page', size: 'page', createdAt: 10}]);
+    await flush();
     const oldOverlayCount = overlays.length;
     const nativeReadIndex = requests.length;
-    menuItem(36).find('a').trigger('click');
+    menuItem(36).find('a').get(0).click();
     check(nativeReadIndex, '36');
     equal(overlays.length, oldOverlayCount);
     pendingWrites.shift().resolve();
+    await flush();
     equal(window.location.hash, '#native-tools');
     equal(menuItem(36).hasClass('is-new'), false);
 
@@ -344,10 +369,9 @@ def main():
         for path in scripts
     )
     module = (ROOT / "assets/modules/notifications.mjs").as_uri()
-    for mode in ("global-api", "module"):
-        run(browser, tags, module, mode)
+    run(browser, tags, module, "module")
     run_lifecycle(browser, tags)
-    print("Notification read requests and polling passed for the global API, module factory and Vite lifecycle.")
+    print("Notification read requests and polling passed for the native module and Vite lifecycle.")
 
 
 def run(browser, tags, module, mode):
@@ -358,7 +382,7 @@ def run(browser, tags, module, mode):
             f'<script type="module">import {{ createNotifications }} from "{module}";'
             + ("""
 window.notificationsUnderTest = createNotifications({
-    $: window.jQuery,
+    fetch: (...args) => window.fetch(...args),
     overlay: window.Runalyze.Overlay,
     document: window.document,
     onEvery: (interval, callback) => window.setInterval(callback, interval * 1000),
@@ -395,7 +419,7 @@ def run_lifecycle(browser, tags):
         page = directory / "notifications-lifecycle.html"
         page.write_text(
             fixture + tags + """<script>
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     try {
         const $ = window.jQuery;
         const equal = (actual, expected) => {
@@ -413,14 +437,17 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             return setInterval(callback, delay, ...args);
         };
-        $.getJSON = url => {
-            equal(url, '_internal/notifications?last_request=1');
-            polls++;
-            return $.Deferred().resolve([{id: 11, link: '', text: 'New message', size: 'external', createdAt: 10}]).promise();
+        const flush = async () => {
+            for (let i = 0; i < 20; i++) await Promise.resolve();
         };
-        $.ajax = settings => {
-            writes.push(settings);
-            return $.Deferred().resolve().promise();
+        window.fetch = async (url, options) => {
+            if (options.method === 'POST') {
+                writes.push({url: String(url), options});
+                return {ok: true, json: async () => ({})};
+            }
+            equal(String(url), '/subdir/_internal/notifications?last_request=1');
+            polls++;
+            return {ok: true, json: async () => [{id: 11, link: '', text: 'New message', size: 'external', createdAt: 10}]};
         };
         Runalyze.Overlay.load = (url, options) => overlays.push(url);
 
@@ -434,35 +461,40 @@ document.addEventListener('DOMContentLoaded', () => {
         menu.appendTo('body');
         list.appendTo('#ajax');
         Runalyze.reinit();
+        await flush();
         equal(registrations, 1);
         equal(polls, 1);
         equal(menu.find('.notification-message').length, 1);
 
         Runalyze.reinit();
-        Runalyze.Notifications.init();
+        equal(Runalyze.Notifications, undefined);
+        await flush();
         equal(registrations, 1);
         equal(polls, 1);
         equal(menu.find('.notification-message').length, 1);
 
-        list.find('[data-id="21"] a').trigger('click');
+        list.find('[data-id="21"] a').get(0).click();
         equal(overlays.join(','), '/activity/21');
         equal(writes.length, 1);
         equal(writes[0].url, '/subdir/_internal/notifications/read/21');
-        equal(writes[0].type, 'POST');
-        equal(writes[0].data._token, 'fixture-token');
+        equal(writes[0].options.method, 'POST');
+        equal(writes[0].options.body.get('_token'), 'fixture-token');
+        await flush();
 
         $('#ajax').html(listMarkup);
         Runalyze.reinit();
         Runalyze.reinit();
-        $('#full-notifications-list [data-id="22"]').trigger('click');
+        $('#full-notifications-list [data-id="22"]').get(0).click();
         equal(writes.length, 2);
         equal(writes[1].url, '/subdir/_internal/notifications/read/22');
+        await flush();
         equal(registrations, 1);
         equal(polls, 1);
 
-        $('#full-notifications-list .read-all-notifications-link').trigger('click');
+        $('#full-notifications-list .read-all-notifications-link').get(0).click();
         equal(writes.length, 3);
         equal(writes[2].url, '/subdir/_internal/notifications/read/all');
+        await flush();
         equal(menu.find('.notification-message').length, 0);
         document.getElementById('result').textContent = 'passed';
     } catch (error) {

@@ -6,7 +6,6 @@ import './legacy/databrowser.js';
 import './legacy/statistics.js';
 import './legacy/training.js';
 import './legacy/feature.js';
-import './legacy/notifications.js';
 import './runtime-maps-and-vendors.js';
 import { registerApplicationLifecycle } from './modules/application-lifecycle.mjs';
 
