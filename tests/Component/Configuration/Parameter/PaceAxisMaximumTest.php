@@ -60,6 +60,6 @@ final class PaceAxisMaximumTest extends TestCase
         $parameter = new PaceAxisMaximum($translator);
 
         $this->assertSame('translated: automatic', $parameter->options()[0]);
-        $this->assertSame('15:00/km', $parameter->options()[900]);
+        $this->assertSame('15:00 min/km', $parameter->options()[900]);
     }
 }

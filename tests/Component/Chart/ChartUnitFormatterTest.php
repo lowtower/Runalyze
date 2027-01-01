@@ -21,7 +21,7 @@ final class ChartUnitFormatterTest extends TestCase
     {
         $this->assertSame([
             'kind' => 'pace-seconds',
-            'unit' => '/km',
+            'unit' => 'min/km',
         ], ChartUnitFormatter::forConvertedValue(PaceUnit::SecondsPerKilometer));
     }
 

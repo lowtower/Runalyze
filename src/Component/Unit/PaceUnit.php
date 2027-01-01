@@ -36,21 +36,16 @@ enum PaceUnit: int implements FormattableUnitInterface
     public function getAppendix(): string
     {
         return match ($this) {
-            self::SecondsPerKilometer => '/km',
-            self::SecondsPerMile => '/mi',
-            self::SecondsPer500m => '/500m',
-            self::SecondsPer500y => '/500y',
-            self::SecondsPer100m => '/100m',
-            self::SecondsPer100y => '/100y',
+            self::SecondsPerKilometer => 'min/km',
+            self::SecondsPerMile => 'min/mi',
+            self::SecondsPer500m => 'min/500m',
+            self::SecondsPer500y => 'min/500y',
+            self::SecondsPer100m => 'min/100m',
+            self::SecondsPer100y => 'min/100y',
             self::KilometerPerHour => 'km/h',
             self::MilesPerHour => 'mph',
             self::MeterPerSecond => 'm/s',
         };
-    }
-
-    public function getLabel(): string
-    {
-        return ($this->isTimeFormat() ? 'min' : '') . $this->getAppendix();
     }
 
     public function fromBaseUnit(float $valueInBaseUnit): float

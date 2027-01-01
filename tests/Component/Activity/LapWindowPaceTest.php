@@ -128,8 +128,8 @@ final class LapWindowPaceTest extends KernelTestCase
         $this->assertTrue($data['has_handmade_splits']);
         $this->assertTrue($data['handmade_laps_differ']);
         $this->assertSame('', $data['distance']);
-        $this->assertContains('5:00/km', $cells);
-        $this->assertNotContains('4:40/km', $cells);
+        $this->assertContains("5:00\u{A0}min/km", $cells);
+        $this->assertNotContains("4:40\u{A0}min/km", $cells);
     }
 
     public function testTargetHeartRateWithoutRecordedHeartRateUsesNoLegacyConfiguration(): void
@@ -169,7 +169,7 @@ final class LapWindowPaceTest extends KernelTestCase
      */
     public static function sportUnits(): iterable
     {
-        yield 'pace' => [PaceUnit::SecondsPerKilometer->value, '4:40/km', '0:20/km', '5:33/km', '4:55/km'];
+        yield 'pace' => [PaceUnit::SecondsPerKilometer->value, "4:40\u{A0}min/km", "0:20\u{A0}min/km", "5:33\u{A0}min/km", "4:55\u{A0}min/km"];
         yield 'speed' => [PaceUnit::KilometerPerHour->value, "12,9\u{A0}km/h", "0,9\u{A0}km/h", "10,8\u{A0}km/h", "12,2\u{A0}km/h"];
     }
 }

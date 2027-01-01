@@ -133,6 +133,19 @@ final class DashboardPageControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(404, $this->Client);
     }
 
+    public function testPrognosisPanelShowsThePaceInTheUnitOfTheRunningSport(): void
+    {
+        self::getContainer()->get(ConfRepository::class)->updateOrInsert($this->Account, 'data', 'VO2MAX_FORM', '50');
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $page = $this->Client->request('GET', '/dashboard');
+
+        $this->assertStatusCode(200, $this->Client);
+        $paces = $page->filter('.panel-content li .whitespace-nowrap > .text-muted:contains("/")');
+        $this->assertNotCount(0, $paces);
+        $this->assertMatchesRegularExpression('~^\d:\d\d\x{A0}min/km$~u', $paces->first()->text());
+    }
+
     public function testDataBrowserAndCalendarRenderOnlyActivitiesOfTheAccount(): void
     {
         $otherAccount = $this->registerUniqueAccount();

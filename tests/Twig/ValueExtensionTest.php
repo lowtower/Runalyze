@@ -105,13 +105,13 @@ final class ValueExtensionTest extends \PHPUnit\Framework\TestCase
 
     public function testPaceWithGivenUnit(): void
     {
-        $this->assertSame('5:30/km', $this->Extension->pace(330, PaceUnit::SecondsPerKilometer)->getWithUnit());
+        $this->assertSame("5:30\u{A0}min/km", $this->Extension->pace(330, PaceUnit::SecondsPerKilometer)->getWithUnit());
         $this->assertSame("10.9\u{A0}km/h", $this->Extension->pace(330, PaceUnit::KilometerPerHour)->getWithUnit());
     }
 
     public function testPaceComparisonWithGivenUnit(): void
     {
-        $this->assertSame('-0:30/km', $this->Extension->paceComparison(300, 330, PaceUnit::SecondsPerKilometer)->getWithUnit());
+        $this->assertSame("-0:30\u{A0}min/km", $this->Extension->paceComparison(300, 330, PaceUnit::SecondsPerKilometer)->getWithUnit());
         $this->assertSame("0.9\u{A0}km/h", $this->Extension->paceComparison(330, 360, PaceUnit::KilometerPerHour)->getWithUnit());
         $this->assertSame("0.0\u{A0}km/h", $this->Extension->paceComparison(330, 330, PaceUnit::KilometerPerHour)->getWithUnit());
     }

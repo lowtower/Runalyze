@@ -107,9 +107,9 @@ test('runtime adapters preserve synchronous Common and Formatter access', async 
         checkFormatter(runtime.Formatter);
         checkDates(runtime.Common);
         checkDurations(runtime.Common);
-        assert.equal(runtime.Formatter.formatPace(300, 0, true), '5:00min/km');
-        assert.equal(runtime.Formatter.formatPace(300, 6, true), '12.0km/h');
-        assert.equal(runtime.Formatter.formatPace(599.5, 0, true), '10:00min/km');
+        assert.equal(runtime.Formatter.formatPace(300, 0, true), '5:00 min/km');
+        assert.equal(runtime.Formatter.formatPace(300, 6, true), '12.0 km/h');
+        assert.equal(runtime.Formatter.formatPace(599.5, 0, true), '10:00 min/km');
         runtime.Common.secondsToString = () => 'custom';
         assert.equal(runtime.Formatter.formatPace(300, 0, false), 'custom');
     } finally {
@@ -139,13 +139,12 @@ function checkFormatter(formatter) {
         assert.equal(formatter.formatRaceDuration(seconds), expected, String(seconds));
     }
 
-    assert.equal(formatter.formatPace(300, 0, true), '5:00min/km');
-    assert.equal(formatter.formatPace(300, 0, 'short'), '5:00/km');
+    assert.equal(formatter.formatPace(300, 0, true), '5:00 min/km');
     assert.equal(formatter.formatPace(300, 0, false), '5:00');
     assert.equal(formatter.formatPace(300, 99, false), '5:00');
     assert.equal(formatter.formatPace(0, 0, false), '-:--');
     assert.equal(formatter.formatPace(0, 6, false), '-');
-    assert.equal(formatter.formatPace(300, 6, true), '12.0km/h');
+    assert.equal(formatter.formatPace(300, 6, true), '12.0 km/h');
     assert.equal(formatter.getPaceObject(300, 6).isDecimal, true);
 }
 

@@ -19,7 +19,7 @@
                     {% endif %}
                 </span>
                 <span class="whitespace-nowrap">
-                    {% if row.prognosisSeconds > 0 %}<span class="text-xs text-muted">{{ pace(row.prognosisSeconds / row.distance) }}</span>{% endif %}
+                    {% if row.prognosisSeconds > 0 %}<span class="text-xs text-muted">{{ pace(row.prognosisSeconds / row.distance, panel_data.pace_unit) }}</span>{% endif %}
                     <strong class="ms-1 inline-block min-w-14 text-end text-sm">{{ row.prognosisSeconds > 0 ? row.prognosisSeconds|duration : '-' }}</strong>
                 </span>
             </li>

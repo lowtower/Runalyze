@@ -123,7 +123,7 @@ try {
     equal($('#activity_temperature').val(), '');
     equal($('.weatherdata-none-text').prop('hidden'), false);
     equal($('#activity_pace').val(), '5:00');
-    equal($('#pace-unit').text(), '/km');
+    equal($('#pace-unit').text(), 'min/km');
     equal($('#activity_kcal').val(), '500');
     equal($('#activity_kcalSource').val(), 'estimated');
     equal(document.getElementById('activity_type').value, '11');
