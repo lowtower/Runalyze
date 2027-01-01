@@ -66,14 +66,10 @@
                 {{ 'Weekly goal of %goal% reached (%percent%%)'|trans({'%percent%': week.goalPercentage, '%goal%': distance(week.goal, decimals: 0)}) }}
             {%- endif %}
         </p>
-        {% set total = max(week.goal, week.goalDistance) %}
-        {% set offset = 0 %}
-        <svg class="h-2 w-full rounded-full bg-white/20 text-white" role="img" aria-label="{{ '%percent% of the weekly goal'|trans({'%percent%': week.goalPercentage ~ '%'}) }}">
-            {% for activity in week.sportActivities|filter(activity => activity.hasDistance) %}
-                {% set width = 100 * activity.distance / total %}
-                <rect x="{{ offset|round(2) }}%" width="{{ width|round(2) }}%" height="100%" class="fill-current stroke-neutral" stroke-width="2"><title>{{ activity.time|local_date('EEE') }}: {{ distance(activity.distance, decimals: 1) }}</title></rect>
-                {% set offset = offset + width %}
-            {% endfor %}
-        </svg>
+        <div class="flex items-center gap-2 text-xs font-semibold whitespace-nowrap tabular-nums">
+            <span>{{ distance(week.goalDistance, decimals: 1) }}</span>
+            <twig:Progress:Bar color="secondary" value="{{ week.goalPercentage }}" class="h-2.5" aria-label="{{ '%percent% of the weekly goal'|trans({'%percent%': week.goalPercentage ~ '%'}) }}" />
+            <span><i class="fa fa-flag-checkered" aria-hidden="true"></i> {{ distance(week.goal, decimals: 0) }}</span>
+        </div>
     {% endif %}
 </section>

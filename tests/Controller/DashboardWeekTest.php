@@ -82,7 +82,7 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertSame('Week 10', $week->filter('h1')->text());
         $this->assertStringContainsString('55% of your weekly goal of 40', $week->text());
-        $this->assertSame('55% of the weekly goal', $week->filter('svg[role="img"]')->attr('aria-label'));
+        $this->assertSame('55% of the weekly goal', $week->filter('progress')->attr('aria-label'));
         $this->assertSame([(string) $first, (string) $last], $week->filter('ol a.training')->extract(['rel']));
         $this->assertCount(7, $week->filter('ol')->first()->filter('li'));
         $this->assertStringNotContainsString('Foreign run', $week->text());
@@ -101,7 +101,8 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
         $links = $this->requestWeek('2020-03-05')->filter('ol')->first()->filter('li')->first()->filter('a');
 
         $this->assertSame(['/activity/' . $run, '/activity/' . $ride], $links->extract(['href']));
-        $this->assertSame([$this->running->getImg(), $cycling->getImg()], $links->filter('i')->extract(['class']));
+        $this->assertCount(1, $links->first()->filter('i.' . $this->running->getImg()));
+        $this->assertCount(1, $links->last()->filter('i.' . $cycling->getImg()));
         $this->assertStringContainsString('10.0 km 1:00:00 6:00', $links->first()->text());
         $this->assertStringContainsString('30.0 km 1:00:00', $links->last()->text());
     }
@@ -140,7 +141,7 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
 
         $summary = $this->requestWeek('2020-03-05')->filter('section')->first();
 
-        $this->assertCount(0, $summary->filter('svg[role="img"]'));
+        $this->assertCount(0, $summary->filter('progress'));
         $this->assertStringStartsWith('60.0', $summary->text());
         $this->assertStringContainsString($cycling->getName(), $summary->text());
     }

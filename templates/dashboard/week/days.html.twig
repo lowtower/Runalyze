@@ -13,19 +13,21 @@
                     {% if sketch %}
                         <svg viewBox="-6 -6 112 112" class="absolute inset-x-0 top-0 -z-10 h-full max-h-24 w-full sm:max-h-32 text-info/40" aria-hidden="true"><path d="{{ sketch }}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     {% endif %}
-                    <span class="flex flex-col items-center font-semibold tabular-nums max-sm:text-xs sm:flex-row sm:gap-1">
-                        <i class="{{ activity.sportIcon }}" aria-hidden="true"></i>
-                        <span>
-                            {%- if activity.hasDistance -%}
-                                {{ distance(activity.distance, decimals: 1).value }}<span class="max-sm:sr-only"> {{ distance(0).unit }}</span>
-                            {%- else -%}
-                                {{ activity.duration|duration }}
-                            {%- endif -%}
+                    <span class="flex flex-col items-center sm:flex-row sm:gap-1">
+                        <i class="{{ activity.sportIcon }} sm:text-xl" aria-hidden="true"></i>
+                        <span class="tabular-nums">
+                            <span class="block font-semibold max-sm:text-xs">
+                                {%- if activity.hasDistance -%}
+                                    {{ distance(activity.distance, decimals: 1).value }}<span class="max-sm:sr-only"> {{ distance(0).unit }}</span>
+                                {%- else -%}
+                                    {{ activity.duration|duration }}
+                                {%- endif -%}
+                            </span>
+                            {% if activity.hasDistance %}
+                                <span class="flex flex-wrap gap-x-1 text-xs text-muted max-sm:hidden"><span>{{ activity.duration|duration }}</span> <span>{{ pace(activity.pace, activity.paceUnit) }}</span></span>
+                            {% endif %}
                         </span>
                     </span>
-                    {% if activity.hasDistance %}
-                        <span class="flex flex-wrap gap-x-2 text-xs text-muted tabular-nums max-sm:hidden"><span>{{ activity.duration|duration }}</span> <span>{{ pace(activity.pace, activity.paceUnit) }}</span></span>
-                    {% endif %}
                 </a>
             {% else %}
                 <p class="text-xs max-sm:sr-only">{% if not day.isFuture and not day.isToday %}{{ 'Rest day'|trans }}{% endif %}</p>
