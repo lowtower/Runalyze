@@ -41,7 +41,7 @@ try {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
     const requests = [];
-    const overlays = [];
+
     const pendingWrites = [];
     const flush = async () => {
         for (let i = 0; i < 20; i++) await Promise.resolve();
@@ -69,7 +69,7 @@ try {
         }
         return setInterval(callback, delay, ...args);
     };
-    Runalyze.Overlay.load = (url, options) => overlays.push({url, size: options.size});
+
     let clock = 2000000000000;
     Date.now = () => clock;
     let permissionRequests = 0;
@@ -129,7 +129,7 @@ try {
     const readAll = $('#full-notifications-list .read-all-notifications-link');
 
     menuItem(11).find('a').attr('data-size', 'big').get(0).click();
-    equal(overlays.length, 0);
+    equal(typeof Runalyze.Overlay, 'undefined');
     equal(window.location.hash, '');
     check(0, '11');
     equal(menuItem(11).hasClass('is-new'), true);
@@ -178,7 +178,7 @@ try {
     equal(pollRequests, 2);
     listItem(21).find('a').get(0).click();
     check(4, '21');
-    equal(overlays.length, 0);
+    equal(typeof Runalyze.Overlay, 'undefined');
     equal(window.location.hash, '#activity-11');
     equal(listItem(21).hasClass('is-new'), true);
     pendingWrites.shift().resolve();
@@ -344,11 +344,11 @@ try {
     poll();
     pending.shift().resolve([{id: 36, link: '#native-tools', text: 'Tools page', internal: true, createdAt: 10}]);
     await flush();
-    const oldOverlayCount = overlays.length;
+
     const nativeReadIndex = requests.length;
     menuItem(36).find('a').get(0).click();
     check(nativeReadIndex, '36');
-    equal(overlays.length, oldOverlayCount);
+    equal(typeof Runalyze.Overlay, 'undefined');
     pendingWrites.shift().resolve();
     await flush();
     equal(window.location.hash, '#native-tools');
@@ -430,7 +430,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         let registrations = 0;
         let polls = 0;
         const writes = [];
-        const overlays = [];
+
         const setInterval = window.setInterval;
         window.setInterval = (callback, delay, ...args) => {
             if (delay === 60000) {
@@ -451,7 +451,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             polls++;
             return {ok: true, json: async () => [{id: 11, link: '', text: 'New message', internal: false, createdAt: 10}]};
         };
-        Runalyze.Overlay.load = (url, options) => overlays.push(url);
+
 
         const menu = $('#new-notifications-menu').detach();
         const list = $('#full-notifications-list').detach();
@@ -461,7 +461,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(polls, 0);
 
         menu.appendTo('body');
-        list.appendTo('#ajax');
+        $('<div id="notification-page"></div>').appendTo('body').append(list);
         Runalyze.reinit();
         await flush();
         equal(registrations, 1);
@@ -476,7 +476,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(menu.find('.notification-message').length, 1);
 
         list.find('[data-id="21"] a').get(0).click();
-        equal(overlays.length, 0);
+        equal(typeof Runalyze.Overlay, 'undefined');
         equal(window.location.hash, '');
         equal(writes.length, 1);
         equal(writes[0].url, '/subdir/_internal/notifications/read/21');
@@ -485,7 +485,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         await flush();
         equal(window.location.hash, '#activity-21');
 
-        $('#ajax').html(listMarkup);
+        $('#notification-page').html(listMarkup);
         Runalyze.reinit();
         Runalyze.reinit();
         $('#full-notifications-list [data-id="22"]').get(0).click();

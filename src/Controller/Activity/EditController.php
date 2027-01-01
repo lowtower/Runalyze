@@ -270,7 +270,7 @@ class EditController extends AbstractController
         }
 
         return $this->render('util/flashmessages_only.html.twig', [
-            'reloadActivityOverlay' => $success,
+            'refreshActivity' => $success,
             'activityId' => $activity->getId(),
         ]);
     }

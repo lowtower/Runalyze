@@ -78,8 +78,16 @@ test('the charts change their colors with the device', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await signIn(page);
     await waitForApplication(page);
+    const activityResponse = page.waitForResponse(response => response.ok()
+        && response.request().resourceType() === 'fetch'
+        && /\/activity\/\d+$/.test(new URL(response.url()).pathname));
     await page.locator('#data-browser tr.training').getByText(editedRunTitle, { exact: true }).click();
-    const chart = page.locator('article .runalyze-chart-frame canvas').first();
+    await activityResponse;
+    await page.locator('#statistics-inner.loading').waitFor({ state: 'detached' });
+    await waitForApplication(page);
+    const frame = page.locator('article .runalyze-chart-frame').first();
+    await frame.scrollIntoViewIfNeeded();
+    const chart = frame.locator('canvas');
     await expect(chart).toBeVisible();
     const light = await chart.evaluate((canvas) => canvas.toDataURL());
 

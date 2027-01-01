@@ -8,7 +8,7 @@
     {% set lap_class = "flex flex-wrap items-center gap-1 [counter-increment:lap] before:w-5 before:text-muted before:content-[counter(lap)_'.'] @max-[22rem]:before:hidden" %}
 
     <div class="@container pb-3 text-[0.8125rem] leading-snug{{ app.request.xmlHttpRequest ? ' p-3' }}">
-        <header class="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 py-1.5 in-[#main]:title-row in-[#ajax]:pe-8">
+        <header class="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 py-1.5 in-[#main]:title-row">
             <h1 class="min-w-0 wrap-anywhere{{ isNew ? ' grow' }}">
                 {%- if isNew %}{{ 'Add activity'|trans }}{% else %}{{ decorator.title }}, {{ decorator.dateTime|date('d.m.Y H:i', false) }}{% endif -%}
             </h1>
@@ -31,7 +31,7 @@
 
         {{ form_start(form, {'attr': {
             'novalidate': 'novalidate',
-            'class': (app.request.xmlHttpRequest ? 'ajax no-automatic-reload ' : '') ~ 'rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0',
+            'class': 'rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0',
             'id': 'activity',
             'data-activity-form': 'true',
             'data-activity-form-is-new': isNew ? 'true' : 'false',

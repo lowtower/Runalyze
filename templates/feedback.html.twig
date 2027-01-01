@@ -7,7 +7,7 @@
         {% trans %}We are happy to hear your thoughts and ideas about our service. We will review every feedback and discuss topics internally.{% endtrans %}
         <a class="underline" href="https://github.com/lowtower/Runalyze/wiki/Troubleshooting">{{ 'Help and Support'|trans }}</a>
     </p>
-    {{ form_start(form, {attr: {class: 'flex max-w-xl flex-col items-start gap-2' ~ (app.request.xmlHttpRequest ? ' ajax no-automatic-reload')}, action: path('feedback')}) }}
+    {{ form_start(form, {attr: {class: 'flex max-w-xl flex-col items-start gap-2'}, action: path('feedback')}) }}
         {{ form_row(form.message, {label: 'Feedback', row_attr: {class: 'w-full'}, attr: {rows: 6}}) }}
         <twig:Button type="submit" small>{% trans %}Send feedback{% endtrans %}</twig:Button>
     {{ form_end(form) }}

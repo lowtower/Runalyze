@@ -10,14 +10,10 @@
         {% endif %}
         {{ reload_command }}
     {% endif %}
-    {% if app.request.xmlHttpRequest %}
-        <template data-runalyze-command="reset-overlay-classes"></template>
-    {% endif %}
 {% endblock %}
 
 {% block settings_content %}
     {% if submitted %}
-        {# In the legacy overlay only, the script fades out the success message. #}
         <twig:Alert type="success" id="submit-info" class="mb-2">{{ 'The settings have been saved.'|trans }}</twig:Alert>
         <div id="settings-messages" class="flex flex-col gap-1 not-empty:mb-2">
             {%- for message in messages -%}
@@ -34,7 +30,7 @@
             {%- endfor -%}
         </div>
     {% endif %}
-    <form action="{{ path('settings-general') }}" method="post" id="config_tab_general" class="{{ settings_form_class }}rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0">
+    <form action="{{ path('settings-general') }}" method="post" id="config_tab_general" class="rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0">
         <input type="hidden" name="configTabKey" value="config_tab_general">
         <input type="hidden" name="_token" value="{{ csrf_token('general_settings') }}">
         {% for fieldset in fieldsets %}

@@ -6,7 +6,7 @@
 import { createHookRegistry } from './hook-registry.mjs';
 import { createReloadOrchestrator } from './reload-orchestrator.mjs';
 import { executeResponseCommands } from './response-commands.mjs';
-import { createFragmentLoader } from './load-div.mjs';
+import { createFragmentLoader } from './fragment-loader.mjs';
 
 export function createRunalyze({ $, browser }) {
     const self = {};

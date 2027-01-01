@@ -8,7 +8,7 @@
 
         {{ include('_include/flash_messages.html.twig') }}
 
-        {{ form_start(form, {attr: {novalidate: 'novalidate', class: (app.request.xmlHttpRequest ? 'ajax no-automatic-reload ' : '') ~ 'rounded-box border border-base-300 bg-base-100 p-3', id: 'activity'}}) }}
+        {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'rounded-box border border-base-300 bg-base-100 p-3', id: 'activity'}}) }}
             {{ form_errors(form) }}
             <p class="mb-1 text-muted">{{ 'Found %s activities.'|trans({'%s': previews|length}) }}</p>
 

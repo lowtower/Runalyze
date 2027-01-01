@@ -9,7 +9,7 @@
             {% trans %}We will notify you when the file is ready for downloading.{% endtrans %}
         </twig:Alert>
     {% else %}
-        {{ form_start(form, {attr: {novalidate: 'novalidate', class: (app.request.xmlHttpRequest ? 'ajax no-automatic-reload ') ~ 'mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3'}, action: url('tools-backup')}) }}
+        {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3'}, action: url('tools-backup')}) }}
             {{ form_errors(form) }}
             <div class="flex flex-wrap items-end gap-2">
                 <div class="min-w-0 flex-1 basis-60">{{ form_row(form.fileFormat) }}</div>

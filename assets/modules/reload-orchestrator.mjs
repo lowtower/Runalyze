@@ -1,4 +1,4 @@
-import { fetchFragment, renderLoadError, replaceFragment } from './load-div.mjs';
+import { fetchFragment, renderLoadError, replaceFragment } from './fragment-loader.mjs';
 export { redirectToLogin, registerLoginRedirect } from './login-redirect.mjs';
 
 export function createReloadOrchestrator({ $, runalyze, browser }) {

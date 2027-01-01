@@ -31,10 +31,7 @@ DASHBOARD = """
     </div>
     <div class="loading" id="loading"></div>
 </main>
-<div id="overlay"></div>
-<div id="ajax-outer">
-    <div id="ajax" class="panel" style="display: block">
-        <a id="close">x</a>
+<div id="settings-page" class="panel">
         <form>
             <fieldset>
                 <legend><button type="button">Search</button></legend>
@@ -43,7 +40,6 @@ DASHBOARD = """
                 <button id="submit" class="d-btn d-btn-primary">Search</button>
             </fieldset>
         </form>
-    </div>
 </div>
 """
 
@@ -66,10 +62,6 @@ const checked = {
     '.leaflet-control': ['position', 'zIndex'],
     '.leaflet-bar a': ['width', 'height', 'lineHeight', 'backgroundColor', 'borderBottom', 'textDecorationLine'],
     '.leaflet-control-layers-toggle': ['width', 'height', 'backgroundImage'],
-    '#overlay': ['display', 'position', 'backgroundColor', 'zIndex'],
-    '#ajax-outer': ['display', 'position', 'overflowY', 'zIndex'],
-    '#ajax': ['position', 'width', 'backgroundColor'],
-    '#close': ['position', 'top', 'right', 'borderRadius', 'backgroundColor', 'color'],
     fieldset: ['padding', 'border'],
     'legend button': ['backgroundColor', 'fontFamily', 'color', 'padding', 'border'],
     '#distance': ['padding', 'border', 'borderRadius', 'backgroundColor', 'fontSize'],
@@ -131,8 +123,6 @@ async function snapshot(prefix, width) {
         equal(computed('.leaflet-bar a').textDecorationLine, 'none', 'Links override the map controls');
         assert(computed('#activities tr:nth-child(2)').backgroundColor !== computed('#activities tr').backgroundColor,
             'Rows of tables are not striped');
-        equal(computed('#overlay').display, 'block', 'Overlay visibility changed');
-        equal(computed('#ajax').width, Math.min(width, width <= 800 ? width : 820) + 'px', 'Window width changed');
         assert(computed('#loading', '::after').maskImage !== 'none', 'Loading indicator is missing');
         equal(computed('.leaflet-control-layers-toggle').backgroundImage, 'none', 'Leaflet override changed');
         for (const [selector, pseudo, family, weight, source] of icons) {
@@ -656,7 +646,7 @@ def run(browser):
                 '<!doctype html><meta charset="utf-8">'
                 '<meta name="viewport" content="width=device-width, initial-scale=1">'
                 + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
-                + '<body id="home" class="overlay">' + DASHBOARD,
+                + '<body id="home">' + DASHBOARD,
                 encoding="utf-8",
             )
 

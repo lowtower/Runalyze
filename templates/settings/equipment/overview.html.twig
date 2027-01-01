@@ -18,7 +18,7 @@
                         </twig:block>
                         <twig:block name="actions">
                             <a class="d-btn d-btn-ghost d-btn-sm d-btn-square no-underline pointer-coarse:min-h-11 pointer-coarse:min-w-11" href="{{ url('equipment-add', {id: type.id}) }}" title="{{ 'Add equipment'|trans }}" aria-label="{{ 'Add equipment'|trans }}: {{ type.name }}"><i class="fa fa-plus" aria-hidden="true"></i></a>
-                            <twig:DeleteButton :ajax="app.request.xmlHttpRequest" :action="url('equipment-category-delete', {id: type.id})" token="deleteEquipmentCategory" :name="type.name" />
+                            <twig:DeleteButton :action="url('equipment-category-delete', {id: type.id})" token="deleteEquipmentCategory" :name="type.name" />
                         </twig:block>
                     </twig:ListItem>
                 {% endfor %}

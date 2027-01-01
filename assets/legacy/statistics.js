@@ -1,4 +1,4 @@
-import { fragmentLoader } from './load-div.js';
+import { fragmentLoader } from './runalyze-core.js';
 import { createStatistics } from '../modules/statistics.mjs';
 import { initializeDashboardStatistics } from '../modules/dashboard-lifecycle.mjs';
 

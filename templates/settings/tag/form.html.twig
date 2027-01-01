@@ -4,7 +4,7 @@
 {% set back = {url: url('settings-tags'), label: 'back to list'|trans} %}
 
 {% block settings_content %}
-    {{ form_start(form, {attr: {class: settings_form_class ~ 'rounded-box border border-base-300 bg-base-100 p-3'}}) }}
+    {{ form_start(form, {attr: {class: 'rounded-box border border-base-300 bg-base-100 p-3'}}) }}
         {{ form_errors(form) }}
         {{ form_row(form.tag) }}
         {{ form_rest(form) }}
@@ -12,6 +12,6 @@
     {{ form_end(form) }}
 
     {% if form.vars.data.id is not null %}
-        <twig:DangerZone :ajax="app.request.xmlHttpRequest" :action="url('settings-tags-delete', {id: form.vars.data.id})" token="deleteTag" />
+        <twig:DangerZone :action="url('settings-tags-delete', {id: form.vars.data.id})" token="deleteTag" />
     {% endif %}
 {% endblock %}

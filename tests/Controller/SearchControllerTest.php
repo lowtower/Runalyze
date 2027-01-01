@@ -67,7 +67,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/search');
         $this->assertCount(1, $page->filter('#main form#search[action$="/search#searchResult"]'));
         $fragment = $this->Client->xmlHttpRequest('GET', '/search');
-        $this->assertCount(1, $fragment->filter('form#search.ajax'));
+        $this->assertCount(1, $fragment->filter('form#search:not(.ajax)[action$="/search#searchResult"]'));
         $this->assertCount(0, $fragment->filter('#panels'));
     }
 
@@ -110,7 +110,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('2020-06-15', $crawler->filter('#date-from')->attr('value'));
     }
 
-    public function testSearchActionDisplaysOnlyResultsAfterSubmittingTheForm(): void
+    public function testSearchActionKeepsTheFormWithResultsForAFragmentRequest(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
@@ -125,7 +125,7 @@ final class SearchControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStringContainsString('id="searchResult"', $content);
         $this->assertStringNotContainsString('panel-heading', $content);
-        $this->assertStringNotContainsString('id="search"', $content);
+        $this->assertStringContainsString('id="search"', $content);
     }
 
     #[\PHPUnit\Framework\Attributes\Group('dependsOnOldDatabase')]

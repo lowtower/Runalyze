@@ -607,9 +607,7 @@ test('the native multi editor saves and continues with the next activity', async
     const list = page.locator('#multi-editor-navigation');
     const form = page.locator('#multi-editor-form #activity');
     await expect(form).toBeVisible();
-    await page.evaluate(() => {
-        window.jQuery.fn.loadDiv = () => { throw new Error('Native multi-editor must not use the jQuery fragment adapter'); };
-    });
+    expect(await page.evaluate(() => typeof window.jQuery.fn.loadDiv)).toBe('undefined');
     const first = list.locator('[data-activity]').first();
     const firstId = await first.getAttribute('data-activity');
     const second = list.locator('[data-activity]').nth(1);
@@ -955,14 +953,19 @@ test('a sport can be created and deleted on a phone without an overlay', async (
     await page.goto('/settings/sport');
     await page.getByRole('link', { name: 'Add a custom sport' }).click();
     await expect(page.locator('main#page').getByRole('heading', { name: 'Add new sport' })).toBeVisible();
-    await page.getByLabel('Name', { exact: true }).fill('Mobile test sport');
-    await page.locator('main#page form[name="sport"]').getByRole('button', { name: 'Add', exact: true }).click();
+    await waitForForm(page);
+    const name = 'Mobile test sport ' + Date.now();
+    await page.getByLabel('Name', { exact: true }).fill(name);
+    await Promise.all([
+        page.waitForURL(/\/settings\/sport\/\d+\/edit$/),
+        page.locator('main#page form[name="sport"]').getByRole('button', { name: 'Add', exact: true }).click()
+    ]);
     await expect(page.locator('main#page').getByRole('heading', { name: 'Edit sport' })).toBeVisible();
     await page.locator('main#page').getByRole('link', { name: 'back to list' }).click();
     await waitForApplication(page);
-    const sport = page.getByRole('link', { name: 'Mobile test sport', exact: true });
+    const sport = page.getByRole('link', { name, exact: true });
     await expect(sport).toBeVisible();
-    const remove = page.getByRole('button', { name: 'Delete: Mobile test sport', exact: true });
+    const remove = page.getByRole('button', { name: 'Delete: ' + name, exact: true });
     const canceled = page.waitForEvent('dialog');
     page.once('dialog', dialog => dialog.dismiss());
     await remove.click();
