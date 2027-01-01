@@ -40,3 +40,9 @@ export const waitForApplication = async page => {
     });
     await page.evaluate(async () => { await document.fonts.ready; });
 };
+
+// Leaving a page while its multi-selects are still being created logs an error in Firefox.
+export const waitForForm = async page => {
+    await waitForApplication(page);
+    await expect(page.locator('select[data-runalyze-multi-select]:not(.tomselected)')).toHaveCount(0);
+};
