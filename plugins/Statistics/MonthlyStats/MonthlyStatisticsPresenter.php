@@ -6,6 +6,7 @@ namespace Runalyze\Plugins\Statistics\MonthlyStats;
 
 use App\Entity\Account;
 use App\Entity\Plugin;
+use App\Plugin\Statistics\StatisticsFilterFactory;
 use App\Plugin\Statistics\StatisticsInterface;
 use App\Repository\TrainingRepository;
 use App\Services\Configuration\ConfigurationManager;
@@ -57,7 +58,11 @@ final readonly class MonthlyStatisticsPresenter implements StatisticsInterface
      */
     public function present(Account $account, Plugin $installation, InputBag $query): array
     {
-        $sportSelection = $this->sportSelectionFactory->getSelection($query->getString('sport'), account: $account);
+        $sport = $query->getString('sport');
+        $sportSelection = $this->sportSelectionFactory->getSelection(
+            $sport === (string) StatisticsFilterFactory::ALL ? SportSelectionFactory::ALL : $sport,
+            account: $account
+        );
         $metricSelection = new MonthlyStatisticsMetricSelection($this->translator, $query->get('dat'));
 
         if (! $metricSelection->hasCurrentKey()) {

@@ -7,6 +7,7 @@ namespace App\Plugin\Statistics;
 use App\Entity\Account;
 use App\Repository\SportRepository;
 use App\Repository\TrainingRepository;
+use App\Services\Selection\SportSelectionFactory;
 use DateTimeImmutable;
 use DateTimeZone;
 use Symfony\Component\Clock\ClockInterface;
@@ -15,7 +16,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final readonly class StatisticsFilterFactory
 {
-    private const int ALL = -1;
+    public const int ALL = -1;
 
     public function __construct(
         private ClockInterface $clock,
@@ -35,7 +36,12 @@ final readonly class StatisticsFilterFactory
         ?int $defaultYear = null
     ): array {
         $sportParameter = $query->getString('sport');
-        $sport = is_numeric($sportParameter) ? (int) $sportParameter : $defaultSport;
+        $sport = match (true) {
+            // The monthly comparison has another value for all sports.
+            $sportParameter === SportSelectionFactory::ALL => self::ALL,
+            is_numeric($sportParameter) => (int) $sportParameter,
+            default => $defaultSport,
+        };
 
         $sports = [
             self::ALL => $this->translator->trans('All'),

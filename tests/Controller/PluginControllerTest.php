@@ -456,6 +456,47 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testStatisticsShareTheSportAndThePeriodUntilTheLogout(): void
+    {
+        $sport = $this->getEntityManager()->getRepository(Sport::class)->findAllFor($this->Account)[1];
+        $link = fn (string $key): string => '/plugin/' . $this->findPluginOf($this->Account, 'RunalyzePluginStat_' . $key)->getId();
+        $shownFilters = fn (): array => $this->Client->request('GET', $link('Wetter'))
+            ->filter(':is([data-filter=sport], [data-filter=jahr]) a[aria-current]')
+            ->each(static fn ($node): string => $node->text());
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->Client->request('GET', $link('Trainingszeiten') . '?sport=' . $sport->getId() . '&jahr=-1');
+        $records = $this->Client->request('GET', $link('Rekorde'));
+        $this->assertSame('All years', $records->filter('[data-filter=jahr] a[aria-current]')->text());
+        $this->Client->request('GET', (string) $records->filter('[data-filter=jahr]')->selectLink('Last 6 months')->attr('href'));
+        $this->Client->request('GET', '/dashboard');
+
+        $this->assertSame([$sport->getName(), 'Last 6 months'], $shownFilters());
+
+        $this->Client->request('GET', '/logout');
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->assertNotContains('Last 6 months', $shownFilters());
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    #[\PHPUnit\Framework\Attributes\TestWith(['MonthlyStats', 'all', 'Wetter'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['Analyse', '-1', 'MonthlyStats'])]
+    public function testStatisticsShareTheChoiceOfAllSports(string $from, string $value, string $to): void
+    {
+        $this->getEntityManager()->persist(new Plugin()->setAccount($this->Account)->setKey('RunalyzePluginStat_MonthlyStats')
+            ->setType(Plugin::TYPE_STAT)->setActive(Plugin::STATE_ACTIVE)->setOrder(99));
+        $this->getEntityManager()->flush();
+        $link = fn (string $key): string => '/plugin/' . $this->findPluginOf($this->Account, 'RunalyzePluginStat_' . $key)->getId();
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->Client->request('GET', $link($from) . '?sport=' . $value);
+        $page = $this->Client->request('GET', $link($to));
+
+        $this->assertSame('All', $page->filter('[data-filter=sport] a[aria-current]')->text());
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
     public function testTagStatisticsSavesTheFirstSelection(): void
     {
         $entityManager = $this->getEntityManager();
@@ -895,7 +936,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             $cyclingAnalysis->filter('.analysis-table')->eq(1)->filter('tbody tr:not(.summary) td[data-label=Jan] span')->each(static fn ($node): ?string => $node->attr('title'))
         );
 
-        $years = $this->Client->xmlHttpRequest('GET', $display . '?jahr=-1&dat=s');
+        $years = $this->Client->xmlHttpRequest('GET', $display . '?jahr=-1&dat=s&sport=' . $running->getId());
         $this->assertStatusCode(200, $this->Client);
         $headers = $years->filter('.analysis-table')->first()->filter('thead th');
         $this->assertSame(['2024', '2025'], $headers->slice(1, 2)->each(static fn ($node): string => $node->text()));
@@ -1030,7 +1071,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         ], $parameters);
 
         $display = '/plugin/' . $id;
-        $all = $this->Client->xmlHttpRequest('GET', $display . '?jahr=-1');
+        $all = $this->Client->xmlHttpRequest('GET', $display . '?jahr=-1&sport=-1');
         $this->assertStatusCode(200, $this->Client);
         $places = $all->filter('.statistics-container table')->eq(1)->filter('tbody :is(th, td)')->each(static fn ($cell): string => $cell->text());
         $this->assertSame(['5x', 'Lake', '2x', 'Potsdam', '1x', 'City & <Park>', '1x', 'Saved town'], $places);
@@ -1352,7 +1393,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $all = $this->Client->xmlHttpRequest('GET', $display . '?jahr=2025&sport=-1');
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('129,0', $all->filter('.summary-month tbody tr')->last()->text());
-        $years = $this->Client->xmlHttpRequest('GET', $display . '?jahr=-1');
+        $years = $this->Client->xmlHttpRequest('GET', $display . '?jahr=-1&sport=' . $running->getId());
         $this->assertStatusCode(200, $this->Client);
         $yearRows = $years->filter('.summary-year tbody tr');
         $this->assertStringContainsString('24,0', $yearRows->last()->text());
@@ -1566,9 +1607,9 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame((string) $winterId, $configuration->findValuesForPlugins([$id])[$id]['fun_ids']);
 
         for ($attempt = 0; $attempt < 2; ++$attempt) {
-            $page = $this->postWithToken($url . '?view=all&dat=fun-' . $funId);
+            $page = $this->postWithToken($url . '?view=all&sport=' . $running->getId() . '&dat=fun-' . $funId);
             $this->assertStatusCode(200, $this->Client);
-            $this->assertSame($url . '?view=all', $this->Client->getRequest()->getRequestUri());
+            $this->assertSame($url . '?view=all&sport=' . $running->getId(), $this->Client->getRequest()->getRequestUri());
             $this->assertCount(1, $page->filter('#all-competitions-table form[action*="dat=nofun-' . $funId . '"]'));
         }
 
