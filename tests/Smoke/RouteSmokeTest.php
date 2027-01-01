@@ -200,7 +200,6 @@ final class RouteSmokeTest extends WebTestCase
         yield ['tools-trend-analysis', '/tools/trend-analysis', 'GET', 302, true];
         yield ['poster', '/tools/poster', 'GET', 302, true];
         yield ['poster-download', '/tools/poster/{name}', 'GET', 302, true];
-        yield ['tools', '/tools', 'GET', 302, true];
         yield ['notifications-list', '/notifications', 'GET', 302, true];
         yield ['plugin-install', '/settings/plugins/install', 'POST', 302, true];
         yield ['plugin-display', '/plugin/{id}', 'GET', 302, true];

@@ -14,7 +14,6 @@ use App\Services\Dashboard\DashboardStatisticsProvider;
 use App\Services\PluginDiscovery;
 use App\Services\PluginInstallationManager;
 use App\Services\PluginSettingsProvider;
-use App\Tests\Fake\FakeTranslator;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Routing\Generator\UrlGenerator;
@@ -85,12 +84,13 @@ final class DashboardStatisticsProviderTest extends TestCase
         $this->assertSame([], $provider->navigation(41));
     }
 
-    public function testTheNavigationMarksTheSelectedStatisticAndGroupsVariousStatistics(): void
+    public function testTheNavigationOnlyContainsActiveStatisticsAndMarksTheSelectedOne(): void
     {
         $provider = $this->createProvider([
             $this->pluginData(17, Plugin::STATE_ACTIVE, 1),
             $this->pluginData(31, Plugin::STATE_HIDDEN, 2),
             $this->pluginData(32, Plugin::STATE_INACTIVE, 3),
+            $this->pluginData(33, Plugin::STATE_ACTIVE, 4),
         ]);
 
         $this->assertSame([
@@ -99,23 +99,14 @@ final class DashboardStatisticsProviderTest extends TestCase
                 'icon' => 'trophy',
                 'href' => '/plugin/17',
                 'active' => false,
-                'children' => [],
             ],
             [
-                'label' => 'Miscellaneous',
-                'icon' => 'ellipsis',
-                'href' => '',
+                'label' => 'Test statistics',
+                'icon' => 'trophy',
+                'href' => '/plugin/33',
                 'active' => true,
-                'children' => [
-                    [
-                        'label' => 'Test statistics',
-                        'icon' => 'trophy',
-                        'href' => '/plugin/31',
-                        'active' => true,
-                    ],
-                ],
             ],
-        ], $provider->navigation(31));
+        ], $provider->navigation(33));
     }
 
     /**
@@ -147,7 +138,7 @@ final class DashboardStatisticsProviderTest extends TestCase
             new PluginDiscovery($panels, $statistics),
             $panels,
             $statistics
-        ), $statistics, new UrlGenerator($routes, new RequestContext()), new FakeTranslator());
+        ), $statistics, new UrlGenerator($routes, new RequestContext()));
     }
 
     /**

@@ -35,6 +35,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Changed
 
+- The menu lists all active statistics and all tools directly, the tools below the headings of their former overview page. The page "Tools" is gone. Hidden statistics are no longer in the menu. **If you miss a statistic, enable it in the plugin settings.** New accounts start with all statistics enabled.
 - Imported activities without a title in the file get the place of the start and the sport as title, for example "Houyet Cycling", instead of the file name. Without GPS data, the title is the sport. The place comes from a local index of GeoNames data, so no service receives the start position. Existing LAMP installations must run `php bin/download-data.php places` once. See [Updating](docs/wiki/Updating.md#updating-to-the-state-of-2026-12-31-or-later).
 - `OSM_OVERPASS_URL` accepts several servers, separated by commas. If a server does not answer, the lookup of route names requests the next one. See [Configuration](https://github.com/lowtower/Runalyze/wiki/Configuration).
 - The lookup of route names sends a simplified track and a query that needs less work on the Overpass server. Route names of long activities can differ from earlier lookups, because the query follows the track more closely.

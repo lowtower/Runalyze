@@ -1,7 +1,7 @@
 {% if plugins is empty %}
     <p class="text-muted">{{ 'No plugins available.'|trans }}</p>
 {% else %}
-    <p class="mb-1 text-xs text-muted">{{ (is_panel ? "* Hidden plugins only show their headings." : "* Hidden plugins are grouped as 'Miscellaneous'.")|trans }}</p>
+    <p class="mb-1 text-xs text-muted">{{ (is_panel ? "* Hidden plugins only show their headings." : "* Hidden plugins are not in the menu.")|trans }}</p>
     <ul>
         {% for plugin in plugins %}
             <li id="{{ plugin.id }}_tr" class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-field px-2 py-1 odd:bg-zebra">
