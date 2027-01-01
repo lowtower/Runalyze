@@ -30,7 +30,7 @@ final class SectionTemplateTest extends KernelTestCase
     #[TestWith([false, ['#tabs-plot', '#tabs-zones'], ['<b>Plot</b>', 'Zones']])]
     public function testMenuSelectsOneOrAllTabs(bool $showAll, array $urls, array $titles): void
     {
-        $links = $this->section([
+        $section = $this->section([
             'change_menu' => [
                 'target' => 'tabs',
                 'titles' => [
@@ -39,9 +39,36 @@ final class SectionTemplateTest extends KernelTestCase
                 ],
                 'show_all' => $showAll,
             ],
-        ])->filter('nav > a.change[target="tabs"]');
+            'container_id' => 'tabs',
+            'rows' => [
+                [
+                    'tab_id' => 'tabs-plot',
+                    'hidden' => false,
+                    'title' => 'Plot',
+                    'data' => [
+                        'kind' => 'fullwidth',
+                        'map' => null,
+                    ],
+                ],
+                [
+                    'tab_id' => 'tabs-zones',
+                    'hidden' => true,
+                    'title' => 'Zones',
+                    'data' => [
+                        'kind' => 'fullwidth',
+                        'map' => null,
+                    ],
+                ],
+            ],
+        ]);
+        $links = $section->filter('nav > a[data-runalyze-section-tab="tabs"]');
 
+        $this->assertCount(1, $section->filter('#tabs[data-runalyze-section-tab-container] > #tabs-plot[data-runalyze-section-tab-panel]:not([hidden])'));
+        $this->assertCount(1, $section->filter('#tabs[data-runalyze-section-tab-container] > #tabs-zones[data-runalyze-section-tab-panel][hidden]'));
         $this->assertSame($urls, $links->extract(['href']));
+        $this->assertCount(0, $links->filter('[target]'));
+        $this->assertSame(['#tabs-plot'], $links->filter('[aria-current="true"]')->extract(['href']));
+        $this->assertSame(array_map(static fn (string $url): string => substr($url, 1), $urls), $links->extract(['aria-controls']));
         $this->assertSame($titles, $links->each(static fn (Crawler $link): string => $link->text()));
     }
 

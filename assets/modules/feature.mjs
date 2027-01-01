@@ -11,18 +11,13 @@ export function createFeature(dependencies) {
 
     return {
         init() {
-            navigation.initAjaxLinks();
-            navigation.initPostButtons();
+            navigation.init();
             installTooltips(dependencies.browser.document).reset();
-            navigation.initToggle();
-            navigation.initChangeDiv();
             forms.initFormularElements();
             initializeFeatureFormControls(dependencies.browser.document);
             initializeActivityUploads(dependencies);
             initializeBackupUploads(dependencies);
             forms.initFormularSubmit();
-        },
-
-        initToggle: navigation.initToggle
+        }
     };
 }
