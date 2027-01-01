@@ -1,30 +1,35 @@
-export function postConfigurationPreference({ $, url, token, data, isSharedView }) {
+import { requestNoContent } from './request-json.mjs';
+
+export async function postConfigurationPreference({ browser, url, token, data, isSharedView }) {
     if (!url || !token || isSharedView()) {
         return;
     }
 
-    $.ajax({
-        url,
-        type: 'POST',
-        data: { ...data, _token: token }
-    });
+    try {
+        await requestNoContent(browser, url, {
+            method: 'POST',
+            body: new URLSearchParams({ ...data, _token: token })
+        });
+    } catch {
+        // The preference is optimistic; the current disclosure or map state stays usable.
+    }
 }
 
-export function createConfig({ $, document, isSharedView }) {
+export function createConfig({ document, isSharedView }) {
     function update(preference, data) {
         const url = document.querySelector('meta[name="runalyze-' + preference + '-url"]')?.content;
         const token = document.querySelector('meta[name="runalyze-' + preference + '-token"]')?.content;
 
-        postConfigurationPreference({ $, url, token, data, isSharedView });
+        return postConfigurationPreference({ browser: document.defaultView, url, token, data, isSharedView });
     }
 
     return {
         setLeafletLayer(layer) {
-            update('map-layer', { value: layer });
+            return update('map-layer', { value: layer });
         },
 
         setActivityFormLegend(name, flag) {
-            update('field-visibility', { key: name, value: String(flag) });
+            return update('field-visibility', { key: name, value: String(flag) });
         }
     };
 }

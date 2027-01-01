@@ -2,32 +2,49 @@ import { postConfigurationPreference } from './config-preferences.mjs';
 import { setFieldsetExpanded } from './fieldset-controls.mjs';
 
 export function markCurrentActivity(navigation, current) {
-    navigation.find('.highlight').removeClass('highlight').addClass('edited').find('[aria-current]').removeAttr('aria-current');
-    current.removeClass('edited').addClass('highlight').find('.multi-edit-open').attr('aria-current', 'true');
+    for (const activity of navigation?.querySelectorAll('.highlight') ?? []) {
+        activity.classList.remove('highlight');
+        activity.classList.add('edited');
+        for (const element of activity.querySelectorAll('[aria-current]')) {
+            element.removeAttribute('aria-current');
+        }
+    }
+    if (current) {
+        current.classList.remove('edited');
+        current.classList.add('highlight');
+        current.querySelector('.multi-edit-open')?.setAttribute('aria-current', 'true');
+    }
 }
 
 export function updateMultiEditorContinuation(form, navigation, continueLabel) {
-    const activities = navigation.find('[data-activity]');
-    const position = activities.index(activities.filter('.highlight')) + 1;
-    navigation.find('.multi-edit-position').text(position > 0 ? `${position} / ${activities.length}` : String(activities.length));
+    const activities = Array.from(navigation?.querySelectorAll('[data-activity]') ?? []);
+    const position = activities.findIndex(activity => activity.classList.contains('highlight')) + 1;
+    const label = navigation?.querySelector('.multi-edit-position');
+    if (label) {
+        label.textContent = position > 0 ? `${position} / ${activities.length}` : String(activities.length);
+    }
 
-    if (!form.length) {
+    if (!form) {
         return;
     }
 
-    const next = activities.filter('.highlight').next('[data-activity]');
-    form.find('#activity_next-multi-editor').val(next.length ? next.data('activity') : '');
-    form.find('input[type=submit]').val(next.length ? continueLabel : form[0].dataset.activityFormSaveLabel);
+    const next = position > 0 ? activities[position] : null;
+    const nextField = form.querySelector('#activity_next-multi-editor');
+    if (nextField) {
+        nextField.value = next?.dataset.activity ?? '';
+    }
+    for (const submit of form.querySelectorAll('input[type=submit]')) {
+        submit.value = next ? continueLabel : form.dataset.activityFormSaveLabel;
+    }
 }
 
-export function initializeActivityForm({ $, activityForm }) {
-    const form = $('#activity[data-activity-form]');
-
-    if (!form.length) {
+export function initializeActivityForm({ document = globalThis.document, activityForm }) {
+    const form = document.querySelector('#activity[data-activity-form]');
+    if (!form) {
         return;
     }
 
-    const { activityFormIsNew, activityFormCalculateCalories, activityFormHeartRateEnergyModel, activityFormLoadWeather, activityFormWeatherReasons, activityFormMultiId, activityFormContinueLabel } = form[0].dataset;
+    const { activityFormIsNew, activityFormCalculateCalories, activityFormHeartRateEnergyModel, activityFormLoadWeather, activityFormWeatherReasons, activityFormMultiId, activityFormContinueLabel } = form.dataset;
 
     activityForm.init(form, {
         isNew: activityFormIsNew === 'true',
@@ -38,11 +55,9 @@ export function initializeActivityForm({ $, activityForm }) {
     });
 
     if (activityFormMultiId) {
-        const navigation = $('#ajax-navigation, #multi-editor-navigation');
-        markCurrentActivity(navigation, navigation.find('[data-activity]').filter(function () {
-            return this.dataset.activity === activityFormMultiId;
-        }));
-
+        const navigation = document.querySelector('#ajax-navigation, #multi-editor-navigation');
+        markCurrentActivity(navigation, Array.from(navigation?.querySelectorAll('[data-activity]') ?? [])
+            .find(activity => activity.dataset.activity === activityFormMultiId));
         updateMultiEditorContinuation(form, navigation, activityFormContinueLabel);
     }
 }
@@ -57,17 +72,13 @@ export function registerActivityFormLifecycle() {
             return;
         }
 
-        const $ = globalThis.jQuery;
         const activityForm = globalThis.Runalyze?.ActivityForm;
-        if (typeof $?.fn?.jquery !== 'string') {
-            return;
-        }
         if (!activityForm) {
             loading ??= import('../legacy/activity-form.js').then(initialize).catch(error => console.error(error));
             return;
         }
 
-        initializeActivityForm({ $, activityForm });
+        initializeActivityForm({ document, activityForm });
         initializedForm = form;
     };
 
@@ -100,7 +111,7 @@ export function registerActivityFieldsetControls(root = document) {
         const { activityFormVisibilityUrl, activityFormVisibilityToken } = form.dataset;
         if (key) {
             postConfigurationPreference({
-                $: globalThis.jQuery,
+                browser: form.ownerDocument.defaultView,
                 url: activityFormVisibilityUrl,
                 token: activityFormVisibilityToken,
                 data: { key, value: String(expanded) },
