@@ -73,6 +73,7 @@ export function registerAnalysisForms() {
                 chart.setAttribute('role', 'img');
                 chart.setAttribute('aria-label', title);
                 chart.setAttribute('data-runalyze-chart', JSON.stringify(specification));
+                chart.dataset.runalyzeChartError = plot.dataset.plotError;
                 plot.replaceChildren(heading, chart);
             } catch (error) {
                 if (current()) {

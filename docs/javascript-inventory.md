@@ -575,3 +575,8 @@ Compared with develop `6487f9f8` using Node 22.23.5 (gzip 6, Brotli 5):
 | runtime-full (after) | 179377 | 59479 | 57448 |
 
 No package or license changes.
+
+
+## Dynamic import failures
+
+The activity form prepares multi-editor navigation and continuation before loading its optional editor module. If the editor module fails, the current and subsequent forms show a warning; native fields and form submission remain available. Tom Select still falls back to native selects. Maps and charts display localized errors and clear their loading state, including charts inserted after a renderer failure. Analysis, race performance, climb score and upload failures keep their existing local feedback. A new document load can request the modules again; automatic reloads or cache-busting retries risk losing unsaved input or mixing incompatible assets after deployment.
