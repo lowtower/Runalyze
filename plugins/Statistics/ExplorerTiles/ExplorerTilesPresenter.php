@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\ExplorerTiles;
 
+use App\Component\Activity\Value\Distance;
 use App\Component\Activity\Value\SignedDifference;
 use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
@@ -121,6 +122,7 @@ final readonly class ExplorerTilesPresenter implements StatisticsInterface
             'new' => $newTiles === [] ? null : new SignedDifference(true, '+' . count($newTiles)),
             'newLabel' => $newLabel,
             'square' => $square['size'] ?? 0,
+            'squareSide' => $square === null ? null : new Distance($this->translator, $tiles->sideLength($square['tile'], $square['size']), $configuration->getGeneral()->getDistanceUnitSystem()),
             'cluster' => count($cluster),
             'layers' => $square === null ? [] : $this->layers($tiles, $newTiles, array_fill_keys($cluster, true), $square, $size),
             'bounds' => $square === null ? [] : $this->mapBounds($tiles, $square, self::MINIMAL_MARGIN << ($size->value - ExplorerTileSize::Large->value)),

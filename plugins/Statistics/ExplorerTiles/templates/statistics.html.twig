@@ -39,7 +39,7 @@
                     {label: 'Visited before'|trans, fill: 'var(--color-zone-2)', opacity: 0.45, stroke: 'var(--color-zone-2)'},
                     {label: 'New: %period%'|trans({'%period%': newLabel}), fill: 'var(--color-secondary)', opacity: 0.75, stroke: 'var(--color-secondary)', change: new},
                     {label: 'Largest cluster'|trans, fill: 'var(--color-zone-4)', opacity: 0.5, stroke: 'var(--color-zone-4)'},
-                    {label: 'Largest square'|trans, fill: 'none', opacity: 1, stroke: 'var(--color-zone-5)', width: 4},
+                    {label: 'Largest square'|trans ~ ' (' ~ squareSide.string(false, 1) ~ ' × ' ~ squareSide.string(true, 1) ~ ')', fill: 'none', opacity: 1, stroke: 'var(--color-zone-5)', width: 4},
                 ]|filter(entry => entry.change is not defined or entry.change is not null) %}
                     <li><svg class="inline size-3 align-baseline" aria-hidden="true"><rect width="100%" height="100%" fill="{{ entry.fill }}" fill-opacity="{{ entry.opacity }}" stroke="{{ entry.stroke }}" stroke-width="{{ entry.width ?? 1 }}" /></svg> {{ entry.label }}{% if entry.change ?? null %} {{ include('activity/value.html.twig', {value: entry.change}, with_context: false) }}{% endif %}</li>
                 {% endfor %}
