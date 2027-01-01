@@ -20,7 +20,7 @@
                             <span class="min-w-0 flex-1 group-[.is-new]:font-semibold">
                                 {% if message.hasLink %}
                                     {% if message.linkInternal %}
-                                        <a class="internal" href="{{ message.link(router) }}" data-size="{{ message.windowSizeForInternalLink }}">{{ message.text(translator) }}</a>
+                                        <a class="internal" href="{{ message.link(router) }}">{{ message.text(translator) }}</a>
                                     {% else %}
                                         <a href="{{ message.link(router) }}" target="_blank">{{ message.text(translator) }}</a>
                                     {% endif %}

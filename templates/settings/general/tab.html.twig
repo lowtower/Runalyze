@@ -22,7 +22,7 @@
         <div id="settings-messages" class="flex flex-col gap-1 not-empty:mb-2">
             {%- for message in messages -%}
                 {%- if message.type == 'sports' -%}
-                    {%- set sports_link %}<a class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}text-inherit" href="{{ path('settings-sports') }}">{{ 'sports configuration'|trans }}</a>{% endset -%}
+                    {%- set sports_link %}<a class="text-inherit" href="{{ path('settings-sports') }}">{{ 'sports configuration'|trans }}</a>{% endset -%}
                     <twig:Alert type="warning">{{ 'You may want to adjust pace units in %s. They are not changed automatically.'|trans|format(sports_link)|raw }}</twig:Alert>
                 {%- elseif message.type == 'cleanup' -%}
                     {%- set cleanup_label %}<em>{{ 'Database cleanup'|trans }}</em>{% endset -%}

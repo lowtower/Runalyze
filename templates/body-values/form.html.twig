@@ -3,7 +3,7 @@
 {% set page_title = (isNew is defined ? 'Add body values' : 'Edit body values')|trans %}
 
 {% block page_action %}
-    <a class="{{ app.request.xmlHttpRequest ? 'window ' : '' }}d-btn d-btn-sm d-btn-outline ms-auto rounded-full border-outline no-underline pointer-coarse:min-h-11" href="{{ url('body-values-table') }}"><i class="fa fa-table" aria-hidden="true"></i> {{ 'Show table'|trans }}</a>
+    <a class="d-btn d-btn-sm d-btn-outline ms-auto rounded-full border-outline no-underline pointer-coarse:min-h-11" href="{{ url('body-values-table') }}"><i class="fa fa-table" aria-hidden="true"></i> {{ 'Show table'|trans }}</a>
 {% endblock %}
 
 {% block settings_content %}

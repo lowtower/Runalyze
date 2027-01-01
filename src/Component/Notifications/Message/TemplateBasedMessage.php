@@ -84,11 +84,4 @@ class TemplateBasedMessage implements MessageInterface
 
         return isset($this->TemplateContent['internal']) || (isset($this->TemplateContent['link']) && ! str_starts_with($this->TemplateContent['link'], 'http'));
     }
-
-    public function getWindowSizeForInternalLink(): string
-    {
-        $this->loadTemplateIfNotDoneYet();
-
-        return $this->TemplateContent['window_size'] ?? '';
-    }
 }
