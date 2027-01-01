@@ -11,7 +11,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Active laps are the normal case, swimming and edited activities can also have rest laps.
  * The others come from workouts of Garmin devices.
  *
- * Keep the values used by assets/modules/activity-form.mjs in sync with this enum.
+ * Keep the values used by assets/modules/activity-laps.mjs in sync with this enum.
  */
 enum LapIntensity: string implements TranslatableInterface
 {
