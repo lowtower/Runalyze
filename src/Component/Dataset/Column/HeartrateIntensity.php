@@ -61,8 +61,12 @@ final class HeartrateIntensity extends AbstractDatasetColumn
         $sportBounds = $context->hasSport() ? $context->sport()->hrZoneBounds : null;
         $zones = new HeartRateZones($context->activity()->hrZoneBounds(), $sportBounds, $maximalHeartRate)->shares($histogram);
 
-        return $zones === [] ? '' : new CellTemplate('dataset/column/heart_rate_intensity.html.twig', [
-            'zones' => $zones,
+        return $zones === [] ? '' : new CellTemplate('dataset/column/intensity.html.twig', [
+            'zones' => array_map(static fn (array $zone): array => [
+                'label' => ($zone['text'] === '' ? '' : $zone['text'] . ', ') . $zone['start'] . '–' . $zone['end'] . ' bpm',
+                'color' => $zone['color'],
+                'percentage' => $zone['percentage'],
+            ], $zones),
         ]);
     }
 }

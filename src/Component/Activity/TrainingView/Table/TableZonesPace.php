@@ -7,6 +7,7 @@ namespace App\Component\Activity\TrainingView\Table;
 use App\Bridge\Activity\Calculation\PaceCalculator;
 use App\Component\Activity\Data\TrackSeries;
 use App\Component\Activity\PaceFormatter;
+use App\Component\Activity\Tool\PaceZoneLabels;
 use App\Component\Activity\Tool\PaceZones;
 use App\Component\Activity\Tool\TrackdataDistribution;
 use App\Component\Activity\Value\HeartRate;
@@ -19,11 +20,6 @@ use App\Component\Unit\PaceUnit;
  */
 class TableZonesPace extends TableZonesAbstract
 {
-    /**
-     * Step size to smooth pace date
-     */
-    public const int STEP_SIZE = 10;
-
     protected PaceUnit $paceUnit;
 
     private PaceZones $paceZones;
@@ -43,6 +39,7 @@ class TableZonesPace extends TableZonesAbstract
 
         $Zones = $this->computeZones();
         $paceFormatter = new PaceFormatter($this->paceUnit);
+        $labels = new PaceZoneLabels($this->paceZones, $paceFormatter, $this->translator);
 
         $settings = $this->viewSettings();
         $HR = new HeartRate(0, $settings->athlete(), $settings->heartRateUnit());
@@ -52,7 +49,7 @@ class TableZonesPace extends TableZonesAbstract
                 $HR->setBPM($Info['time'] > 0 ? $Info['hr'] / $Info['time'] : 0);
 
                 $this->Data[] = [
-                    'zone' => $this->paceZones->zones === [] ? $this->defaultLabel($zone, $paceFormatter) : $this->label($zone, $paceFormatter),
+                    'zone' => $this->paceZones->zones === [] ? $this->defaultLabel($zone, $paceFormatter) : $labels->label($zone),
                     'time' => $Info['time'],
                     'distance' => $Info['distance'],
                     'average' => $HR->inBPM() > 0 ? $HR->string() : '-',
@@ -68,7 +65,7 @@ class TableZonesPace extends TableZonesAbstract
     {
         $Zones = [];
         $SmoothTrackdata = clone $this->Context->trackdata();
-        $SmoothTrackdata->set(TrackSeries::PACE, PaceCalculator::calculateSeriesInSections($SmoothTrackdata, self::STEP_SIZE));
+        $SmoothTrackdata->set(TrackSeries::PACE, PaceCalculator::calculateSeriesInSections($SmoothTrackdata, PaceZones::SECTION_SIZE));
         $hasHR = $this->Context->trackdata()
             ->has(TrackSeries::HEARTRATE);
 
@@ -104,20 +101,6 @@ class TableZonesPace extends TableZonesAbstract
     private function defaultLabel(int $paceInSeconds, PaceFormatter $paceFormatter): string
     {
         return $paceInSeconds === 0 ? $this->translator->trans('faster') : '> ' . $paceFormatter->format($paceInSeconds);
-    }
-
-    private function label(int $index, PaceFormatter $paceFormatter): string
-    {
-        $zone = $this->paceZones->zones[$index] ?? null;
-        $fasterZone = $this->paceZones->zones[$index - 1] ?? null;
-
-        $range = match (true) {
-            $zone !== null && $fasterZone !== null => $paceFormatter->value($zone['pace']) . ' - ' . $paceFormatter->format($fasterZone['pace']),
-            $zone !== null => $this->translator->trans('faster than') . ' ' . $paceFormatter->format($zone['pace']),
-            default => $this->translator->trans('slower than') . ' ' . $paceFormatter->format($fasterZone['pace'] ?? 0),
-        };
-
-        return ltrim(($zone['name'] ?? '') . ' ' . $range);
     }
 
     protected function zoneFor(int $paceInSeconds): int

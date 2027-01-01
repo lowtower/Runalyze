@@ -145,6 +145,8 @@ enum DatasetKey: int
 
     case HeartrateIntensity = 68;
 
+    case PaceIntensity = 69;
+
     public function isWeatherColumn(): bool
     {
         return match ($this) {
@@ -223,6 +225,7 @@ enum DatasetKey: int
             self::FitTrainingEffectBenefit => Column\FitTrainingEffectBenefit::class,
             self::WithGoal => Column\WithGoal::class,
             self::HeartrateIntensity => Column\HeartrateIntensity::class,
+            self::PaceIntensity => Column\PaceIntensity::class,
         };
 
         return new $class($translator);

@@ -23,4 +23,9 @@ interface DatasetMetadataProvider
      * @return array<int, int|float> seconds by heart rate [bpm], empty without usable data
      */
     public function heartRateHistogram(int $activityId): array;
+
+    /**
+     * @return array<int, int|float> seconds by pace [s/km], 0 without movement, empty without usable data
+     */
+    public function paceHistogram(int $activityId): array;
 }

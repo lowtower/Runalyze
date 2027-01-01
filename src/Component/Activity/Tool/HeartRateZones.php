@@ -17,7 +17,7 @@ final readonly class HeartRateZones
      */
     private const string PATTERN = '/^(?:([^:\n]{1,25}):)?(\d{2,3})(?::(#[0-9a-fA-F]{6}))?$/D';
 
-    private const array COLORS = ['var(--color-zone-1)', 'var(--color-zone-2)', 'var(--color-zone-3)', 'var(--color-zone-4)', 'var(--color-zone-5)', 'var(--color-zone-5)'];
+    private const array COLORS = [...ZoneColor::ALL, 'var(--color-zone-5)'];
 
     private const array DEVICE_ZONES = ['B1 Warm up', 'B2 Easy', 'B3 Aerob', 'B4 Intensiv', 'B5 Maximal', 'B6 Override'];
 
@@ -112,18 +112,13 @@ final readonly class HeartRateZones
                     'start' => $zone['hr'],
                     'end' => $end,
                     'text' => $zone['t'] ?? '',
-                    'color' => $zone['c'] ?? ($this->source === HeartRateZoneSource::Sport ? $this->themeColor($index) : null),
+                    'color' => $zone['c'] ?? ($this->source === HeartRateZoneSource::Sport ? ZoneColor::forPosition($index, count($this->zones)) : null),
                     'percentage' => 100.0 * $seconds / $total,
                 ];
             }
         }
 
         return $shares;
-    }
-
-    private function themeColor(int $index): ?string
-    {
-        return $index === 0 ? null : self::COLORS[(int) ceil(5 * $index / count($this->zones)) - 1];
     }
 
     /**
