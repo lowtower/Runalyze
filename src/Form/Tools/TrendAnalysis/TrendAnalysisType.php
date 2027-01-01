@@ -148,6 +148,7 @@ class TrendAnalysisType extends AbstractType
                         'Performance condition (end)' => QueryValues::FIT_PERFORMANCE_CONDITION_END,
                         'Recovery time' => QueryValues::FIT_RECOVERY_TIME,
                         'Training effect' => QueryValues::FIT_TRAINING_EFFECT,
+                        'Training load' => QueryValues::FIT_LOAD_PEAK,
                         'VO2max estimate' => QueryValues::FIT_VO2MAX_ESTIMATE,
                     ],
                     'Weather' => [
