@@ -613,12 +613,22 @@ test('notification reads use native requests and wait for confirmation', async (
 });
 
 test('native notification polling handles an expired session', async ({ page }) => {
-    await page.route('**/_internal/notifications?last_request=1', route => route.fulfill({
-        headers: { 'X-Runalyze-Login-Url': '/en/login' },
-        body: 'Login required'
-    }));
+    let poll;
+    await page.route('**/_internal/notifications?last_request=1', route => {
+        if (poll) return route.fulfill({ json: [] });
+        poll = route;
+    });
     await page.route('**/en/login', route => route.fulfill({ body: 'Session expired' }));
     await page.goto('/dashboard');
+    await waitForApplication(page);
+    await expect.poll(() => Boolean(poll)).toBe(true);
+    await expect(page).toHaveURL(/\/dashboard$/);
+    expect(poll.request().resourceType()).toBe('fetch');
+
+    await poll.fulfill({
+        headers: { 'X-Runalyze-Login-Url': '/en/login' },
+        body: 'Login required'
+    });
     await expect(page).toHaveURL(/\/en\/login$/);
     await expect(page.getByText('Session expired')).toBeVisible();
 });
