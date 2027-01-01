@@ -74,6 +74,7 @@ final class PaceTypeTest extends TestCase
     public function testUnitIsShown(): void
     {
         $this->assertSame('km/h', $this->form(PaceUnit::KilometerPerHour)->createView()->vars['input_unit']);
+        $this->assertSame('min/km', $this->form(PaceUnit::SecondsPerKilometer)->createView()->vars['input_unit']);
     }
 
     /**
