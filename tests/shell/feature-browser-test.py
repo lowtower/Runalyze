@@ -40,13 +40,13 @@ FIXTURE = """
     <div id="analysis-controls"></div>
     <div id="multi-import-fixture">
         <table data-runalyze-multi-import><tbody>
-            <tr id="import-new"><td><input type="checkbox" name="activity[]" value="1"></td><td>New</td></tr>
+            <tr id="import-new"><td><input type="checkbox" name="activity[]" value="1" checked></td><td>New <button type="button" id="import-interactive">Details</button><table><tbody><tr><td id="import-nested">Nested</td></tr></tbody></table></td></tr>
             <tr id="import-duplicate" class="possible-duplicate"><td><input type="checkbox" name="activity[]" value="2"></td><td>Duplicate</td></tr>
             <tr id="import-disabled"><td><input type="checkbox" disabled></td><td>Disabled</td></tr>
         </tbody></table>
         <table><tbody><tr id="import-unrelated"><td><input type="checkbox"></td><td>Unrelated</td></tr></tbody></table>
     </div>
-    <select id="tags" data-runalyze-multi-select multiple><option value="1">One</option><option value="2">Two</option></select>
+    <select id="tags" data-runalyze-multi-select multiple><option value="1">One</option><option value="2">Two</option><optgroup label="Disabled" disabled><option value="3">Three</option></optgroup></select>
     <button data-runalyze-select-all="tags">All</button>
     <button data-runalyze-select-none="tags">None</button>
 </div>
@@ -191,45 +191,55 @@ try {
         fieldsetFixture.remove();
     }
 
-    const selected = id => $(id + ' input').prop('checked');
+    const click = selector => document.querySelector(selector).click();
+    const change = selector => document.querySelector(selector).dispatchEvent(new Event('change', { bubbles: true }));
+    const selected = id => document.querySelector(id + ' input').checked;
+    let importChanges = 0;
+    document.querySelector('#import-new input').addEventListener('change', () => importChanges++);
     equal(selected('#import-new'), true);
     equal(selected('#import-duplicate'), false);
     equal(selected('#import-disabled'), false);
     equal(selected('#import-unrelated'), false);
-    $('#import-new td').last().trigger('click');
+    click('#import-new > td:nth-child(2)');
+    equal(selected('#import-new'), false);
+    equal(importChanges, 1);
+    click('#import-interactive');
+    click('#import-nested');
+    equal(importChanges, 1);
     equal(selected('#import-new'), false);
     $('#import-duplicate input')[0].click();
     equal(selected('#import-duplicate'), true);
-    $('#import-disabled td').last().trigger('click');
+    click('#import-disabled > td:nth-child(2)');
     equal(selected('#import-disabled'), false);
-    $('#import-unrelated td').last().trigger('click');
+    click('#import-unrelated > td:nth-child(2)');
     equal(selected('#import-unrelated'), false);
     initialize();
     initialize();
     equal(selected('#import-new'), false);
     equal(selected('#import-duplicate'), true);
-    $('#import-new td').last().trigger('click');
+    click('#import-new > td:nth-child(2)');
     equal(selected('#import-new'), true);
+    equal(importChanges, 2);
     $('#multi-import-fixture table[data-runalyze-multi-import]').replaceWith(
-        '<table data-runalyze-multi-import><tbody><tr id="import-replacement"><td><input type="checkbox"></td><td>New</td></tr></tbody></table>'
+        '<table data-runalyze-multi-import><tbody><tr id="import-replacement"><td><input type="checkbox" checked></td><td>New</td></tr></tbody></table>'
     );
     initialize();
     equal(selected('#import-replacement'), true);
 
     equal(visible('#privacy-details'), false);
-    $('#privacy-active').prop('checked', true).trigger('change');
+    click('#privacy-active');
     equal(visible('#privacy-details'), true);
 
     const rowOrder = () => $('#row-order li').map(function () { return this.id; }).get().join(',');
     const rowPosition = id => $(id).find('[data-runalyze-row-position]').val();
-    $('#row-a [data-runalyze-row-move=up]').trigger('click');
+    click('#row-a [data-runalyze-row-move=up]');
     equal(rowOrder(), 'row-a,row-b');
-    $('#row-a [data-runalyze-row-move=down]').trigger('click');
+    click('#row-a [data-runalyze-row-move=down]');
     equal(rowOrder(), 'row-b,row-a');
     equal(rowPosition('#row-a'), '2');
     equal(rowPosition('#row-b'), '1');
     initialize();
-    $('#row-a [data-runalyze-row-move=up]').trigger('click');
+    click('#row-a [data-runalyze-row-move=up]');
     equal(rowOrder(), 'row-a,row-b');
     equal(rowPosition('#row-a'), '1');
     equal(rowPosition('#row-b'), '2');
@@ -248,16 +258,17 @@ try {
         const type = $('#' + prefix + '_type');
         equal(type.find('[value=b]').prop('disabled'), true);
         equal(type.val().join(','), 'r');
-        sport.val(['b']).trigger('change');
+        sport.val(['b']);
+        change('#' + prefix + '_sport');
         equal(type.find('[value=r]').prop('disabled'), true);
         equal(type.find('[value=b]').prop('disabled'), false);
         equal(type[0].tomselect.options.r.disabled, true);
         equal(type[0].tomselect.options.b.disabled, false);
         equal(type[0].tomselect.items.length, 0);
-        $('#analysis-controls [data-runalyze-select-all]').trigger('click');
+        click('#analysis-controls [data-runalyze-select-all]');
         equal(type.val().join(','), 'b');
         equal(type.next('.ts-wrapper').find('.item').length, 1);
-        $('#' + prefix + '_range').trigger('change');
+        change('#' + prefix + '_range');
         equal($('#' + prefix + '_dateFrom').val(), '2026-01-01');
         equal($('#' + prefix + '_dateTo').val(), '2026-12-31');
     }
@@ -268,15 +279,15 @@ try {
     $('.toggle').trigger('click');
     equal(visible('#toggle-target'), true);
 
-    $('#toggle-active-splits').prop('checked', false).trigger('change');
+    click('#toggle-active-splits');
     equal(visible('#rest-lap'), false);
     equal(visible('#active-lap'), true);
     initialize();
-    $('#toggle-active-splits').prop('checked', true).trigger('change');
+    click('#toggle-active-splits');
     equal(visible('#rest-lap'), true);
     $('#toggle-active-splits').replaceWith('<input id="toggle-active-splits" type="checkbox" checked data-runalyze-visibility-target="#rounds-info-window tr.unimportant">');
     initialize();
-    $('#toggle-active-splits').prop('checked', false).trigger('change');
+    click('#toggle-active-splits');
     equal(visible('#rest-lap'), false);
 
     $('#ajax-link').trigger('click');
@@ -296,10 +307,15 @@ try {
     equal(visible('#first-tab'), false);
     equal(visible('#second-tab'), true);
 
-    $('[data-runalyze-select-all]').trigger('click');
+    let nativeChanges = 0;
+    document.querySelector('#tags').addEventListener('change', () => nativeChanges++);
+    click('[data-runalyze-select-all="tags"]');
     equal($('#tags').val().join(','), '1,2');
-    $('[data-runalyze-select-none]').trigger('click');
+    equal(document.querySelector('#tags option[value="3"]').selected, false);
+    equal(nativeChanges, 1);
+    click('[data-runalyze-select-none="tags"]');
     equal($('#tags').val().length, 0);
+    equal(nativeChanges, 2);
 
     $('#feature-form').trigger('submit');
     equal(requests.length, 2);
@@ -368,7 +384,7 @@ try {
     };
     const assertSearchPage = (selector, page) => {
         const before = requests.length;
-        $(selector).trigger('click');
+        click(selector);
         equal(requests.length, before + 1);
         equal(requests.at(-1).target, 'searchResult');
         equal(requests.at(-1).url, '/search?pager=true');
@@ -387,7 +403,8 @@ try {
     assertSearchPage('#search-back', 2);
     renderSearchPage(0, 'invalid');
     const beforeInvalidPage = requests.length;
-    $('#search-back, #search-next').trigger('click');
+    click('#search-back');
+    click('#search-next');
     equal(requests.length, beforeInvalidPage);
     equal($('#search input[name="page"]').val(), '2');
 

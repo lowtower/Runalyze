@@ -27,7 +27,7 @@
                         {% set preview = previews[loop.index0] %}
                         {% set date = preview.dateTime|date('d.m.Y H:i', false) %}
                         <tr class="{{ preview.possibleDuplicate ? 'possible-duplicate' }}">
-                            <td class="w-0">{{ form_widget(activity, {attr: {'aria-label': date}}) }}</td>
+                            <td class="w-0">{{ form_widget(activity, {attr: {'aria-label': date}, checked: not preview.possibleDuplicate}) }}</td>
                             <td>
                                 {{ preview.dateTime|date('d.m.Y', false) }} <span class="text-muted">{{ preview.dateTime|date('H:i', false) }}</span>
                                 <span class="flex flex-wrap items-center gap-1">

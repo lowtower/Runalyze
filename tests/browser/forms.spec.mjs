@@ -119,6 +119,24 @@ test('a period fills both dates of an analysis', async ({ page }) => {
     await periods.selectOption({ label: 'Year' });
     await expect(page.locator('#trend_analysis_dateFrom')).toHaveValue(`${year}-01-01`);
     await expect(page.locator('#trend_analysis_dateTo')).toHaveValue(`${year}-12-31`);
+
+    const types = page.locator('#trend_analysis_type');
+    await expect(page.locator('#trend_analysis_sport + .ts-wrapper')).toHaveCount(1);
+    await page.locator('[data-runalyze-select-none="trend_analysis_sport"]').click();
+    await expect(types.locator('option:not(:disabled)')).toHaveCount(0);
+    await expect(types).toHaveValues([]);
+    await page.locator('#trend_analysis_sport + .ts-wrapper input').fill('Running');
+    await page.locator('.ts-dropdown').getByRole('option', { name: 'Running', exact: true }).click();
+    const runningId = await page.locator('#trend_analysis_sport option:checked').getAttribute('data-id');
+    const runningTypes = types.locator('option:not(:disabled)');
+    expect(await runningTypes.count()).toBeGreaterThan(0);
+    expect(await runningTypes.evaluateAll(options => [...new Set(options.map(option => option.dataset.sportid))])).toEqual([runningId]);
+    await page.locator('[data-runalyze-select-all="trend_analysis_sport"]').click();
+    const availableTypes = await types.locator('option:not(:disabled)').evaluateAll(options => options.map(option => option.value));
+    expect(availableTypes.length).toBeGreaterThan(0);
+    await page.locator('[data-runalyze-select-all="trend_analysis_type"]').click();
+    await expect(types).toHaveValues(availableTypes);
+    await expect(page.locator('#trend_analysis_type + .ts-wrapper .item')).toHaveCount(availableTypes.length);
 });
 
 test('tools have no accessibility violations and no scrollable areas on phones', async ({ page }) => {
@@ -207,8 +225,18 @@ test('several uploaded files are listed for the import', async ({ page }) => {
     await page.waitForURL(url => url.pathname.endsWith('/activity/upload') && url.searchParams.has('files'));
     await waitForApplication(page);
     await expect(page.getByRole('heading', { name: 'Choose activities' })).toBeVisible();
-    await expect(page.locator('#multi-import-table tbody').getByRole('checkbox')).toHaveCount(2);
+    const rows = page.locator('#multi-import-table tbody > tr');
+    await expect(rows.getByRole('checkbox')).toHaveCount(2);
     await waitForApplication(page);
+    for (const row of await rows.all()) {
+        const checkbox = row.getByRole('checkbox');
+        const isNew = await row.evaluate(element => !element.classList.contains('possible-duplicate'));
+        await expect(checkbox).toBeChecked({ checked: isNew });
+        await row.locator('td').nth(2).click();
+        await expect(checkbox).toBeChecked({ checked: !isNew });
+        await row.locator('td').nth(2).click();
+        await expect(checkbox).toBeChecked({ checked: isNew });
+    }
 
     const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
     expect(violations).toEqual([]);
