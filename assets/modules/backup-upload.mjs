@@ -1,6 +1,6 @@
 const initialized = Symbol.for('runalyze.backupUpload');
 
-export function initializeBackupUploads({ $, runalyze, browser }) {
+export function initializeBackupUploads({ runalyze, browser }) {
     browser.document.querySelectorAll('[data-runalyze-backup-upload]').forEach(root => {
         if (root[initialized]) {
             return;
@@ -58,11 +58,7 @@ export function initializeBackupUploads({ $, runalyze, browser }) {
             }
 
             if (result?.success && isCurrent()) {
-                if (target) {
-                    $(target).loadDiv(importUrl, null, {latestOnly: true});
-                } else {
-                    browser.location.assign(importUrl);
-                }
+                browser.location.assign(importUrl);
                 return;
             }
 
