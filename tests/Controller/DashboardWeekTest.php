@@ -10,6 +10,7 @@ use App\Component\Sport\InternalSport;
 use App\Entity\Account;
 use App\Entity\Plugin;
 use App\Entity\PluginConf;
+use App\Entity\Route;
 use App\Entity\Sport;
 use App\Entity\Training;
 use App\Repository\ConfRepository;
@@ -49,6 +50,24 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
             ->flush();
 
         return $this->idOf($activity);
+    }
+
+    /**
+     * @param non-empty-list<string> $geohashes
+     */
+    private function addRoute(int $activityId, array $geohashes): void
+    {
+        $route = new Route()
+            ->setAccount($this->account)
+            ->setName('')
+            ->setGeohashes($geohashes);
+        $this->getEntityManager()
+            ->persist($route);
+        $this->getEntityManager()
+            ->find(Training::class, $activityId)
+            ?->setRoute($route);
+        $this->getEntityManager()
+            ->flush();
     }
 
     private function setGoal(string $key, string $goal, int $state = Plugin::STATE_ACTIVE): void
@@ -120,6 +139,24 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertSame([$position, $anchor], [$label->attr('x'), $label->attr('text-anchor')]);
         $this->assertSame(number_format($distance, 1) . "\u{00a0}km", $label->text());
+    }
+
+    /**
+     * @param non-empty-list<string> $secondRoute
+     * @param list<int> $pathsPerSketch
+     */
+    #[TestWith([['u33dc1000000', 'u33dc8000000'], [2], 2])]
+    #[TestWith([['rchcw0000000', 'rchcx0000000'], [1, 1], 0])]
+    public function testRoutesOfADayShareASketchInTheSameArea(array $secondRoute, array $pathsPerSketch, int $colorMarks): void
+    {
+        $this->addRoute($this->addActivity($this->running, '2020-03-02', 'Morning run', 10.0), ['u33dc0000000', 'u33dcb000000']);
+        $this->addRoute($this->addActivity($this->running, '2020-03-02', 'Evening run', 5.0), $secondRoute);
+
+        $day = $this->requestWeek('2020-03-05')->filter('ol')->first()->filter('li')->first();
+
+        $this->assertSame($pathsPerSketch, $day->filter('svg')->each(static fn (Crawler $sketch): int => $sketch->filter('path')->count()));
+        $this->assertCount(2, $day->filter('a'));
+        $this->assertCount($colorMarks, $day->filter('a span.bg-current'));
     }
 
     public function testAReachedGoalIsNamed(): void

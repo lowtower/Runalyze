@@ -44,7 +44,7 @@
                         <td>{% if sport.totals.distance > 0 %}{{ distance(sport.totals.distance, decimals: 1) }}{% endif %}</td>
                         <td>{{ sport.totals.duration|duration }}</td>
                         <td>{% if sport.totals.elevation > 0 %}{{ elevation(sport.totals.elevation) }}{% endif %}</td>
-                        <td><span class="text-neutral-content" aria-hidden="true">{{ 'TRIMP'|trans }}</span> {{ sport.totals.trimp }}</td>
+                        <td><span class="flex justify-between gap-1.5"><span class="text-neutral-content" aria-hidden="true">{{ 'TRIMP'|trans }}</span> {{ sport.totals.trimp }}</span></td>
                     </tr>
                 {% endfor %}
             </tbody>
