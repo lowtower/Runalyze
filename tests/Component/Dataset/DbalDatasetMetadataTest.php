@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Component\Dataset;
 
+use App\Component\Activity\Data\ActivityDetails;
 use App\Component\Configuration\Parameter\DatabaseOrder;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Component\Dataset\DatasetConfiguration;
 use App\Component\Dataset\DatasetContext;
 use App\Component\Dataset\DatasetKey;
+use App\Component\Dataset\DatasetMetadataProvider;
 use App\Component\Dataset\DatasetTable;
 use App\Component\Dataset\DbalDatasetMetadata;
 use App\Component\Sport\SportDetails;
@@ -257,10 +259,15 @@ final class DbalDatasetMetadataTest extends TestCase
 
         $first = new DatasetTable($configuration, $firstTranslator);
         $second = new DatasetTable($configuration, $secondTranslator);
+        foreach ([$first, $second] as $table) {
+            $table->cells(new DatasetContext(new ActivityDetails([
+                'distance' => 10,
+            ], $firstTranslator), $firstTranslator, $this->createStub(DatasetMetadataProvider::class)));
+        }
 
-        $this->assertSame(['First distance'], array_column($first->columnLabels(), 'label'));
-        $this->assertSame(['Second distance'], array_column($second->columnLabels(), 'label'));
+        $this->assertSame(['First distance'], array_column($first->columns(), 'label'));
+        $this->assertSame(['Second distance'], array_column($second->columns(), 'label'));
         $this->assertSame('Second distance', DatasetKey::Distance->column($secondTranslator)->label());
-        $this->assertSame(['First distance'], array_column($first->columnLabels(), 'label'));
+        $this->assertSame(['First distance'], array_column($first->columns(), 'label'));
     }
 }

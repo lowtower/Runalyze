@@ -45,4 +45,9 @@ final class Tags extends AbstractDatasetColumn
     {
         return 'small';
     }
+
+    public function isText(): bool
+    {
+        return true;
+    }
 }

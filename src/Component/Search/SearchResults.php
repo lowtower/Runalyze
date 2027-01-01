@@ -188,8 +188,6 @@ class SearchResults
     {
         $this->datasetConfig = new DatasetConfigurationLoader($this->db, $this->translator, $this->tablePrefix)->load($this->accountId);
         $this->datasetProjection = new DatasetProjection($this->datasetConfig, $this->translator, $this->tablePrefix);
-
-        $this->datasetConfig->activateAllKeys();
     }
 
     private function searchTrainings(): void
@@ -675,8 +673,9 @@ class SearchResults
             'showBack' => $this->page !== 1,
             'showNext' => $this->page * $this->resultsPerPage < $this->totalNumberOfTrainings,
             'foundText' => sprintf($this->translator->trans('Found %s activities'), $this->totalNumberOfTrainings),
-            'columnLabels' => $table->columnLabels(),
             'rows' => $this->rowsForTemplate($table, $sharedActivityUrls),
+            // The columns depend on the values of all rows above.
+            'columns' => $table->columns(),
             'weatherAttribution' => $table->weatherAttribution(),
         ];
     }

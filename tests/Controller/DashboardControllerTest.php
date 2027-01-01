@@ -102,8 +102,8 @@ final class DashboardControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->request('GET', '/activities');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(20, $page->filter('#data-browser li.training'));
-        $this->assertSame('training_' . $ids[20], $page->filter('#data-browser li.training')->first()->attr('id'));
+        $this->assertCount(20, $page->filter('#data-browser tr.training'));
+        $this->assertSame('training_' . $ids[20], $page->filter('#data-browser tr.training')->first()->attr('id'));
         $this->assertCount(0, $page->filter('#training_' . $foreignId . ', #training_' . $ids[0]));
         $this->assertCount(0, $page->filter('a[href="/activities/list?page=0"]'));
 

@@ -66,8 +66,7 @@ test('search results fit on phones and their menu opens with the keyboard', asyn
     await expect(result).toBeVisible();
     await waitForApplication(page);
 
-    await result.locator('details:not([data-runalyze-menu]) > summary').click();
-    await expect(result.locator('details dl')).toBeVisible();
+    await expect(result.getByRole('cell', { name: /^Distance/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
     const trigger = result.locator('details[data-runalyze-menu] > summary[aria-label="More"]');

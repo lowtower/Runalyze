@@ -95,7 +95,13 @@ final class DatasetProjectionTest extends TestCase
         $this->assertStringNotContainsString('weather_source', $projection->queryToSelectActiveKeys());
         $this->assertSame(1, substr_count($projection->queryToSelectAllKeys(), '`t`.`weather_source`'));
 
-        $configuration->activateAllKeys();
+        $rows = array_map(static fn (DatasetKey $key): array => [
+            'keyid' => $key->value,
+            'active' => 1,
+            'style' => '',
+            'privacy' => 1,
+        ], [DatasetKey::Temperature, DatasetKey::Wind, DatasetKey::Distance]);
+        $projection = new DatasetProjection(DatasetConfiguration::fromRows($rows, $translator), $translator, 'custom_');
         $this->assertSame(1, substr_count($projection->queryToSelectActiveKeys(), '`t`.`weather_source`'));
         $this->assertSame(1, substr_count($projection->queryToSelectActiveKeys(), '`t`.`s`'));
     }
