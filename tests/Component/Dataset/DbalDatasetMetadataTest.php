@@ -208,19 +208,16 @@ final class DbalDatasetMetadataTest extends TestCase
             [
                 'keyid' => DatasetKey::Type->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
             [
                 'keyid' => DatasetKey::MainEquipment->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
             [
                 'keyid' => DatasetKey::Tags->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
         ], $translator);
@@ -231,7 +228,7 @@ final class DbalDatasetMetadataTest extends TestCase
         $this->assertSame('Shoes', DatasetKey::MainEquipment->column($translator)->contentFor($context));
         $this->assertSame('#Morning ', DatasetKey::Tags->column($translator)->contentFor($context));
         $this->assertStringContainsString('Shoes', $this->renderCell(DatasetKey::CompleteEquipment->column($translator)->contentFor($context)));
-        $this->assertSame(['<strong>Race</strong>', 'Shoes', '#Morning'], array_map(fn (array $cell): string => $this->renderCell($cell['content']), $table->cells($context)));
+        $this->assertSame(['<strong>Race</strong>', 'Shoes', '#Morning'], array_map($this->renderCell(...), $table->cells($context)));
 
         $context->setActivityData([
             'id' => 43,
@@ -252,7 +249,6 @@ final class DbalDatasetMetadataTest extends TestCase
             [
                 'keyid' => DatasetKey::Distance->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
         ], $firstTranslator);

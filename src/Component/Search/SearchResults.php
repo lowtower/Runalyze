@@ -681,7 +681,7 @@ class SearchResults
     }
 
     /**
-     * @return list<array{activityId: int, date: string, cells: list<array{class: string, style: string, content: string|Markup|CellTemplate}>}>
+     * @return list<array{activityId: int, date: string, cells: list<string|Markup|CellTemplate>}>
      */
     private function rowsForTemplate(DatasetTable $table, ?SharedActivityUrlGenerator $sharedActivityUrls): array
     {

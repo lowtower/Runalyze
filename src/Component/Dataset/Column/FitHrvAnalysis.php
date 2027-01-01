@@ -45,9 +45,4 @@ final class FitHrvAnalysis extends AbstractDatasetColumn
     {
         return SummaryMode::Average;
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

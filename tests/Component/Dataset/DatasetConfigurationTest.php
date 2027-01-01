@@ -34,7 +34,6 @@ final class DatasetConfigurationTest extends TestCase
     {
         $row = [
             'active' => 1,
-            'style' => '',
             'privacy' => 1,
         ];
         $configuration = DatasetConfiguration::fromRows([

@@ -713,20 +713,6 @@ test('plugin configuration opens as a page with the keyboard', async ({ page }) 
     await waitForApplication(page);
 });
 
-test('the styles of the dataset only show up on demand', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto('/settings/dataset');
-    await waitForApplication(page);
-    const style = page.getByRole('textbox', { name: 'CSS-Style: Distance', exact: true });
-    await expect(style).toBeHidden();
-    await page.getByRole('checkbox', { name: 'CSS-Style', exact: true }).check();
-    await expect(style).toBeVisible();
-
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Dataset' })).toBeVisible();
-    await waitForApplication(page);
-});
-
 test('form help can be opened and dismissed on a small screen', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await page.goto('/settings/sport');

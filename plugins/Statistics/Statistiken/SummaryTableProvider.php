@@ -109,7 +109,7 @@ final readonly class SummaryTableProvider
             $sportId,
             $starts,
             $until->getTimestamp(),
-            array_column($columns, 'key'),
+            $columns,
             $configuration->getVO2max()->useCorrectionForElevation(),
             $public && ! $configuration->getPrivacy()->isListShowingAllActivities()
         );
@@ -138,13 +138,8 @@ final readonly class SummaryTableProvider
 
                 $row['sportid'] = $sportId ?? 0;
                 $context = new DatasetContext($row, $this->translator, $metadata, $datasetSport, isShared: $public, configuration: $configuration);
-                foreach ($columns as ['key' => $key, 'style' => $style]) {
-                    $extra = $key->valueDependendCssStyle($context);
-                    $cells[] = [
-                        'class' => trim($key->cssClass() . ' ' . ($extra['class'] ?? '')),
-                        'style' => $style . ($extra['style'] ?? ''),
-                        'content' => $key->contentFor($context),
-                    ];
+                foreach ($columns as $column) {
+                    $cells[] = $column->contentFor($context);
                 }
 
                 if ($today instanceof DateTimeImmutable) {
@@ -174,16 +169,16 @@ final readonly class SummaryTableProvider
             'publicUsername' => $public ? $account->getUsername() : null,
             'distanceUnit' => $configuration->getUnitSystem()->getDistanceUnit(),
             'hasRunningAverages' => $runningAverages,
-            'columns' => array_map(static fn (array $column): array => [
-                'label' => $column['key']->label(),
-                'short_label' => $column['key']->shortLabel(),
+            'columns' => array_map(static fn (AbstractDatasetColumn $column): array => [
+                'label' => $column->label(),
+                'short_label' => $column->shortLabel(),
             ], $columns),
             'rows' => $rows,
         ];
     }
 
     /**
-     * @return list<array{key: AbstractDatasetColumn, style: string}>
+     * @return list<AbstractDatasetColumn>
      */
     private function columns(Account $account, bool $public): array
     {
@@ -192,7 +187,6 @@ final readonly class SummaryTableProvider
             $definitions[] = [
                 'keyid' => $entry->getKeyId(),
                 'active' => $entry->getActive(),
-                'style' => $entry->getStyle(),
                 'privacy' => $entry->getPrivacy(),
             ];
         }
@@ -202,10 +196,7 @@ final readonly class SummaryTableProvider
         foreach ($configuration->activeKeys() as $datasetKey) {
             $key = $datasetKey->column($this->translator);
             if ($key->summaryMode() !== null) {
-                $columns[] = [
-                    'key' => $key,
-                    'style' => $configuration->getStyle($datasetKey),
-                ];
+                $columns[] = $key;
             }
         }
 

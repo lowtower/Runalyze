@@ -57,9 +57,4 @@ final class Setting extends AbstractDatasetColumn
             'tools' => $tools,
         ]);
     }
-
-    public function cssClass(): string
-    {
-        return 'small l';
-    }
 }

@@ -903,7 +903,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->isSuccessful($this->Client->getResponse(), false);
     }
 
-    public function testSubmittingDatasetFormActivatesAPreviouslyInactiveKeyAndChangesItsStyle(): void
+    public function testSubmittingDatasetFormActivatesAPreviouslyInactiveKey(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
@@ -918,7 +918,6 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $values = $this->withDatasetFieldsSet($form, $keyId, [
             'active' => '1',
-            'style' => 'my-custom-style',
         ]);
 
         $this->Client->request('POST', '/settings/dataset', $values);
@@ -929,7 +928,6 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertInstanceOf(\App\Entity\Dataset::class, $persisted);
         $this->assertTrue($persisted->getActive());
-        $this->assertSame('my-custom-style', $persisted->getStyle());
 
         $page = $this->Client->followRedirect();
         $this->assertStatusCode(200, $this->Client);
@@ -937,7 +935,6 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $row = $page->filter('#conf-tab-dataset > li')->reduce(static fn (Crawler $row): bool => (int) $row->filter('input[name$="[keyId]"]')->attr('value') === $keyId);
         $this->assertCount(1, $row);
         $this->assertCount(1, $row->filter('input[name$="[active]"][checked]'));
-        $this->assertSame('my-custom-style', $row->filter('input[name$="[style]"]')->attr('value'));
     }
 
     public function testSubmittingDatasetFormWithNonNumericPositionDoesNotPersistChanges(): void

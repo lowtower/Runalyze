@@ -26,10 +26,9 @@
 
 {% macro cells(columns, cells, cell_class, cell_padding) %}
     {% for index, column in columns %}
-        {% set cell = cells[index] %}
-        <td class="{{ cell_padding }} {{ cell_class[index] }}"{% if cell.style %} style="{{ cell.style }}"{% endif %}>
+        <td class="{{ cell_padding }} {{ cell_class[index] }}">
             {%- if column.role == 'value' %}<span class="sr-only @3xl:hidden">{{ column.label }} </span>{% endif -%}
-            {{- include('dataset/cell_content.html.twig', {content: cell.content}, with_context: false)|trim|raw -}}
+            {{- include('dataset/cell_content.html.twig', {content: cells[index]}, with_context: false)|trim|raw -}}
         </td>
     {% endfor %}
 {% endmacro %}

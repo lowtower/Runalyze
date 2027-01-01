@@ -24,9 +24,4 @@ final class FlightRatio extends AbstractDatasetColumn
         return $context->dataview()
             ->flightRatio();
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

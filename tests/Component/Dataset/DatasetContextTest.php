@@ -331,7 +331,6 @@ final class DatasetContextTest extends TestCase
         $table = new DatasetTable(new DatasetConfiguration([
             DatasetKey::Temperature->value => [
                 'active' => true,
-                'style' => '',
                 'privacy' => true,
             ],
         ]), $translator);
@@ -395,14 +394,13 @@ final class DatasetContextTest extends TestCase
             [
                 'keyid' => $key->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
         ], $translator), $translator);
 
         $cells = $table->cells($context);
         $this->assertCount(1, $cells);
-        $this->assertStringContainsString('data-weather-footnote>[1]</sup>', $this->renderCell($cells[0]['content']));
+        $this->assertStringContainsString('data-weather-footnote>[1]</sup>', $this->renderCell($cells[0]));
         $this->assertStringContainsString('https://open-meteo.com/', (string) $table->weatherAttribution());
     }
 
@@ -427,7 +425,6 @@ final class DatasetContextTest extends TestCase
         $configuration = DatasetConfiguration::fromRows(array_map(static fn (DatasetKey $key): array => [
             'keyid' => $key->value,
             'active' => 1,
-            'style' => '',
             'privacy' => 1,
         ], [DatasetKey::Temperature, DatasetKey::Weather, DatasetKey::Wind]), $translator);
         $table = new DatasetTable($configuration, $translator);
@@ -440,8 +437,8 @@ final class DatasetContextTest extends TestCase
         }
 
         $cells = $table->cells($context, $hidden);
-        foreach ($cells as $index => $cell) {
-            $this->assertSame($index === $expectedIndex, str_contains($this->renderCell($cell['content']), 'data-weather-footnote'));
+        foreach ($cells as $index => $content) {
+            $this->assertSame($index === $expectedIndex, str_contains($this->renderCell($content), 'data-weather-footnote'));
         }
 
         // Even when the marker is placed at the icon, the temperature contributes to the summary.
@@ -449,7 +446,7 @@ final class DatasetContextTest extends TestCase
             ActivityDetails::SPORTID => 1,
             ActivityDetails::TEMPERATURE => 12,
         ], $translator, $metadata), isSummary: true);
-        $this->assertSame(! $hideTemperature, str_contains($this->renderCell($summary[0]['content']), 'data-weather-footnote'));
+        $this->assertSame(! $hideTemperature, str_contains($this->renderCell($summary[0]), 'data-weather-footnote'));
         $this->assertStringContainsString('https://open-meteo.com/', (string) $table->weatherAttribution());
     }
 
@@ -459,7 +456,6 @@ final class DatasetContextTest extends TestCase
         $temperature = [
             'keyid' => DatasetKey::Temperature->value,
             'active' => 1,
-            'style' => '',
             'privacy' => 1,
         ];
         $table = new DatasetTable(DatasetConfiguration::fromRows([$temperature], $translator), $translator);
@@ -510,7 +506,6 @@ final class DatasetContextTest extends TestCase
         $table = new DatasetTable(new DatasetConfiguration([
             DatasetKey::Temperature->value => [
                 'active' => true,
-                'style' => '',
                 'privacy' => true,
             ],
         ]), $translator);
@@ -524,7 +519,7 @@ final class DatasetContextTest extends TestCase
         $summary = $table->cells($this->createContext([
             ActivityDetails::TEMPERATURE => 13,
         ]), isSummary: true);
-        $summaryHtml = implode('', array_map($this->renderCell(...), array_column($summary, 'content')));
+        $summaryHtml = implode('', array_map($this->renderCell(...), $summary));
         $this->assertStringContainsString('data-weather-footnote>[1,2]</sup>', $summaryHtml);
         $this->assertStringContainsString('https://open-meteo.com/', (string) $table->weatherAttribution());
 
@@ -532,7 +527,6 @@ final class DatasetContextTest extends TestCase
             [
                 'keyid' => DatasetKey::Weather->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
         ], $translator), $translator);
@@ -556,7 +550,7 @@ final class DatasetContextTest extends TestCase
         $summary = $empty->cells($this->createContext([
             ActivityDetails::TEMPERATURE => 12,
         ]), isSummary: true);
-        $summaryHtml = implode('', array_map($this->renderCell(...), array_column($summary, 'content')));
+        $summaryHtml = implode('', array_map($this->renderCell(...), $summary));
         $this->assertStringNotContainsString('data-weather-footnote', $summaryHtml);
         $this->assertNull($empty->weatherAttribution());
     }

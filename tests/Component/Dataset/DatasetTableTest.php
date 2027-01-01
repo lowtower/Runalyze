@@ -73,7 +73,6 @@ final class DatasetTableTest extends TestCase
     {
         return new DatasetTable(new DatasetConfiguration(array_fill_keys(array_column($keys, 'value'), [
             'active' => true,
-            'style' => '',
             'privacy' => true,
         ])), new FakeTranslator());
     }
