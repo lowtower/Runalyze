@@ -501,3 +501,26 @@ Compared with develop `f63e767b` using Node 22.23.5 (gzip 6, Brotli 5):
 | runtime-full (after) | 179360 | 59367 | 57399 |
 
 No package or license changes. Other jQuery consumers remain.
+
+## Bundle 17: activity links and data browser
+
+The activity link, toolbar and data browser menu handlers use delegated native
+click events. Replaced rows work without rebinding handlers. Modified clicks
+and standalone activity links keep the browser's normal navigation. Dashboard
+activity selection retains the existing statistics fragment loader, selected
+row highlighting and scrolling on small screens. Smooth scrolling respects
+the reduced-motion preference.
+
+The data browser uses the native reload link and URLSearchParams for its
+current time range. Privacy and deletion requests retain the existing token,
+confirmation, overlay and POST transport in the compatibility adapter.
+The search result actions and shared AJAX transport remain separate work.
+
+Compared with develop `c0625859` using Node 22.23.5 (gzip 6, Brotli 5):
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 179360 | 59367 | 57399 |
+| runtime-full (after) | 179525 | 59519 | 57498 |
+
+No package or license changes.
