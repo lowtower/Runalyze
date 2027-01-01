@@ -32,6 +32,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - The glossary explains the Eddington number, the best efforts, the critical speed and the grade adjusted pace. The statistics and the activity page link to it.
 - All entries of the glossary are available in English and German, the note about missing translations is gone. New entries explain the lactate threshold, the recovery time, the sweat loss, the energy and the detection of activity types, and the FIT details link to them.
 - New statistic *Intensity distribution*: the time below, between and above the two thresholds with the polarization index, for one sport and period (#877). The thresholds are new settings of each sport. *Calculate missing heart rate distributions* in the database cleanup fills existing activities, and existing accounts install the statistic in the plugin settings. Migration: `Version20270101190000`.
+- The page of a long and steady activity shows the aerobic decoupling: how much the grade adjusted pace (running) or the measured power (other sports) per heartbeat drops from the first to the second half (#877). It appears from 60 minutes and up to a variability index of 1.05.
 
 #### Changed
 
