@@ -6,7 +6,6 @@ namespace Runalyze\Plugins\Statistics\BestEfforts;
 
 use App\Component\Activity\BestEffort\BestEffortReader;
 use App\Component\Activity\BestEffort\BestEffortType;
-use App\Component\Activity\BestEffort\CriticalSpeed;
 use App\Component\Activity\PaceFormatter;
 use App\Component\Activity\Value\Duration;
 use App\Component\Activity\Value\SignedDifference;
@@ -126,7 +125,7 @@ final readonly class BestEffortStatisticsPresenter implements StatisticsInterfac
                 $compared = $this->reader->findBest($accountId, $sportId, $types, $comparedPeriod['from'], $comparedPeriod['until']);
             }
 
-            foreach ($types as $type) {
+            foreach (array_filter($types, static fn (BestEffortType $type): bool => $type !== BestEffortType::GradeAdjusted) as $type) {
                 $efforts = $best[$type->value] ?? [];
                 $comparedEfforts = $compared[$type->value] ?? [];
                 if ($efforts !== [] || $comparedEfforts !== []) {
@@ -143,13 +142,12 @@ final readonly class BestEffortStatisticsPresenter implements StatisticsInterfac
                 }
             }
 
-            $distances = array_flip(CriticalSpeed::DISTANCES);
-            $efforts = array_intersect_key($best[BestEffortType::Distance->value] ?? [], $distances);
-            $comparedEfforts = array_intersect_key($compared[BestEffortType::Distance->value] ?? [], $distances);
+            $efforts = $best[BestEffortType::GradeAdjusted->value] ?? [];
+            $comparedEfforts = $compared[BestEffortType::GradeAdjusted->value] ?? [];
             $criticalSpeed = $this->criticalSpeed->figure($sport, $efforts, $comparedEfforts);
             if ($criticalSpeed !== null) {
                 $tabs[self::CRITICAL_SPEED] = [
-                    'label' => $this->translator->trans('Critical speed'),
+                    'label' => $this->tabLabel(BestEffortType::GradeAdjusted),
                     'figure' => $criticalSpeed,
                     'chart' => $this->criticalSpeed->chart(
                         $sport,
@@ -187,7 +185,7 @@ final readonly class BestEffortStatisticsPresenter implements StatisticsInterfac
     private function types(Sport $sport): array
     {
         return match ($sport->getInternalSportId()) {
-            InternalSport::Running->value => BestEffortType::cases(),
+            InternalSport::Running->value => [BestEffortType::Distance, BestEffortType::Duration, BestEffortType::Power, BestEffortType::GradeAdjusted],
             InternalSport::Cycling->value => [BestEffortType::Power],
             default => [],
         };
@@ -199,6 +197,7 @@ final readonly class BestEffortStatisticsPresenter implements StatisticsInterfac
             BestEffortType::Distance => $this->translator->trans('Pace per distance'),
             BestEffortType::Duration => $this->translator->trans('Pace per duration'),
             BestEffortType::Power => $this->translator->trans('Power per duration'),
+            BestEffortType::GradeAdjusted => $this->translator->trans('Critical speed'),
         };
     }
 

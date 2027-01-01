@@ -43,7 +43,7 @@
                             </dl>
                         {% endif %}
                         {{ include('_include/chart.html.twig', {chart: tab.chart, full_width: true}, with_context: false) }}
-                        {% if tab.figure is defined %}<p class="px-1.5 pb-1 text-xs text-muted">{{ 'Calculated from your best times over 400 m, 800 m and 5 km, in the chart from those of the 16 weeks before the end of each month. It shows a trend, not a measured threshold.'|trans }}</p>{% endif %}
+                        {% if tab.figure is defined %}<p class="px-1.5 pb-1 text-xs text-muted">{{ 'Calculated from your best times over 400 m, 800 m and 5 km, converted to a flat course. In the chart, each month uses the 16 weeks before its end. It shows a trend, not a measured threshold.'|trans }}</p>{% endif %}
                     </twig:Section>
                     <twig:Section>
                         {{ include('@BestEfforts/table.html.twig', {tab, type: key, yearLabel, comparedLabel: comparisons[comparison]}, with_context: false) }}

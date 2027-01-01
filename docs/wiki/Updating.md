@@ -19,6 +19,7 @@ If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-an
 
 - `Version20270101140000` deletes the CSS styles of the dataset settings. They cannot be restored without a backup.
 - `Version20270101150000` adds the table `best_effort`. Run *Calculate missing best efforts* in the database cleanup once to fill it for existing activities. Backups do not contain this table, so run it after importing a backup too.
+- `Version20270101170000` empties the table `best_effort`, because the times for the critical speed are new. Run *Calculate missing best efforts* again if you already did.
 
 ## Updating to the state of 2026-12-31 or later
 

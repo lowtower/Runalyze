@@ -22,6 +22,7 @@ final class TrackdataListenerTest extends AbstractRepositoryTestCase
         $this->assertInstanceOf(Trackdata::class, $trackdata);
 
         $this->assertSame([
+            'adjusted 400' => 100.0,
             'distance 400' => 100.0,
             'duration 30' => 120.0,
             'duration 60' => 240.0,
