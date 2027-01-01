@@ -389,7 +389,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $this->Client->xmlHttpRequest('GET', '/activity/' . $activity->getId() . '/edit?multi=1');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $page->filter('form#activity.ajax'));
+        $this->assertCount(1, $page->filter('form#activity[data-activity-form][data-activity-form-multi-id]:not(.ajax)'));
         $this->assertSame('/activity/' . $activity->getId() . '/edit?multi=1', $page->filter('form#activity')->attr('action'));
         $this->assertCount(0, $page->filter('#main'));
     }
@@ -558,7 +558,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $content = (string) $this->Client->getResponse()->getContent();
-        $this->assertStringNotContainsString('data-runalyze-command="refresh-activity-overlay"', $content);
+        $this->assertStringNotContainsString('data-runalyze-command="refresh-activity"', $content);
         $this->assertStringNotContainsString('Runalyze.Overlay.load', $content);
     }
 
@@ -576,9 +576,9 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $content = (string) $this->Client->getResponse()->getContent();
-        $this->assertStringContainsString('data-runalyze-command="refresh-activity-overlay"', $content);
+        $this->assertStringContainsString('data-runalyze-command="refresh-activity"', $content);
         $this->assertStringContainsString('data-runalyze-edit-url="http://localhost/activity/' . $activity->getId() . '/edit"', $content);
-        $this->assertStringContainsString('data-runalyze-elevation-url="http://localhost/activity/' . $activity->getId() . '/elevation-info"', $content);
+        $this->assertStringNotContainsString('data-runalyze-elevation-url', $content);
         $this->assertStringNotContainsString('Runalyze.Overlay.load', $content);
 
         $this->getEntityManager()

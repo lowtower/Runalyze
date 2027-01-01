@@ -67,8 +67,8 @@ final class ConfigurationControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('#submit-info'));
 
         $fragment = $this->Client->xmlHttpRequest('GET', '/settings/general');
-        $this->assertCount(1, $fragment->filter('form#config_tab_general.ajax.no-automatic-reload'));
-        $this->assertCount(1, $fragment->filter('template[data-runalyze-command="reset-overlay-classes"]'));
+        $this->assertCount(1, $fragment->filter('form#config_tab_general:not(.ajax)'));
+        $this->assertCount(0, $fragment->filter('template[data-runalyze-command="reset-overlay-classes"]'));
         $this->assertCount(0, $fragment->filter('[data-runalyze-dashboard-url]'));
     }
 
@@ -1005,7 +1005,7 @@ final class ConfigurationControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount((int) $showPlugins, $page->filter('#config_tab_plugins'));
         $this->assertCount((int) $showSaved, $page->filter('#submit-info'));
-        $this->assertCount(1, $page->filter('template[data-runalyze-command="reset-overlay-classes"]'));
+        $this->assertCount(0, $page->filter('template[data-runalyze-command="reset-overlay-classes"]'));
         $this->assertStringNotContainsString('Runalyze.Overlay.removeClasses();', (string) $this->Client->getResponse()->getContent());
     }
 

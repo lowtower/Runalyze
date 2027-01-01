@@ -55,7 +55,7 @@ export function initializeActivityForm({ document = globalThis.document, activit
     });
 
     if (activityFormMultiId) {
-        const navigation = document.querySelector('#ajax-navigation, #multi-editor-navigation');
+        const navigation = document.getElementById('multi-editor-navigation');
         markCurrentActivity(navigation, Array.from(navigation?.querySelectorAll('[data-activity]') ?? [])
             .find(activity => activity.dataset.activity === activityFormMultiId));
         updateMultiEditorContinuation(form, navigation, activityFormContinueLabel);

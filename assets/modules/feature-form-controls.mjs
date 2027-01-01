@@ -19,18 +19,6 @@ function toggleImportSelection(target) {
     row.querySelector('input[type="checkbox"]:not(:disabled)')?.click();
 }
 
-function selectSearchPage(button) {
-    const page = Number(button.dataset.runalyzeSearchPage);
-    const form = button.closest('#ajax')?.querySelector('form#search.ajax');
-    const inputs = form?.querySelectorAll('input[name="page"]');
-    if (!Number.isSafeInteger(page) || page < 1 || inputs?.length !== 1) {
-        return;
-    }
-
-    inputs[0].value = page;
-    form.requestSubmit();
-}
-
 function moveRow(button) {
     const direction = button.dataset.runalyzeRowMove;
     if (!['up', 'down'].includes(direction)) {
@@ -117,14 +105,11 @@ function registerControls(document) {
 
         const move = target.closest('[data-runalyze-row-move]');
         const allOrNone = target.closest('[data-runalyze-select-all], [data-runalyze-select-none]');
-        const page = target.closest('#ajax #searchResult [data-runalyze-search-page]');
         if (move) {
             event.preventDefault();
             moveRow(move);
         } else if (allOrNone) {
             selectAllOrNone(allOrNone);
-        } else if (page) {
-            selectSearchPage(page);
         } else {
             toggleImportSelection(target);
         }

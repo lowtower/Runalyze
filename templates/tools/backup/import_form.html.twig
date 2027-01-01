@@ -3,7 +3,7 @@
 {% block tool_title %}{% trans %}Database import{% endtrans %}{% endblock %}
 
 {% block tool_content %}
-    <form action="{{ url('tools-backup-json-import-do') }}" method="post" class="{{ app.request.xmlHttpRequest ? 'ajax no-automatic-reload ' }}mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3">
+    <form action="{{ url('tools-backup-json-import-do') }}" method="post" class="mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3">
         <input type="hidden" name="_token" value="{{ csrf_token('backup-import-' ~ file.filename) }}">
         <p class="wrap-anywhere">{% trans %}Uploaded file{% endtrans %}: <strong>{{ file.filename }}</strong> ({{ file.size|filesize }})</p>
         <p class="text-xs text-muted">

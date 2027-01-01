@@ -4,8 +4,7 @@
     <div class="@container pb-2 text-[0.8125rem]">
         {% if form %}
             <twig:PageHeader title="{{ 'Search for activities'|trans }}" />
-            <form action="{{ url('search') }}{{ app.request.xmlHttpRequest ? '' : '#searchResult' }}" method="post" id="search" class="mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3{{ app.request.xmlHttpRequest ? ' ajax' }}">
-                {% if app.request.xmlHttpRequest %}<input type="hidden" name="page" value="1">{% endif %}
+            <form action="{{ url('search') }}#searchResult" method="post" id="search" class="mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3">
                 {% set grid = 'grid grid-cols-1 gap-x-6 @xl:grid-cols-2' %}
                 <div class="{{ grid }} pb-2">
                     {% for field in form.mainFields %}{{ include('search/field.html.twig', {field}, with_context: false) }}{% endfor %}

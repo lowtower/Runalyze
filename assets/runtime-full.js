@@ -1,7 +1,6 @@
 // Complete application runtime entry.
 import './runtime-base.js';
-import { fragmentLoader } from './legacy/load-div.js';
-import './legacy/overlay.js';
+import { fragmentLoader } from './legacy/runalyze-core.js';
 import './legacy/panels.js';
 import './legacy/databrowser.js';
 import './legacy/statistics.js';

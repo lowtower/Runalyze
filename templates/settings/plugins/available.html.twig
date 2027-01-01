@@ -8,11 +8,7 @@
                     <p><span class="font-semibold">{{ plugin.name }}</span> <span class="text-xs text-muted">{{ plugin.type == panel_type ? 'Panel'|trans : 'Statistics'|trans }}</span></p>
                     <p class="text-xs text-muted">{{ plugin.description }}</p>
                 </div>
-                {% if app.request.xmlHttpRequest %}
-                    <twig:Button variant="outline" small data-runalyze-post-url="{{ path('plugin-install', {key: plugin.key}) }}" data-target="ajax" data-csrf-token="{{ csrf_token('panel-write') }}" aria-label="{{ 'Install'|trans }}: {{ plugin.name }}">{{ 'Install'|trans }}</twig:Button>
-                {% else %}
-                    <twig:Button variant="outline" small type="submit" form="install-plugin-{{ loop.index }}" aria-label="{{ 'Install'|trans }}: {{ plugin.name }}">{{ 'Install'|trans }}</twig:Button>
-                {% endif %}
+                <twig:Button variant="outline" small type="submit" form="install-plugin-{{ loop.index }}" aria-label="{{ 'Install'|trans }}: {{ plugin.name }}">{{ 'Install'|trans }}</twig:Button>
             </li>
         {% endfor %}
     </ul>

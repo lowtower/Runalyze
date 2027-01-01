@@ -13,7 +13,7 @@
 
         <div class="rounded-box border border-base-300 bg-base-100 p-3">
             {% if config_data is defined %}
-                <form class="{{ settings_form_class|trim }}" action="{{ path('plugin-config', {id: plugin_id}) }}" method="post">
+                <form action="{{ path('plugin-config', {id: plugin_id}) }}" method="post">
                     <input type="hidden" name="edit" value="true">
                     <input type="hidden" name="_token" value="{{ csrf_token('panel-write') }}">
                     {% block configurationFields %}{% endblock %}
@@ -24,14 +24,10 @@
             {% endif %}
         </div>
 
-        {% if app.request.xmlHttpRequest %}
-            <div><twig:Button variant="outline" small data-runalyze-post-url="{{ path('plugin-config', {id: plugin_id, active: inactive ? 1 : 0}) }}" data-target="ajax" data-csrf-token="{{ csrf_token('panel-write') }}">{{ inactive ? 'Activate plugin'|trans : 'Deactivate plugin'|trans }}</twig:Button></div>
-        {% else %}
-            <form action="{{ path('plugin-config', {id: plugin_id, active: inactive ? 1 : 0}) }}" method="post">
-                <input type="hidden" name="_token" value="{{ csrf_token('panel-write') }}">
-                <twig:Button variant="outline" small type="submit">{{ inactive ? 'Activate plugin'|trans : 'Deactivate plugin'|trans }}</twig:Button>
-            </form>
-        {% endif %}
+        <form action="{{ path('plugin-config', {id: plugin_id, active: inactive ? 1 : 0}) }}" method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('panel-write') }}">
+            <twig:Button variant="outline" small type="submit">{{ inactive ? 'Activate plugin'|trans : 'Deactivate plugin'|trans }}</twig:Button>
+        </form>
     </div>
     {% if app.request.xmlHttpRequest %}{{ reload_command }}{% endif %}
 {% endblock %}

@@ -30,7 +30,7 @@ final class PrognoseCalculatorResultTableTest extends KernelTestCase
         $this->assertStringContainsString('5.72 km', $html);
         $this->assertStringContainsString('0:34:00', $html);
         $this->assertStringContainsString('<td class="text-success">+ 0:01:00</td>', $html);
-        $this->assertStringContainsString('<a class="training" href="/activity/51" rel="51" data-runalyze-close-overlay>&lt;14.11.2023&gt;</a>', $html);
+        $this->assertStringContainsString('<a class="training" href="/activity/51" rel="51">&lt;14.11.2023&gt;</a>', $html);
         $this->assertStringNotContainsString('Your input is invalid', $html);
     }
 

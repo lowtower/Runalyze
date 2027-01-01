@@ -63,16 +63,12 @@ class SearchController extends AbstractController
             ]);
         }
 
-        $showForm = ! $request->isXmlHttpRequest() || ! $showResults || $legacyLink;
-        if ($showForm) {
-            $today = AccountLocalDate::fromInstant($account, $this->clock->now());
-            $filters['date-from'] ??= gmdate('Y-m-d', $trainingRepository->getStartTime($account) ?? $today->getTimestamp());
-            $filters['date-to'] ??= $today->format('Y-m-d');
-        }
+        $today = AccountLocalDate::fromInstant($account, $this->clock->now());
+        $filters['date-from'] ??= gmdate('Y-m-d', $trainingRepository->getStartTime($account) ?? $today->getTimestamp());
+        $filters['date-to'] ??= $today->format('Y-m-d');
 
         return $this->render('search/index.html.twig', [
-            'showForm' => $showForm,
-            'form' => $showForm ? new SearchFormFields($configuration, $searchFormOptions->forAccount($accountId), $filters, $this->translator) : null,
+            'form' => new SearchFormFields($configuration, $searchFormOptions->forAccount($accountId), $filters, $this->translator),
             'results' => $searchResults->templateData($sharedActivityUrls),
         ]);
     }

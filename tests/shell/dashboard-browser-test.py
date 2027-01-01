@@ -77,14 +77,12 @@ try {
     const equal = (actual, expected) => {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
-    const loads = [];
     const writes = [];
-    const originalLoadDiv = $.fn.loadDiv;
-    $.fn.loadDiv = function (url, data, settings) {
-        loads.push({target: this.attr('id'), url, data});
-        settings?.success?.();
-        return this;
-    };
+    equal(typeof Runalyze.Overlay, 'undefined');
+    equal(typeof $.fn.loadDiv, 'undefined');
+    const { createFragmentLoader } = await import('/source/fragment-loader.mjs');
+    const nativeLoader = createFragmentLoader({browser: window, runalyze: Runalyze, reveal: element => $(element).hide().fadeIn()});
+    const load = (target, ...args) => { void nativeLoader.load(target.toArray(), ...args); };
     const lifecycle = [];
     const beforeLoad = () => {
         lifecycle.push('before-load');
@@ -117,15 +115,14 @@ try {
         [Runalyze, 'reloadDataBrowserAndTraining', 'combined'],
         [Runalyze, 'reloadAllPlugins', 'plugins'],
         [Runalyze, 'reloadContent', 'content'],
-        [Runalyze, 'reloadPage', 'page'],
-        [Runalyze.Overlay, 'close', 'close']
+        [Runalyze, 'reloadPage', 'page']
     ].map(([owner, method, label]) => {
         const original = owner[method];
         owner[method] = (...args) => commands.push([label, ...args]);
         return [owner, method, original];
     });
     try {
-        $('#ajax').append(
+        $('#container').append(
             '<template data-runalyze-command="reload-data-browser"></template>' +
             '<template data-runalyze-command="reload-training"></template>' +
             '<template data-runalyze-command="reload-data-browser-and-training"></template>' +
@@ -141,7 +138,7 @@ try {
         Runalyze.reinit();
         equal(JSON.stringify(commands), JSON.stringify([
             ['data-browser'], ['training'], ['combined'], ['plugins'], ['plugins', 42],
-            ['close'], ['content'], ['page']
+            ['content'], ['page']
         ]));
         equal($('template[data-runalyze-command]').length, 0);
         const record = Runalyze.reloadContent;
@@ -149,7 +146,7 @@ try {
             record();
             Runalyze.reinit();
         };
-        $('#ajax').append('<template data-runalyze-command="reload-content"></template>');
+        $('#container').append('<template data-runalyze-command="reload-content"></template>');
         Runalyze.reinit();
         equal(commands.filter(entry => entry[0] === 'content').length, 2);
     } finally {
@@ -355,138 +352,20 @@ try {
         secondMap.remove();
     }
 
-    const overlay = Runalyze.Overlay;
-    equal(overlay.init(), overlay);
-    equal(overlay.init(), overlay);
-    equal($('#ajax-outer').length, 1);
-    equal($('#overlay').length, 1);
-    equal(overlay.container()[0], $('#ajax')[0]);
-    $('#ajax, #overlay').hide();
-
-    const originalClose = overlay.close;
-    let closeCalls = 0;
-    overlay.close = () => { closeCalls++; originalClose(); };
-    $(document).trigger($.Event('keyup', {key: 'Enter', keyCode: 13}));
-    equal(closeCalls, 0);
-    $(document).trigger($.Event('keyup', {key: 'Escape', keyCode: 27}));
-    equal(closeCalls, 1);
-
     const windowLink = $('<a class="window" href="#fixture-window">Open</a>').appendTo('#container');
+    const glossary = $('<a href="#fixture-glossary">Glossary</a>').appendTo('#container');
     Runalyze.reinit();
     Runalyze.reinit();
-    const beforeWindow = loads.length;
     windowLink[0].click();
     equal(window.location.hash, '#fixture-window');
-    equal(loads.length, beforeWindow);
-    equal(typeof overlay.toggleFullscreen, 'undefined');
-    equal(typeof overlay.setBigSize, 'undefined');
-
-    overlay.load('/fixture/window', {size: 'small'});
-    equal(loads.length, beforeWindow + 1);
-    equal(loads.at(-1).target, 'ajax');
-    equal(loads.at(-1).url, '/fixture/window');
-    equal(overlay.container().hasClass('small-window'), true);
-    equal($('body').hasClass('overlay'), true);
-
-    overlay.container().html('<div class="glossary"><a href="#fixture-glossary">Glossary</a><a class="external" href="#external">External</a></div>');
-    Runalyze.reinit();
-    const beforeGlossary = loads.length;
-    $('#ajax .glossary a:not(.external)')[0].click();
+    glossary[0].click();
     equal(window.location.hash, '#fixture-glossary');
-    equal(loads.length, beforeGlossary);
     history.replaceState(null, '', location.pathname + location.search);
-    overlay.addCloseButton();
-    overlay.addCloseButton();
-    equal($('#ajax #close').length, 1);
-    equal($('#ajax #close').attr('onclick'), undefined);
-    $('<div id="ajax-navigation"></div>').appendTo('#ajax-outer');
-    $('#ajax').trigger('click');
-    equal(closeCalls, 1);
-    $('#close').trigger('click');
-    equal(closeCalls, 2);
-    equal($('#ajax-navigation').length, 0);
-    equal($('#ajax').is(':visible'), false);
-    equal($('body').hasClass('overlay'), false);
-    equal(overlay.container().hasClass('big-window'), false);
-
-    overlay.load('/fixture/reopen', {size: 'small'});
-    $('#ajax-outer').trigger('click');
-    equal(closeCalls, 3);
-    equal($('#ajax').is(':visible'), false);
-    overlay.close = originalClose;
-    overlay.container().empty();
-
-    const refreshMarker = '<template data-runalyze-command="refresh-activity-overlay" ' +
-        'data-runalyze-edit-url="/fixture/edit/42" data-runalyze-elevation-url="/fixture/elevation/42"></template>';
-    const editContent = '<form id="activity"><div id="gps-results">Elevation</div></form>';
-    const elevationContent = '<div id="gps-results">Elevation</div>';
-    const savedFetch = window.fetch;
-    const savedLoadDiv = $.fn.loadDiv;
-    const refreshRequests = [];
-    captureFragmentRequests(refreshRequests);
-    $.fn.loadDiv = originalLoadDiv;
-    try {
-        overlay.load('/fixture/edit/42', {latestOnly: true});
-        await refreshRequests.at(-1).resolve(editContent);
-        $('#gps-results').loadDiv('/fixture/correction');
-        await refreshRequests.at(-1).resolve(refreshMarker);
-        equal(refreshRequests.at(-1).url, '/fixture/edit/42');
-        const refreshEdit = refreshRequests.at(-1);
-        const afterEdit = refreshRequests.length;
-        Runalyze.reinit();
-        equal(refreshRequests.length, afterEdit);
-        await refreshEdit.resolve(editContent);
-
-        overlay.load('/fixture/elevation/42', {latestOnly: true});
-        await refreshRequests.at(-1).resolve(elevationContent);
-        $('#gps-results').loadDiv('/fixture/correction');
-        await refreshRequests.at(-1).resolve(refreshMarker);
-        equal(refreshRequests.at(-1).url, '/fixture/elevation/42');
-        await refreshRequests.at(-1).resolve(elevationContent);
-
-        $('#gps-results').loadDiv('/fixture/correction');
-        const closedCorrection = refreshRequests.at(-1);
-        overlay.close();
-        const afterClose = refreshRequests.length;
-        await closedCorrection.resolve(refreshMarker);
-        equal(refreshRequests.length, afterClose);
-        equal($('#ajax').is(':visible'), false);
-
-        overlay.load('/fixture/edit/42', {latestOnly: true});
-        await refreshRequests.at(-1).resolve(editContent);
-        $('#gps-results').loadDiv('/fixture/correction');
-        const switchedCorrection = refreshRequests.at(-1);
-        overlay.load('/fixture/other', {latestOnly: true});
-        const other = refreshRequests.at(-1);
-        const afterSwitch = refreshRequests.length;
-        await switchedCorrection.resolve(refreshMarker);
-        equal(refreshRequests.length, afterSwitch);
-        await other.resolve('<p>Other window</p>');
-        equal($('#ajax').text(), 'Other window');
-
-        overlay.load('/fixture/edit/42', {latestOnly: true});
-        await refreshRequests.at(-1).resolve(editContent);
-        $('#gps-results').loadDiv('/fixture/correction');
-        const detachedCorrection = refreshRequests.at(-1);
-        overlay.load('/fixture/other', {latestOnly: true});
-        await refreshRequests.at(-1).resolve('<p>Replacement window</p>');
-        const afterReplacement = refreshRequests.length;
-        await detachedCorrection.resolve(refreshMarker);
-        equal(refreshRequests.length, afterReplacement);
-        equal($('#ajax').text(), 'Replacement window');
-
-        const outside = $('<div id="gps-results">').appendTo('#container').append(refreshMarker);
-        Runalyze.reinit();
-        equal(refreshRequests.length, afterReplacement);
-        equal(outside.find('template').length, 0);
-        outside.remove();
-    } finally {
-        overlay.close();
-        window.fetch = savedFetch;
-        $.fn.loadDiv = savedLoadDiv;
-        overlay.container().empty();
-    }
+    equal(document.querySelectorAll('#overlay, #ajax-outer, #ajax, #ajax-navigation').length, 0);
+    equal(document.body.classList.contains('overlay'), false);
     windowLink.remove();
+    glossary.remove();
+
     const nativeRequests = [];
     captureFragmentRequests(nativeRequests);
     const assertNative = async (target, url) => {
@@ -507,9 +386,7 @@ try {
     trainingLink.dispatchEvent(modifiedClick);
     equal(modifiedClick.defaultPrevented, false);
     equal(nativeRequests.length, beforeModifiedClick);
-    const beforeLegacy = loads.length;
     trainingLink.click();
-    equal(loads.length, beforeLegacy);
     equal(nativeRequests.length, 1);
     await assertNative('statistics-inner', '/activity/42');
     equal(Statistics.showsTraining(), true);
@@ -541,7 +418,7 @@ try {
     equal(refreshes, 1);
     let allowed = false;
     window.confirm = () => allowed;
-    Runalyze.Overlay.load = () => { throw new Error('Deleting an activity must not open an overlay'); };
+    equal(typeof Runalyze.Overlay, 'undefined');
     const captureWrites = requests => {
         window.fetch = (url, options) => {
             if (options.method === 'GET') {
@@ -770,30 +647,25 @@ try {
     await assertNative('statistics-inner', '/activity/42?tab=details');
     Statistics.reload();
     await assertNative('statistics-inner', '/activity/42?tab=details');
-    $.fn.loadDiv = originalLoadDiv;
     const statisticsTarget = $('#statistics-inner');
     Statistics.load('activity/41');
     const obsoleteNative = nativeRequests.at(-1);
-    statisticsTarget.loadDiv('activity/42', null, {latestOnly: true});
-    await nativeRequests.at(-1).resolve('<p>Latest legacy fragment</p>');
-    await obsoleteNative.resolve('<p>Obsolete native fragment</p>');
-    equal(statisticsTarget.text(), 'Latest legacy fragment');
-    statisticsTarget.loadDiv('activity/41', null, {latestOnly: true});
-    const obsoleteLegacy = nativeRequests.at(-1);
     Statistics.load('activity/42');
     await nativeRequests.at(-1).resolve('<p>Latest native fragment</p>');
-    await obsoleteLegacy.rejectHttp(500, 'Obsolete error');
+    await obsoleteNative.resolve('<p>Obsolete native fragment</p>');
     equal(statisticsTarget.text(), 'Latest native fragment');
+    Statistics.load('activity/41');
+    const obsoleteError = nativeRequests.at(-1);
     Statistics.load('activity/42');
-    const invalidatedNative = nativeRequests.at(-1);
-    statisticsTarget.invalidateLoadDiv();
-    await invalidatedNative.resolve('<p>Invalidated native fragment</p>');
-    equal(statisticsTarget.text(), 'Latest native fragment');
-    equal(statisticsTarget.hasClass(Runalyze.Options.loadingClass()), false);
-    $.fn.loadDiv = savedLoadDiv;
-    let overlayCloses = 0;
-    Runalyze.Overlay.close = () => { overlayCloses++; };
-    $('#statistics-inner').append('<div id="shared-row"><a id="shared-training" class="training" rel="43" href="shared/43" data-runalyze-training-url="shared/43">Shared run</a><a id="close-overlay-training" class="training" rel="42" data-runalyze-close-overlay>Run</a></div>');
+    await nativeRequests.at(-1).resolve('<p>Latest fragment</p>');
+    await obsoleteError.rejectHttp(500, 'Obsolete error');
+    equal(statisticsTarget.text(), 'Latest fragment');
+    Statistics.load('activity/42');
+    const detachedRequest = nativeRequests.at(-1);
+    statisticsTarget.replaceWith('<div id="statistics-inner"></div>');
+    await detachedRequest.resolve('<p>Detached response</p>');
+    equal(statisticsTarget.text(), 'Latest fragment');
+    $('#statistics-inner').append('<div id="shared-row"><a id="shared-training" class="training" rel="43" href="shared/43" data-runalyze-training-url="shared/43">Shared run</a><a id="close-overlay-training" class="training" rel="42">Run</a></div>');
     Runalyze.reinit();
     Runalyze.reinit();
     const beforeNewTab = nativeRequests.length;
@@ -803,7 +675,6 @@ try {
     await assertNative('statistics-inner', '/shared/43');
     document.getElementById('close-overlay-training').click();
     await assertNative('statistics-inner', '/activity/42');
-    equal(overlayCloses, 1);
     const reloadDashboard = Runalyze.reloadContent;
     $('#statistics-inner, #refreshDataBrowser').remove();
     Statistics.resetUrl();
@@ -879,17 +750,16 @@ try {
     equal(dashboardRequests.length, beforeMissingDashboard);
     Runalyze.init = originalInit;
 
-    $.fn.loadDiv = originalLoadDiv;
     const target = $('<div id="transport-fixture">').appendTo('body');
     const transportCalls = [];
     const originalReinit = Runalyze.reinit;
     Runalyze.reinit = () => transportCalls.push('reinit:' + target.text());
     const success = () => transportCalls.push('complete:' + target.text());
     const requestCount = dashboardRequests.length;
-    equal(target.loadDiv('#'), target);
+    load(target, '#');
     equal(dashboardRequests.length, requestCount);
 
-    equal(target.loadDiv('/fixture/post', {value: '1'}, {success}), target);
+    load(target, '/fixture/post', {value: '1'}, {success});
     equal(dashboardRequests.at(-1).options.method, 'POST');
     equal(dashboardRequests.at(-1).options.body.get('value'), '1');
     window.transportScriptExecuted = false;
@@ -900,7 +770,7 @@ try {
     equal(window.transportScriptExecuted, false);
     equal(target.hasClass(Runalyze.Options.loadingClass()), false);
 
-    target.loadDiv('/fixture/get .selected', 'value=2', {success});
+    load(target, '/fixture/get .selected', 'value=2', {success});
     equal(dashboardRequests.at(-1).options.method, 'GET');
     equal(dashboardRequests.at(-1).url, '/fixture/get?value=2');
     equal(dashboardRequests.at(-1).options.body, undefined);
@@ -910,14 +780,14 @@ try {
     equal(window.transportScriptExecuted, false);
 
     const formData = [{name: 'value', value: '3'}, {name: 'value', value: '4'}];
-    target.loadDiv('/fixture/form', formData, {success});
+    load(target, '/fixture/form', formData, {success});
     equal(dashboardRequests.at(-1).options.method, 'POST');
     equal(dashboardRequests.at(-1).options.body.toString(), 'value=3&value=4');
     await dashboardRequests.at(-1).resolve('<p>Form' + responseScript + '</p>');
     equal(target.text(), 'Form');
     equal(window.transportScriptExecuted, false);
 
-    target.loadDiv('/fixture/full-get', 'value=5', {success});
+    load(target, '/fixture/full-get', 'value=5', {success});
     equal(dashboardRequests.at(-1).options.method, 'GET');
     equal(dashboardRequests.at(-1).url, '/fixture/full-get?value=5');
     equal(dashboardRequests.at(-1).options.body, undefined);
@@ -926,11 +796,11 @@ try {
     equal(target.find('script').length, 0);
     equal(window.transportScriptExecuted, false);
 
-    target.loadDiv('/fixture/no-content', null, {success});
+    load(target, '/fixture/no-content', null, {success});
     await dashboardRequests.at(-1).resolve(null, 204);
     equal(target.text(), 'GET');
 
-    target.loadDiv('/fixture/unguarded-error', null, {success});
+    load(target, '/fixture/unguarded-error', null, {success});
     await dashboardRequests.at(-1).rejectHttp(502, '<b>Bad Gateway</b>');
     equal(target.find('.error').text(), 'There was an error: 502 <b>Bad Gateway</b>');
     equal(target.find('b').length, 0);
@@ -941,7 +811,7 @@ try {
     const multiTarget = $('<div class="transport-multi"></div><div class="transport-multi"></div>').appendTo('body');
     let multiCompletions = 0;
     const beforeMulti = transportCalls.length;
-    equal(multiTarget.loadDiv('/fixture/multi', null, {success: () => { multiCompletions++; }}), multiTarget);
+    load(multiTarget, '/fixture/multi', null, {success: () => { multiCompletions++; }});
     await dashboardRequests.at(-1).resolve('<p>Multiple' + responseScript + '</p>');
     equal(multiTarget.find('p').length, 2);
     equal(multiTarget.find('script').length, 0);
@@ -952,12 +822,12 @@ try {
 
     const emptyTarget = $('.transport-missing');
     const beforeEmpty = dashboardRequests.length;
-    equal(emptyTarget.loadDiv('/fixture/missing', null, {success}), emptyTarget);
+    load(emptyTarget, '/fixture/missing', null, {success});
     equal(dashboardRequests.length, beforeEmpty);
 
-    target.loadDiv('/fixture/old', null, {latestOnly: true, success});
+    load(target, '/fixture/old', null, {latestOnly: true, success});
     const oldRequest = dashboardRequests.at(-1);
-    target.loadDiv('/fixture/new .selected', null, {latestOnly: true, success});
+    load(target, '/fixture/new .selected', null, {latestOnly: true, success});
     equal(dashboardRequests.at(-1).url, '/fixture/new');
     equal(dashboardRequests.at(-1).options.method, 'GET');
     await dashboardRequests.at(-1).resolve(fragment);
@@ -967,7 +837,7 @@ try {
     equal(target.text(), 'Fragment');
     equal(window.transportScriptExecuted, false);
 
-    target.loadDiv('/fixture/full', null, {latestOnly: true, success});
+    load(target, '/fixture/full', null, {latestOnly: true, success});
     await dashboardRequests.at(-1).resolve(
         '<div class="full">Complete' + fragment + '</div>'
     );
@@ -979,35 +849,35 @@ try {
     equal(transportCalls.at(-2), 'reinit:CompleteFragmentIgnore');
     equal(transportCalls.at(-1), 'complete:CompleteFragmentIgnore');
 
-    target.loadDiv('/fixture/no-content', null, {latestOnly: true, success});
+    load(target, '/fixture/no-content', null, {latestOnly: true, success});
     await dashboardRequests.at(-1).resolve(null, 204);
     equal(target.text(), 'CompleteFragmentIgnore');
     equal(target.hasClass(Runalyze.Options.loadingClass()), false);
 
-    target.loadDiv('/fixture/error', null, {latestOnly: true, success});
+    load(target, '/fixture/error', null, {latestOnly: true, success});
     await dashboardRequests.at(-1).rejectHttp(500, '<b>Failure</b>');
     equal(target.find('.error').text(), 'There was an error: 500 <b>Failure</b>');
     equal(target.find('b').length, 0);
     equal(target.hasClass(Runalyze.Options.loadingClass()), false);
     equal(transportCalls.at(-1), 'complete:There was an error: 500 <b>Failure</b>');
 
-    target.loadDiv('/fixture/network', null, {latestOnly: true, success});
+    load(target, '/fixture/network', null, {latestOnly: true, success});
     await dashboardRequests.at(-1).rejectNetwork();
     equal(target.find('.error').text(), 'There was an error: 0 error');
     equal(target.hasClass(Runalyze.Options.loadingClass()), false);
     equal(transportCalls.at(-1), 'complete:There was an error: 0 error');
 
-    target.loadDiv('/fixture/old-error', null, {latestOnly: true, success});
+    load(target, '/fixture/old-error', null, {latestOnly: true, success});
     const oldError = dashboardRequests.at(-1);
-    target.loadDiv('/fixture/current', null, {latestOnly: true, success});
+    load(target, '/fixture/current', null, {latestOnly: true, success});
     await oldError.rejectHttp(503, 'Stale failure');
     equal(target.hasClass(Runalyze.Options.loadingClass()), true);
     await dashboardRequests.at(-1).resolve('<p>Current</p>');
     equal(target.text(), 'Current');
     equal(target.hasClass(Runalyze.Options.loadingClass()), false);
 
-    target.loadDiv('/fixture/invalidated', null, {latestOnly: true, success});
-    equal(target.invalidateLoadDiv(), target);
+    load(target, '/fixture/invalidated', null, {latestOnly: true, success});
+    nativeLoader.invalidate(target[0]);
     const afterInvalidation = transportCalls.length;
     await dashboardRequests.at(-1).resolve('<p>Invalidated</p>');
     equal(transportCalls.length, afterInvalidation);
@@ -1034,111 +904,36 @@ ANIMATION_CHECKS = """
     };
     const requests = [];
     const originalFetch = window.fetch;
-    const originalRequestAnimationFrame = window.requestAnimationFrame;
-    const marker = '<template data-runalyze-command="refresh-activity-overlay" ' +
-        'data-runalyze-edit-url="/fixture/edit/42" data-runalyze-elevation-url="/fixture/elevation/42"></template>';
-    const edit = '<form id="activity"><div id="gps-results">Elevation</div></form>';
-    const settle = () => new Promise(resolve => $('#ajax, #overlay, #ajax-navigation, #gps-results').promise().done(resolve));
-    const visible = () => {
-        equal($('#ajax').is(':visible'), true);
-        equal($('#overlay').is(':visible'), true);
-        equal($('body').hasClass('overlay'), true);
-        equal(Number($('#ajax').css('opacity')), 1);
-    };
-    const closed = () => {
-        equal($('#ajax').is(':visible'), false);
-        equal($('#overlay').is(':visible'), false);
-        equal($('body').hasClass('overlay'), false);
-        equal($('#ajax').hasClass('big-window'), false);
-        equal($('#ajax').hasClass('small-window'), false);
-        equal($('#ajax-navigation').length, 0);
-    };
-    const resolve = (request, html) => request.resolve(html);
     try {
         Runalyze.init();
-        equal($.fx.off === true, false);
-        if (Runalyze.Options.fadeSpeed() <= 0) throw new Error('Expected nonzero production fade speed');
-        // Headless virtual time advances timers but may not deliver compositor frames.
-        // Use jQuery's built-in timer scheduler without disabling animations.
-        window.requestAnimationFrame = undefined;
-        const overlay = Runalyze.Overlay;
         captureFragmentRequests(requests);
+        Runalyze.Statistics.load('activity/41');
+        const obsolete = requests.at(-1);
+        Runalyze.Statistics.load('activity/42');
+        const current = requests.at(-1);
+        equal($('#statistics-inner').hasClass('loading'), true);
+        await current.resolve('<p>Current</p>');
+        await new Promise(resolve => $('#statistics-inner').promise().done(resolve));
+        equal($('#statistics-inner').text(), 'Current');
+        equal($('#statistics-inner').is(':visible'), true);
+        equal(Number($('#statistics-inner').css('opacity')), 1);
+        equal($('#statistics-inner').hasClass('loading'), false);
+        await obsolete.resolve('<p>Obsolete</p>');
+        equal($('#statistics-inner').text(), 'Current');
 
-        result.dataset.phase = 'waiting for initial opening animation';
-        const openingStarted = performance.now();
-        overlay.load('/fixture/edit/42', {size: 'small', latestOnly: true});
-        await resolve(requests.at(-1), edit);
-        equal($('#ajax').is(':animated'), true);
-        await settle();
-        if (performance.now() - openingStarted < Runalyze.Options.fadeSpeed() - 20) {
-            throw new Error('Opening animation finished before its configured duration');
-        }
-        visible();
-        result.dataset.phase = 'checking close during correction';
-
-        $('#gps-results').loadDiv('/fixture/correction');
-        const closingCorrection = requests.at(-1);
-        $('<div id="ajax-navigation">Navigation</div>').appendTo('#ajax-outer');
-        overlay.close();
-        equal($('#ajax').is(':animated'), true);
-        equal($('#ajax').is(':visible'), true);
-        const afterClose = requests.length;
-        await resolve(closingCorrection, marker);
-        equal(requests.length, afterClose);
-        equal($('#gps-results template').length, 0);
-        await settle();
-        closed();
-        result.dataset.phase = 'checking reopen during close animation';
-
-        overlay.load('/fixture/edit/42', {size: 'small', latestOnly: true});
-        await resolve(requests.at(-1), edit);
-        await settle();
-        $('#gps-results').loadDiv('/fixture/correction');
-        const reopeningCorrection = requests.at(-1);
-        $('<div id="ajax-navigation">Navigation</div>').appendTo('#ajax-outer');
-        overlay.close();
-        equal($('#ajax').is(':animated'), true);
-        overlay.load('/fixture/other', {size: 'small', latestOnly: true});
-        const other = requests.at(-1);
-        equal($('#ajax').is(':animated'), true);
-        const afterReopen = requests.length;
-        await resolve(reopeningCorrection, marker);
-        equal(requests.length, afterReopen);
-        await resolve(other, '<p id="replacement">Other window</p>');
-        await settle();
-        visible();
-        equal($('#ajax').hasClass('small-window'), true);
-        equal($('#ajax').hasClass('big-window'), false);
-        equal($('#ajax-navigation').length, 1);
-        equal($('#replacement').text(), 'Other window');
-        equal($('#ajax').hasClass(Runalyze.Options.loadingClass()), false);
-        result.dataset.phase = 'checking detached correction response';
-
-        overlay.load('/fixture/edit/42', {size: 'small', latestOnly: true});
-        await resolve(requests.at(-1), edit);
-        await settle();
-        $('#gps-results').loadDiv('/fixture/correction');
-        const detachedCorrection = requests.at(-1);
-        overlay.load('/fixture/other', {size: 'small', latestOnly: true});
-        await resolve(requests.at(-1), '<p id="replacement">Replacement window</p>');
-        const afterReplacement = requests.length;
-        await resolve(detachedCorrection, marker);
-        equal(requests.length, afterReplacement);
-        await settle();
-        visible();
-        equal($('#replacement').text(), 'Replacement window');
-        equal($('#ajax').hasClass('small-window'), true);
-
-        overlay.close();
-        equal($('#ajax').is(':animated'), true);
-        await settle();
-        closed();
+        Runalyze.Statistics.load('activity/43');
+        const detached = requests.at(-1);
+        const old = $('#statistics-inner');
+        old.replaceWith('<div id="statistics-inner"><p>Replacement</p></div>');
+        await detached.resolve('<p>Detached</p>');
+        equal($('#statistics-inner').text(), 'Replacement');
+        equal(old.text(), 'Current');
+        equal(document.querySelectorAll('#overlay, #ajax-outer, #ajax').length, 0);
         result.textContent = 'passed';
     } catch (error) {
         result.textContent = error.stack || String(error);
     } finally {
         window.fetch = originalFetch;
-        window.requestAnimationFrame = originalRequestAnimationFrame;
     }
 })();
 """
@@ -1154,6 +949,9 @@ try {
     };
     const requests = [];
     const calls = [];
+    const { createFragmentLoader } = await import('/source/fragment-loader.mjs');
+    const nativeLoader = createFragmentLoader({browser: window, runalyze: Runalyze, reveal: element => $(element).hide().fadeIn()});
+    const load = (target, ...args) => { void nativeLoader.load(target.toArray(), ...args); };
     const originalFetch = window.fetch;
     const originalReload = Runalyze.DataBrowser.reload;
     const originalTrainingReload = Runalyze.Training.reload;
@@ -1173,7 +971,7 @@ try {
     try {
         const target = $('<div id="response-fixture">').appendTo('#container');
 
-        target.loadDiv('/fixture/post', {value: '1'}, {success: complete});
+        load(target, '/fixture/post', {value: '1'}, {success: complete});
         equal(requests.at(-1).options.method, 'POST');
         await resolve(requests.at(-1), '<p>Saved</p>' + marker);
         equal(target.text(), 'Saved');
@@ -1182,16 +980,16 @@ try {
         equal(calls.join(','), 'load,command,complete,load');
 
         calls.length = 0;
-        target.loadDiv('/fixture/get .selected', null, {success: complete});
+        load(target, '/fixture/get .selected', null, {success: complete});
         equal(requests.at(-1).options.method, 'GET');
         await resolve(requests.at(-1), '<section class="selected">Selected' + marker + '</section>' + excluded);
         equal(target.text(), 'Selected');
         equal(calls.join(','), 'load,command,complete');
 
         calls.length = 0;
-        target.loadDiv('/fixture/stale', null, {latestOnly: true, success: complete});
+        load(target, '/fixture/stale', null, {latestOnly: true, success: complete});
         const stale = requests.at(-1);
-        target.loadDiv('/fixture/current .selected', null, {latestOnly: true, success: complete});
+        load(target, '/fixture/current .selected', null, {latestOnly: true, success: complete});
         await resolve(stale, marker + excluded);
         equal(calls.length, 0);
         await resolve(requests.at(-1), '<section class="selected">Current' + marker + '</section>' + excluded);
@@ -1199,8 +997,8 @@ try {
         equal(calls.join(','), 'load,command,complete');
 
         calls.length = 0;
-        target.loadDiv('/fixture/invalidated', null, {latestOnly: true, success: complete});
-        target.invalidateLoadDiv();
+        load(target, '/fixture/invalidated', null, {latestOnly: true, success: complete});
+        nativeLoader.invalidate(target[0]);
         await resolve(requests.at(-1), marker + excluded);
         equal(calls.length, 0);
         equal(target.text(), 'Current');
@@ -1209,7 +1007,7 @@ try {
         const rangeLinks = $('<div class="panel-heading"><a class="ajax" rel="week-link" href="/fixture/week" data-target="data-browser-inner">Week</a><a class="ajax" rel="month-link" href="/fixture/month" target="data-browser-inner">Month</a></div>').prependTo('#data-browser');
         const rangeMarker = range => '<template data-runalyze-command="change-data-browser-range" data-runalyze-range="' + range + '"></template>';
         const beforeRange = requests.length;
-        target.loadDiv('/fixture/preferences', {mode: 'month'}, {success: complete});
+        load(target, '/fixture/preferences', {mode: 'month'}, {success: complete});
         await resolve(requests.at(-1), rangeMarker('month') + marker);
         equal(requests.length, beforeRange + 2);
         equal(requests.at(-1).url, '/fixture/month');
@@ -1218,7 +1016,7 @@ try {
         equal($('#data-browser-inner').text(), 'Month');
 
         calls.length = 0;
-        target.loadDiv('/fixture/preferences', {mode: 'week'}, {success: complete});
+        load(target, '/fixture/preferences', {mode: 'week'}, {success: complete});
         await resolve(requests.at(-1), rangeMarker('week'));
         equal(requests.at(-1).url, '/fixture/week');
         await resolve(requests.at(-1), '<p>Week</p>');
@@ -1233,32 +1031,11 @@ try {
         rangeLinks.remove();
 
         calls.length = 0;
-        const overlay = Runalyze.Overlay;
-        overlay.load('/fixture/settings', {size: 'small', success: complete});
-        equal(overlay.container().hasClass('small-window'), true);
-        await resolve(requests.at(-1), '<p>Settings</p>' + '<template data-runalyze-command="reset-overlay-classes"></template>');
-        equal(overlay.container().hasClass('big-window'), false);
-        equal(overlay.container().hasClass('small-window'), false);
-        equal(overlay.container().hasClass('fullscreen'), false);
-        equal(overlay.container().is(':visible'), true);
-        equal($('body').hasClass('overlay'), true);
-        equal(calls.join(','), 'load,complete');
-        equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
-        overlay.close();
-
-        const bigSizeMarker = '<template data-runalyze-command="set-overlay-big-size"></template>';
-        overlay.load('/fixture/vo2max-analysis', {size: 'small'});
-        await resolve(requests.at(-1), '<div class="panel-content">VO2max' + bigSizeMarker + '</div>');
-        equal(overlay.container().hasClass('big-window'), false);
-        equal(overlay.container().hasClass('small-window'), true);
-        equal(overlay.container().hasClass('fullscreen'), false);
-        equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
-        $('#statistics-inner').append(bigSizeMarker);
+        target.html('<template data-runalyze-command="refresh-activity" data-runalyze-edit-url="/activity/42/edit"></template>');
+        const beforeOutside = requests.length;
         Runalyze.reinit();
-        equal(overlay.container().hasClass('small-window'), true);
-        equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
-        overlay.close();
-
+        equal(requests.length, beforeOutside);
+        equal(target.find('template').length, 0);
         calls.length = 0;
         Runalyze.reloadContent();
         const oldDashboard = requests.at(-1);
@@ -1292,10 +1069,11 @@ def run(browser, *, animation=False, response_commands=False):
     tags = "".join(f'<script type="module" src="/{path.lstrip("/")}"></script>' for path in scripts)
     styles = "".join(f'<link rel="stylesheet" href="/{path.lstrip("/")}">' for path in entries["ui"]["css"]) if animation else ""
     checks = ANIMATION_CHECKS if animation else RESPONSE_CHECKS if response_commands else CHECKS
-    label = "Overlay animations" if animation else "Response commands" if response_commands else "Vite dashboard"
+    label = "Native fragment animations" if animation else "Response commands" if response_commands else "Vite dashboard"
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
         (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
+        (directory / "source").symlink_to(ROOT / "assets/modules", target_is_directory=True)
         (directory / "index.html").write_text(
             FIXTURE + styles + tags
             + "<script>document.addEventListener('DOMContentLoaded', () => {"
@@ -1364,15 +1142,12 @@ function runtimeDependencies() {
     for (const value of [$.trim, $.isArray, $.isFunction, $.fn.tablesorter, $.fn.tablesorterPager, $.fn.tablesorterAutosort]) {
         if (value !== undefined) throw new Error('Table sorting code loaded on a page without tables');
     }
-    const functions = { loadDiv: $.fn.loadDiv };
-    for (const [name, value] of Object.entries(functions)) {
-        if (typeof value !== 'function') {
-            throw new Error('Missing synchronous runtime function: ' + name);
-        }
+    if ($.fn.loadDiv !== undefined || runalyze.Overlay !== undefined) {
+        throw new Error('Retired overlay runtime or fragment adapter is still installed');
     }
 
     const modules = Object.fromEntries([
-        'Common', 'Formatter', 'Options', 'Config', 'Overlay',
+        'Common', 'Formatter', 'Options', 'Config',
         'Panels', 'DataBrowser', 'Statistics', 'Training',
         'Feature'
     ].map(name => {
@@ -1381,7 +1156,7 @@ function runtimeDependencies() {
     }));
 
     return {
-        jQuery: $, Runalyze: runalyze, ...functions, ...modules
+        jQuery: $, Runalyze: runalyze, ...modules
     };
 }
 
@@ -1395,11 +1170,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function checkBootstrap() {
         try {
             if (!Runalyze.isReady() || inits !== 1 || loads !== 1 ||
-                document.body.classList.contains('overlay') !== standalone ||
+                document.body.classList.contains('overlay') ||
                 Runalyze.Options.isSharedView() !== standalone ||
-                document.querySelectorAll('#ajax-outer').length !== 1 ||
-                document.querySelectorAll('#overlay').length !== 1 ||
-                (standalone && !document.querySelector('#ajax #standalone-content'))) {
+                document.querySelectorAll('#ajax-outer').length !== 0 ||
+                document.querySelectorAll('#overlay').length !== 0 ||
+                (standalone && !document.querySelector('body > #standalone-content'))) {
                 throw new Error('Declarative bootstrap did not initialize before the ready callback');
             }
             if (touchFeedbackRegistrations !== 1) {
@@ -1408,12 +1183,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const touch = new Event('touchstart', {bubbles: true, cancelable: true});
             if (!document.body.dispatchEvent(touch) || touch.defaultPrevented) {
                 throw new Error('Touch-feedback listener cancelled the event');
-            }
-            if (standalone) {
-                Runalyze.Overlay.close();
-                if (!document.body.classList.contains('overlay') || !document.querySelector('#ajax #standalone-content')) {
-                    throw new Error('Standalone overlay must remain open');
-                }
             }
             Runalyze.reinit();
             if (inits !== 1 || loads !== 2 || touchFeedbackRegistrations !== 1) {
@@ -1503,7 +1272,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(runtime.Common.stringToSeconds('1:02:03'), 3723, 'Common duration');
         equal(runtime.Formatter.formatPace(300, 0, false), '5:00', 'Formatter pace');
         equal(typeof runtime.Config.setLeafletLayer, 'function', 'Configuration API');
-        equal(typeof $.fn.loadDiv, 'function', 'AJAX fragment API');
+        equal(typeof $.fn.loadDiv, 'undefined', 'Retired jQuery fragment API');
+        equal(typeof runtime.Overlay, 'undefined', 'Retired overlay runtime');
 
         equal(runtime.Formatter.formatRaceDuration(3723), '1:02:03', 'Runalyze race duration');
         equal(typeof window.Pace, 'undefined', 'Retired Pace library is absent');
@@ -1528,17 +1298,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(loadCount, 1, 'Initial load hook count');
 
         $.fx.off = true;
-        const loadDiv = $.fn.loadDiv;
         const options = runtime.Options;
         const originalAjax = $.ajax;
         $.ajax = () => { throw new Error('Fragment requests must use Fetch'); };
-        await new Promise((resolve, reject) => {
-            const timeout = setTimeout(() => reject(new Error('Fragment callback timed out')), 5000);
-            $('#target').loadDiv('fragment.html #replacement', null, {success: () => {
-                clearTimeout(timeout);
-                resolve();
-            }});
-        });
+        const link = document.createElement('a');
+        link.className = 'ajax';
+        link.setAttribute('href', 'fragment.html #replacement');
+        link.dataset.target = 'target';
+        document.body.append(link);
+        link.click();
+        for (let attempt = 0; !document.querySelector('#target #replacement') && attempt < 100; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 25));
+        }
         $.ajax = originalAjax;
         equal($('#target #replacement').text(), 'Loaded with native Vite runtime', 'AJAX content');
         equal($('#target').hasClass('loading'), false, 'Loading state cleared');
@@ -1547,7 +1318,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(window.Runalyze, runtime, 'Runtime identity after AJAX');
         equal(window.jQuery, $, 'jQuery identity after AJAX');
         equal(runtime.Options, options, 'Options identity after AJAX');
-        equal($.fn.loadDiv, loadDiv, 'Transport identity after AJAX');
+        equal(typeof $.fn.loadDiv, 'undefined', 'Retired transport stays absent');
         equal(typeof window.Geohash, 'undefined', 'Retired Geohash library is absent after AJAX');
         equal(typeof window.ifvisible, 'undefined', 'Visibility library is absent after AJAX');
         equal(typeof window.L, 'undefined', 'Map library was not requested without a map');
@@ -1667,4 +1438,4 @@ if __name__ == "__main__":
     run_bootstrap(sys.argv[1], standalone=False)
     run_bootstrap(sys.argv[1], standalone=True)
     run_admin_menu(sys.argv[1])
-    print("Dashboard, admin menu, response commands and overlay animations passed with the Vite runtime.")
+    print("Dashboard, admin menu, response commands and native fragment animations passed with the Vite runtime.")

@@ -4,7 +4,7 @@ import { initializeSportIconPickers } from './sport-icon-picker.mjs';
 let initializeMultiSelects;
 let loadingSelects;
 
-export function createFeatureForms({ $, runalyze, browser, fragmentLoader }) {
+export function createFeatureForms({ runalyze, browser, fragmentLoader }) {
 
     function initFormularElements() {
         if (initializeMultiSelects) {
@@ -45,13 +45,7 @@ export function createFeatureForms({ $, runalyze, browser, fragmentLoader }) {
 
         if (action === 'delete') {
             runalyze.Training.deleteActivity(id, element.dataset.confirm, {
-                success() {
-                    if (form.classList.contains('ajax')) {
-                        element.closest('[data-activity-result]')?.remove();
-                    } else {
-                        refresh();
-                    }
-                }
+                success: refresh
             });
         } else if (action === 'privacy') {
             runalyze.Training.changePrivacyOfActivity(id, { success: refresh });
@@ -76,52 +70,22 @@ export function createFeatureForms({ $, runalyze, browser, fragmentLoader }) {
             return;
         }
 
-        if (!form.classList.contains('ajax')) {
+        const container = form.closest('#multi-editor-form');
+        if (!container || !form.matches('#activity[data-activity-form]')) {
             if (form.hasAttribute('data-confirm') && !browser.confirm(form.dataset.confirm)) {
                 event.preventDefault();
             }
             return;
         }
 
-        // Fragment forms are confined to the legacy overlay or the native multi-editor.
-        const container = form.parentElement?.closest('#ajax, #multi-editor-form');
-        if (!container) {
-            return;
-        }
-
         event.preventDefault();
-        if (form.querySelector(':scope > button[type="submit"].debug, :scope > button:not([type]).debug, :scope > input[type="submit"].debug')) {
-            browser.alert(new URLSearchParams(formValues(form).map(({ name, value }) => [name, value])).toString());
-            return;
-        }
-
         if (form.dataset.confirm && !browser.confirm(form.dataset.confirm)) {
             return;
         }
 
         const data = formValues(form);
-        const formID = form.getAttribute('id');
-        const noreload = form.classList.contains('no-automatic-reload');
-        const url = form.getAttribute('action');
         data.push({ name: 'submit', value: 'submit' });
-
-        if (formID === 'search' && !form.querySelector('input[name="send-to-multi-editor"]:checked')) {
-            const result = document.getElementById('searchResult');
-            if (result) {
-                void fragmentLoader.load([result], url + '?pager=true', data);
-            }
-            return;
-        }
-
-        void fragmentLoader.load([document.getElementById('pluginTool') || container], url, data, {
-            success() {
-                $('#submit-info').fadeIn().delay(4000).fadeOut();
-
-                if (formID !== 'search' && formID !== 'tcxUpload' && !noreload) {
-                    runalyze.reloadContent();
-                }
-            }
-        });
+        void fragmentLoader.load([container], form.getAttribute('action'), data);
     }
 
     function initFormularSubmit() {

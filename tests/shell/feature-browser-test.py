@@ -67,21 +67,16 @@ try {
     equal(typeof $.trim, 'undefined');
     equal(typeof $.isArray, 'undefined');
     equal(typeof $.isFunction, 'undefined');
-    const requests = [];
     let reloads = 0;
     let allow = false;
     window.confirm = () => allow;
-    $.fn.loadDiv = function (url, data, settings) {
-        requests.push({target: this.attr('id'), url, data});
-        settings?.success?.();
-        return this;
-    };
+    equal(typeof $.fn.loadDiv, 'undefined');
     Runalyze.reloadContent = () => { reloads++; };
     Runalyze.init();
     for (let attempt = 0; !document.getElementById('tags').tomselect && attempt < 100; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 25));
     }
-    $('#ajax').html('<form class="ajax" id="feature-form" action="/save"><input name="name" value="run"><input type="submit"></form>');
+    $('<div id="multi-editor-form"></div>').appendTo('#container').html('<form id="activity" data-activity-form action="/save"><input name="name" value="run"><input type="submit"></form>');
     const initialize = () => Runalyze.reinit();
     initialize();
     initialize();
@@ -323,21 +318,17 @@ try {
     ajaxLink.dispatchEvent(modifiedClick);
     equal(modifiedClick.defaultPrevented, false);
     equal(nativeRequests.length, 0);
-    equal(requests.length, 0);
     ajaxLink.click();
     equal(nativeRequests.length, 0);
-    equal(requests.length, 0);
     allow = true;
     const replacementLink = ajaxLink.cloneNode(true);
     ajaxLink.replaceWith(replacementLink);
     replacementLink.click();
-    equal(requests.length, 0);
     equal(nativeRequests.length, 1);
-    await assertNative('statistics-inner', '/statistics?big', 'GET', '<p>Native navigation</p>');
+    await assertNative('statistics-inner', '/statistics', 'GET', '<p>Native navigation</p>');
     equal($('#statistics-inner').text(), 'Native navigation');
     click('#noop');
     equal(nativeRequests.length, 1);
-    equal(requests.length, 0);
     window.fetch = originalFetch;
 
     const tabs = () => document.querySelectorAll('a[data-runalyze-section-tab]');
@@ -370,7 +361,7 @@ try {
     equal($('#tags').val().length, 0);
     equal(nativeChanges, 2);
 
-    $('#feature-form').replaceWith('<form class="ajax" id="feature-form" action="/save" data-confirm="Save?"><input name="name" value="run"><input name="name" value="again"><input name="ignored" disabled value="no"><input name="check" type="checkbox" checked value="yes"><input name="check" type="checkbox" value="no"><textarea name="notes">one\\ntwo</textarea><input type="file" name="file"><input name="actual-button" type="submit" value="Save"></form>');
+    $('#activity').replaceWith('<form id="activity" data-activity-form action="/save" data-confirm="Save?"><input name="name" value="run"><input name="name" value="again"><input name="ignored" disabled value="no"><input name="check" type="checkbox" checked value="yes"><input name="check" type="checkbox" value="no"><textarea name="notes">one\\ntwo</textarea><input type="file" name="file"><input name="actual-button" type="submit" value="Save"></form>');
     const submit = selector => {
         const event = new SubmitEvent('submit', { bubbles: true, cancelable: true });
         document.querySelector(selector).dispatchEvent(event);
@@ -379,16 +370,14 @@ try {
     captureNative();
     const beforeForm = nativeRequests.length;
     allow = false;
-    equal(submit('#feature-form'), true);
+    equal(submit('#activity'), true);
     equal(nativeRequests.length, beforeForm);
-    equal(requests.length, 0);
     allow = true;
-    equal(submit('#feature-form'), true);
-    equal(requests.length, 0);
+    equal(submit('#activity'), true);
     equal(nativeRequests.length, beforeForm + 1);
     equal(JSON.stringify([...nativeRequests.at(-1).options.body]), JSON.stringify([['name', 'run'], ['name', 'again'], ['check', 'yes'], ['notes', 'one\\r\\ntwo'], ['submit', 'submit']]));
-    await assertNative('ajax', '/save', 'POST');
-    equal(reloads, 1);
+    await assertNative('multi-editor-form', '/save', 'POST');
+    equal(reloads, 0);
     const confirmationForm = $('<form data-confirm="Delete?" id="native-confirm"><button>Delete</button></form>').appendTo('#container');
     allow = false;
     equal(submit('#native-confirm'), true);
@@ -396,15 +385,13 @@ try {
     equal(submit('#native-confirm'), false);
     confirmationForm.remove();
 
-    $('<button type="button" id="post-button" data-runalyze-post-url="/post?strategy=none" data-target="ajax" data-csrf-token="secret">Post</button>').appendTo('#container');
+    $('<button type="button" id="post-button" data-runalyze-post-url="/post?strategy=none" data-target="multi-editor-form" data-csrf-token="secret">Post</button>').appendTo('#container');
     $('#post-button')[0].click();
-    equal(requests.length, 0);
     equal(nativeRequests.length, beforeForm + 2);
     equal(nativeRequests.at(-1).options.body.get('_token'), 'secret');
-    await assertNative('ajax', '/post?strategy=none', 'POST');
+    await assertNative('multi-editor-form', '/post?strategy=none', 'POST');
     $('#post-button').removeAttr('data-csrf-token');
     click('#post-button');
-    equal(requests.length, 0);
     equal(nativeRequests.length, beforeForm + 2);
     $('#post-button').remove();
 
@@ -423,13 +410,8 @@ try {
     equal($('#publicList').text(), 'Public list');
     click('#noop');
     equal(nativeRequests.length, beforeNavigation + 2);
-    equal(requests.length, 0);
-    equal(reloads, 1);
-    $('#feature-form').addClass('no-automatic-reload');
-    equal(submit('#feature-form'), true);
-    await assertNative('ajax', '/save', 'POST');
-    equal(reloads, 1);
-    $('#ajax').html('<form class="ajax" id="search" action="/search"><input type="hidden" name="id" value="42"><input type="hidden" name="page" value="1"><input name="distance" value="5"><input type="checkbox" name="send-to-multi-editor" value="1"><input type="submit"></form><div id="searchResult"><table><tbody><tr id="search-row" data-activity-result><td><div class="submenu"><span id="privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div>');
+    equal(reloads, 0);
+    $('#multi-editor-form').remove();
     let privacyChanges = 0;
     let deletions = 0;
     Runalyze.Training.changePrivacyOfActivity = (id, settings) => {
@@ -443,55 +425,6 @@ try {
         deletions++;
         settings.success();
     };
-    // The form and result were inserted without another lifecycle hook.
-    equal(submit('#search'), true);
-    await assertNative('searchResult', '/search?pager=true', 'POST');
-    const beforePrivacy = nativeRequests.length;
-    document.getElementById('privacy-action').click();
-    equal(privacyChanges, 1);
-    equal(nativeRequests.length, beforePrivacy + 1);
-    await assertNative('searchResult', '/search?pager=true', 'POST');
-    document.getElementById('delete-action').click();
-    equal(deletions, 1);
-    equal($('#search-row').length, 0);
-    const renderSearchPage = (back, next) => {
-        $('#searchResult').html('<div id="searchResult">' +
-            (back === null ? '' : '<span id="search-back" data-runalyze-search-page="' + back + '"><i>Back</i></span>') +
-            (next === null ? '' : '<span id="search-next" data-runalyze-search-page="' + next + '"><i>Next</i></span>') +
-            '</div>');
-        initialize();
-    };
-    const assertSearchPage = async (selector, page) => {
-        const before = nativeRequests.length;
-        click(selector);
-        equal(nativeRequests.length, before + 1);
-        equal(nativeRequests.at(-1).options.body.get('page'), String(page));
-        equal(nativeRequests.at(-1).options.body.get('distance'), '5');
-        await assertNative('searchResult', '/search?pager=true', 'POST');
-    };
-    renderSearchPage(null, 2);
-    initialize();
-    initialize();
-    await assertSearchPage('#search-next i', 2);
-    await assertSearchPage('#search-next i', 2);
-    renderSearchPage(1, 3);
-    $('#search input[name="page"]').val('1');
-    await assertSearchPage('#search-next', 3);
-    renderSearchPage(2, null);
-    await assertSearchPage('#search-back', 2);
-    renderSearchPage(0, 'invalid');
-    const beforeInvalidPage = nativeRequests.length;
-    click('#search-back');
-    click('#search-next');
-    equal(nativeRequests.length, beforeInvalidPage);
-    equal($('#search input[name="page"]').val(), '2');
-
-    $('#search input[type=checkbox]').prop('checked', true);
-    equal(submit('#search'), true);
-    await assertNative('ajax', '/search', 'POST');
-    equal(reloads, 1);
-
-    $('#ajax').empty();
     const nativeSearch = $('<div><form id="search" action="/search"><input type="submit"></form><div id="searchResult"><table><tbody><tr><td><div class="submenu"><span id="native-privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="native-delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div></div>').appendTo('body');
     let nativeSearchRefreshes = 0;
     nativeSearch.find('form')[0].addEventListener('submit', event => {
@@ -501,19 +434,16 @@ try {
     initialize();
     initialize();
     document.getElementById('native-privacy-action').click();
-    equal(privacyChanges, 2);
+    equal(privacyChanges, 1);
     equal(nativeSearchRefreshes, 1);
     document.getElementById('native-delete-action').click();
-    equal(deletions, 2);
+    equal(deletions, 1);
     equal(nativeSearchRefreshes, 2);
     nativeSearch.remove();
 
-    $('#ajax').html('<form class="ajax" id="tool" action="/tool"><input type="submit"></form><div id="pluginTool"></div>');
-    equal(submit('#tool'), true);
-    await assertNative('pluginTool', '/tool', 'POST', '<p>Tool result</p>');
-    equal($('#pluginTool').text(), 'Tool result');
-    equal(reloads, 2);
-    equal(requests.length, 0);
+    const ordinaryTool = $('<form id="tool" action="/tool"><input type="submit"></form>').appendTo('#container');
+    equal(submit('#tool'), false);
+    ordinaryTool.remove();
     window.fetch = originalFetch;
 
     const uploadMarkup = '<div id="upload-container" data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-csrf-token="activity-token" data-import-url="/fixture/import" data-upload-error="Upload failed"><label id="file-upload">Upload<input type="file" data-extensions=".fit,.gpx" multiple></label></div>';
@@ -578,13 +508,12 @@ try {
         navigations.push(url.pathname + url.search);
     };
     window.navigation.addEventListener('navigate', captureNavigation);
-    Runalyze.Overlay.init();
-    $('#ajax').show().html(uploadMarkup);
+    const uploadPage = $('<main id="main" data-runalyze-dashboard-url="/dashboard"></main>').appendTo('#container');
+    uploadPage.html(uploadMarkup);
     initialize();
     initialize();
     Runalyze.Feature.init();
     const beforeUpload = navigations.length;
-    const legacyUploadCalls = requests.length;
     let input = await chooseFiles('first;file.fit', 'second & file.gpx');
     equal(uploads.length, 2);
     equal(uploads[0].method.toUpperCase(), 'POST');
@@ -596,12 +525,11 @@ try {
     equal(input.disabled, true);
     equal(navigations.length, beforeUpload);
     await respond(200, {success: true}, {success: true});
-    equal(requests.length, legacyUploadCalls);
     equal(navigations.length, beforeUpload + 1);
     equal(navigations.at(-1), '/fixture/import?files=' + encodeURIComponent('first_-_file.fit;second & file.gpx'));
     equal(loading(), false);
 
-    $('#ajax').html(uploadMarkup);
+    uploadPage.html(uploadMarkup);
     initialize();
     const beforeRetry = navigations.length;
     input = await chooseFiles('<img src=x>.txt');
@@ -628,28 +556,23 @@ try {
     equal(navigations.at(-1), '/fixture/import?file=failed.fit');
     equal(errors().length, 0);
 
-    $('#ajax').html(uploadMarkup);
+    uploadPage.html(uploadMarkup);
     initialize();
     await chooseFiles('stale.fit');
-    $('#ajax').html(uploadMarkup);
+    uploadPage.html(uploadMarkup);
     await respond(200, {success: true});
     equal(navigations.length, beforeRetry + 1);
     equal(errors().length, 0);
 
     initialize();
     await chooseFiles('closed.fit');
-    Runalyze.Overlay.close();
+    uploadPage.empty();
     await respond(200, {success: true});
     equal(navigations.length, beforeRetry + 1);
-    Runalyze.Overlay.load('/fixture/upload-form');
+    uploadPage.remove();
 
     const backupMarkup = '<div id="upload-container" data-runalyze-backup-upload data-upload-endpoint="/fixture/backup/upload" data-csrf-token="backup-token" data-import-url="/fixture/backup/import" data-upload-error="Unbekannter Fehler."><label id="file-upload">Backup<input type="file" data-extensions=".gz"></label></div>';
-    if (!$('#ajax-outer').length) {
-        $('#ajax').wrap('<div id="ajax-outer"></div>');
-        $('<div id="overlay"></div>').prependTo('body');
-    }
-    Runalyze.Overlay.init();
-    $('#ajax').show().removeClass(Runalyze.Options.loadingClass()).html(backupMarkup);
+    const backupPage = $('<div data-runalyze-tool-page></div>').appendTo('#container').html(backupMarkup);
     const beforeBackup = navigations.length;
     initialize();
     initialize();
@@ -678,23 +601,20 @@ try {
     equal(navigations.length, beforeBackup);
 
     await chooseFiles('old.json.gz');
-    $('#ajax').html(backupMarkup);
+    backupPage.html(backupMarkup);
     initialize();
     await respond(200, {success: true});
     equal(navigations.length, beforeBackup);
     equal(errors().length, 0);
     await chooseFiles('closed.json.gz');
-    Runalyze.Overlay.close();
+    backupPage.empty();
     await respond(200, {success: true});
     equal(navigations.length, beforeBackup);
-    Runalyze.Overlay.load('/fixture/backup');
-    $('#ajax').removeClass(Runalyze.Options.loadingClass()).html(backupMarkup);
+    backupPage.html(backupMarkup);
     initialize();
     const beforeSuccess = navigations.length;
-    const beforeLegacyBackup = requests.length;
     input = await chooseFiles('backup.json.gz');
     await respond(200, {success: true});
-    equal(requests.length, beforeLegacyBackup);
     equal(navigations.length, beforeSuccess + 1);
     equal(navigations.at(-1), '/fixture/backup/import');
     equal(input.disabled, true);
@@ -914,9 +834,8 @@ document.addEventListener('DOMContentLoaded', () => {
             $.fx.off = true;
             assert(Runalyze.isReady(), 'Bootstrap not ready');
             assert(typeof window.Pace === 'undefined', 'Retired Pace library still loaded');
-            Runalyze.Overlay.load('fixture/upload-form', {size: 'small'});
             await waitFor(() => document.querySelector('#file-upload input[type=file]'),
-                'Real upload input missing after AJAX');
+                'Real upload input missing');
             Runalyze.reinit();
             assert(document.querySelectorAll('#file-upload input[type=file]').length === 1,
                 'Duplicate upload input');
@@ -937,10 +856,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }));
                 }
             });
-            $.fn.loadDiv = () => {
-                report({error: 'Import must navigate instead of using the compatibility adapter'});
-                throw new Error('Legacy upload fragment');
-            };
+            assert(typeof $.fn.loadDiv === 'undefined', 'Retired fragment adapter still loaded');
             const transfer = new DataTransfer();
             transfer.items.add(new File(['runalyze upload fixture'], filename,
                 {type: 'application/octet-stream'}));
@@ -1022,7 +938,9 @@ def run_http_upload(browser, prefix, backup=False):
             + f'<link rel="stylesheet" href="{prefix}/{stylesheet}">'
             + tags
             + '<div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="false"></div>'
-            + '<div id="container"></div>'
+            + '<div id="container"><main id="main" data-runalyze-dashboard-url="/dashboard" data-runalyze-tool-page>'
+            + (fixture / "upload-form").read_text()
+            + '</main></div>'
             + '<script>' + UPLOAD_HTTP_CHECKS + '</script>',
             encoding="utf-8",
         )
@@ -1036,7 +954,6 @@ def run_http_upload(browser, prefix, backup=False):
         )
         assert uploaded == [("backup.json.gz" if backup else "activity.fit", b"runalyze upload fixture")], uploaded
         assert tokens == [f"{kind}-token".encode()], tokens
-        assert (prefix + "/fixture/upload-form", 200) in responses, responses
         assert responses.count((prefix + "/fixture/import.html", 200)) == 1, responses
         assert not any("scripts.min.js" in path for path, _ in responses), responses
     print(f"Real multipart {kind} upload and page navigation passed (Vite, {prefix or '/'}).")
