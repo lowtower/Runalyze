@@ -70,6 +70,7 @@ class DatasetConfiguration
             DatasetKey::HeartrateMaximum->value => false,
             DatasetKey::HeartrateAverageActive->value => false,
             DatasetKey::HeartrateIntensity->value => false,
+            DatasetKey::PaceIntensity->value => false,
             DatasetKey::ClimbScore->value => false,
             DatasetKey::PercentageHilly->value => false,
             DatasetKey::Gradient->value => false,
