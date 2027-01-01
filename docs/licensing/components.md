@@ -81,8 +81,8 @@ Update this file when upgrading the package.
 
 The sport and weather icons use a selected set of 24 px
 [Material Symbols Rounded](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/symbols/web)
-from Google, distributed under [Apache-2.0](../../lib/material-symbols-rounded/LICENSE).
-The [source record](../../lib/material-symbols-rounded/source.json) pins the
+from Google, distributed under [Apache-2.0](../../assets/icons/material-symbols-rounded/LICENSE).
+The [source record](../../assets/icons/material-symbols-rounded/source.json) pins the
 upstream commit and SHA-256 checksums of the unchanged SVGs and license file.
 Cross-country skiing uses the existing Font Awesome Free SVG (CC BY 4.0)
 because Material Symbols does not have a dedicated Nordic skiing symbol.

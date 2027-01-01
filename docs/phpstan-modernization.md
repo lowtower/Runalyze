@@ -8,7 +8,7 @@ The consolidated setup uses two configurations. Both share `phpstan-common.neon`
 
 | Configuration | Level | Paths | Container | Baseline |
 | --- | --- | --- | --- | --- |
-| `phpstan.dist.neon` | 8 | `bin/`, `bin/console`, `config/`, `lib/`, `migrations/`, `plugins/`, `public/`, `src/` | dev | No |
+| `phpstan.dist.neon` | 8 | `bin/`, `bin/console`, `config/`, `migrations/`, `plugins/`, `public/`, `src/` | dev | No |
 | `phpstan-tests.neon` | 8 | `tests/`, `.github/scripts/` | test | No |
 
 Run both required checks in the Docker development environment after installing Composer dependencies:

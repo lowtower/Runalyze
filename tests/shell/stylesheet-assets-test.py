@@ -83,7 +83,7 @@ def check_vite_stylesheet(entries, manifest):
         for match in CSS_URL.finditer(icon_css.read_text(encoding="utf-8"))
     }
     assert icon_sources, "Expected SVG icon sources"
-    material = ROOT / "lib/material-symbols-rounded"
+    material = ROOT / "assets/icons/material-symbols-rounded"
     source_metadata = json.loads((material / "source.json").read_text(encoding="utf-8"))
     material_sources = {source for source in icon_sources if source.is_relative_to(material)}
     assert material_sources == set(material.glob("*.svg")), "Only selected Material Symbols may be retained"
@@ -99,7 +99,7 @@ def check_vite_stylesheet(entries, manifest):
         assert len(matches) == 1, f"Expected an unchanged built SVG for {source}: {matches}"
         expected[matches[0]] = {""}
 
-    mapbox_logo = ROOT / "lib/leaflet/mapbox-attribution-logo.svg"
+    mapbox_logo = ROOT / "assets/images/mapbox/mapbox-attribution-logo.svg"
     assert hashlib.sha256(mapbox_logo.read_bytes()).hexdigest() == (
         "5264953cff7019fac1291eb3e2220f8b52f0551ab652a0803484c537ec6eb438"
     ), "Mapbox attribution logo changed"
