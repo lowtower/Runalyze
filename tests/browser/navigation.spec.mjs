@@ -57,6 +57,8 @@ test('the sidebar opens search as a page beside the panels', async ({ page }) =>
     await expect(page.locator('#panels > .panel').first()).toBeVisible();
     const [mainBox, panelsBox] = await Promise.all([page.locator('#main').boundingBox(), page.locator('#panels').boundingBox()]);
     expect(panelsBox.x).toBeGreaterThanOrEqual(mainBox.x + mainBox.width - 1);
+    // The space belongs to the content, a second one of the panels would double it.
+    await expect(page.locator('#panels')).toHaveCSS('padding-inline-start', '0px');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1280);
     await page.goBack();
     await expect(page.locator('#data-browser')).toBeVisible();
