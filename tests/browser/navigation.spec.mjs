@@ -484,12 +484,12 @@ test('the statistics fit on phones and their filters open with the keyboard', as
     await period.locator('summary').press('Enter');
     await expect(period.getByRole('link', { name: 'Year on year' })).toBeVisible();
     await sport.locator('summary').press('Enter');
-    await expect(sport.getByRole('link', { name: 'All', exact: true })).toBeVisible();
+    await expect(sport.getByRole('link', { name: 'All sports', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone.width);
     await expectNoAccessibilityProblems(page, '#main');
 
-    await sport.getByRole('link', { name: 'All', exact: true }).press('Enter');
-    await expect(sport.locator('summary')).toContainText('All');
+    await sport.getByRole('link', { name: 'All sports', exact: true }).press('Enter');
+    await expect(sport.locator('summary')).toContainText('All sports');
     await expect(page.locator('#statistic header h1')).toHaveText('Statistics: Last 6 months');
 });
 

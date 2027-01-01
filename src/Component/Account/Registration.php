@@ -169,6 +169,7 @@ class Registration
             ['RunalyzePluginStat_Eddington', 'stat', 1, 12],
             ['RunalyzePluginStat_BestEfforts', 'stat', 1, 13],
             ['RunalyzePluginStat_IntensityDistribution', 'stat', 1, 14],
+            ['RunalyzePluginStat_ExplorerTiles', 'stat', 1, 15],
             ['RunalyzePluginPanel_Ziele', 'panel', 0, 6],
         ];
 

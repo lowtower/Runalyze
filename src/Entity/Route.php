@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Component\Map\ExplorerTiles;
 use App\Component\Map\GeohashLine;
 use App\Entity\Adapter\RouteAdapter;
 use App\Entity\Common\AccountRelatedEntityInterface;
@@ -75,6 +76,13 @@ class Route implements IdentifiableEntityInterface, AccountRelatedEntityInterfac
      */
     #[ORM\Column(name: 'geohashes', type: 'geohash_array', nullable: true)]
     private ?array $geohashes = null;
+
+    /**
+     * @var list<int>|null
+     * @see ExplorerTiles
+     */
+    #[ORM\Column(name: 'tiles', type: \Doctrine\DBAL\Types\Types::JSON, nullable: true)]
+    private ?array $tiles = null;
 
     /**
      * @var array<int, int|float|null>|null [m]
@@ -274,6 +282,14 @@ class Route implements IdentifiableEntityInterface, AccountRelatedEntityInterfac
     public function getGeohashes(): ?array
     {
         return $this->geohashes;
+    }
+
+    /**
+     * @return list<int>|null visited tiles of the map, null if they are not calculated yet
+     */
+    public function getTiles(): ?array
+    {
+        return $this->tiles;
     }
 
     public function hasGeohashes(): bool
@@ -589,6 +605,7 @@ class Route implements IdentifiableEntityInterface, AccountRelatedEntityInterfac
         $coordinates = $this->getLatitudesAndLongitudes();
         $latitudes = array_filter($coordinates[0]);
         $longitudes = array_filter($coordinates[1]);
+        $this->tiles = $this->geohashes === null ? null : ExplorerTiles::visitedBy($latitudes, $longitudes);
 
         if ($latitudes !== [] && $longitudes !== []) {
             $minCoordinate = new Coordinate([min($latitudes), min($longitudes)]);

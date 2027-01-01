@@ -34,9 +34,11 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - All entries of the glossary are available in English and German, the note about missing translations is gone. New entries explain the lactate threshold, the recovery time, the sweat loss, the energy and the detection of activity types, and the FIT details link to them.
 - New statistic *Intensity distribution*: the time below, between and above the two thresholds with the polarization index, for one sport and period (#877). The thresholds are new settings of each sport. *Calculate missing heart rate distributions* in the database cleanup fills existing activities, and existing accounts install the statistic in the plugin settings. Migration: `Version20270101190000`.
 - The page of a long and steady activity shows the aerobic decoupling: how much the grade adjusted pace (running) or the measured power (other sports) per heartbeat drops from the first to the second half (#877). It appears from 60 minutes and up to a variability index of 1.05.
+- New statistic *Explorer tiles*: the visited tiles of the map (zoom level 14), the largest square and the largest cluster, for one sport and period, with new tiles highlighted and a chart of the tiles over time (#877). Only the owner of the account can see it. *Calculate missing tiles* in the database cleanup fills existing routes, and existing accounts install the statistic in the plugin settings. Migration: `Version20270101200000`.
 
 #### Changed
 
+- The sport filter of the statistics shows "All sports" instead of "All".
 - The lists of activities, the calendar and the search results are tables with one column for each value. The columns can be chosen and ordered above the lists; new accounts start with twelve of them. Columns that do not fit are left out, and so are columns without any value.
 - Abbreviated headings of tables show their full name on hover.
 - The average in the charts of an activity has the main color of the theme.

@@ -19,6 +19,7 @@ enum ChartColor: string
     case Zone4 = 'zone-4';
     case Zone5 = 'zone-5';
     case Primary = 'primary';
+    case Secondary = 'secondary';
     case Muted = 'muted';
     case Text = 'base-content';
     case Outline = 'outline';

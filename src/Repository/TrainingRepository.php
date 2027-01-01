@@ -180,6 +180,23 @@ class TrainingRepository extends ServiceEntityRepository
         }
     }
 
+    /**
+     * @return iterable<int, list<int>> timestamp of the activity => visited tiles, oldest first, keys can occur twice
+     */
+    public function iterateVisitedTilesFor(Account $account, ?int $sport, ?int $until): iterable
+    {
+        $rows = $this->routeStatisticsQuery($account, $sport, null, $until)
+            ->select('t.time AS time, r.tiles AS tiles')
+            ->andWhere('r.tiles IS NOT NULL')
+            ->orderBy('t.time')
+            ->getQuery()
+            ->toIterable();
+
+        foreach ($rows as $row) {
+            yield (int) $row['time'] => $row['tiles'];
+        }
+    }
+
     private function routeStatisticsQuery(Account $account, ?int $sport, ?int $from, ?int $until): QueryBuilder
     {
         $query = $this->activityPeriodQuery($account, $from, $until)
