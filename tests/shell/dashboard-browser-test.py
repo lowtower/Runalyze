@@ -161,12 +161,15 @@ try {
     equal(typeof window.L, 'undefined');
     const mapProbe = $('<div hidden data-runalyze-map="{}"></div>').appendTo('#container');
     Runalyze.reinit();
-    for (let attempt = 0; !window.RunalyzeLeaflet?.Routes && attempt < 100; attempt++) {
+    for (let attempt = 0; !window.Runalyze.Maps?.Routes && attempt < 100; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 25));
     }
     mapProbe.remove();
-    equal(window.L.version, '1.9.4');
-    const leaflet = window.RunalyzeLeaflet;
+    equal(window.Runalyze.Maps.leaflet.version, '1.9.4');
+    const leaflet = window.Runalyze.Maps;
+    const L = leaflet.leaflet;
+    equal(window.L, undefined);
+    equal(window.RunalyzeLeaflet, undefined);
     const originalLayers = leaflet.getNewLayers;
     const originalSetLeafletLayer = Runalyze.Config.setLeafletLayer;
     const layerWrites = [];
@@ -187,15 +190,19 @@ try {
         equal(first.hasLayer(layers.Alternative), true);
         equal(first.scrollWheelZoom.enabled(), true);
         equal(firstMap.find('.leaflet-control-zoom-full').length, 1);
-        equal(firstMap.find('.leaflet-control-zoom-full').attr('href'), '#');
+        const fullscreen = firstMap[0].querySelector('button.leaflet-control-zoom-full');
+        equal(fullscreen.type, 'button');
+        equal(fullscreen.getAttribute('aria-pressed'), 'false');
         equal(firstMap.find('.leaflet-control-zoom-full').attr('title'), 'Fullscreen');
-        firstMap.find('.leaflet-control-zoom-full').trigger('click');
+        fullscreen.click();
         equal(firstMap.hasClass('fullscreen'), true);
+        equal(fullscreen.getAttribute('aria-pressed'), 'true');
         equal(first.getSize().x, firstMap[0].clientWidth);
         equal(first.getSize().y, firstMap[0].clientHeight);
         equal(secondMap.hasClass('fullscreen'), false);
-        firstMap.find('.leaflet-control-zoom-full').trigger('click');
+        fullscreen.click();
         equal(firstMap.hasClass('fullscreen'), false);
+        equal(fullscreen.getAttribute('aria-pressed'), 'false');
         equal(first.getSize().x, firstMap[0].clientWidth);
         equal(first.getSize().y, firstMap[0].clientHeight);
         equal(first.scrollWheelZoom.enabled(), true);
@@ -1550,12 +1557,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         mapProbe.dataset.runalyzeMap = '{}';
         document.body.append(mapProbe);
         runtime.reinit();
-        for (let attempt = 0; !window.RunalyzeLeaflet?.Routes && attempt < 100; attempt++) {
+        for (let attempt = 0; !window.Runalyze.Maps?.Routes && attempt < 100; attempt++) {
             await new Promise(resolve => setTimeout(resolve, 25));
         }
-        equal(window.L.version, '1.9.4', 'Leaflet version');
-        equal(typeof window.RunalyzeLeaflet.Routes.addRoute, 'function', 'Route API');
-        equal(typeof window.RunalyzeLeaflet.getNewLayers, 'function', 'Layer API');
+        equal(window.Runalyze.Maps.leaflet.version, '1.9.4', 'Leaflet version');
+        equal(typeof window.Runalyze.Maps.Routes.addRoute, 'function', 'Route API');
+        equal(typeof window.Runalyze.Maps.getNewLayers, 'function', 'Layer API');
         mapProbe.remove();
         runtime.reinit();
         await finish({passed: true});

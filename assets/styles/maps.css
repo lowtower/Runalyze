@@ -53,6 +53,24 @@
     height: 100% !important;
     z-index: 3000;
 }
+button.leaflet-control-zoom-full {
+    display: block;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid #ccc;
+    background: white;
+    color: black;
+    cursor: pointer;
+}
+.leaflet-touch button.leaflet-control-zoom-full {
+    width: 30px;
+    height: 30px;
+}
+button.leaflet-control-zoom-full:hover {
+    background: #f4f4f4;
+}
 .leaflet-control-zoom-full i {
     width: 100%;
     line-height: inherit;

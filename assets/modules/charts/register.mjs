@@ -26,7 +26,7 @@ export function selectChartTab(button) {
     }
 }
 
-export function registerChartLifecycle() {
+export function registerChartLifecycle(getLeaflet) {
     registerAnalysisForms();
     registerClimbScoreLifecycle();
     registerRacePerformanceLifecycle();
@@ -45,7 +45,11 @@ export function registerChartLifecycle() {
 
         observer.disconnect();
         import('./renderer.mjs').then(({ createChart }) => {
-            createChartLifecycle({ registry: createChartRegistry({ createChart, connectControls: connectChartControls }) }).start();
+            const registry = createChartRegistry({
+                createChart,
+                connectControls: (element, chart, specification) => connectChartControls(element, chart, specification, { getLeaflet })
+            });
+            createChartLifecycle({ registry }).start();
         }).catch(error => console.error(error));
     }
 
