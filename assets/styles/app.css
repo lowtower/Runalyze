@@ -433,7 +433,7 @@
 
 @media (width >= 80rem) {
     .page-columns:not([data-panels-collapsed]):has(> #panels) {
-        grid-template-columns: minmax(0, 1fr) 21.5rem;
+        grid-template-columns: minmax(0, 1fr) 20.75rem;
     }
 
     /* Loading the panels sets their display in the attribute "style". */
