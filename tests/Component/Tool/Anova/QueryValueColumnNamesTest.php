@@ -9,6 +9,7 @@ use App\Component\Tool\Anova\QueryValue\BrakingGsRight;
 use App\Component\Tool\Anova\QueryValue\ClimbScore;
 use App\Component\Tool\Anova\QueryValue\Duration;
 use App\Component\Tool\Anova\QueryValue\FitHrvAnalysis;
+use App\Component\Tool\Anova\QueryValue\FitLoadPeak;
 use App\Component\Tool\Anova\QueryValue\FitPerformanceConditionEnd;
 use App\Component\Tool\Anova\QueryValue\FitPerformanceConditionStart;
 use App\Component\Tool\Anova\QueryValue\FitRecoveryTime;
@@ -75,6 +76,7 @@ final class QueryValueColumnNamesTest extends TestCase
         yield 'HeartRateMaximum' => [HeartRateMaximum::class, 'pulseMax'];
         yield 'ClimbScore' => [ClimbScore::class, 'climbScore'];
         yield 'FitHrvAnalysis' => [FitHrvAnalysis::class, 'fitHrvAnalysis'];
+        yield 'FitLoadPeak' => [FitLoadPeak::class, 'fitLoadPeak'];
         yield 'FitTrainingEffect' => [FitTrainingEffect::class, 'fitTrainingEffect'];
         yield 'HeartRateAverage' => [HeartRateAverage::class, 'pulseAvg'];
         yield 'WeatherHumidity' => [WeatherHumidity::class, 'humidity'];
