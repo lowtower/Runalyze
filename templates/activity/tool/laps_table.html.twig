@@ -4,7 +4,7 @@
         <thead>
             <tr>
                 {% for column in columns|merge(additional_columns) %}
-                    <th scope="col"{% if column.field == sort %} aria-sort="{{ ascending ? 'ascending' : 'descending' }}"{% endif %}>{{ column.label }}{% if column.field == sort %} <i class="fa fa-arrow-{{ ascending ? 'up' : 'down' }}" aria-hidden="true"></i>{% endif %}</th>
+                    <th scope="col"{% if column.full_label is defined %} title="{{ column.full_label }}"{% endif %}{% if column.field == sort %} aria-sort="{{ ascending ? 'ascending' : 'descending' }}"{% endif %}>{{ column.label }}{% if column.field == sort %} <i class="fa fa-arrow-{{ ascending ? 'up' : 'down' }}" aria-hidden="true"></i>{% endif %}</th>
                 {% endfor %}
             </tr>
         </thead>

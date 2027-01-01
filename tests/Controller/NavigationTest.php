@@ -202,7 +202,8 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
             $this->assertStatusCode(200, $this->Client);
             $this->assertSame([$active], $page->filter('#navigation details[open] [aria-current="page"]:not(.window)')->extract(['href']));
             $this->assertCount(1, $page->filter('main#page #main #tools-page'));
-            $this->assertCount(1, $page->filter('#panels template[data-runalyze-command="reload-plugins"]'));
+            $this->assertCount(1, $page->filter('#panels > .panel')->first());
+            $this->assertCount(0, $page->filter('#panels template[data-runalyze-command]'));
         }
     }
 
@@ -281,8 +282,8 @@ final class NavigationTest extends AbstractFixturesAwareWebTestCase
 
             $this->assertStatusCode(200, $this->Client);
             $this->assertCount(1, $page->filter('main#page #main[data-runalyze-dashboard-url="/dashboard"]'));
-            $this->assertCount(1, $page->filter('main#page #panels > template[data-runalyze-command="reload-plugins"]'), $path);
-            $this->assertCount(0, $page->filter('main#page #panels > .panel'), $path);
+            $this->assertCount(0, $page->filter('main#page #panels > template'), $path);
+            $this->assertSame($panels, $page->filter('main#page #panels > .panel')->extract(['id']), $path);
         }
 
         $fragment = $this->Client->xmlHttpRequest('GET', '/settings/general');
