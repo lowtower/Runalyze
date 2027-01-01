@@ -524,10 +524,12 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 ],
                 [
                     'desc' => $this->translator->trans('Recovery time') . ' (h):',
+                    'glossary' => 'recovery-time',
                     'value' => $activity->fitRecoveryTime() != null ? round($activity->fitRecoveryTime() / 60, 1) : '-',
                 ],
                 [
                     'desc' => $this->translator->trans('New lactate threshold (bpm | pace)') . ':',
+                    'glossary' => 'lactate-threshold',
                     'value' => $lt,
                 ],
                 [
@@ -547,6 +549,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 ],
                 [
                     'desc' => $this->translator->trans('Maximum heart rate') . ' (bpm):',
+                    'glossary' => 'maximum-heart-rate',
                     'value' => $activity->maxHrUser() != null ? $activity->maxHrUser() : '-',
                 ],
                 [
@@ -578,6 +581,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 ],
                 [
                     'desc' => $this->translator->trans('Avg / max respiration rate') . ' (brpm):',
+                    'glossary' => 'respiration',
                     'value' => $activity->avgRespirationRate() != null
                                         ? $activity->avgRespirationRate() . ' / ' . $activity->maxRespirationRate() : '- / -',
                 ],
@@ -613,10 +617,12 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 ],
                 [
                     'desc' => $this->translator->trans('Sweat loss') . ' (ml):',
+                    'glossary' => 'sweat-loss',
                     'value' => $activity->fitSweatLoss() != null ? $activity->fitSweatLoss() : '-',
                 ],
                 [
                     'desc' => $this->translator->trans('Energy') . ' ' . $this->translator->trans('Resting') . ' (kcal):',
+                    'glossary' => 'energy',
                     'value' => $activity->energyInRest() != null ? $activity->energyInRest() : '-',
                 ],
             ],
