@@ -12,7 +12,6 @@ use App\Component\Tool\Anova\QueryGroup\QueryGroupFactory;
 use App\Component\Tool\DatabaseCleanup\EquipmentStatisticsUpdater;
 use App\Component\Tool\DatabaseCleanup\JobGeneral;
 use App\Component\Tool\DatabaseCleanup\JobLoop;
-use App\Component\Tool\Poster\Availability;
 use App\Component\Tool\Poster\FileHandler;
 use App\Component\Tool\TrendAnalysis\TrendAnalysisDataQuery;
 use App\Component\Tool\VO2maxAnalysis\RaceSorting;
@@ -60,7 +59,6 @@ class ToolsController extends AbstractController
     public function __construct(
         private readonly SportRepository $sportRepository,
         private readonly TrainingRepository $trainingRepository,
-        private readonly Availability $posterAvailability,
         private readonly TranslatorInterface $translator,
         private readonly FileHandler $fileHandler,
         private readonly MessageBusInterface $messageBus,
@@ -432,16 +430,5 @@ class ToolsController extends AbstractController
     public function posterDownloadAction(#[CurrentUser] Account $account, string $name = ''): Response
     {
         return $this->fileHandler->getPosterDownloadResponse($account, $name);
-    }
-
-    /**
-     * @throws AccessDeniedException if the user is not logged in
-     */
-    #[Route(path: '/tools', name: 'tools', methods: ['GET'])]
-    public function overviewAction(): Response
-    {
-        return $this->render('tools/tools_list.html.twig', [
-            'posterAvailable' => $this->posterAvailability->isAvailable(),
-        ]);
     }
 }

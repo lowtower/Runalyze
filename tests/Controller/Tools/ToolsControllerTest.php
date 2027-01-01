@@ -110,29 +110,6 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         return json_decode((string) $client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
     }
 
-    public function testOverviewActionRequiresAuthentication(): void
-    {
-        $client = $this->makeClient();
-        $client->request('GET', '/tools');
-
-        $this->isSuccessful($client->getResponse(), false);
-    }
-
-    public function testOverviewActionIsAccessibleForLoggedInUser(): void
-    {
-        $client = $this->makeAuthenticatedClient();
-        $client->request('GET', '/tools');
-
-        $this->assertStatusCode(200, $client);
-        $this->assertCount(1, $client->getCrawler()->filter('#main[data-runalyze-dashboard-url] #tools-page'));
-        $this->assertCount(1, $client->getCrawler()->filter('#panels'));
-        $page = $client->request('GET', '/tools');
-        $this->assertCount(1, $page->filter('#main #tools-page a[href$="/tools/anova"]:not(.ajax)'));
-        $fragment = $client->xmlHttpRequest('GET', '/tools');
-        $this->assertCount(1, $fragment->filter('a.ajax[href$="/tools/anova"]'));
-        $this->assertCount(0, $fragment->filter('#main, #panels'));
-    }
-
     public function testTableGeneralPaceActionRequiresAuthentication(): void
     {
         $client = $this->makeClient();

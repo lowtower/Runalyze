@@ -116,7 +116,7 @@ test('all pages have the panels and a title of the same size at the same place',
     const overview = await layout();
     const activity = await page.locator('#data-browser a.training').first().getAttribute('rel');
 
-    for (const path of ['/calendar', '/activities', '/activity-sum', '/analysis', '/search', '/tools', '/activity/new', '/activity/upload', '/settings/general', '/body-values/table', '/dashboard/help', '/glossary/', '/admin', `/activity/${activity}`]) {
+    for (const path of ['/calendar', '/activities', '/activity-sum', '/analysis', '/search', '/tools/tables', '/activity/new', '/activity/upload', '/settings/general', '/body-values/table', '/dashboard/help', '/glossary/', '/admin', `/activity/${activity}`]) {
         await page.goto(path);
         expect(await layout(), path).toEqual(overview);
         await waitForApplication(page);
@@ -202,7 +202,7 @@ test('the panels stay collapsed on the next page', async ({ page }) => {
     await expect(page.locator('#panels')).toBeHidden();
     expect(await mainWidth()).toBeGreaterThan(width);
 
-    await page.goto('/tools');
+    await page.goto('/tools/tables');
     await waitForApplication(page);
     await expect(page.locator('#panels > .panel')).not.toHaveCount(0);
     await expect(page.locator('#panels')).toBeHidden();
@@ -226,18 +226,7 @@ test('the sidebar works with the keyboard', async ({ page }) => {
     await expect(page.locator('#overlay')).toBeHidden();
 });
 
-test('the tools URL opens the main page and keeps navigation', async ({ page }) => {
-    await page.goto('/tools');
-
-    await expect(page.locator('#page')).toContainText('Trend analysis');
-    await expect(navigation(page)).toBeVisible();
-
-    await navigation(page).getByRole('link', { name: 'Search' }).click();
-    await expect(page.locator('#page')).toContainText('Search for activities');
-});
-
 const toolPaths = [
-    '/tools',
     '/tools/anova',
     '/tools/trend-analysis',
     '/tools/vo2max-analysis',
@@ -274,10 +263,7 @@ for (const [device, size] of [['phones', phone], ['wide screens', { width: 1280,
 }
 
 test('running table links navigate between full tools pages', async ({ page }) => {
-    await page.goto('/tools');
-    await waitForApplication(page);
-    await page.locator('#main').getByRole('link', { name: /Running tables/ }).click();
-    await expect(page).toHaveURL(/\/tools\/tables$/);
+    await page.goto('/tools/tables');
     await waitForApplication(page);
     await page.locator('#main').getByRole('link', { name: /General pace table/ }).click();
     await expect(page).toHaveURL(/\/tools\/tables\/general-pace$/);
@@ -531,7 +517,6 @@ test('the statistics work without JavaScript', async ({ page, browser }) => {
     await expect(plain).toHaveURL(/view=all/);
     await expect(plain.locator('#all-competitions-table')).toBeVisible();
 
-    await plain.locator('#statistics-nav summary', { hasText: 'Miscellaneous' }).click();
     await plain.locator('#statistics-nav').getByRole('link', { name: 'Elevation', exact: true }).click();
     await plain.locator('[data-filter="dat"] summary').click();
     await plain.getByRole('link', { name: 'Steepest routes' }).click();
