@@ -37,9 +37,4 @@ final class FitPerformanceConditionEnd extends AbstractDatasetColumn
         return $context->dataview()
             ->fitPerformanceConditionEnd();
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

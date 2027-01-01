@@ -271,19 +271,16 @@ final class DatasetQueryTest extends KernelTestCase
             [
                 'keyid' => DatasetKey::Duration->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
             [
                 'keyid' => DatasetKey::Distance->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
             [
                 'keyid' => DatasetKey::VO2maxValue->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
         ], $translator);

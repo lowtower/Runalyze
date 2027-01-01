@@ -45,4 +45,9 @@ final class Type extends AbstractDatasetColumn
 
         return '';
     }
+
+    public function isText(): bool
+    {
+        return true;
+    }
 }

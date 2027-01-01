@@ -279,11 +279,12 @@ class DataBrowserView
             'year_links' => $this->yearLinks(),
             'show_labels' => $this->browserConfiguration->showLabels(),
             'show_create_links' => $this->browserConfiguration->showCreateLink() && ! $this->isShared,
-            'columns' => $Table->columnLabels(),
             'rows' => $this->rows($Table, $Context),
             'all_days_empty' => $this->AllDaysEmpty,
             'show_active_days_only' => $this->browserConfiguration->showActiveDaysOnly(),
             'summary_rows' => $this->summaryRows($Table, $Context),
+            // The columns depend on the values of all rows above.
+            'columns' => $Table->columns(),
             'weather_attribution' => $Table->weatherAttribution(),
         ];
     }
@@ -361,7 +362,7 @@ class DataBrowserView
     }
 
     /**
-     * @return list<array{number: int, sport: string, cells: list<array{class: string, style: string, content: string|Markup|CellTemplate}>}>
+     * @return list<array{number: int, sport: string, cells: list<string|Markup|CellTemplate>}>
      */
     private function summaryRows(DatasetTable $table, DatasetContext $context): array
     {

@@ -25,9 +25,9 @@ final class SummaryTableProviderTest extends AbstractFixturesAwareWebTestCase
         $owner = $this->getDefaultAccount();
         $viewer = $this->getEmptyAccount();
         $manager = $this->getEntityManager();
-        $manager->persist(new Dataset()->setAccount($owner)->setKeyId(DatasetKey::Distance->value)->setStyle('font-weight:bold;')->setPosition(1));
-        $manager->persist(new Dataset()->setAccount($owner)->setKeyId(DatasetKey::Duration->value)->setStyle('color:red;')->setPrivacy(false));
-        $manager->persist(new Dataset()->setAccount($viewer)->setKeyId(DatasetKey::Distance->value)->setStyle('color:blue;'));
+        $manager->persist(new Dataset()->setAccount($owner)->setKeyId(DatasetKey::Distance->value)->setPosition(1));
+        $manager->persist(new Dataset()->setAccount($owner)->setKeyId(DatasetKey::Duration->value)->setPrivacy(false));
+        $manager->persist(new Dataset()->setAccount($viewer)->setKeyId(DatasetKey::Distance->value));
         $manager->persist($this->getActivityForDefaultAccount(strtotime('2023-06-15 UTC'), distance: 7.0)->setPublic(true));
         $manager->flush();
         $this->loginClient($this->Client, $viewer, 'default');
@@ -36,10 +36,11 @@ final class SummaryTableProviderTest extends AbstractFixturesAwareWebTestCase
         $sportId = $this->getDefaultAccountsRunningSport()->getId();
         $shared = $tables->years($owner, $sportId, public: true);
         $this->assertSame($owner->getUsername(), $shared['publicUsername']);
-        $this->assertSame(['font-weight:bold;'], array_column(array_last($shared['rows'])['cells'], 'style'));
+        $this->assertSame(['Distance'], array_column($shared['columns'], 'label'));
+        $this->assertCount(1, array_last($shared['rows'])['cells']);
 
         $private = $tables->years($owner, $sportId);
-        $this->assertSame(['color:red;', 'font-weight:bold;'], array_column(array_last($private['rows'])['cells'], 'style'));
+        $this->assertSame(['Duration', 'Distance'], array_column($private['columns'], 'label'));
     }
 
     public function testSharedYearsContainPrivateActivitiesOnlyIfTheyAreListed(): void
@@ -97,7 +98,7 @@ final class SummaryTableProviderTest extends AbstractFixturesAwareWebTestCase
         $cells = array_last($table['rows'])['cells'];
 
         $this->assertCount(1, $cells);
-        $this->assertMatchesRegularExpression('/3(\.0)?\D+7(\.0)?/', strip_tags((string) $cells[0]['content']));
+        $this->assertMatchesRegularExpression('/3(\.0)?\D+7(\.0)?/', strip_tags((string) $cells[0]));
     }
 
     /**

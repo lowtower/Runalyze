@@ -41,8 +41,8 @@ final class Tags extends AbstractDatasetColumn
         return $string;
     }
 
-    public function cssClass(): string
+    public function isText(): bool
     {
-        return 'small';
+        return true;
     }
 }

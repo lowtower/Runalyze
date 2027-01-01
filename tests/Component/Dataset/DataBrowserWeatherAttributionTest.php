@@ -33,7 +33,6 @@ final class DataBrowserWeatherAttributionTest extends KernelTestCase
             [
                 'keyid' => DatasetKey::Temperature->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
         ], $translator, isShared: true);
@@ -71,7 +70,7 @@ final class DataBrowserWeatherAttributionTest extends KernelTestCase
         ], $translator, $query, $metadata, $configuration->getDataBrowser(), new WeekStart($translator), $start, $configuration, '/athlete/example', isShared: true);
 
         $page = new Crawler($this->renderTemplate('dashboard/data_browser/index.html.twig', $browser->templateData()));
-        $this->assertSame(['[1]', '[2]'], $page->filter('li.training sup[data-weather-footnote]')->each(static fn (Crawler $note): string => $note->text()));
+        $this->assertSame(['[1]', '[2]'], $page->filter('tr.training sup[data-weather-footnote]')->each(static fn (Crawler $note): string => $note->text()));
         $this->assertSame(['[1,3]', '[2]'], $page->filter('#data-browser-summary sup[data-weather-footnote]')->each(static fn (Crawler $note): string => $note->text()));
         $this->assertSame(['[1]', '[2]', '[3]'], $page->filter('[data-weather-attribution] sup')->each(static fn (Crawler $note): string => $note->text()));
         $this->assertCount(1, $page->filter('[data-weather-attribution] a[href="https://open-meteo.com/"]'));

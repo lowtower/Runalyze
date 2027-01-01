@@ -39,14 +39,4 @@ final class Temperature extends AbstractDatasetColumn
     {
         return SummaryMode::AverageWithZero;
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
-
-    public function defaultCssStyle(): string
-    {
-        return 'width:35px;';
-    }
 }

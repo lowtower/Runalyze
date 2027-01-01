@@ -35,9 +35,4 @@ final class TotalStrokes extends AbstractDatasetColumn
     {
         return SummaryMode::Sum;
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

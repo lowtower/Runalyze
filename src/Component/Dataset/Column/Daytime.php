@@ -39,9 +39,4 @@ final class Daytime extends AbstractDatasetColumn
         return $context->dataview()
             ->daytime();
     }
-
-    public function cssClass(): string
-    {
-        return 'c';
-    }
 }

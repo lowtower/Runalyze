@@ -72,9 +72,4 @@ final class Tools extends AbstractDatasetColumn
             'has_elevation' => true,
         ];
     }
-
-    public function cssClass(): string
-    {
-        return 'small l';
-    }
 }

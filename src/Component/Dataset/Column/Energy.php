@@ -40,9 +40,4 @@ final class Energy extends AbstractDatasetColumn
     {
         return SummaryMode::Sum;
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }
