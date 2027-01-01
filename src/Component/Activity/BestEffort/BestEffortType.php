@@ -12,6 +12,11 @@ enum BestEffortType: string
     case Distance = 'distance';
 
     /**
+     * Shortest time [s] for a distance [m], converted to a flat course. This is only valid for running.
+     */
+    case GradeAdjusted = 'adjusted';
+
+    /**
      * Longest distance [m] within a duration [s]
      */
     case Duration = 'duration';

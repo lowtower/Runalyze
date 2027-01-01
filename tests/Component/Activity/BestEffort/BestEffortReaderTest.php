@@ -108,11 +108,11 @@ final class BestEffortReaderTest extends AbstractFixturesAwareWebTestCase
 
     public function testFindsTheTimesOfAllActivitiesOfThePeriodForTheRequestedDistances(): void
     {
-        $this->addActivity(999, distance: 70.0);
-        $this->addActivity(2000, distance: 90.0, duration: 200.0);
-        $this->addActivity(1000, distance: 80.0);
-        $this->addActivity(2500, distance: 43.02);
-        $this->addActivity(3000, distance: 70.0);
+        $this->addActivity(999, adjusted: 70.0);
+        $this->addActivity(2000, duration: 200.0, adjusted: 90.0);
+        $this->addActivity(1000, adjusted: 80.0);
+        $this->addActivity(2500, adjusted: 43.02);
+        $this->addActivity(3000, adjusted: 70.0);
         $account = (int) $this->getDefaultAccount()->getId();
 
         $this->assertSame([
@@ -126,9 +126,17 @@ final class BestEffortReaderTest extends AbstractFixturesAwareWebTestCase
                 'value' => 90.0,
                 'time' => 2000,
             ],
-        ], $this->reader()->findTimes($account, $this->sportId(), [400, 800], 1000, 3000));
-        $this->assertCount(4, $this->reader()->findTimes($account, $this->sportId(), [400]));
-        $this->assertSame([], $this->reader()->findTimes($account, $this->sportId(), [800]));
+        ], $this->reader()->findGradeAdjustedTimes($account, $this->sportId(), [400, 800], 1000, 3000));
+        $this->assertCount(4, $this->reader()->findGradeAdjustedTimes($account, $this->sportId(), [400]));
+        $this->assertSame([], $this->reader()->findGradeAdjustedTimes($account, $this->sportId(), [800]));
+    }
+
+    public function testFindsTheShortestGradeAdjustedTime(): void
+    {
+        $this->addActivity(1000, adjusted: 90.0);
+        $this->addActivity(2000, adjusted: 80.0);
+
+        $this->assertSame(80.0, $this->findBest()['adjusted'][400]['value']);
     }
 
     public function testNoticesActivitiesWithoutBestEfforts(): void
@@ -176,7 +184,7 @@ final class BestEffortReaderTest extends AbstractFixturesAwareWebTestCase
         return (int) $this->getActivityForDefaultAccount()->getSport()->getId();
     }
 
-    private function addActivity(int $time, ?float $distance = null, ?float $duration = null, ?float $power = null, ?Sport $sport = null): Training
+    private function addActivity(int $time, ?float $distance = null, ?float $duration = null, ?float $power = null, ?Sport $sport = null, ?float $adjusted = null): Training
     {
         $account = $this->getDefaultAccount();
         $activity = $this->getActivityForDefaultAccount($time);
@@ -186,7 +194,7 @@ final class BestEffortReaderTest extends AbstractFixturesAwareWebTestCase
 
         $this->getEntityManager()->persist($activity);
         $this->getEntityManager()->flush();
-        foreach ([[BestEffortType::Distance, 400, $distance], [BestEffortType::Duration, 30, $duration], [BestEffortType::Power, 30, $power]] as [$type, $length, $value]) {
+        foreach ([[BestEffortType::Distance, 400, $distance], [BestEffortType::Duration, 30, $duration], [BestEffortType::Power, 30, $power], [BestEffortType::GradeAdjusted, 400, $adjusted]] as [$type, $length, $value]) {
             if ($value !== null) {
                 $this->getEntityManager()->persist(new BestEffort($activity, $type, $length, $value, $account));
             }

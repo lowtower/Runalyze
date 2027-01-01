@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 namespace App\EntityListener;
 
+use App\Component\Activity\BestEffort\BestEffortUpdater;
 use App\Entity\Account;
 use App\Entity\Route;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\Import\ElevationCorrection;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsEntityListener;
+use Doctrine\ORM\Event\PostUpdateEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 
 #[AsEntityListener(event: 'prePersist', lazy: true, entity: Route::class)]
 #[AsEntityListener(event: 'preUpdate', lazy: true, entity: Route::class)]
+#[AsEntityListener(event: 'postUpdate', lazy: true, entity: Route::class)]
 class RouteListener
 {
     public function __construct(
         protected ConfigurationManager $ConfigurationManager,
-        protected ElevationCorrection $ElevationCorrection
+        protected ElevationCorrection $ElevationCorrection,
+        private readonly BestEffortUpdater $bestEffortUpdater
     ) {}
 
     public function prePersist(Route $route): void
@@ -40,6 +44,20 @@ class RouteListener
     {
         if ($this->hasChangedElevations($args)) {
             $this->calculateElevation($route);
+        }
+    }
+
+    public function postUpdate(Route $route, PostUpdateEventArgs $args): void
+    {
+        $routeId = $route->getId();
+        $accountId = $route->getAccount()->getId();
+        $changes = $args->getObjectManager()->getUnitOfWork()->getEntityChangeSet($route);
+
+        if ($routeId !== null && $accountId !== null && array_intersect_key($changes, [
+            'elevationsCorrected' => true,
+            'elevationsOriginal' => true,
+        ]) !== []) {
+            $this->bestEffortUpdater->updateForRoute($routeId, $accountId);
         }
     }
 

@@ -312,7 +312,7 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
     public function testLeavesOutTheCriticalSpeedWithoutAllOfItsDistances(): void
     {
         $this->addCriticalSpeed('2025-03-01', 4.0);
-        $this->addEfforts($this->running, '2026-04-02', BestEffortType::Distance, [
+        $this->addEfforts($this->running, '2026-04-02', BestEffortType::GradeAdjusted, [
             400 => 80.0,
             5000 => 1300.0,
         ]);
@@ -530,7 +530,7 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
      */
     private function addCriticalSpeed(string $date, float $speed): void
     {
-        $this->addEfforts($this->running, $date, BestEffortType::Distance, array_map(
+        $this->addEfforts($this->running, $date, BestEffortType::GradeAdjusted, array_map(
             static fn (int $distance): float => ($distance - 100) / $speed,
             array_combine(CriticalSpeed::DISTANCES, CriticalSpeed::DISTANCES)
         ));

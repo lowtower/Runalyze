@@ -64,7 +64,7 @@ final readonly class CriticalSpeedPresenter
         $sportId = (int) $sport->getId();
         $paces = [];
         if ($year === null) {
-            $efforts = $this->reader->findTimes($accountId, $sportId, CriticalSpeed::DISTANCES, $from === null ? null : $from - CriticalSpeed::DAYS * 86400);
+            $efforts = $this->reader->findGradeAdjustedTimes($accountId, $sportId, CriticalSpeed::DISTANCES, $from === null ? null : $from - CriticalSpeed::DAYS * 86400);
             $months = $this->months($today->setTimestamp($from ?? $efforts[0]['time'] ?? $today->getTimestamp()), $today);
             $paces[$label] = CriticalSpeed::paceByMonth($efforts, $months, $today);
             $categories = array_map(fn (DateTimeImmutable $month): string => $this->monthName($month) . $month->format(' y'), $months);
@@ -73,7 +73,7 @@ final readonly class CriticalSpeedPresenter
             foreach (array_filter([$year, $comparedYear]) as $shownYear) {
                 $january = $today->setDate($shownYear, 1, 1);
                 $months = $this->months($january, $january->modify('+11 months'));
-                $paces[$shownYear] = CriticalSpeed::paceByMonth($this->reader->findTimes(
+                $paces[$shownYear] = CriticalSpeed::paceByMonth($this->reader->findGradeAdjustedTimes(
                     $accountId,
                     $sportId,
                     CriticalSpeed::DISTANCES,
