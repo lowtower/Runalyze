@@ -258,3 +258,32 @@ test('the lazy editor initializes only the current form without legacy adapters'
     ].filter(name => name in window.Runalyze))).toEqual([]);
     expect(await page.evaluate(() => typeof window.jQuery.fn.loadDiv)).toBe('undefined');
 });
+
+test('dashboard replacement keeps the selection and registers each action once', async ({ page }) => {
+    const requests = [];
+    await page.route('**/activity/42', route => {
+        requests.push(route.request().url());
+        return route.fulfill({ contentType: 'text/html', body: '<p>Run details</p>' });
+    });
+    const row = '<tr id="training_42" class="training"><td><a class="training" href="/activity/42" rel="42">Run</a></td></tr>';
+    await openFixture(page, `
+        <div id="data-browser"><table><tbody>${row}</tbody></table></div>
+        <div id="statistics-inner"></div>
+        <button data-runalyze-statistics-reload>Reload activity</button>
+    `);
+    await page.getByRole('link', { name: 'Run' }).press('Enter');
+    await expect(page.locator('#statistics-inner')).toHaveText('Run details');
+    await page.evaluate(row => {
+        document.querySelector('#data-browser tbody').innerHTML = row;
+        document.querySelector('#statistics-inner').replaceChildren();
+        Runalyze.init();
+        Runalyze.reinit();
+    }, row);
+    await expect(page.locator('#training_42')).toHaveClass(/highlight/);
+    await page.getByRole('button', { name: 'Reload activity' }).press('Space');
+    await expect(page.locator('#statistics-inner')).toHaveText('Run details');
+    expect(requests).toHaveLength(2);
+    expect(await page.evaluate(() => [
+        'Panels', 'DataBrowser', 'Statistics', 'Training'
+    ].filter(name => name in window.Runalyze))).toEqual([]);
+});

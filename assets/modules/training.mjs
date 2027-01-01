@@ -6,7 +6,7 @@
 import { pageOptions } from './options.mjs';
 import { requestNoContent } from './request-json.mjs';
 
-export function createTraining({ runalyze, browser }) {
+export function createTraining({ browser, statistics, reloadDataBrowser, reloadContent }) {
     const self = {};
     const document = browser.document;
     let initialized = false;
@@ -62,7 +62,7 @@ export function createTraining({ runalyze, browser }) {
                 self.changePrivacyOfActivity(id, {
                     success() {
                         self.reload();
-                        runalyze.DataBrowser.reload();
+                        reloadDataBrowser();
                     }
                 });
             }
@@ -100,7 +100,7 @@ export function createTraining({ runalyze, browser }) {
     self.load = function (id, sharedUrl) {
         const inner = document.getElementById('statistics-inner');
         if (activityPage() || !inner) {
-            browser.location.assign(new URL(sharedUrl || self.url(id), document.baseURI).href);
+            browser.location.assign(new URL(sharedUrl || 'activity/' + id, document.baseURI).href);
             return;
         }
 
@@ -112,35 +112,15 @@ export function createTraining({ runalyze, browser }) {
             });
         }
 
-        runalyze.Statistics.load(sharedUrl || self.url(id));
-        self.removeHighlighting();
-        self.addHighlighting(id);
+        statistics.load(sharedUrl || 'activity/' + id, id);
     };
 
     self.reload = function () {
         if (activityPage()) {
             browser.location.reload();
-        } else if (runalyze.Statistics.showsTraining()) {
-            runalyze.Statistics.reload();
+        } else if (statistics.currentId()) {
+            statistics.reload();
         }
-    };
-
-    self.isUrl = function (urlToCheck) {
-        return typeof urlToCheck === 'string' && urlToCheck.startsWith('activity/');
-    };
-
-    self.url = function (id) {
-        return 'activity/' + id.toString();
-    };
-
-    self.removeHighlighting = function () {
-        for (const row of document.querySelectorAll('#data-browser tr.training')) {
-            row.classList.remove('highlight');
-        }
-    };
-
-    self.addHighlighting = function (id) {
-        document.getElementById('training_' + id)?.classList.add('highlight');
     };
 
     function showDeletionFeedback(message, error = false) {
@@ -202,11 +182,10 @@ export function createTraining({ runalyze, browser }) {
                 if (settings.success) {
                     settings.success();
                 } else {
-                    if (runalyze.Statistics.currentId() === key) {
-                        runalyze.Statistics.resetUrl();
-                        self.removeHighlighting();
+                    if (statistics.currentId() === key) {
+                        statistics.clearSelection();
                     }
-                    runalyze.reloadContent();
+                    reloadContent();
                 }
             },
             error(error) {

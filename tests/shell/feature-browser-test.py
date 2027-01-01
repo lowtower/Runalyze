@@ -417,18 +417,16 @@ try {
     equal(nativeRequests.length, beforeNavigation + 2);
     equal(reloads, 0);
     $('#multi-editor-form').remove();
-    let privacyChanges = 0;
-    let deletions = 0;
-    Runalyze.Training.changePrivacyOfActivity = (id, settings) => {
-        equal(String(id), '42');
-        privacyChanges++;
-        settings.success();
-    };
-    Runalyze.Training.deleteActivity = (id, confirmation, settings) => {
-        equal(String(id), '42');
-        equal(confirmation, 'Delete?');
-        deletions++;
-        settings.success();
+    const actionMeta = $(
+        '<meta name="runalyze-activity-privacy-url" content="/activity/0/privacy">' +
+        '<meta name="runalyze-activity-privacy-token" content="privacy-token">' +
+        '<meta name="runalyze-activity-delete-url" content="/activity/0/delete">' +
+        '<meta name="runalyze-activity-delete-token" content="delete-token">'
+    ).appendTo('head');
+    const actions = [];
+    window.fetch = async (url, options) => {
+        actions.push([url, options.method, options.body.get('_token')]);
+        return new Response(null, {status: 204});
     };
     const nativeSearch = $('<div><form id="search" action="/search"><input type="submit"></form><div id="searchResult"><table><tbody><tr><td><div class="submenu"><span id="native-privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="native-delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div></div>').appendTo('body');
     let nativeSearchRefreshes = 0;
@@ -439,10 +437,14 @@ try {
     initialize();
     initialize();
     document.getElementById('native-privacy-action').click();
-    equal(privacyChanges, 1);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    equal(JSON.stringify(actions), '[["/activity/42/privacy","POST","privacy-token"]]');
     equal(nativeSearchRefreshes, 1);
     document.getElementById('native-delete-action').click();
-    equal(deletions, 1);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    equal(actions.length, 2);
+    equal(JSON.stringify(actions[1]), '["/activity/42/delete","POST","delete-token"]');
+    actionMeta.remove();
     equal(nativeSearchRefreshes, 2);
     nativeSearch.remove();
 

@@ -5,7 +5,7 @@ import { initializeSportIconPickers } from './sport-icon-picker.mjs';
 let initializeMultiSelects;
 let loadingSelects;
 
-export function createFeatureForms({ runalyze, browser, fragmentLoader }) {
+export function createFeatureForms({ training, browser, fragmentLoader }) {
 
     function initFormularElements() {
         if (initializeMultiSelects) {
@@ -45,11 +45,11 @@ export function createFeatureForms({ runalyze, browser, fragmentLoader }) {
         };
 
         if (action === 'delete') {
-            runalyze.Training.deleteActivity(id, element.dataset.confirm, {
+            training.deleteActivity(id, element.dataset.confirm, {
                 success: refresh
             });
         } else if (action === 'privacy') {
-            runalyze.Training.changePrivacyOfActivity(id, { success: refresh });
+            training.changePrivacyOfActivity(id, { success: refresh });
         }
     }
 

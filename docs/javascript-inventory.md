@@ -37,7 +37,7 @@ The build configuration, Playwright and shell tests run separately.
 | Source | Dependencies and consumers |
 | --- | --- |
 | `assets/runtime-base.js` | jQuery and compatibility helpers. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses native details menus and a native dialog. Bootstrap JavaScript and Popper have been removed. The shared tooltip enhancement uses browser events and daisyUI theme colors. |
-| `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. The remaining adapters cover the core, data browser, panels, statistics, training and feature hooks. |
+| `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. Only the core and feature adapters remain. |
 | `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Native DOM events handle select-all/none, activity type filters, date ranges, row ordering, checkbox visibility, and import row selection. Search pagination submits the existing form through the browser. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
 | `assets/runtime-maps-and-vendors.js` | The relative time element. Notification polling uses the Page Visibility API. |
@@ -592,5 +592,12 @@ Compared with develop `1c4d962` using Node 22.23.5 (gzip 6, Brotli 5):
 | Chunk | Raw | gzip | Brotli |
 | --- | ---: | ---: | ---: |
 | runtime-full (before) | 177651 | 58704 | 56658 |
-| runtime-full (after) | 175757 | 58025 | 56099 |
-| formatter (on demand) | 1738 | 773 | 712 |
+| runtime-full (after editor changes) | 175757 | 58025 | 56099 |
+| runtime-full (after dashboard changes) | 174517 | 57788 | 55935 |
+| formatter (on demand) | 1738 | 775 | 713 |
+
+The dashboard connects the calendar, panels, statistics and activity actions
+once per page. They no longer appear on `window.Runalyze`. The statistics
+module owns the current activity selection and restores the highlight when
+a fragment replaces the calendar. Search results use the same activity
+actions as the dashboard.

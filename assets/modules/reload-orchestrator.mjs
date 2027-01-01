@@ -2,7 +2,7 @@ import { pageOptions } from './options.mjs';
 import { fetchFragment, renderLoadError, replaceFragment } from './fragment-loader.mjs';
 export { redirectToLogin, registerLoginRedirect } from './login-redirect.mjs';
 
-export function createReloadOrchestrator({ $, runalyze, browser }) {
+export function createReloadOrchestrator({ $, runalyze, browser, dashboard }) {
     let dashboardToken;
 
     function reloadPage() {
@@ -21,10 +21,11 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
         const isCurrent = () => dashboardToken === token && container === document.getElementById('container');
         container.classList.add(pageOptions.loadingClass());
         const url = new URL(container.dataset.runalyzeContentUrl || 'dashboard', document.baseURI);
-        const db = runalyze.DataBrowser.currentTimes();
+        const db = dashboard.dataBrowser.currentTimes();
 
-        if (runalyze.Statistics.showsTraining()) {
-            url.searchParams.set('id', runalyze.Statistics.currentId());
+        const id = dashboard.statistics.currentId();
+        if (id) {
+            url.searchParams.set('id', id);
         }
         if (db.start && db.end) {
             url.searchParams.set('start', db.start);
@@ -61,20 +62,20 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
 
     function reloadAllPlugins(id) {
         if (typeof id == "undefined" || id == "") {
-            runalyze.Statistics.reload();
-            runalyze.Panels.reloadAll();
+            dashboard.statistics.reload();
+            dashboard.panels.reloadAll();
         } else {
             runalyze.reloadPlugin(id);
         }
     }
 
     function reloadDataBrowserAndTraining() {
-        runalyze.DataBrowser.reload();
-        runalyze.Training.reload();
+        dashboard.dataBrowser.reload();
+        dashboard.training.reload();
     }
 
     function reloadPlugin(id) {
-        runalyze.Panels.load(id);
+        dashboard.panels.load(id);
     }
 
     return {
