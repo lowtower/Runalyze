@@ -91,7 +91,7 @@ final class ConfigurationControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $page->filter('main#page #submit-info'));
         $this->assertCount(1, $page->filter('main#page #settings-messages .d-alert-warning'));
         $this->assertCount(0, $page->filter('#main template[data-runalyze-command]'));
-        $this->assertCount(1, $page->filter('#panels > template[data-runalyze-command="reload-plugins"]'));
+        $this->assertCount(0, $page->filter('#panels > template[data-runalyze-command]'));
         $this->assertSame('0', $page->filter('select[name="WEEK_START"] option[selected]')->attr('value'));
         $this->assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
         $this->assertSame('month', $page->filter('select[name="DB_DISPLAY_MODE"] option[selected]')->attr('value'));
@@ -949,7 +949,7 @@ final class ConfigurationControllerTest extends AbstractFixturesAwareWebTestCase
         $token = (string) $form->filter('input[name="_token"]')->attr('value');
         $this->assertNotSame('', $token);
         $this->assertCount(0, $page->filter('#main #submit-info, #main template[data-runalyze-command]'));
-        $this->assertCount(1, $page->filter('#panels > template[data-runalyze-command="reload-plugins"]'));
+        $this->assertCount(0, $page->filter('#panels > template[data-runalyze-command]'));
 
         $select = $form->filter('select[name^="plugin_modus_"]')->first();
         $id = (int) substr((string) $select->attr('name'), strlen('plugin_modus_'));
@@ -966,7 +966,7 @@ final class ConfigurationControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('The settings have been saved.', $page->filter('main#page .flash-messages')->text());
         $this->assertCount(0, $page->filter('#main template[data-runalyze-command]'));
-        $this->assertCount(1, $page->filter('#panels > template[data-runalyze-command="reload-plugins"]'));
+        $this->assertCount(0, $page->filter('#panels > template[data-runalyze-command]'));
         $this->assertSame($active, $page->filter('select[name="plugin_modus_' . $id . '"] option[selected]')->attr('value'));
         $page = $this->Client->request('GET', '/settings/plugins');
         $this->assertSame($active, $page->filter('select[name="plugin_modus_' . $id . '"] option[selected]')->attr('value'));
