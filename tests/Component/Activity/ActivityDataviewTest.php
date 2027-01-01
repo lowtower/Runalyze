@@ -46,6 +46,17 @@ final class ActivityDataviewTest extends TestCase
         $this->assertSame($text, $view->gradientInPercent());
     }
 
+    #[TestWith([0, 0, ''])]
+    #[TestWith([12, 34, '12:34'])]
+    public function testDaytimeOmitsMidnight(int $hour, int $minute, string $expected): void
+    {
+        $view = $this->context([
+            ActivityDetails::TIMESTAMP => gmmktime($hour, $minute, 0, 1, 4, 2024),
+        ], [])->dataview();
+
+        $this->assertSame($expected, $view->daytime());
+    }
+
     public function testDatasetFormattingUsesTheOwnersSettingsAcrossAccounts(): void
     {
         $activity = [
