@@ -27,8 +27,8 @@ and D3 code reuse the runtime. Do not sum every file to estimate the sign-in cos
 
 ## Sources and dependencies
 
-All 92 JavaScript files under `assets/` and both Runalyze extensions under
-`lib/leaflet/` occur in the Vite module graph. This establishes reachability,
+The Leaflet route and layer extensions live in `assets/modules/` and load with
+the map runtime. Inclusion in the Vite module graph establishes reachability,
 not whether every handler or export runs. Check direct visits, AJAX fragments,
 plugins and shared pages before removing a consumer. The files under
 `public/build/` are generated copies. The lockfile pins browser packages.

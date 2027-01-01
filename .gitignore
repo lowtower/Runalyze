@@ -27,9 +27,6 @@ vendor/
 
 #assets
 node_modules/
-#public/assets/css/*.css
-#public/assets/js/*.js
-#public/assets/js/*.map
 #public/bundles/
 #public/vendor/
 npm-debug.log

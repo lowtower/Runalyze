@@ -53,8 +53,8 @@ The page `/_ui` shows all components and the form theme, `/_ui?theme=dark` in th
 
 ## Browser libraries
 
-Browser libraries are npm packages, `npm ci` installs the versions of the lockfile. The only exceptions are the third-party sources committed under `lib`.
+`npm ci` installs browser libraries at the versions pinned in the lockfile. The npm audit covers the package graph. The stylesheet tests verify the separately maintained SVG sources and their built copies.
 
-The sport and weather icons use file-backed Material Symbols Rounded SVG masks from the pinned source in `lib/material-symbols-rounded`. Cross-country skiing uses the existing Font Awesome Free SVG. The stored sport icon identifiers remain unchanged for compatibility with existing accounts and backups. The mask selectors are defined in `assets/styles/icons.css`.
+The sport and weather icons use file-backed Material Symbols Rounded SVG masks from the pinned source in `assets/icons/material-symbols-rounded`. Cross-country skiing uses the existing Font Awesome Free SVG. The stored sport icon identifiers remain unchanged for compatibility with existing accounts and backups. The mask selectors are defined in `assets/styles/icons.css`.
 
-The [browser library inventory](security/browser-library-inventory.json) records manually retained third-party JavaScript in `lib/`. It is now empty. A successful npm audit covers the npm lockfile, not every distributed asset or code outside the package graph.
+The Mapbox attribution logo is stored in `assets/images/mapbox/`. See the [provider notes](licensing/data-providers.md) for its source and usage.
