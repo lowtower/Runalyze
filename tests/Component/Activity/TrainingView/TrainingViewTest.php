@@ -760,6 +760,73 @@ final class TrainingViewTest extends KernelTestCase
         }
     }
 
+    /**
+     * @param list<list<string>> $rows
+     */
+    #[TestWith(['metric', InternalSport::Running, [['First half', '5:33', '140', '1,29'], ['Second half', '5:33', '150', '1,20']]])]
+    #[TestWith(['imperial', InternalSport::Running, [['First half', '5:33', '140', '4,22'], ['Second half', '5:33', '150', '3,94']]])]
+    #[TestWith(['metric', InternalSport::Cycling, [['First half', '200', '140', '1,43'], ['Second half', '200', '150', '1,33']]])]
+    public function testLongSteadyActivityShowsTheDecoupling(string $unit, InternalSport $sport, array $rows): void
+    {
+        $this->storeSteadyHour($sport, isPowerCalculated: false);
+
+        $section = $this->decouplingSection(new RunalyzeConfigurationList(new FakeTranslator(), [
+            'general.DISTANCE_UNIT_SYSTEM' => $unit,
+        ]));
+
+        $this->assertSame('glossary/aerobic-decoupling', $section['help_url'] ?? null);
+        $data = $section['rows'][0]['data'];
+        $this->assertSame('6,7', $data['info']['boxed_values'][0]['value']);
+        $this->assertSame($rows, array_map(static fn (array $row): array => array_column($row['cells'], 'content'), $data['info']['table']['bodies'][0]['rows']));
+
+        $chart = json_decode((string) $data['plot']['plot']['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(['Aerobic decoupling', 'Heart rate', 'Average', "5\u{A0}%"], array_column($chart['series'], 'name'));
+        $this->assertSame([6.7, 7.1], [$chart['series'][0]['data'][59][1], $chart['series'][1]['data'][59][1]]);
+        $this->assertEquals([[0, 0], [1800000, 0], [1800000, null], [1800000, 6.7], [3600000, 6.7]], $chart['series'][2]['data']);
+        $this->assertEquals([[0, 5], [3600000, 5]], $chart['series'][3]['data']);
+    }
+
+    public function testEstimatedPowerShowsNoDecoupling(): void
+    {
+        $this->storeSteadyHour(InternalSport::Cycling, isPowerCalculated: true);
+
+        $this->assertNull($this->decouplingSection());
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function decouplingSection(?RunalyzeConfigurationList $configuration = null): ?array
+    {
+        return array_find(
+            $this->trainingViewFor(self::TRAINING_ID, configuration: $configuration)->templateData()['sections'],
+            static fn (array $section): bool => $section['header'] === 'Aerobic decoupling'
+        );
+    }
+
+    private function storeSteadyHour(InternalSport $sport, bool $isPowerCalculated): void
+    {
+        $this->connection->update($this->tablePrefix . 'sport', [
+            'internal_sport_id' => $sport->value,
+            'speed' => PaceUnit::SecondsPerKilometer->value,
+        ], [
+            'id' => self::SPORT_ID,
+        ]);
+        $this->connection->update($this->tablePrefix . 'training', [
+            'is_power_calculated' => (int) $isPowerCalculated,
+        ], [
+            'id' => self::TRAINING_ID,
+        ]);
+        $this->connection->insert($this->tablePrefix . 'trackdata', [
+            'activityid' => self::TRAINING_ID,
+            'accountid' => self::ACCOUNT_ID,
+            'time' => implode('|', range(10, 3600, 10)),
+            'distance' => implode('|', array_map(static fn (int $point): float => $point * 0.03, range(1, 360))),
+            'power' => implode('|', array_fill(0, 360, 200)),
+            'heartrate' => implode('|', [...array_fill(0, 180, 140), ...array_fill(0, 180, 150)]),
+        ]);
+    }
+
     public function testManualAndComputedLapsAreComparedWithGoalAndAverage(): void
     {
         $this->connection->executeStatement('UPDATE `' . $this->tablePrefix . 'sport` SET `speed` = ? WHERE `id` = ?', [PaceUnit::SecondsPerKilometer->value, self::SPORT_ID]);
