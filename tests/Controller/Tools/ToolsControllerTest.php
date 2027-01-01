@@ -140,8 +140,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $page = $client->request('GET', '/tools/tables/vo2max');
 
         $this->assertStatusCode(200, $client);
-        $this->assertCount(51, $page->filter('tbody:last-of-type tr'));
-        $this->assertStringContainsString('19:56', $page->filter('tbody:last-of-type tr')->eq(20)->text());
+        $this->assertCount(51, $page->filter('#main tbody:last-of-type tr'));
+        $this->assertStringContainsString('19:56', $page->filter('#main tbody:last-of-type tr')->eq(20)->text());
     }
 
     public function testTableVo2maxRaceResultActionIsAlsoReachableViaShortRoute(): void
