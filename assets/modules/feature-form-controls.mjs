@@ -1,101 +1,155 @@
+/* Derived from Runalyze Feature (c) 2014 Hannes Christiansen. */
 import { refreshMultiSelect } from './multi-select-refresh.mjs';
 
-const initializedImportTables = new WeakSet();
+const initializedDocuments = new WeakSet();
+const typeSelector = 'select[data-runalyze-type-target]';
+const visibilitySelector = 'input[type=checkbox][data-runalyze-visibility-target]';
 
-function initializeMultiImportTables($) {
-    $('table[data-runalyze-multi-import]').each(function () {
-        const table = $(this);
-        if (!initializedImportTables.has(this)) {
-            initializedImportTables.add(this);
-            table.children('tbody').children('tr:not(.possible-duplicate)')
-                .find('input[type="checkbox"]:not(:disabled)').prop('checked', true);
+function toggleImportSelection(target) {
+    if (target.closest('input, label, button, a, select, textarea')) {
+        return;
+    }
+
+    const cell = target.closest('td');
+    const row = cell?.parentElement;
+    if (!row?.matches('tbody > tr') || !cell.closest('table')?.matches('[data-runalyze-multi-import]')) {
+        return;
+    }
+
+    row.querySelector('input[type="checkbox"]:not(:disabled)')?.click();
+}
+
+function selectSearchPage(button) {
+    const page = Number(button.dataset.runalyzeSearchPage);
+    const form = button.closest('#ajax')?.querySelector('form#search.ajax');
+    const inputs = form?.querySelectorAll('input[name="page"]');
+    if (!Number.isSafeInteger(page) || page < 1 || inputs?.length !== 1) {
+        return;
+    }
+
+    inputs[0].value = page;
+    form.requestSubmit();
+}
+
+function moveRow(button) {
+    const direction = button.dataset.runalyzeRowMove;
+    if (!['up', 'down'].includes(direction)) {
+        return;
+    }
+
+    const row = button.closest('tr, li');
+    const neighbor = direction === 'up' ? row?.previousElementSibling : row?.nextElementSibling;
+    const position = row?.querySelector('[data-runalyze-row-position]');
+    const neighborPosition = neighbor?.querySelector('[data-runalyze-row-position]');
+    if (!position || !neighborPosition) {
+        return;
+    }
+
+    [position.value, neighborPosition.value] = [neighborPosition.value, position.value];
+    // Move the neighbor rather than the focused row.
+    if (direction === 'up') {
+        row.after(neighbor);
+    } else {
+        row.before(neighbor);
+    }
+}
+
+function selectAllOrNone(button) {
+    const { runalyzeSelectAll, runalyzeSelectNone } = button.dataset;
+    const select = button.ownerDocument.getElementById(runalyzeSelectAll ?? runalyzeSelectNone);
+    if (!select?.matches('select[multiple]:not(:disabled)')) {
+        return;
+    }
+
+    for (const option of select.options) {
+        option.selected = runalyzeSelectAll !== undefined && !option.matches(':disabled');
+    }
+    refreshMultiSelect(select);
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function updateRange(select) {
+    const range = select.value.split('/');
+    if (range.length !== 2) {
+        return;
+    }
+
+    for (const [selector, value] of [[select.dataset.runalyzeRangeFrom, range[0]], [select.dataset.runalyzeRangeTo, range[1]]]) {
+        for (const input of select.ownerDocument.querySelectorAll(selector)) {
+            input.value = value;
         }
-
-        table.off('click.runalyzeMultiImport', 'td').on('click.runalyzeMultiImport', 'td', function (event) {
-            if ($(event.target).closest('input, label, button, a, select, textarea').length) {
-                return;
-            }
-
-            const row = $(this).parent('tr');
-            if (row.closest('table')[0] !== table[0] || !row.parent().is('tbody')) {
-                return;
-            }
-
-            const checkbox = row.find('input[type="checkbox"]:not(:disabled)').first();
-            checkbox.prop('checked', !checkbox.prop('checked'));
-        });
-    });
+    }
 }
 
-function initializeSearchPagination($) {
-    $('#ajax #searchResult [data-runalyze-search-page]').off('click.runalyzeSearch')
-        .on('click.runalyzeSearch', function () {
-            const page = Number(this.dataset.runalyzeSearchPage);
-            const form = $(this).closest('#ajax').find('form#search');
-            const input = form.find('input[name="page"]');
-            if (!Number.isSafeInteger(page) || page < 1 || input.length !== 1) {
-                return;
-            }
+function updateActivityTypes(sportSelect) {
+    const selectedSports = new Set([...sportSelect.selectedOptions].map(option => option.dataset.id));
+    const types = sportSelect.ownerDocument.querySelector(sportSelect.dataset.runalyzeTypeTarget);
+    if (!types) {
+        return;
+    }
 
-            input.val(page);
-            form.trigger('submit');
-        });
+    for (const option of types.options) {
+        option.disabled = !selectedSports.has(option.dataset.sportid);
+        if (option.disabled) {
+            option.selected = false;
+        }
+    }
+    refreshMultiSelect(types);
 }
 
-export function initializeFeatureFormControls($) {
-    initializeMultiImportTables($);
-    initializeSearchPagination($);
+function updateVisibility(checkbox) {
+    for (const target of checkbox.ownerDocument.querySelectorAll(checkbox.dataset.runalyzeVisibilityTarget)) {
+        target.hidden = !checkbox.checked;
+    }
+}
 
-    $('[data-runalyze-row-move]').off('click.runalyzeFeature').on('click.runalyzeFeature', function (event) {
-        event.preventDefault();
-        const row = $(this).closest('tr, li');
-        const direction = this.dataset.runalyzeRowMove;
-        const neighbor = direction === 'up' ? row.prev() : row.next();
-        const position = row.find('[data-runalyze-row-position]');
-        const neighborPosition = neighbor.find('[data-runalyze-row-position]');
-        if (!position.length || !neighborPosition.length || !['up', 'down'].includes(direction)) {
+function registerControls(document) {
+    if (initializedDocuments.has(document)) {
+        return;
+    }
+    initializedDocuments.add(document);
+
+    document.addEventListener('click', event => {
+        const target = event.target;
+        if (!(target instanceof Element)) {
             return;
         }
 
-        const currentValue = position.val();
-        position.val(neighborPosition.val());
-        neighborPosition.val(currentValue);
-        // The button keeps the focus, because the neighbor moves in the document instead of its own row.
-        if (direction === 'up') {
-            row.after(neighbor);
+        const move = target.closest('[data-runalyze-row-move]');
+        const allOrNone = target.closest('[data-runalyze-select-all], [data-runalyze-select-none]');
+        const page = target.closest('#ajax #searchResult [data-runalyze-search-page]');
+        if (move) {
+            event.preventDefault();
+            moveRow(move);
+        } else if (allOrNone) {
+            selectAllOrNone(allOrNone);
+        } else if (page) {
+            selectSearchPage(page);
         } else {
-            row.before(neighbor);
+            toggleImportSelection(target);
         }
     });
 
-    $('select[data-runalyze-range-from][data-runalyze-range-to]')
-        .off('change.runalyzeFeature').on('change.runalyzeFeature', function () {
-            const range = (this.value || '').split('/');
-            if (range.length !== 2) {
-                return;
-            }
-            $(this.dataset.runalyzeRangeFrom).val(range[0]);
-            $(this.dataset.runalyzeRangeTo).val(range[1]);
-        });
+    document.addEventListener('change', event => {
+        const target = event.target;
+        if (target.matches?.('select[data-runalyze-range-from][data-runalyze-range-to]')) {
+            updateRange(target);
+        }
+        if (target.matches?.(typeSelector)) {
+            updateActivityTypes(target);
+        }
+        if (target.matches?.(visibilitySelector)) {
+            updateVisibility(target);
+        }
+    });
+}
 
-    function updateActivityTypes(sportSelect) {
-        const selectedSports = new Set($(sportSelect).find('option:selected').map(function () {
-            return this.dataset.id;
-        }).get());
-        const types = $(sportSelect.dataset.runalyzeTypeTarget);
-        types.find('option').each(function () {
-            this.disabled = !selectedSports.has(this.dataset.sportid);
-            if (this.disabled) {
-                this.selected = false;
-            }
-        });
-        refreshMultiSelect(types[0]);
+export function initializeFeatureFormControls(document) {
+    registerControls(document);
+    for (const select of document.querySelectorAll(typeSelector)) {
+        updateActivityTypes(select);
     }
-
-    $('select[data-runalyze-type-target]').off('change.runalyzeFeature')
-        .on('change.runalyzeFeature', function () {
-            updateActivityTypes(this);
-        }).each(function () {
-            updateActivityTypes(this);
-        });
+    for (const checkbox of document.querySelectorAll(visibilitySelector)) {
+        updateVisibility(checkbox);
+    }
 }
