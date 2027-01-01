@@ -40,8 +40,8 @@ The build configuration, Playwright and shell tests run separately.
 | `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. The activity menu, overlays, settings, dashboard and editor still share this runtime. |
 | `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
-| `assets/runtime-maps-and-vendors.js` | Sport and the relative time element. Notification polling uses the Page Visibility API. |
-| `assets/modules/application-lifecycle.mjs` | Registers the dashboard, forms, editor, notifications, settings and charts. Password reveal and registration time zone detection only need browser APIs. |
+| `assets/runtime-maps-and-vendors.js` | The relative time element. Notification polling uses the Page Visibility API. |
+| `assets/modules/application-lifecycle.mjs` | Registers the dashboard, forms, editor, notifications, settings and charts. Sport zone controls and settings fieldsets use native DOM events; the sport-specific global adapter is removed. Password reveal and registration time zone detection only need browser APIs. |
 | `assets/modules/charts/` | Trend analysis imports polynomial regression only after a successful form response. The renderer imports ECharts. The two plot views share D3 array, axis, scale, color, selection and shape modules. |
 
 Check the consumers of `window.$`, `window.jQuery`, `window.Runalyze`,
@@ -428,3 +428,24 @@ gzip 6 and Brotli 5, in bytes:
 | runtime-full (after) | 180288 | 59299 | 57390 |
 
 The initial runtime is 44715 raw bytes smaller. No new dependencies.
+
+## Bundle 14: sport settings and collapsible form sections
+
+The sport editor uses native DOM events and an HTML template for heart rate and
+pace zone rows. Template fields remain inert and are not submitted with the
+form, even without JavaScript. Adding, copying and removing rows keeps the
+Symfony field names, IDs, labels and current values. Distance selection updates
+speed visibility using the native checkbox state. Replaced fragments are
+initialized once. The legacy Sport global and jQuery adapter are no longer
+needed. The shared fieldset control uses one delegated native click handler
+and retains the existing preference service and keyboard behavior.
+
+Compared with develop `3260f3d6` using Node 22.23.5 (gzip 6, Brotli 5):
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 180288 | 59299 | 57390 |
+| runtime-full (after) | 180232 | 59290 | 57403 |
+
+jQuery remains in the runtime for other consumers. This change replaces two
+component-level uses without changing the package or license inventory.

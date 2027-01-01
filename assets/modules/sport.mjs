@@ -1,71 +1,88 @@
-export function createSport({ $, document }) {
-    const initialized = new WeakSet();
+const initialized = new WeakSet();
 
-    function initialize(root) {
-        if (initialized.has(root)) {
+function initializeZones(zonebounds) {
+    const prototype = zonebounds.querySelector('template.bound-prototype');
+    const bounds = zonebounds.querySelector('.bounds');
+    if (!prototype || !bounds) {
+        return;
+    }
+
+    const templateInputs = [...prototype.content.querySelectorAll('input')];
+
+    const reindex = () => {
+        for (const [index, row] of [...bounds.children].entries()) {
+            for (const [position, input] of [...row.querySelectorAll('input')].entries()) {
+                const template = templateInputs[position];
+                const previousId = input.id;
+                input.id = template.id.replaceAll('__name__', index);
+                input.name = template.name.replaceAll('__name__', index);
+                for (const label of row.querySelectorAll('label')) {
+                    if (label.htmlFor === previousId) {
+                        label.htmlFor = input.id;
+                    }
+                }
+            }
+        }
+    };
+
+    zonebounds.addEventListener('click', event => {
+        const button = event.target instanceof Element
+            ? event.target.closest('.zonebound-add, .zonebound-copy, .zonebound-remove')
+            : null;
+        if (!button || button.closest('.zonebounds') !== zonebounds) {
             return;
         }
 
-        const form = $(root);
-        form.find('.zonebounds').each(function () {
-            const zonebounds = $(this);
-            const prototype = zonebounds.find('.bound-prototype');
-            const bounds = zonebounds.find('.bounds');
-
-            if (!prototype.length || !bounds.length) {
+        if (button.classList.contains('zonebound-add')) {
+            const row = zonebounds.ownerDocument.createElement('li');
+            row.append(prototype.content.cloneNode(true));
+            bounds.append(row);
+        } else {
+            const row = button.closest('li');
+            if (row?.parentElement !== bounds) {
                 return;
             }
 
-            const template = $('<li>').append(prototype.contents().clone());
-            const templateInputs = template.find('input').toArray();
-            prototype.remove();
-
-            const reindex = () => {
-                bounds.children('li').each(function (index) {
-                    $(this).find('input').each(function (position) {
-                        const id = templateInputs[position].id.replace(/__name__/g, index);
-
-                        $(this)
-                            .attr('id', id)
-                            .attr('name', templateInputs[position].name.replace(/__name__/g, index))
-                            .siblings('label').attr('for', id);
-                    });
-                });
-            };
-
-            zonebounds.on('click.runalyzeSport', '.zonebound-add', () => {
-                bounds.append(template.clone());
-                reindex();
-            }).on('click.runalyzeSport', '.zonebound-copy', function () {
-                const row = $(this).closest('li');
-                row.clone().insertAfter(row);
-                reindex();
-            }).on('click.runalyzeSport', '.zonebound-remove', function () {
-                $(this).closest('li').remove();
-                reindex();
-            });
-
-            reindex();
-        });
-
-        const distances = form.find('#sport_distances');
-        const updateSpeedVisibility = () => {
-            form.find('#sport_speed').parent().prop('hidden', !distances.is(':checked'));
-        };
-        if (distances.length) {
-            distances.on('change.runalyzeSport', updateSpeedVisibility);
-            updateSpeedVisibility();
+            if (button.classList.contains('zonebound-copy')) {
+                row.after(row.cloneNode(true));
+            } else {
+                row.remove();
+            }
         }
 
-        initialized.add(root);
+        reindex();
+    });
+
+    reindex();
+}
+
+function initialize(form) {
+    if (initialized.has(form)) {
+        return;
+    }
+    initialized.add(form);
+
+    for (const zonebounds of form.querySelectorAll('.zonebounds')) {
+        initializeZones(zonebounds);
     }
 
-    return {
-        init(element = document) {
-            const selection = $(element);
-            selection.filter('#SportForm').add(selection.find('#SportForm')).each(function () {
-                initialize(this);
-            });
-        }
-    };
+    const distances = form.querySelector('#sport_distances');
+    const speed = form.querySelector('#sport_speed');
+    if (distances && speed) {
+        const updateSpeedVisibility = () => {
+            speed.parentElement.hidden = !distances.checked;
+        };
+        distances.addEventListener('change', updateSpeedVisibility);
+        updateSpeedVisibility();
+    }
+}
+
+export function initializeSportForms(root = document) {
+    if (root.matches?.('#SportForm')) {
+        initialize(root);
+    }
+
+    for (const form of root.querySelectorAll('#SportForm')) {
+        initialize(form);
+    }
 }

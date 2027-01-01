@@ -3,6 +3,7 @@ import { registerActivityFieldsetControls, registerActivityFormLifecycle } from 
 
 import { registerMultiEditorLifecycle } from './multi-editor.mjs';
 import { registerNotificationsLifecycle } from './notifications-lifecycle.mjs';
+import { registerFieldsetControls } from './fieldset-controls.mjs';
 import { registerSettingsUiLifecycle } from './settings-ui-lifecycle.mjs';
 import { registerFeatureLifecycle } from './feature-lifecycle.mjs';
 import { registerDashboardLifecycle } from './dashboard-lifecycle.mjs';
@@ -15,6 +16,7 @@ export function registerApplicationLifecycle() {
     registerMultiEditorLifecycle();
     registerNotificationsLifecycle();
     registerSettingsUiLifecycle();
+    registerFieldsetControls(document, (key, expanded) => globalThis.Runalyze.Config.setActivityFormLegend(key, expanded));
     registerFeatureLifecycle();
     registerDashboardLifecycle();
     registerChartLifecycle();
