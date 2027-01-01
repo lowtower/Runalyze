@@ -92,7 +92,7 @@ final class BestEffortReaderTest extends AbstractFixturesAwareWebTestCase
             $this->sportId() => [
                 'distance' => 1000,
             ],
-            $otherSport->getId() => [
+            (int) $otherSport->getId() => [
                 'distance' => 3000,
             ],
         ], $reader->findLatestTimes($account));
