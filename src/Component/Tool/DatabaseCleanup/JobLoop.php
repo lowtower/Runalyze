@@ -9,6 +9,7 @@ use App\Component\Activity\BestEffort\BestEffortUpdater;
 use App\Component\Activity\Data\ActivityDetails;
 use App\Component\Activity\Data\RouteSeries;
 use App\Component\Activity\Data\TrackSeries;
+use App\Component\Activity\Intensity\HeartRateDistributionUpdater;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -29,6 +30,8 @@ class JobLoop extends Job
     public const string TRIMP = 'activityTrimp';
 
     public const string BEST_EFFORTS = 'activityBestEfforts';
+
+    public const string HEART_RATE_DISTRIBUTIONS = 'activityHeartRateDistributions';
 
     /**
      * Track data of all activities of a large account do not fit into memory.
@@ -70,6 +73,12 @@ class JobLoop extends Job
 
         if ($this->isRequested(self::BEST_EFFORTS)) {
             $this->calculateMissingBestEfforts();
+        }
+
+        if ($this->isRequested(self::HEART_RATE_DISTRIBUTIONS)) {
+            $number = new HeartRateDistributionUpdater($this->connection, $this->DatabasePrefix)->calculateMissing($this->AccountId);
+
+            $this->addMessage(sprintf($this->translator->trans('Heart rate distributions have been calculated for %d activities.'), $number));
         }
     }
 

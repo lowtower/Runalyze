@@ -410,7 +410,7 @@ final class JobLoopTest extends KernelTestCase
             ]);
         }
 
-        $this->assertSame(['Best efforts have been calculated for 2 activities.'], $this->messagesOfBestEffortJob());
+        $this->assertSame(['Best efforts have been calculated for 2 activities.'], $this->messagesOf(JobLoop::BEST_EFFORTS));
         $this->assertEquals([
             [1, 'adjusted', 400, 120],
             [1, 'distance', 400, 120],
@@ -426,16 +426,48 @@ final class JobLoopTest extends KernelTestCase
             [2, 'duration', 60, 200],
             [2, 'duration', 120, 400],
         ], $this->connection->fetchAllNumeric('SELECT activity_id, type, length, value FROM runalyze_best_effort ORDER BY activity_id, type, length'));
-        $this->assertSame(['Best efforts have been calculated for 0 activities.'], $this->messagesOfBestEffortJob());
+        $this->assertSame(['Best efforts have been calculated for 0 activities.'], $this->messagesOf(JobLoop::BEST_EFFORTS));
+    }
+
+    public function testMissingHeartRateDistributionsAreCalculatedForTheAccount(): void
+    {
+        foreach ([1, 2, 3, 4] as $activityId) {
+            $accountId = $activityId === 4 ? 1 : 0;
+            $this->connection->insert('runalyze_training', [
+                'id' => $activityId,
+                'accountid' => $accountId,
+                'sportid' => 1,
+                '`time`' => 1477839906,
+                's' => 100,
+            ]);
+            $this->connection->insert('runalyze_trackdata', [
+                'activityid' => $activityId,
+                'accountid' => $accountId,
+                '`time`' => '0|50|100',
+                'heartrate' => [
+                    1 => '100|140|160',
+                    2 => '0|0|0',
+                    3 => null,
+                    4 => '100|140|160',
+                ][$activityId],
+            ]);
+        }
+
+        $this->assertSame(['Heart rate distributions have been calculated for 2 activities.'], $this->messagesOf(JobLoop::HEART_RATE_DISTRIBUTIONS));
+        $this->assertEquals([
+            1 => '{"140":50,"160":50}',
+            2 => '{}',
+        ], $this->connection->fetchAllKeyValue('SELECT activity_id, seconds FROM runalyze_heart_rate_distribution ORDER BY activity_id'));
+        $this->assertSame(['Heart rate distributions have been calculated for 0 activities.'], $this->messagesOf(JobLoop::HEART_RATE_DISTRIBUTIONS));
     }
 
     /**
      * @return array<string>
      */
-    private function messagesOfBestEffortJob(): array
+    private function messagesOf(string $job): array
     {
         $job = new JobLoop([
-            JobLoop::BEST_EFFORTS => true,
+            $job => true,
         ], $this->connection, 0, 'runalyze_', new FakeTranslator(), $this->configuration, Gender::None);
         $job->run();
 
