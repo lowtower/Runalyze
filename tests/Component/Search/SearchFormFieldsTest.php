@@ -69,6 +69,69 @@ final class SearchFormFieldsTest extends TestCase
         ]];
     }
 
+    /**
+     * @param array<string, mixed> $filters
+     * @param list<array{label: string, text: string, names: list<string>}> $expected
+     */
+    #[DataProvider('activeFilters')]
+    public function testActiveFiltersAreDescribed(array $filters, array $expected): void
+    {
+        $translator = new FakeTranslator();
+        $fields = new SearchFormFields(new RunalyzeConfigurationList($translator), [
+            'sport' => [
+                1 => 'Running',
+                2 => 'Cycling',
+            ],
+            'type' => [],
+            'equipment' => [],
+            'tag' => [],
+        ], $filters, $translator);
+
+        $this->assertSame($expected, $fields->activeFilters());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, list<array{label: string, text: string, names: list<string>}>}>
+     */
+    public static function activeFilters(): iterable
+    {
+        $filter = static fn (string $label, string $text, string ...$names): array => [[
+            'label' => $label,
+            'text' => $text,
+            'names' => array_values($names),
+        ]];
+
+        yield 'none' => [[], []];
+        yield 'choice' => [[
+            'sportid' => ['2', '1', '99'],
+        ], $filter('Sport', 'Running, Cycling', 'sportid')];
+        yield 'time range' => [[
+            'date-from' => '2026-06-01',
+            'date-to' => '2026-06-30',
+        ], $filter('Time range', '01.06.2026 – 30.06.2026', 'date-from', 'date-to')];
+        yield 'start' => [[
+            'date-from' => '2026-06-01',
+        ], $filter('Time range', '≥ 01.06.2026', 'date-from', 'date-to')];
+        yield 'end that is not a date' => [[
+            'date-to' => 'x',
+        ], $filter('Time range', '≤ x', 'date-from', 'date-to')];
+        yield 'order' => [[
+            'search-sort-by' => 'distance',
+        ], $filter('Sorting', 'Distance, descending', 'search-sort-by', 'search-sort-order')];
+        yield 'condition with a unit' => [[
+            'distance' => '10',
+            'opt' => [
+                'distance' => 'gt',
+            ],
+        ], $filter('Distance', '> 10 km', 'distance')];
+        yield 'text' => [[
+            'notes' => 'rain',
+        ], $filter('Notes', 'rain', 'notes')];
+        yield 'yes or no' => [[
+            'is_race' => '0',
+        ], $filter('Is race', 'No', 'is_race')];
+    }
+
     public function testFieldsPreserveSelectionsAndLabels(): void
     {
         $translator = new FakeTranslator();

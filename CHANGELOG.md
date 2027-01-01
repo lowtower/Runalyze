@@ -25,6 +25,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 #### Added
 
 - The lists of activities have a column "Intensity", a bar with the share of time in each heart rate zone. It is not selected by default.
+- The list of activities can be filtered with the fields of the search. The filters are part of the address, are shown above the list and can be removed one by one.
 
 #### Changed
 

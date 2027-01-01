@@ -8,6 +8,7 @@ use App\Component\Dataset\DatasetConfiguration;
 use App\Component\Dataset\DatasetContext;
 use App\Component\Dataset\DatasetKey;
 use App\Component\Dataset\DbalDatasetMetadata;
+use App\Component\Search\ActivityFilters;
 use App\Entity\Account;
 use App\Entity\Dataset;
 use App\Form\Settings\AccountType;
@@ -283,12 +284,16 @@ class SettingsController extends AbstractController
             $columnSelection->save($account, $columns);
         }
 
-        return $request->request->has('start') && $request->request->has('end')
-            ? $this->redirectToRoute('calendar', [
+        if ($request->request->has('start') && $request->request->has('end')) {
+            return $this->redirectToRoute('calendar', [
                 'start' => $request->request->getInt('start'),
                 'end' => $request->request->getInt('end'),
-            ], Response::HTTP_SEE_OTHER)
-            : $this->redirectToRoute('activities', status: Response::HTTP_SEE_OTHER);
+            ], Response::HTTP_SEE_OTHER);
+        }
+
+        parse_str($request->request->getString('filters'), $filters);
+
+        return $this->redirectToRoute('activities', ActivityFilters::fromQuery($filters)->values, Response::HTTP_SEE_OTHER);
     }
 
     /**
