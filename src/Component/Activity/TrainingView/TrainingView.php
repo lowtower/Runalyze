@@ -11,6 +11,7 @@ use App\Component\Activity\Export\File\AbstractFileExporter;
 use App\Component\Activity\Export\File\Types as ExportTypes;
 use App\Component\Activity\Export\Share\AbstractSharer;
 use App\Component\Activity\TrainingView\Section\SectionComposite;
+use App\Component\Activity\TrainingView\Section\SectionDecoupling;
 use App\Component\Activity\TrainingView\Section\SectionHeartrate;
 use App\Component\Activity\TrainingView\Section\SectionHRV;
 use App\Component\Activity\TrainingView\Section\SectionLaps;
@@ -152,6 +153,8 @@ class TrainingView
                 $this->Sections[] = new SectionLaps($this->Context, $this->translator);
             }
         }
+
+        $this->Sections[] = new SectionDecoupling($this->Context, $this->translator);
 
         if (
             (
