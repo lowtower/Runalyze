@@ -1,3 +1,4 @@
+import { pageOptions } from './options.mjs';
 import { fetchFragment, renderLoadError, replaceFragment } from './fragment-loader.mjs';
 export { redirectToLogin, registerLoginRedirect } from './login-redirect.mjs';
 
@@ -18,7 +19,7 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
         const token = {};
         dashboardToken = token;
         const isCurrent = () => dashboardToken === token && container === document.getElementById('container');
-        container.classList.add(runalyze.Options.loadingClass());
+        container.classList.add(pageOptions.loadingClass());
         const url = new URL(container.dataset.runalyzeContentUrl || 'dashboard', document.baseURI);
         const db = runalyze.DataBrowser.currentTimes();
 
@@ -38,8 +39,8 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
             nodes = await fetchFragment(browser, url.href, null, '#container > *');
         } catch (error) {
             if (isCurrent()) {
-                renderLoadError(container, error, runalyze.Options.text('loadError'));
-                container.classList.remove(runalyze.Options.loadingClass());
+                renderLoadError(container, error, pageOptions.text('loadError'));
+                container.classList.remove(pageOptions.loadingClass());
             }
             return;
         }
@@ -47,13 +48,13 @@ export function createReloadOrchestrator({ $, runalyze, browser }) {
             return;
         }
         if (nodes === undefined) {
-            container.classList.remove(runalyze.Options.loadingClass());
+            container.classList.remove(pageOptions.loadingClass());
             return;
         }
         replaceFragment(container, nodes);
         runalyze.init();
         if (isCurrent()) {
-            container.classList.remove(runalyze.Options.loadingClass());
+            container.classList.remove(pageOptions.loadingClass());
             $(container).hide().fadeIn();
         }
     }

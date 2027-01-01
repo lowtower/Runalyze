@@ -1,3 +1,4 @@
+import { pageOptions } from './options.mjs';
 export function executeResponseCommands({ runalyze, document, fragmentLoader }) {
     const rangeChanges = [];
 
@@ -38,7 +39,7 @@ export function executeResponseCommands({ runalyze, document, fragmentLoader }) 
                 const multiEditor = source?.closest('#multi-editor-form');
                 if (multiEditor) {
                     // A correction from the previous activity must not interrupt a new selection.
-                    if (!multiEditor.classList.contains(runalyze.Options.loadingClass()) && source.closest('#gps-results')) {
+                    if (!multiEditor.classList.contains(pageOptions.loadingClass()) && source.closest('#gps-results')) {
                         void fragmentLoader.load([multiEditor], runalyzeEditUrl + '?multi=1', null, {latestOnly: true});
                     }
                 } else if (source?.closest('#main[data-runalyze-dashboard-url]') && source.closest('#gps-results')) {

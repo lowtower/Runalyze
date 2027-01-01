@@ -71,3 +71,5 @@ export function initializeOptions(options, document) {
     }
     return options;
 }
+
+export const pageOptions = createOptions();

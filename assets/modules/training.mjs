@@ -3,6 +3,7 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
+import { pageOptions } from './options.mjs';
 import { requestNoContent } from './request-json.mjs';
 
 export function createTraining({ runalyze, browser }) {
@@ -17,7 +18,7 @@ export function createTraining({ runalyze, browser }) {
         const template = document.querySelector('meta[name="runalyze-activity-' + action + '-url"]')?.content;
         const token = document.querySelector('meta[name="runalyze-activity-' + action + '-token"]')?.content;
 
-        if (!template || !token || !/^\d+$/.test(String(id)) || runalyze.Options.isSharedView()) {
+        if (!template || !token || !/^\d+$/.test(String(id)) || pageOptions.isSharedView()) {
             return null;
         }
 
@@ -197,7 +198,7 @@ export function createTraining({ runalyze, browser }) {
         return writeActivity(request, {
             beforeSend: settings.beforeSend,
             success() {
-                showDeletionFeedback(runalyze.Options.text('activityDeleted'));
+                showDeletionFeedback(pageOptions.text('activityDeleted'));
                 if (settings.success) {
                     settings.success();
                 } else {
@@ -211,7 +212,7 @@ export function createTraining({ runalyze, browser }) {
             error(error) {
                 requestedDeletes.delete(key);
                 if (error) {
-                    showDeletionFeedback(runalyze.Options.text('loadError'), true);
+                    showDeletionFeedback(pageOptions.text('loadError'), true);
                 }
                 settings.error?.(error);
             }
