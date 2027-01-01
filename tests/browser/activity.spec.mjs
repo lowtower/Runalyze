@@ -60,6 +60,32 @@ test('the tabs of a section can be used with the keyboard', async ({ page }) => 
     await expect(details).toBeVisible();
     await expect(notes).toBeHidden();
     await expect(page.getByRole('link', { name: 'FIT details' })).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByRole('link', { name: 'Additional notes' })).not.toHaveAttribute('aria-current', 'true');
+    const section = notes.locator('xpath=ancestor::section[1]');
+    const all = section.getByRole('link', { name: 'All', exact: true });
+    await all.press('Enter');
+    await expect(all).toHaveAttribute('aria-current', 'true');
+    await expect(notes).toBeVisible();
+    await expect(details).toBeVisible();
+    await page.getByRole('link', { name: 'Additional notes' }).press('Enter');
+    await expect(details).toBeHidden();
+});
+
+test('all heart rate charts can be displayed and the plot selected again', async ({ page }) => {
+    await showImportedRun(page);
+    const group = page.locator('#training-view-tabbed-heartrate');
+    const section = group.locator('xpath=ancestor::section[1]');
+    const panels = group.locator(':scope > [data-runalyze-section-tab-panel]');
+    await expect(panels).toHaveCount(2);
+    const all = section.getByRole('link', { name: 'All', exact: true });
+    await all.press('Enter');
+    await expect(all).toHaveAttribute('aria-current', 'true');
+    await expect(group.locator(':scope > [data-runalyze-section-tab-panel]:visible')).toHaveCount(2);
+    await expect(group.locator('canvas').first()).toBeVisible();
+
+    await section.getByRole('link', { name: 'Heartrate plot', exact: true }).press('Enter');
+    await expect(group.locator(':scope > [data-runalyze-section-tab-panel]:visible')).toHaveCount(1);
+    await expect(group.locator('canvas').first()).toBeVisible();
 });
 
 test('the privacy of an activity changes without leaving the page', async ({ page }) => {
