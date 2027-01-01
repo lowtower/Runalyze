@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Settings;
 
+use App\Component\Activity\Intensity\HeartRateThresholds;
 use App\Component\Sport\InternalSport;
 use App\Component\Sport\Profile\SportProfileFactory;
 use App\Entity\Account;
@@ -15,6 +16,7 @@ use App\Repository\SportRepository;
 use App\Repository\TrainingRepository;
 use App\Repository\TypeRepository;
 use App\Services\AutomaticReloadFlagSetter;
+use App\Services\Configuration\ConfigurationManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -35,6 +37,7 @@ class SportController extends AbstractController
         private readonly TypeRepository $typeRepository,
         private readonly TrainingRepository $trainingRepository,
         private readonly AutomaticReloadFlagSetter $automaticReloadFlagSetter,
+        private readonly ConfigurationManager $configurationManager,
         private readonly TranslatorInterface $translator
     ) {}
 
@@ -219,6 +222,7 @@ class SportController extends AbstractController
 
         return $this->render('settings/sport/form-sport.html.twig', [
             'form' => $form->createView(),
+            'thresholdEstimate' => $this->thresholdEstimate($account, $sport),
         ]);
     }
 
@@ -256,6 +260,7 @@ class SportController extends AbstractController
 
         return $this->render('settings/sport/form-sport.html.twig', [
             'form' => $form->createView(),
+            'thresholdEstimate' => $this->thresholdEstimate($account, $sport),
             'types' => $this->typeRepository
                 ->findAllFor($account, $sport),
             'hasTrainings' => array_flip($this->trainingRepository->getTypesWithTraining($account)),
@@ -292,5 +297,10 @@ class SportController extends AbstractController
         }
 
         return $this->redirectToRoute('settings-sports');
+    }
+
+    private function thresholdEstimate(Account $account, Sport $sport): ?HeartRateThresholds
+    {
+        return HeartRateThresholds::estimatedFor(InternalSport::tryFrom((int) $sport->getInternalSportId()), $this->configurationManager->getList($account)->getMaximalHeartRate());
     }
 }

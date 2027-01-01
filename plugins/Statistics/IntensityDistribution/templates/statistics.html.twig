@@ -21,8 +21,9 @@
         <twig:Section><p class="p-1.5 text-muted">{{ 'No activities found.'|trans }}</p></twig:Section>
     {% elseif not hasThresholds %}
         <twig:Alert>
-            {{ 'The two thresholds of this sport are missing.'|trans }} <a class="d-link" href="{{ path('sport-edit', {id: sport}) }}">{{ 'Edit sport'|trans }}</a>
+            {{ 'Enter the first and the second heart rate threshold (bpm) of this sport.'|trans }} <a class="d-link" href="{{ path('sport-edit', {id: sport}) }}">{{ 'Edit sport'|trans }}</a>
             {% if estimatedThreshold %}<br>{{ 'Your device estimates the second threshold at %heart_rate% bpm.'|trans({'%heart_rate%': estimatedThreshold}) }}{% endif %}
+            {% if thresholdEstimate %}<br>{{ include('_include/threshold_estimate.html.twig', {estimate: thresholdEstimate}, with_context: false) }}{% endif %}
         </twig:Alert>
     {% elseif zones is null %}
         <twig:Section><p class="p-1.5 text-muted">{{ 'No activities found.'|trans }}</p></twig:Section>
