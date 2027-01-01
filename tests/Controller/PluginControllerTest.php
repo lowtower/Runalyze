@@ -2010,11 +2010,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     public function testCalculationsPanelUpdatesTheMarathonShapeOfTheAccountOnly(): void
     {
         $otherAccount = $this->createActivitiesOfTwoAccounts();
-        $this->logInAndGetWriteToken();
-
         $plugin = $this->findPluginOf($this->Account, 'RunalyzePluginPanel_Rechenspiele');
         $configuration = $this->getEntityManager()->getRepository(Conf::class);
         $this->assertNull($configuration->findForAccountAndKey($this->Account, 'BASIC_ENDURANCE'));
+
+        $this->logInAndGetWriteToken();
 
         $page = $this->Client->xmlHttpRequest('GET', '/plugin/' . $plugin->getId());
         $this->assertStatusCode(200, $this->Client);
