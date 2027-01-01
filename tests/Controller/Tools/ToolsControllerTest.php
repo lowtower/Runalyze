@@ -436,6 +436,31 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertArrayHasKey('values', $responseData);
     }
 
+    public function testTrendAnalysisShowsTheTrainingLoadOfActivitiesThatHaveOne(): void
+    {
+        $withLoad = $this->getActivityForDefaultAccount(new DateTimeImmutable('2024-06-15 12:00 UTC')->getTimestamp());
+        $withLoad->setFitLoadPeak(142);
+        $withoutLoad = $this->getActivityForDefaultAccount(new DateTimeImmutable('2024-06-16 12:00 UTC')->getTimestamp());
+        $this->getEntityManager()->persist($withLoad);
+        $this->getEntityManager()->persist($withoutLoad);
+        $this->getEntityManager()->flush();
+
+        $client = $this->makeAuthenticatedClient();
+        $form = $client->request('GET', '/tools/trend-analysis')
+            ->filter('form[name="trend_analysis"]')
+            ->form([
+                'trend_analysis[dateFrom]' => '2024-01-01',
+                'trend_analysis[dateTo]' => '2024-12-31',
+                'trend_analysis[valueToLookAt]' => 'fit_load_peak',
+            ]);
+        $client->request('POST', '/tools/trend-analysis', $form->getPhpValues());
+
+        $this->assertStatusCode(200, $client);
+        $this->assertSame([
+            $withLoad->getTime() => 142,
+        ], $this->decodeJsonResponse($client)['values']);
+    }
+
     public function testTrendAnalysisActionReturnsProblemJsonForInvalidSubmission(): void
     {
         $client = $this->makeAuthenticatedClient();
