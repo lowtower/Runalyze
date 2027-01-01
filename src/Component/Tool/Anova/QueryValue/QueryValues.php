@@ -76,6 +76,8 @@ final class QueryValues extends AbstractEnum
 
     public const string FIT_TRAINING_EFFECT = 'fit_training_effect';
 
+    public const string FIT_LOAD_PEAK = 'fit_load_peak';
+
     public const string FIT_VO2MAX_ESTIMATE = 'fit_vo2max_estimate';
 
     public const string WEATHER_TEMPERATURE = 'temperature';

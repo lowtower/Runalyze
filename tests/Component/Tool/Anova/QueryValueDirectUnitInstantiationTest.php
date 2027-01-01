@@ -10,6 +10,7 @@ use App\Component\Tool\Anova\QueryValue\BrakingGsRight;
 use App\Component\Tool\Anova\QueryValue\ClimbScore;
 use App\Component\Tool\Anova\QueryValue\Duration;
 use App\Component\Tool\Anova\QueryValue\FitHrvAnalysis;
+use App\Component\Tool\Anova\QueryValue\FitLoadPeak;
 use App\Component\Tool\Anova\QueryValue\FitPerformanceConditionEnd;
 use App\Component\Tool\Anova\QueryValue\FitPerformanceConditionStart;
 use App\Component\Tool\Anova\QueryValue\FitRecoveryTime;
@@ -78,6 +79,7 @@ final class QueryValueDirectUnitInstantiationTest extends TestCase
         yield 'GroundContactBalance' => [GroundContactBalance::class, new LinearUnit('%L', 0.01, 2)];
         yield 'ClimbScore' => [ClimbScore::class, new LinearUnit()];
         yield 'FitHrvAnalysis' => [FitHrvAnalysis::class, new LinearUnit()];
+        yield 'FitLoadPeak' => [FitLoadPeak::class, new LinearUnit()];
         yield 'FitTrainingEffect' => [FitTrainingEffect::class, new LinearUnit()];
         yield 'WeatherHumidity' => [WeatherHumidity::class, new LinearUnit('%')];
         yield 'Duration' => [Duration::class, new LinearUnit('h', 1 / 3600, 1)];
