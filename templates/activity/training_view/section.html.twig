@@ -9,27 +9,27 @@
     - rows: tab_id, title, hidden and data (see row.html.twig). tab_id and title
       are only set for rows of a tabbed section (TrainingViewSectionTabbed).
 #}
-<section class="min-w-0 rounded-box border border-base-300 bg-base-100 px-3 py-2">
+<section{% if change_menu %} data-runalyze-section-tabs{% endif %} class="min-w-0 rounded-box border border-base-300 bg-base-100 px-3 py-2">
     <header class="mb-1 flex flex-wrap items-center gap-x-4">
         <h2 class="flex min-h-7 items-center gap-1">
             {{- header -}}
             {%- if help_url %} <a {% if help_url starts with 'https://' %}target="_blank" {% endif %}class="inline-flex size-6 items-center justify-center text-sm text-muted no-underline" href="{{ help_url }}"><i class="fa fa-question-circle" aria-hidden="true"></i><span class="sr-only">{{ 'Help'|trans }}</span></a>{% endif -%}
         </h2>
         {% if change_menu %}
-            {# assets/modules/feature-navigation.mjs marks the selected link with "aria-current". #}
+            {# Native section navigation retains the actual fragment URLs. #}
             <nav aria-label="{{ header }}" class="flex flex-wrap @3xl:ms-auto [&>a]:inline-flex [&>a]:min-h-7 [&>a]:shrink-0 [&>a]:items-center [&>a]:rounded-full [&>a]:px-2.5 [&>a]:text-xs [&>a]:font-semibold [&>a]:text-base-content [&>a]:no-underline pointer-coarse:[&>a]:min-h-11 hover:[&>a]:bg-base-200 [&>a[aria-current]]:bg-primary [&>a[aria-current]]:text-primary-content">
                 {%- for key, title in change_menu.titles -%}
-                    <a class="change" target="{{ change_menu.target }}" href="#{{ change_menu.target }}-{{ key }}">{{ title }}</a>
+                    <a data-runalyze-section-tab="{{ change_menu.target }}" aria-controls="{{ change_menu.target }}-{{ key }}" href="#{{ change_menu.target }}-{{ key }}"{% if loop.first %} aria-current="true"{% endif %}>{{ title }}</a>
                 {%- endfor -%}
                 {%- if change_menu.show_all -%}
-                    <a class="change" target="{{ change_menu.target }}" href="#{{ change_menu.target }}">{{ 'All'|trans }}</a>
+                    <a data-runalyze-section-tab="{{ change_menu.target }}" aria-controls="{{ change_menu.target }}" href="#{{ change_menu.target }}">{{ 'All'|trans }}</a>
                 {%- endif -%}
             </nav>
         {% endif %}
     </header>
-    <div{% if container_id %} id="{{ container_id }}"{% endif %} class="flex flex-col gap-3">
+    <div{% if container_id %} id="{{ container_id }}" data-runalyze-section-tab-container{% endif %} class="flex flex-col gap-3">
         {% for row in rows %}
-            {% if row.tab_id %}<div class="change{{ row.hidden ? ' hidden' }}" id="{{ row.tab_id }}">{% endif %}
+            {% if row.tab_id %}<div data-runalyze-section-tab-panel id="{{ row.tab_id }}"{% if row.hidden %} hidden{% endif %}>{% endif %}
             {{ include('activity/training_view/row.html.twig', row.data|merge({caption: row.title ?: header}), with_context=false) }}
             {% if row.tab_id %}</div>{% endif %}
         {% endfor %}
