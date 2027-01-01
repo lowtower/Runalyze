@@ -887,16 +887,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             observedByHook = $('#activity_pace').val() === '6:00';
         });
 
-        const originalFixtureAjax = $.ajax;
-        $.ajax = function(settings) {
-            equal(settings.url, 'fixture');
-            equal(settings.type, 'GET');
-            equal(settings.dataType, 'html');
-            return $.Deferred().resolve(nextForm[0].outerHTML, 'success', {}).promise();
+        const originalFixtureFetch = window.fetch;
+        window.fetch = (url, options) => {
+            equal(new URL(url).pathname, '/fixture');
+            equal(options.method, 'GET');
+            equal(options.headers.Accept, 'text/html, */*; q=0.01');
+            return Promise.resolve({ok: true, status: 200, redirected: false, headers: new Headers(), text: async () => nextForm[0].outerHTML});
         };
         let observedBySuccess = false;
         try {
-            $('#activity-fixture').loadDiv('fixture', null, {success: () => {
+            await new Promise(resolve => $('#activity-fixture').loadDiv('fixture', null, {success: () => {
                 equal(observedByHook, true);
                 equal($('#activity_pace').val(), '6:00');
                 equal($('#activity_kcal').val(), '600');
@@ -904,9 +904,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 equal($('#activity_next-multi-editor').val(), '30');
                 equal($('#activity input[type=submit]').val(), 'Save & continue');
                 observedBySuccess = true;
-            }});
+                resolve();
+            }}));
         } finally {
-            $.ajax = originalFixtureAjax;
+            window.fetch = originalFixtureFetch;
         }
         equal(observedBySuccess, true);
 
@@ -941,23 +942,26 @@ document.addEventListener('DOMContentLoaded', async () => {
             return nav;
         };
         const requestedUrls = [];
-        const originalAjax = $.ajax;
+        const originalFetch = window.fetch;
+        const settleFragment = () => new Promise(resolve => setTimeout(resolve, 0));
         const responseFor = url => $(originalForm).attr({
             'data-activity-form-is-new': 'false',
             'data-fixture-url': url
         })[0].outerHTML + '<a id="ajax-prev"></a><a id="ajax-next"></a>';
-        $.ajax = function(settings) {
-            if (!settings.url.startsWith('/activity/')) {
-                return originalAjax.apply(this, arguments);
+        window.fetch = function(url, options) {
+            const path = new URL(url, document.baseURI).pathname;
+            if (!path.startsWith('/activity/')) {
+                return originalFetch.apply(this, arguments);
             }
-            equal(settings.type, 'GET');
-            equal(settings.dataType, 'html');
-            requestedUrls.push(settings.url);
-            return $.Deferred().resolve(responseFor(settings.url), 'success', {}).promise();
+            equal(options.method, 'GET');
+            equal(options.headers.Accept, 'text/html, */*; q=0.01');
+            requestedUrls.push(path);
+            return Promise.resolve({ok: true, status: 200, redirected: false, headers: new Headers(), text: async () => responseFor(path)});
         };
         try {
             overlay.html(makeNavigation());
             Runalyze.reinit();
+            await settleFragment();
             equal(requestedUrls.join(','), '/activity/10/edit');
             equal($('#ajax-outer > #ajax-navigation').length, 1);
             equal($('#ajax-navigation').prop('hidden'), false);
@@ -967,8 +971,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             equal(overlay.hasClass('small-window'), true);
 
             Runalyze.reinit();
+            await settleFragment();
             equal(requestedUrls.length, 1);
             $('#ajax-navigation li[data-activity="20"] .multi-edit-open').trigger('click');
+            await settleFragment();
             equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit');
             equal($('#ajax-navigation li[data-activity="10"]').hasClass('edited'), true);
             equal($('#ajax-navigation li.highlight').attr('data-activity'), '20');
@@ -980,6 +986,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             equal(requestedUrls.length, 2);
             equal($('#ajax-navigation li[data-activity="10"]').length, 0);
             $('#ajax-navigation li[data-activity="30"] .multi-edit-open').trigger('click');
+            await settleFragment();
             equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit,/activity/30/edit');
             equal($('#activity_next-multi-editor').val(), '');
             equal($('#activity input[type=submit]').val(), 'Save');
@@ -988,11 +995,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             $('#ajax-navigation').remove();
             overlay.html(makeNavigation().find('ol').empty().end());
             Runalyze.reinit();
+            await settleFragment();
             equal(requestedUrls.length, 3);
             equal($('#ajax-outer > #ajax-navigation').length, 1);
             $('#ajax-navigation').remove();
             overlay.html(makeNavigation());
             Runalyze.reinit();
+            await settleFragment();
             equal(requestedUrls.length, 4);
             $('#activity_kcal').val('123');
             $('#ajax-navigation li[data-activity="20"] .multi-edit-remove-link').trigger('click');
@@ -1010,6 +1019,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             $('#ajax-navigation').remove();
             overlay.html(makeNavigation());
             Runalyze.reinit();
+            await settleFragment();
             equal(requestedUrls.length, 5);
             $('#activity_kcal').val('456');
             $('#ajax-navigation li[data-activity="10"] .multi-edit-remove-link').trigger('click');
@@ -1020,21 +1030,23 @@ document.addEventListener('DOMContentLoaded', async () => {
             equal($('#activity_kcal').val(), '456');
 
             const pending = [];
-            $.ajax = function(settings) {
-                if (!settings.url.startsWith('/activity/')) {
-                    return originalAjax.apply(this, arguments);
+            window.fetch = function(url, options) {
+                const path = new URL(url, document.baseURI).pathname;
+                if (!path.startsWith('/activity/')) {
+                    return originalFetch.apply(this, arguments);
                 }
-                const deferred = $.Deferred();
-                const url = settings.url;
-                pending.push({
-                    url,
-                    resolve: () => deferred.resolve(
-                        responseFor(url) + '<script>window.executedActivityResponses.push(' +
-                        JSON.stringify(url) + ');<'+ '/script>', 'success', {}
-                    ),
-                    reject: () => deferred.reject({status: 500, statusText: 'Fixture failure'}, 'error')
-                });
-                return deferred.promise();
+                return new Promise(resolve => pending.push({
+                    url: path,
+                    async resolve() {
+                        resolve({ok: true, status: 200, redirected: false, headers: new Headers(), text: async () => responseFor(path) + '<script>window.executedActivityResponses.push(' +
+                            JSON.stringify(path) + ');<'+ '/script>'});
+                        await settleFragment();
+                    },
+                    async reject() {
+                        resolve(new Response(null, {status: 500, statusText: 'Fixture failure'}));
+                        await settleFragment();
+                    }
+                }));
             };
             window.executedActivityResponses = [];
             $('#ajax-navigation').remove();
@@ -1046,12 +1058,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             const second = pending.shift();
             equal(first.url, '/activity/10/edit');
             equal(second.url, '/activity/20/edit');
-            second.resolve();
+            await second.resolve();
             const currentForm = $('#activity')[0];
             equal($('#activity').attr('data-fixture-url'), second.url);
             equal($('#ajax-navigation li.highlight').attr('data-activity'), '20');
             equal($('#activity_next-multi-editor').val(), '30');
-            first.resolve();
+            await first.resolve();
             equal($('#activity')[0] === currentForm, true);
             equal(window.executedActivityResponses.length, 0);
             equal(overlay.find('script').length, 0);
@@ -1059,10 +1071,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             $('#ajax-navigation li[data-activity="10"] .multi-edit-open').trigger('click');
             $('#ajax-navigation li[data-activity="30"] .multi-edit-open').trigger('click');
-            pending.shift().reject();
+            await pending.shift().reject();
             equal($('#activity')[0] === currentForm, true);
             equal(overlay.hasClass(Runalyze.Options.loadingClass()), true);
-            pending.shift().resolve();
+            await pending.shift().resolve();
             equal($('#activity').attr('data-fixture-url'), '/activity/30/edit');
             equal(overlay.find('script').length, 0);
             equal(window.executedActivityResponses.length, 0);
@@ -1071,19 +1083,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             $('#ajax-navigation li[data-activity="10"] .multi-edit-open').trigger('click');
             $('#ajax-navigation li[data-activity="20"] .multi-edit-open').trigger('click');
             const staleSuccess = pending.shift();
-            pending.shift().reject();
+            await pending.shift().reject();
             equal(overlay.find('.error').text().includes('Fixture failure'), true);
-            staleSuccess.resolve();
+            await staleSuccess.resolve();
             equal(overlay.find('.error').text().includes('Fixture failure'), true);
 
             $('#ajax-navigation li[data-activity="30"] .multi-edit-open').trigger('click');
             const closingRequest = pending.shift();
             Runalyze.Overlay.close();
-            closingRequest.resolve();
+            await closingRequest.resolve();
             equal(window.executedActivityResponses.length, 0);
             equal(overlay.find('.error').text().includes('Fixture failure'), true);
         } finally {
-            $.ajax = originalAjax;
+            window.fetch = originalFetch;
         }
 
         const mapLayerRequests = [];
