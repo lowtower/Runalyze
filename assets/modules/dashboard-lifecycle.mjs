@@ -31,22 +31,6 @@ function registerDashboardActions(document, runalyze) {
 export function initializeDashboardStatistics(document, runalyze) {
     registerDashboardActions(document, runalyze);
     runalyze.Statistics.init();
-
-    const removed = document.querySelectorAll('[data-runalyze-activity-removed]');
-    if (removed.length === 0) {
-        return;
-    }
-
-    for (const element of removed) {
-        element.removeAttribute('data-runalyze-activity-removed');
-        const multiEditorId = element.dataset.runalyzeMultiEditorId;
-        if (multiEditorId) {
-            document.getElementById('multi-edit-' + multiEditorId)?.remove();
-        }
-    }
-
-    runalyze.Statistics.resetUrl();
-    runalyze.reloadContent();
 }
 
 export function registerDashboardLifecycle() {

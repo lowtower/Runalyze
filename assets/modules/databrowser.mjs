@@ -18,7 +18,7 @@ export function createDataBrowser({ document, runalyze }) {
         const { activityid: id, action: type } = action.dataset;
 
         if (type === 'delete') {
-            runalyze.Training.deleteActivity(id, action.dataset.confirm, { useOverlay: true });
+            runalyze.Training.deleteActivity(id, action.dataset.confirm);
         } else if (type === 'privacy') {
             runalyze.Training.changePrivacyOfActivity(id, {
                 beforeSend() {

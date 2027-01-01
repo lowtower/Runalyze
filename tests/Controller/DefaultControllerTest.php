@@ -724,6 +724,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('false', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
         $this->assertSame(
             [
+                'activityDeleted' => 'Activity has been deleted.',
                 'addTag' => 'Add a tag',
                 'fullscreen' => 'Fullscreen',
                 'loadError' => 'There was an error',
