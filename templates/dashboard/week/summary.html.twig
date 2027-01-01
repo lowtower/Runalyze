@@ -67,8 +67,12 @@
             {%- endif %}
         </p>
         <div class="flex items-center gap-2 text-xs font-semibold whitespace-nowrap tabular-nums">
-            <span>{{ distance(week.goalDistance, decimals: 1) }}</span>
-            <twig:Progress:Bar color="inverted" value="{{ week.goalPercentage }}" class="h-2.5" aria-label="{{ '%percent% of the weekly goal'|trans({'%percent%': week.goalPercentage ~ '%'}) }}" />
+            {# The distance is inside of the filled part if there is enough space, otherwise behind it. #}
+            {% set isInside = week.goalPercentage >= 30 %}
+            <div class="relative flex grow">
+                <twig:Progress:Bar color="inverted" value="{{ week.goalPercentage }}" class="h-5" aria-label="{{ '%percent% of the weekly goal'|trans({'%percent%': week.goalPercentage ~ '%'}) }}" />
+                <svg class="absolute inset-0 size-full"><text x="{{ min(week.goalPercentage, 100) }}%" y="50%" dx="{{ isInside ? -8 : 6 }}" dominant-baseline="central" text-anchor="{{ isInside ? 'end' : 'start' }}" class="{{ isInside ? 'fill-neutral' : 'fill-white' }}">{{ distance(week.goalDistance, decimals: 1) }}</text></svg>
+            </div>
             <span><i class="fa fa-flag-checkered" aria-hidden="true"></i> {{ distance(week.goal, decimals: 0) }}</span>
         </div>
     {% endif %}

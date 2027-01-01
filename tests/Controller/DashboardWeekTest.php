@@ -107,6 +107,21 @@ final class DashboardWeekTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('30.0 km 1:00:00', $links->last()->text());
     }
 
+    #[TestWith([10.0, '25%', 'start'])]
+    #[TestWith([11.9, '29%', 'start'])]
+    #[TestWith([12.0, '30%', 'end'])]
+    #[TestWith([50.0, '100%', 'end'])]
+    public function testTheReachedDistanceIsAtTheEndOfTheBar(float $distance, string $position, string $anchor): void
+    {
+        $this->setGoal('ziel_woche', '40');
+        $this->addActivity($this->running, '2020-03-02', 'Run', $distance);
+
+        $label = $this->requestWeek('2020-03-05')->filter('progress + svg text');
+
+        $this->assertSame([$position, $anchor], [$label->attr('x'), $label->attr('text-anchor')]);
+        $this->assertSame(number_format($distance, 1) . "\u{00a0}km", $label->text());
+    }
+
     public function testAReachedGoalIsNamed(): void
     {
         $this->setGoal('ziel_woche', '40');
