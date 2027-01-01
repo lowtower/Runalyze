@@ -22,6 +22,7 @@ final readonly class ActivitySummary
         public LocalTime $time,
         public int $sportId,
         public string $sportName,
+        public string $sportIcon,
         public PaceUnit $paceUnit,
         public float $duration,
         public ?float $distance = null,
