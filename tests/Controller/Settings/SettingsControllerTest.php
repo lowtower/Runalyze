@@ -596,8 +596,9 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $values = $form->getPhpValues();
         $values[$form->getName()]['mail'] = 'new-address@example.test';
 
-        $this->Client->request('POST', '/settings/mail', $values);
+        $page = $this->Client->request('POST', '/settings/mail', $values);
         $this->assertStatusCode(200, $this->Client);
+        $this->assertCount(1, $page->filter('#panels > template[data-runalyze-command="reload-plugins"]'));
 
         $this->getEntityManager()
             ->clear();

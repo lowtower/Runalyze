@@ -1,8 +1,13 @@
 <div id="panels" class="px-2 sm:px-3 md:columns-2 md:gap-3 xl:columns-1 [&>.panel]:break-inside-avoid">
     {% if panels is defined %}
         {{ include('dashboard/panels.html.twig', {panels: panels}, with_context: false) }}
-    {% else %}
-        {# Load the panels in a separate request from settings form handling. #}
-        <template data-runalyze-command="reload-plugins"></template>
+    {% elseif app.user %}
+        {% if app.request.methodSafe %}
+            {# The fragment has its own request without the parameters of the page. #}
+            {{ render(path('internal-plugin-all-panels')) }}
+        {% else %}
+            {# An invalid form can have changed entities, so the panels are loaded in a separate request. #}
+            <template data-runalyze-command="reload-plugins"></template>
+        {% endif %}
     {% endif %}
 </div>

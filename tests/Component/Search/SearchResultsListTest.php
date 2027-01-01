@@ -67,6 +67,7 @@ final class SearchResultsListTest extends TestCase
         $column = static fn (string $label, ?string $heading, string $role = 'value'): array => [
             'label' => $label,
             'heading' => $heading,
+            'full_label' => $label,
             'role' => $role,
             'is_text' => false,
         ];
@@ -88,6 +89,10 @@ final class SearchResultsListTest extends TestCase
         ]));
 
         $this->assertSame(['Date', 'Title', 'VO2max', 'Cad.'], $table->filter('thead th')->each(static fn (Crawler $heading): string => $heading->text()));
+        $this->assertSame(
+            [null, null, 'Trend of VO2max', 'Cadence'],
+            $table->filter('thead th')->each(static fn (Crawler $heading): ?string => $heading->attr('title'))
+        );
         $this->assertSame('2', $table->filter('thead th')->eq(2)->attr('colspan'));
         $this->assertSame('31.12.2026', $table->filter('tbody th a[href="activity/1"]')->text());
         $this->assertSame(
