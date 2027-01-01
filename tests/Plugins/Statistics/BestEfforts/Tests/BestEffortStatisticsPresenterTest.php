@@ -374,7 +374,7 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
 
     /**
      * @param array<string, string|null> $query
-     * @return list<array{string, ?string, ?string, ?string, ?string, ?string, ?bool}> length, value, pace, date, compared value, change and if it is an improvement
+     * @return array<array<int, mixed>> length, value, pace, date, compared value, change and if it is an improvement
      */
     private function cells(string $type, array $query = []): array
     {
