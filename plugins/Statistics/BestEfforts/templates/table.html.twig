@@ -1,7 +1,7 @@
 <twig:Table compact :caption="tab.label">
     <thead>
         <tr>
-            <th scope="col">{{ type == 'distance' ? 'Distance'|trans : 'Duration'|trans }}</th>
+            <th scope="col">{{ type in ['distance', 'critical-speed'] ? 'Distance'|trans : 'Duration'|trans }}</th>
             <th scope="col" class="text-end whitespace-normal">{{ yearLabel }}</th>
             {% if tab.paceUnit %}<th scope="col" class="text-end whitespace-normal">{{ 'Pace'|trans }} <span class="font-normal">[{{ tab.paceUnit }}]</span></th>{% endif %}
             <th scope="col" class="text-end">{{ 'Date'|trans }}</th>

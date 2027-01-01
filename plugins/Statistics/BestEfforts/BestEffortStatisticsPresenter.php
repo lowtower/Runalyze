@@ -6,6 +6,7 @@ namespace Runalyze\Plugins\Statistics\BestEfforts;
 
 use App\Component\Activity\BestEffort\BestEffortReader;
 use App\Component\Activity\BestEffort\BestEffortType;
+use App\Component\Activity\BestEffort\CriticalSpeed;
 use App\Component\Activity\PaceFormatter;
 use App\Component\Activity\Value\Duration;
 use App\Component\Activity\Value\SignedDifference;
@@ -34,6 +35,8 @@ final readonly class BestEffortStatisticsPresenter implements StatisticsInterfac
 
     private const int NO_COMPARISON = 0;
 
+    private const string CRITICAL_SPEED = 'critical-speed';
+
     /**
      * Distances of shorter durations are shown in meters or feet [s]
      */
@@ -41,6 +44,7 @@ final readonly class BestEffortStatisticsPresenter implements StatisticsInterfac
 
     public function __construct(
         private BestEffortReader $reader,
+        private CriticalSpeedPresenter $criticalSpeed,
         private StatisticsFilterFactory $filterFactory,
         private SportRepository $sportRepository,
         private ConfigurationManager $configurationManager,
@@ -137,6 +141,29 @@ final readonly class BestEffortStatisticsPresenter implements StatisticsInterfac
                         'isCompared' => $comparedEfforts !== [],
                     ];
                 }
+            }
+
+            $distances = array_flip(CriticalSpeed::DISTANCES);
+            $efforts = array_intersect_key($best[BestEffortType::Distance->value] ?? [], $distances);
+            $comparedEfforts = array_intersect_key($compared[BestEffortType::Distance->value] ?? [], $distances);
+            $criticalSpeed = $this->criticalSpeed->figure($sport, $efforts, $comparedEfforts);
+            if ($criticalSpeed !== null) {
+                $tabs[self::CRITICAL_SPEED] = [
+                    'label' => $this->translator->trans('Critical speed'),
+                    'figure' => $criticalSpeed,
+                    'chart' => $this->criticalSpeed->chart(
+                        $sport,
+                        $accountId,
+                        $yearLabel,
+                        $isYear ? $period['year'] : null,
+                        $comparison > 12 ? $comparison : null,
+                        $period['from'],
+                        $this->filterFactory->todayFor($account)
+                    ),
+                    'rows' => $this->rows(BestEffortType::Distance, $sport, $efforts, $comparedEfforts, $isYear ? 'd.m.' : 'd.m.y', $general->getDistanceUnitSystem()),
+                    'paceUnit' => $sport->getSpeedUnit()->getAppendix(),
+                    'isCompared' => $comparedEfforts !== [],
+                ];
             }
         }
 

@@ -106,6 +106,31 @@ final class BestEffortReaderTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame(['power'], array_keys($this->reader()->findBest((int) $this->getDefaultAccount()->getId(), $this->sportId(), [BestEffortType::Power])));
     }
 
+    public function testFindsTheTimesOfAllActivitiesOfThePeriodForTheRequestedDistances(): void
+    {
+        $this->addActivity(999, distance: 70.0);
+        $this->addActivity(2000, distance: 90.0, duration: 200.0);
+        $this->addActivity(1000, distance: 80.0);
+        $this->addActivity(2500, distance: 43.02);
+        $this->addActivity(3000, distance: 70.0);
+        $account = (int) $this->getDefaultAccount()->getId();
+
+        $this->assertSame([
+            [
+                'length' => 400,
+                'value' => 80.0,
+                'time' => 1000,
+            ],
+            [
+                'length' => 400,
+                'value' => 90.0,
+                'time' => 2000,
+            ],
+        ], $this->reader()->findTimes($account, $this->sportId(), [400, 800], 1000, 3000));
+        $this->assertCount(4, $this->reader()->findTimes($account, $this->sportId(), [400]));
+        $this->assertSame([], $this->reader()->findTimes($account, $this->sportId(), [800]));
+    }
+
     public function testNoticesActivitiesWithoutBestEfforts(): void
     {
         $account = $this->getDefaultAccount();
