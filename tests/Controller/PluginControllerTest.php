@@ -2661,9 +2661,10 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $form = $this->Client->xmlHttpRequest('GET', $url);
         $this->assertStatusCode(200, $this->Client);
-        foreach (array_keys($settings) as $key) {
-            $this->assertCount(1, $form->filter('input[name="' . $key . '"][checked]'));
-        }
+        $this->assertSame(
+            ['show_trimpvalues', 'show_vo2max', 'show_basicendurance'],
+            $form->filter('input[name^="show_"][checked]')->extract(['name'])
+        );
 
         $this->postWithToken($url, [
             'edit' => 'true',
