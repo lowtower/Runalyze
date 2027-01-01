@@ -15,5 +15,6 @@ export function requestNoContent(browser, url, options) {
         if (response.status !== 204) {
             await response.text();
         }
+        return true;
     });
 }

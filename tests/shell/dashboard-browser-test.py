@@ -529,16 +529,38 @@ try {
     let allowed = false;
     window.confirm = () => allowed;
     Runalyze.Overlay.load = (url, settings, data) => writes.push({url, settings, data});
-    let activityWriteSucceeds = true;
-    $.ajax = (url, settings) => {
-        writes.push({url, settings});
-        settings.beforeSend?.();
-        if (activityWriteSucceeds) {
-            settings.success?.();
-        } else {
-            settings.error?.();
-        }
+    const captureWrites = requests => {
+        window.fetch = (url, options) => {
+            equal(options.method, 'POST');
+            equal(options.credentials, 'same-origin');
+            equal(options.mode, 'same-origin');
+            equal(options.headers['X-Requested-With'], 'XMLHttpRequest');
+            equal(options.headers.Accept, '*/*');
+            equal(options.body instanceof URLSearchParams, true);
+            return new Promise((resolve, reject) => {
+                const settled = () => new Promise(done => setTimeout(done, 0));
+                requests.push({
+                    url, options,
+                    async resolve(body = '', status = 200) {
+                        resolve(new Response(body, {status}));
+                        await settled();
+                    },
+                    async rejectHttp(status = 403) {
+                        resolve(new Response('Denied', {status}));
+                        await settled();
+                    },
+                    async rejectNetwork() {
+                        reject(new TypeError('Network failure'));
+                        await settled();
+                    }
+                });
+            });
+        };
     };
+    const previousAjax = $.ajax;
+    const previousFetch = window.fetch;
+    $.ajax = () => { throw new Error('Panel and activity writes must use Fetch'); };
+    captureWrites(writes);
     document.getElementById('delete').click();
     equal(writes.length, 0);
     allowed = true;
@@ -550,8 +572,11 @@ try {
     document.getElementById('privacy').click();
     equal(writes.length, 2);
     equal(writes.at(-1).url, '/subdir/activity/42/privacy');
-    equal(writes.at(-1).settings.type, 'POST');
-    equal(writes.at(-1).settings.data._token, 'privacy-token');
+    equal(writes.at(-1).options.method, 'POST');
+    equal(writes.at(-1).options.body.get('_token'), 'privacy-token');
+    equal($('#data-browser-inner').hasClass('loading'), true);
+    equal(refreshes, 1);
+    await writes.at(-1).resolve();
     equal(refreshes, 2);
     $('#privacy').replaceWith('<span id="privacy" class="link" data-action="privacy" data-activityid="43">Privacy</span>');
     document.getElementById('privacy').click();
@@ -559,22 +584,31 @@ try {
     Runalyze.reinit();
     equal(writes.length, 3);
     equal(writes.at(-1).url, '/subdir/activity/43/privacy');
+    await writes.at(-1).resolve(null, 204);
     equal(refreshes, 3);
-    activityWriteSucceeds = false;
     document.getElementById('privacy').click();
+    await writes.at(-1).rejectHttp();
     equal(refreshes, 3);
     equal($('#data-browser-inner').hasClass('loading'), false);
-    activityWriteSucceeds = true;
+    document.getElementById('privacy').click();
+    await writes.at(-1).rejectNetwork();
+    equal(refreshes, 3);
+    equal($('#data-browser-inner').hasClass('loading'), false);
     const beforeToolbar = writes.length;
     document.getElementById('toolbar-privacy').click();
     equal(writes.length, beforeToolbar + 1);
     equal(writes.at(-1).url, '/subdir/activity/42/privacy');
+    await writes.at(-1).resolve();
     equal(refreshes, 4);
     document.getElementById('toolbar-delete').click();
     equal(writes.at(-1).url, '/subdir/activity/42/delete');
-    Training.deleteActivity(42, 'Delete?', { success: () => {} });
-    equal(writes.at(-1).settings.type, 'POST');
-    equal(writes.at(-1).settings.data._token, 'delete-token');
+    let deleted = 0;
+    Training.deleteActivity(42, 'Delete?', { success: () => deleted++ });
+    equal(writes.at(-1).options.method, 'POST');
+    equal(writes.at(-1).options.body.get('_token'), 'delete-token');
+    equal(deleted, 0);
+    await writes.at(-1).resolve('<p>Removed</p>');
+    equal(deleted, 1);
     const beforeBlockedActivity = writes.length;
     $('meta[name="runalyze-activity-privacy-token"]').removeAttr('content');
     document.getElementById('privacy').click();
@@ -586,22 +620,18 @@ try {
     equal(writes.length, beforeBlockedActivity);
     Runalyze.Options.setSharedView(false);
     const panelRequests = [];
-    $.ajax = settings => {
-        const response = $.Deferred();
-        panelRequests.push({settings, response});
-        return response.promise();
-    };
+    captureWrites(panelRequests);
     document.querySelector('#panel-1 [data-runalyze-panel-action="toggle"]').click();
-    equal(panelRequests.at(-1).settings.url, '/subdir/_internal/plugin/toggle/1');
-    equal(panelRequests.at(-1).settings.type, 'POST');
-    equal(panelRequests.at(-1).settings.data._token, 'panel-token');
+    equal(panelRequests.at(-1).url, '/subdir/_internal/plugin/toggle/1');
+    equal(panelRequests.at(-1).options.method, 'POST');
+    equal(panelRequests.at(-1).options.body.get('_token'), 'panel-token');
     equal($('#panel-1 .panel-content').is(':visible'), true);
     document.querySelector('#panel-1 [data-runalyze-panel-action="toggle"]').click();
     equal(panelRequests.length, 1);
-    panelRequests.at(-1).response.reject();
+    await panelRequests.at(-1).rejectHttp();
     equal($('#panel-1 .panel-content').is(':visible'), true);
     document.querySelector('#panel-1 [data-runalyze-panel-action="toggle"]').click();
-    panelRequests.at(-1).response.resolve();
+    await panelRequests.at(-1).resolve('{}');
     equal($('#panel-1 .panel-content').is(':visible'), false);
     equal($('#panel-1 [data-runalyze-panel-action="toggle"]').attr('aria-expanded'), 'false');
     // Delegated handlers also work after a panel has been replaced without a load hook.
@@ -609,16 +639,16 @@ try {
     $('#panel-1 .panel-content').append('<div class="panel-content">Nested content</div>');
     document.querySelector('#panel-1 [data-runalyze-panel-action="toggle"]').click();
     equal(panelRequests.length, 3);
-    panelRequests.at(-1).response.resolve();
+    await panelRequests.at(-1).resolve('{}');
     equal($('#panel-1 > .panel-content').is(':visible'), true);
     equal($('#panel-1 > .panel-content > .panel-content').is(':visible'), true);
     document.querySelector('#panel-1 [data-runalyze-panel-action="move-down"]').click();
-    equal(panelRequests.at(-1).settings.url, '/subdir/_internal/plugin/move/1/down');
+    equal(panelRequests.at(-1).url, '/subdir/_internal/plugin/move/1/down');
     equal($('#panels .panel').first().attr('id'), 'panel-1');
-    panelRequests.at(-1).response.reject();
+    await panelRequests.at(-1).rejectNetwork();
     equal($('#panels .panel').first().attr('id'), 'panel-1');
     document.querySelector('#panel-1 [data-runalyze-panel-action="move-down"]').click();
-    panelRequests.at(-1).response.resolve();
+    await panelRequests.at(-1).resolve('{}');
     equal($('#panels .panel').first().attr('id'), 'panel-2');
     equal(document.activeElement, $('#panel-1 [data-runalyze-menu] > summary')[0]);
     const beforeBlocked = panelRequests.length;
@@ -641,6 +671,8 @@ try {
     document.querySelectorAll('#panel-2 [data-runalyze-panel-action="move-up"], #panel-1 [data-runalyze-panel-action="toggle"]').forEach(button => button.click());
     equal(panelRequests.length, beforeBlocked);
     Runalyze.Options.setSharedView(false);
+    window.fetch = previousFetch;
+    $.ajax = previousAjax;
     Panels.load(1);
     equal(loads.at(-1).target, 'panel-1');
     equal(loads.at(-1).url, 'plugin/1');

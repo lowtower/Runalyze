@@ -96,7 +96,12 @@ test('the privacy of an activity changes without leaving the page', async ({ pag
     await edit.click();
     const before = (await privacy.textContent()).trim();
 
+    const write = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/privacy'));
     await Promise.all([page.waitForEvent('load'), privacy.click()]);
+    const saved = await write;
+    expect(saved.resourceType()).toBe('fetch');
+    expect(saved.headers()['x-requested-with']).toBe('XMLHttpRequest');
+    expect(new URLSearchParams(saved.postData()).get('_token')).toBeTruthy();
 
     expect(page.url()).toBe(address);
     await waitForModules(page);
