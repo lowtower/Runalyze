@@ -268,6 +268,70 @@ test('activity field changes recalculate pace and track manually entered calorie
     await expect(page.locator('#activity_is_track')).toBeHidden();
 });
 
+test('sport selection and activity fieldset preferences use native controls and Fetch', async ({ page }) => {
+    await page.route('**/_internal/service/weather?*', route => route.fulfill({json: {empty: true}}));
+    await page.goto('/activity/new');
+    await waitForApplication(page);
+    await page.waitForFunction(() => window.Runalyze?.ActivityForm);
+    await expect(page.locator('.weatherdata-loading-text')).toBeHidden();
+    const sport = page.locator('#activity_sport');
+    const type = page.locator('#activity_type');
+    const checkEquipment = async () => {
+        const categories = await sport.evaluate(select => JSON.parse(select.selectedOptions[0].dataset.equipmentTypes));
+        await expect(page.locator('#fieldset-equipment')).toBeVisible({visible: categories.length > 0});
+        for (const id of categories) {
+            const category = page.locator('#activity_equipment_' + id);
+            if (await category.count()) {
+                await expect(category.locator('..')).not.toHaveAttribute('hidden');
+            }
+        }
+    };
+    await sport.selectOption({label: 'Running'});
+    await expect(page.locator('#fieldset-distance')).toBeVisible();
+    await expect(page.locator('#activity .only-running')).not.toHaveAttribute('hidden');
+    await expect(page.locator('#activity .only-power')).toHaveAttribute('hidden', '');
+    const runningId = await sport.inputValue();
+    const runningType = type.locator(`option[data-sport="${runningId}"]`).first();
+    await expect(runningType).not.toBeDisabled();
+    await type.selectOption(await runningType.getAttribute('value'));
+
+    await sport.selectOption({label: 'Biking'});
+    await expect(page.locator('#activity .only-running')).toHaveAttribute('hidden', '');
+    await expect(page.locator('#activity .only-power')).not.toHaveAttribute('hidden');
+    await expect(runningType).toBeDisabled();
+    await expect(type).not.toHaveValue(await runningType.getAttribute('value'));
+    await checkEquipment();
+
+    await sport.selectOption({label: 'Gymnastics'});
+    await expect(page.locator('#fieldset-distance')).toBeHidden();
+    await expect(page.locator('#fieldset-weather')).toBeHidden();
+    await checkEquipment();
+    await sport.selectOption({label: 'Running'});
+    await expect(page.locator('#fieldset-distance')).toBeVisible();
+    await expect(page.locator('#fieldset-weather')).toBeVisible();
+    await checkEquipment();
+
+    const fieldset = page.locator('#fieldset-weather');
+    const disclosure = fieldset.locator('legend button');
+    const wasExpanded = await disclosure.getAttribute('aria-expanded');
+    const pending = [];
+    await page.route('**/settings/activity-form/field-visibility', route => {pending.push(route);});
+    await disclosure.click();
+    await expect.poll(() => pending.length).toBe(1);
+    const request = pending[0].request();
+    expect(request.resourceType()).toBe('fetch');
+    expect(request.headers()['x-requested-with']).toBe('XMLHttpRequest');
+    const body = new URLSearchParams(request.postData());
+    expect(body.get('_token')).toBe(await page.locator('#activity').getAttribute('data-activity-form-visibility-token'));
+    expect(body.get('key')).toBe('WEATHER');
+    expect(body.get('value')).toBe(String(wasExpanded !== 'true'));
+    await expect(disclosure).toHaveAttribute('aria-expanded', body.get('value'));
+    const progress = page.getByRole('progressbar', {name: 'Loading', exact: true});
+    await expect(progress).toBeVisible();
+    await pending[0].fulfill({status: 204});
+    await expect(progress).toBeHidden();
+});
+
 test('weather uses native requests and shares progress with legacy requests', async ({ page }) => {
     const weatherRequests = [];
     let holdWeather = false;

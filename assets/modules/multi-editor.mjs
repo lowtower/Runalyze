@@ -34,8 +34,8 @@ export function registerMultiEditorLifecycle() {
 
         const updateContinuation = () => {
             updateMultiEditorContinuation(
-                container.find('#activity[data-activity-form]'),
-                navigation,
+                container[0].querySelector('#activity[data-activity-form]'),
+                navigation[0],
                 navigation[0].dataset.multiEditorContinueLabel
             );
         };
@@ -60,7 +60,7 @@ export function registerMultiEditorLifecycle() {
         });
 
         navigation.on('click', '[data-edit-url]', function () {
-            markCurrentActivity(navigation, $(this));
+            markCurrentActivity(navigation[0], this);
             closeListOnSmallScreens();
             loadActivity(this.dataset.editUrl);
         });
