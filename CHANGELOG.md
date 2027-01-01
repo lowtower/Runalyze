@@ -49,7 +49,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Fixed
 
-- Saving several pace zones with an invalid pace shows the messages next to the fields instead of an error page. The fields show the complete unit, e.g. min/km.
+- Saving several pace zones with an invalid pace shows the messages next to the fields instead of an error page. The fields show the complete unit, e.g. min/km, and accept whole minutes, so 6 becomes 6:00.
 - "Pace" is translated with "Tempo" everywhere in German.
 
 #### Removed

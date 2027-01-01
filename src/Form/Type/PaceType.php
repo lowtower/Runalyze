@@ -63,7 +63,7 @@ class PaceType extends AbstractType
         $value = str_replace(',', '.', trim($value));
 
         if ($unit->isTimeFormat()) {
-            $number = preg_match('/^(\d{1,2}):([0-5]\d)$/D', $value, $matches) === 1 ? 60 * (int) $matches[1] + (int) $matches[2] : 0;
+            $number = preg_match('/^(\d{1,2})(?::([0-5]\d))?$/D', $value, $matches) === 1 ? 60 * (int) $matches[1] + (int) ($matches[2] ?? 0) : 0;
         } else {
             $number = preg_match('/^\d{1,3}(\.\d{1,2})?$/D', $value) === 1 ? (float) $value : 0;
         }
