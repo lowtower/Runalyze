@@ -233,7 +233,7 @@ final class ConfigurationControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $this->assertCount(1, $page->filter('#submit-info'));
-        $this->assertCount(1, $page->filter('#settings-messages a.window[href="/settings/sport"]'));
+        $this->assertCount(1, $page->filter('#settings-messages a:not(.window):not([data-size])[href="/settings/sport"]'));
         $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
         $this->assertSame('imperial', $page->filter('select[name="DISTANCE_UNIT_SYSTEM"] option[selected]')->attr('value'));
 

@@ -13,7 +13,7 @@
                     <li>{% trans %}Nothing changed.{% endtrans %}</li>
                 {% endfor %}
             </ul>
-            <p><a href="{{ url('tools-cleanup') }}" class="underline{{ app.request.xmlHttpRequest ? ' ajax' }}"{% if app.request.xmlHttpRequest %} target="ajax"{% endif %}>{% trans %}Go to database cleanup{% endtrans %}</a></p>
+            <p><a href="{{ url('tools-cleanup') }}" class="underline">{% trans %}Go to database cleanup{% endtrans %}</a></p>
         </twig:Alert>
         {% if app.request.xmlHttpRequest %}<template data-runalyze-command="reload-content"></template>{% endif %}
     {% endif %}

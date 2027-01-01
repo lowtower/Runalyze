@@ -111,7 +111,7 @@ final class EquipmentControllerTest extends AbstractFixturesAwareWebTestCase
 
         $fragment = $client->xmlHttpRequest('GET', '/settings/equipment');
         $this->assertStatusCode(200, $client);
-        $this->assertCount(1, $fragment->filter('a.window[href$="/settings/equipment/category/add"]'));
+        $this->assertCount(1, $fragment->filter('a:not(.window):not([data-size])[href$="/settings/equipment/category/add"]'));
         $this->assertCount(0, $fragment->filter('[data-runalyze-dashboard-url]'));
     }
 

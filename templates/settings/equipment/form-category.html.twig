@@ -34,7 +34,7 @@
                 <ul id="assigned-equipment" class="zebra">
                     {% for entry in equipment %}
                         {# @var entry \App\Entity\Equipment #}
-                        <twig:ListItem :edit_in_overlay="app.request.xmlHttpRequest" :name="entry.name" :edit="url('equipment-edit', {id: entry.id})" :muted="not entry.active">
+                        <twig:ListItem :name="entry.name" :edit="url('equipment-edit', {id: entry.id})" :muted="not entry.active">
                             <twig:block name="details">
                                 {% if entry.additionalKm > 0 %}<span>{{ 'prev. distance'|trans }}: {{ distance(entry.additionalKm, unitSystem.distanceUnit, 0) }}</span>{% endif %}
                                 {% if entry.dateStart %}<span>{{ 'Start of use'|trans }}: {{ entry.dateStart|date('d.m.Y') }}</span>{% endif %}
@@ -48,7 +48,7 @@
                 </ul>
             </twig:Section>
         {% endif %}
-        <twig:Button variant="outline" small icon="plus" class="{{ app.request.xmlHttpRequest ? 'window' : '' }}" href="{{ url('equipment-add', {id: form.vars.data.id}) }}">{{ 'Add an equipment object'|trans }}</twig:Button>
+        <twig:Button variant="outline" small icon="plus" href="{{ url('equipment-add', {id: form.vars.data.id}) }}">{{ 'Add an equipment object'|trans }}</twig:Button>
 
         <twig:DangerZone :ajax="app.request.xmlHttpRequest" :action="url('equipment-category-delete', {id: form.vars.data.id})" token="deleteEquipmentCategory" message="{{ 'If you delete an equipment category all objects in this category and all relations between your activities and these objects will be deleted.'|trans }}" />
     {% endif %}

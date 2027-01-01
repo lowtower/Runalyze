@@ -704,7 +704,8 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $fragment = $client->xmlHttpRequest('GET', '/tools/vo2max-analysis');
 
         $this->assertStatusCode(200, $client);
-        $this->assertCount(1, $fragment->filter('template[data-runalyze-command="set-overlay-big-size"]'));
+        $this->assertCount(0, $fragment->filter('template[data-runalyze-command="set-overlay-big-size"]'));
+        $this->assertStringContainsString('You did not run any races.', $fragment->text());
     }
 
     public function testVo2maxAnalysisOnlyIncludesRacesOwnedByTheActivityAccount(): void

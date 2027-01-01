@@ -94,9 +94,4 @@ final readonly class AnnouncementMessage implements MessageInterface
     {
         return false;
     }
-
-    public function getWindowSizeForInternalLink(): string
-    {
-        return '';
-    }
 }

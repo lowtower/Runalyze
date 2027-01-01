@@ -28,7 +28,6 @@ final class AnnouncementMessageTest extends TestCase
         $this->assertTrue($message->hasLink());
         $this->assertSame('https://example.org/a?b=1&c=2', $message->getLink());
         $this->assertFalse($message->isLinkInternal());
-        $this->assertSame('', $message->getWindowSizeForInternalLink());
         $this->assertSame(1_700_000_000 + 7 * 86400, $notification->getExpirationAt());
     }
 

@@ -33,23 +33,13 @@ body.overlay {
     background: var(--color-base-200);
 
     &.small-window { width: 500px; }
-    &.big-window { width: 96%; }
-
-    &.fullscreen {
-        position: fixed;
-        inset: 0;
-        z-index: 2010;
-        width: 100%;
-        margin: 0;
-        overflow: auto;
-    }
 
     @media (width <= 50rem) {
         width: 100%;
         min-height: 100%;
         margin: 0;
 
-        &:is(.small-window, .big-window) { width: 100%; }
+        &.small-window { width: 100%; }
     }
 }
 
@@ -62,7 +52,6 @@ body.overlay {
 
     @media (width <= 64rem) { inset: 0 0 auto auto; }
 
-    .fullscreen > & { inset: 0 0 auto auto; }
 }
 
 /* A window that was opened directly is an ordinary page. */
@@ -72,12 +61,11 @@ body.overlay {
         position: static;
     }
 
-    #ajax:not(.fullscreen) {
+    #ajax {
         position: static;
         min-height: 0;
         margin: 0 auto 10px;
 
-        &.big-window { width: 100%; }
         #close { display: none; }
     }
 }

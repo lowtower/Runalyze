@@ -364,37 +364,30 @@ try {
     $(document).trigger($.Event('keyup', {key: 'Escape', keyCode: 27}));
     equal(closeCalls, 1);
 
-    const windowLink = $('<a class="window" href="/fixture/window" data-size="big" data-confirm="Continue?">Open</a>').appendTo('#container');
-    let overlayConfirmed = false;
-    window.confirm = () => overlayConfirmed;
+    const windowLink = $('<a class="window" href="#fixture-window">Open</a>').appendTo('#container');
     Runalyze.reinit();
     Runalyze.reinit();
     const beforeWindow = loads.length;
-    windowLink.trigger('click');
+    windowLink[0].click();
+    equal(window.location.hash, '#fixture-window');
     equal(loads.length, beforeWindow);
-    overlayConfirmed = true;
-    windowLink.trigger('click');
+    equal(typeof overlay.toggleFullscreen, 'undefined');
+    equal(typeof overlay.setBigSize, 'undefined');
+
+    overlay.load('/fixture/window', {size: 'small'});
     equal(loads.length, beforeWindow + 1);
     equal(loads.at(-1).target, 'ajax');
     equal(loads.at(-1).url, '/fixture/window');
-    equal(overlay.container().hasClass('big-window'), true);
+    equal(overlay.container().hasClass('small-window'), true);
     equal($('body').hasClass('overlay'), true);
 
-    overlay.toggleFullscreen();
-    equal(overlay.container().hasClass('fullscreen'), true);
-    overlay.setSmallSize();
-    equal(overlay.container().hasClass('small-window'), true);
-    equal(overlay.container().hasClass('fullscreen'), false);
-    overlay.setBigSize();
-    equal(overlay.container().hasClass('small-window'), false);
-    equal(overlay.container().hasClass('big-window'), true);
-
-    overlay.container().html('<div class="glossary"><a href="/fixture/glossary">Glossary</a><a class="external" href="#external">External</a></div>');
+    overlay.container().html('<div class="glossary"><a href="#fixture-glossary">Glossary</a><a class="external" href="#external">External</a></div>');
     Runalyze.reinit();
     const beforeGlossary = loads.length;
-    $('#ajax .glossary a:not(.external)').trigger('click');
-    equal(loads.length, beforeGlossary + 1);
-    equal(loads.at(-1).url, '/fixture/glossary');
+    $('#ajax .glossary a:not(.external)')[0].click();
+    equal(window.location.hash, '#fixture-glossary');
+    equal(loads.length, beforeGlossary);
+    history.replaceState(null, '', location.pathname + location.search);
     overlay.addCloseButton();
     overlay.addCloseButton();
     equal($('#ajax #close').length, 1);
@@ -1044,7 +1037,7 @@ ANIMATION_CHECKS = """
 
         result.dataset.phase = 'waiting for initial opening animation';
         const openingStarted = performance.now();
-        overlay.load('/fixture/edit/42', {size: 'big', latestOnly: true});
+        overlay.load('/fixture/edit/42', {size: 'small', latestOnly: true});
         await resolve(requests.at(-1), edit);
         equal($('#ajax').is(':animated'), true);
         await settle();
@@ -1068,7 +1061,7 @@ ANIMATION_CHECKS = """
         closed();
         result.dataset.phase = 'checking reopen during close animation';
 
-        overlay.load('/fixture/edit/42', {size: 'big', latestOnly: true});
+        overlay.load('/fixture/edit/42', {size: 'small', latestOnly: true});
         await resolve(requests.at(-1), edit);
         await settle();
         $('#gps-results').loadDiv('/fixture/correction');
@@ -1092,7 +1085,7 @@ ANIMATION_CHECKS = """
         equal($('#ajax').hasClass(Runalyze.Options.loadingClass()), false);
         result.dataset.phase = 'checking detached correction response';
 
-        overlay.load('/fixture/edit/42', {size: 'big', latestOnly: true});
+        overlay.load('/fixture/edit/42', {size: 'small', latestOnly: true});
         await resolve(requests.at(-1), edit);
         await settle();
         $('#gps-results').loadDiv('/fixture/correction');
@@ -1212,10 +1205,8 @@ try {
 
         calls.length = 0;
         const overlay = Runalyze.Overlay;
-        overlay.load('/fixture/settings', {size: 'big', success: complete});
-        overlay.toggleFullscreen();
-        equal(overlay.container().hasClass('big-window'), true);
-        equal(overlay.container().hasClass('fullscreen'), true);
+        overlay.load('/fixture/settings', {size: 'small', success: complete});
+        equal(overlay.container().hasClass('small-window'), true);
         await resolve(requests.at(-1), '<p>Settings</p>' + '<template data-runalyze-command="reset-overlay-classes"></template>');
         equal(overlay.container().hasClass('big-window'), false);
         equal(overlay.container().hasClass('small-window'), false);
@@ -1224,22 +1215,15 @@ try {
         equal($('body').hasClass('overlay'), true);
         equal(calls.join(','), 'load,complete');
         equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
-        overlay.setSmallSize();
-        Runalyze.reinit();
-        equal(overlay.container().hasClass('small-window'), true);
         overlay.close();
 
         const bigSizeMarker = '<template data-runalyze-command="set-overlay-big-size"></template>';
         overlay.load('/fixture/vo2max-analysis', {size: 'small'});
-        overlay.toggleFullscreen();
         await resolve(requests.at(-1), '<div class="panel-content">VO2max' + bigSizeMarker + '</div>');
-        equal(overlay.container().hasClass('big-window'), true);
-        equal(overlay.container().hasClass('small-window'), false);
+        equal(overlay.container().hasClass('big-window'), false);
+        equal(overlay.container().hasClass('small-window'), true);
         equal(overlay.container().hasClass('fullscreen'), false);
         equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
-        overlay.setSmallSize();
-        Runalyze.reinit();
-        equal(overlay.container().hasClass('small-window'), true);
         $('#statistics-inner').append(bigSizeMarker);
         Runalyze.reinit();
         equal(overlay.container().hasClass('small-window'), true);
@@ -1598,7 +1582,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         await until(() => window.Runalyze?.isReady());
         const headline = document.getElementById('headline');
-        if (document.querySelector('[data-runalyze-dashboard-url]')) {
+        if (location.pathname.endsWith('/admin.html')) {
             if (headline.closest('#ajax') || document.body.classList.contains('overlay')) {
                 throw new Error('The admin page started inside a dialog');
             }
@@ -1606,14 +1590,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        await until(() => document.querySelector('#ajax.small-window #account-settings'));
-        if (headline.closest('#ajax') || !document.querySelector('#statistics-inner') || !document.querySelector('#panels .panel')) {
-            throw new Error('The dialog replaced part of the dashboard');
-        }
-        document.querySelector('#ajax #close').click();
-        await until(() => !document.body.classList.contains('overlay'));
-        if (!jQuery('#headline, #statistics-inner, #panels .panel').toArray().every(element => jQuery(element).is(':visible'))) {
-            throw new Error('Dashboard content is hidden after closing the dialog');
+        if (!location.pathname.endsWith('/account-settings.html') ||
+            new URLSearchParams(location.search).get('tab') !== 'account' ||
+            !document.querySelector('#main #account-settings') ||
+            document.body.classList.contains('overlay') ||
+            !performance.getEntriesByType('navigation')[0]?.name.endsWith('/account-settings.html?tab=account')) {
+            throw new Error('Account settings did not open as an ordinary page');
         }
         await report({passed: true});
     } catch (error) {
@@ -1637,12 +1619,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             '<div id="panels"><div class="panel">Dashboard panel</div></div></div>' + checks,
             encoding="utf-8",
         )
-        (mount / "account-settings.html").write_text('<div id="account-settings">Account settings</div>', encoding="utf-8")
+        (mount / "account-settings.html").write_text(
+            shell + '<div id="container"><div id="main"><div id="account-settings">Account settings</div></div></div>' + checks,
+            encoding="utf-8",
+        )
         _, responses = run_browser_fixture(browser, directory, "Admin menu")
 
-    dashboard = responses.index(("/runalyze/dashboard.html", 200))
-    dialog = responses.index(("/runalyze/account-settings.html", 200))
-    assert dashboard < dialog, responses
+    assert responses.count(("/runalyze/account-settings.html", 200)) == 1, responses
+    assert ("/runalyze/dashboard.html", 200) not in responses, responses
 
 
 if __name__ == "__main__":
