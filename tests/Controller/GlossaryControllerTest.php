@@ -62,6 +62,6 @@ final class GlossaryControllerTest extends WebTestCase
     {
         $crawler = self::createClient()->request('GET', '/glossary/training-effect');
 
-        $this->assertCount(2, $crawler->filter('.references a.external'));
+        $this->assertCount(3, $crawler->filter('.references a.external'));
     }
 }

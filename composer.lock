@@ -2532,7 +2532,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_glossary.git",
-                "reference": "f3a700f4d370e61dcb55c519c0bdb36b2f164212"
+                "reference": "429bb01d0f73415d47fdfc266029e622127c530f"
             },
             "type": "library",
             "license": [
