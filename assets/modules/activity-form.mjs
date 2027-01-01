@@ -3,7 +3,7 @@ import { createFormatter } from './formatter.mjs';
 import { initializeActivityLaps } from './activity-laps.mjs';
 import { requestJson } from './request-json.mjs';
 
-export function createActivityForm({ $ = globalThis.jQuery, common = commonModule, formatter = createFormatter({ common }) } = {}) {
+export function createActivityForm({ common = commonModule, formatter = createFormatter({ common }) } = {}) {
 
     // Public
 
@@ -42,32 +42,39 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     }
 
     function isWeatherEmpty() {
-        var isConditionUnknown = '1' === findId('weatherid', weather).val();
-        var inputsAreEmpty = weather.find('input').length === weather.find('input').filter(function(){return String($(this).val() ?? '').trim().length === 0;}).length;
-
-        return isConditionUnknown && inputsAreEmpty;
+        return value('weatherid', weather) === '1' &&
+            Array.from(weather?.querySelectorAll('input') ?? []).every(input => input.value.trim() === '');
     }
 
-    function find(selector, baseElement) {
-        return (baseElement || form).find(selector);
+    function findId(name, root = form) {
+        return root?.querySelector('#' + options.baseId + '_' + name);
     }
 
-    function findInput(name, baseElement) {
-        return find('input[name="' + options.baseId + '[' + name + ']"]', baseElement);
+    function value(name, root = form) {
+        return findId(name, root)?.value ?? '';
     }
 
-    function findId(name, baseElement) {
-        return find('#' + options.baseId + '_' + name, baseElement);
+    function setValue(name, inputValue, root = form) {
+        const field = findId(name, root);
+        if (field) {
+            field.value = inputValue ?? '';
+        }
+    }
+
+    function setHidden(root, selector, hidden) {
+        for (const element of root?.querySelectorAll(selector) ?? []) {
+            element.hidden = hidden;
+        }
     }
 
     function initialUpdates() {
         updateRaceDependentVisibilities();
         updateAvailableEquipmentWithRespectToDate();
-        updateVisibilitiesAndDefaultValuesForSport(findId('sport').find(':selected:first'), true);
+        updateVisibilitiesAndDefaultValuesForSport(findId('sport')?.selectedOptions[0], true);
 
         updatePace();
 
-        if (!(parseInt(findInput('kcal').val()) > 0)) {
+        if (!(parseInt(value('kcal')) > 0)) {
             updateCalories();
         }
 
@@ -78,7 +85,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
                 hideAndUnsetWeatherInputs();
             }
         } else {
-            updateWeatherAttribution(findId('weatherSource').val());
+            updateWeatherAttribution(value('weatherSource'));
         }
 
         hideSelectedDataSeriesAfterSubmit();
@@ -96,7 +103,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
                 if (!field.selectedOptions?.length) {
                     return;
                 }
-                updateVisibilitiesAndDefaultValuesForSport($(field.selectedOptions[0]));
+                updateVisibilitiesAndDefaultValuesForSport(field.selectedOptions[0]);
                 if (options.calculateCalories) {
                     updateCalories();
                 }
@@ -104,7 +111,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
                 break;
             case 'time_date':
                 updateAvailableEquipmentWithRespectToDate();
-                if (options.loadWeather && findInput('weatherSource').val()?.length) {
+                if (options.loadWeather && value('weatherSource').length) {
                     tryToLoadWeatherData(false);
                 }
                 break;
@@ -124,7 +131,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
                 }
                 break;
             case 'kcal':
-                findId('kcalSource').val('manual');
+                setValue('kcalSource', 'manual');
                 break;
         }
     }
@@ -139,150 +146,155 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
             return;
         }
 
-        if (weather[0]?.contains(button)) {
+        if (weather?.contains(button)) {
             if (button.matches('.weatherdata-button-load')) {
                 tryToLoadWeatherData();
             } else if (button.matches('.weatherdata-button-edit')) {
-                weather.find('.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove').prop('hidden', false);
-                weather.find('.weatherdata-none-text, .weatherdata-button-edit').prop('hidden', true);
+                setHidden(weather, '.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove', false);
+                setHidden(weather, '.weatherdata-none-text, .weatherdata-button-edit', true);
             } else if (button.matches('.weatherdata-button-remove')) {
                 hideAndUnsetWeatherInputs();
             }
         } else if (button.matches('.route-name-load')) {
-            loadRouteName($(button));
+            loadRouteName(button);
         }
     }
 
     async function loadRouteName(button) {
-        const status = form.find('.route-name-status');
+        const status = form.querySelector('.route-name-status');
         const routeName = findId('routename');
         const notes = findId('notes');
-
-        const url = button.data('url');
-        const token = button.data('csrf-token');
-        if (!url || !token) {
+        const { url, csrfToken, loadingText, errorText } = button.dataset;
+        if (!url || !csrfToken || !status || !notes || !routeName) {
             return;
         }
 
-        button.prop('disabled', true);
-        notes.prop('readonly', true);
-        status.text(button.data('loading-text'));
+        button.disabled = true;
+        notes.readOnly = true;
+        status.textContent = loadingText;
 
         try {
-            const data = await requestJson(button[0].ownerDocument.defaultView, url, {
+            const data = await requestJson(button.ownerDocument.defaultView, url, {
                 method: 'POST',
-                body: new URLSearchParams({ _token: token, notes: notes.val() ?? '' })
+                body: new URLSearchParams({ _token: csrfToken, notes: notes.value })
             });
             if (!data) {
                 return;
             }
 
             if (data.routeName) {
-                routeName.val(data.routeName);
+                routeName.value = data.routeName;
             }
-
             if (data.notes) {
-                notes.val(data.notes);
+                notes.value = data.notes;
             }
-
-            status.text(data.message);
+            status.textContent = data.message ?? '';
         } catch {
-            status.text(button.data('error-text'));
+            status.textContent = errorText;
         } finally {
-            button.prop('disabled', false);
-            notes.prop('readonly', false);
+            button.disabled = false;
+            notes.readOnly = false;
         }
     }
 
-    function updateVisibilitiesAndDefaultValuesForSport(elem, initial) {
-        var sportId = elem.val(),
-            elemType = findId('type'),
-            kcal = parseInt(elem.data('energy')) || false,
-            internal = parseInt(elem.data('internal')) || false,
-            equipmentTypes = elem.data('equipment-types');
+    function updateVisibilitiesAndDefaultValuesForSport(option, initial = false) {
+        if (!option) {
+            return;
+        }
 
-        if (kcal > 0)
+        const sportId = option.value;
+        const data = option.dataset;
+        const type = findId('type');
+        const kcal = Number.parseInt(data.energy, 10);
+        if (kcal > 0) {
             caloriesPerHour = kcal;
+        }
+        currentPaceUnit = Number(data.speed);
 
-        currentPaceUnit = elem.data('speed');
+        setHidden(form, '.only-running', data.internal !== '1');
+        setHidden(form, '.only-not-running', data.internal === '1');
+        setHidden(form, '.only-power', data.power !== '1');
+        setHidden(form, '.only-outside', data.outside !== '1');
+        setHidden(form, '.only-distances', data.distances !== '1');
 
-        form.find('.only-running').toggle(internal === 1);
-        form.find('.only-not-running').toggle(internal !== 1);
-        form.find('.only-power').toggle(elem.data('power') === 1);
-        form.find('.only-outside').toggle(elem.data('outside') === 1);
-        form.find('.only-distances').toggle(elem.data('distances') === 1);
+        for (const control of form.querySelectorAll('.only-specific-sports')) {
+            const available = control.classList.contains('only-sport-' + sportId);
+            control.toggleAttribute('disabled', !available);
+            control.hidden = !available;
+        }
 
-        elemType.find('option:not([value=""])').attr('disabled', true).hide();
-        elemType.find('option[data-sport=' + sportId + ']').attr('disabled', false).show();
-        form.find('.only-specific-sports:not(.only-sport-' + sportId + ')').attr('disabled', true).hide();
-        $('.only-specific-sports.only-sport-' + sportId).attr('disabled', false).show();
-
-        if (elemType.find('option:selected').attr('disabled')) {
-            elemType.find('option:selected').attr('selected', false);
-            elemType.find('option[data-sport=all]').attr('selected', false);
+        if (type) {
+            for (const entry of type.options) {
+                if (entry.value !== '') {
+                    const available = entry.dataset.sport === sportId;
+                    entry.disabled = !available;
+                    entry.hidden = !available;
+                }
+            }
+            if (type.selectedOptions[0]?.disabled) {
+                type.value = '';
+            }
+            if (type.parentElement) {
+                type.parentElement.hidden = !Array.from(type.options).some(entry => entry.value !== '' && !entry.disabled);
+            }
+            if (options.isNew) {
+                const defaultType = Array.from(type.options).find(entry => entry.value === data.activityType && !entry.disabled);
+                type.value = defaultType?.value ?? '';
+            }
         }
 
         if (!initial) {
-            findId('is_public').prop('checked', !parseInt(elem.data('privacy')));
+            const privacy = findId('is_public');
+            if (privacy) {
+                privacy.checked = data.privacy !== '1';
+            }
         }
 
-        elemType.parent().toggle(elemType.find('option[value!=""]:not(:disabled)').length > 0);
-
-        updateDefaultType(elemType, elem.attr('data-activity-type'));
-
-        if (equipmentTypes.length) {
-            equipment.find('#' + options.baseId + '_equipment > *').hide();
-
-            equipmentTypes.forEach(function (id) {
-                equipment.find('#' + options.baseId + '_equipment_' + id).parent().show();
-            });
-
-            equipment.show();
-        } else {
-            equipment.hide();
-        }
-    }
-
-    function updateDefaultType(elemType, defaultId) {
-        if (options.isNew) {
-            elemType.find('option:selected').attr('selected', false);
-            elemType.find('option[value="' + defaultId + '"]').prop('selected', true);
+        if (equipment) {
+            const equipmentTypes = JSON.parse(data.equipmentTypes || '[]');
+            for (const category of findId('equipment', equipment)?.children ?? []) {
+                category.hidden = true;
+            }
+            for (const id of equipmentTypes) {
+                const category = findId('equipment_' + id, equipment)?.parentElement;
+                if (category) {
+                    category.hidden = false;
+                }
+            }
+            equipment.hidden = equipmentTypes.length === 0;
         }
     }
 
     function updateAvailableEquipmentWithRespectToDate() {
-        var date = common.parseDate(findId('time_date').val(), 'yyyy-mm-dd').getTime();
-
-        form.find('.depends-on-date option, .depends-on-date input').each(function(){
-            var available = date == 0 || (
-                    !($(this).data('start') && common.parseDate($(this).data('start')) > date) &&
-                    !($(this).data('end') && common.parseDate($(this).data('end')) < date)
-                );
-
-            $(this).attr('disabled', !available).toggle(available);
-            $(this).attr('hidden', !available).toggle(available);
-
-            if (!$(this).is('option')) {
-                $(this).parent().toggle(available);
-            }
-
-            if (!available) {
-                if ($(this).is('option')) {
-                    $(this).prop('selected', false);
-                } else {
-                    $(this).prop('checked', false);
+        const date = common.parseDate(value('time_date'), 'yyyy-mm-dd').getTime();
+        for (const control of form.querySelectorAll('.depends-on-date option, .depends-on-date input')) {
+            const { start, end } = control.dataset;
+            const available = date === 0 || !(
+                (start && common.parseDate(start) > date) ||
+                (end && common.parseDate(end) < date)
+            );
+            control.disabled = !available;
+            control.hidden = !available;
+            if (control.matches('option')) {
+                if (!available) {
+                    control.selected = false;
+                }
+            } else {
+                control.parentElement.hidden = !available;
+                if (!available) {
+                    control.checked = false;
                 }
             }
-        });
+        }
     }
 
     function updateCalories() {
-        findId('kcalSource').val('estimated');
-        findId('kcal').val(estimateCaloriesFromHeartRate() || Math.round(Number(caloriesPerHour) * getTimeInHours()));
+        setValue('kcalSource', 'estimated');
+        setValue('kcal', estimateCaloriesFromHeartRate() || Math.round(Number(caloriesPerHour) * getTimeInHours()));
     }
 
     function estimateCaloriesFromHeartRate() {
-        const heartRate = Number(findId('pulseAvg').val());
+        const heartRate = Number(value('pulseAvg'));
         const model = options.heartRateEnergyModel;
 
         if (!model || !(heartRate > 0)) {
@@ -299,18 +311,26 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
 
         var paceObject = formatter.getPaceObject(d > 0.0 ? s / d : 0.0, currentPaceUnit);
 
-        elem.val(paceObject.string);
-        elem.next().text(paceObject.shortAppendix);
+        if (elem) {
+            elem.value = paceObject.string;
+            if (elem.nextElementSibling) {
+                elem.nextElementSibling.textContent = paceObject.shortAppendix;
+            }
+        }
     }
 
     function updateWeatherAttribution(id, locationDetails = []) {
-        const target = weather.find('.weatherdata-source').empty();
-        const template = weather.find('template[data-weather-attribution]').toArray()
+        const target = weather?.querySelector('.weatherdata-source');
+        if (!target) {
+            return;
+        }
+        target.replaceChildren();
+        const template = Array.from(weather.querySelectorAll('template[data-weather-attribution]'))
             .find(element => element.dataset.weatherAttribution === String(id));
         if (template) {
             target.append(template.content.cloneNode(true));
             if (locationDetails.length > 0) {
-                target.append(template.ownerDocument.createTextNode(' (' + locationDetails.join(', ') + ')'));
+                target.append(' (' + locationDetails.join(', ') + ')');
             }
         }
     }
@@ -331,54 +351,58 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
                 }
             }
 
-            findId('weatherid', weather).val('' + data.weatherid);
-            findId('temperature', weather).val(Math.round('1' == findId('temperature', weather).data('is-fahrenheit') ? data.temperature * 1.8 + 32.0 : data.temperature));
-            findId('wind_speed', weather).val(Math.round(data.wind_speed / findId('wind_speed', weather).data('base-unit-factor')));
-            findId('wind_deg', weather).val(data.wind_deg);
-            findId('humidity', weather).val(data.humidity);
-            findId('pressure', weather).val(data.pressure);
+            setValue('weatherid', data.weatherid, weather);
+            setValue('temperature', Math.round(findId('temperature', weather)?.dataset.isFahrenheit === '1' ? data.temperature * 1.8 + 32.0 : data.temperature), weather);
+            setValue('wind_speed', Math.round(data.wind_speed / Number(findId('wind_speed', weather)?.dataset.baseUnitFactor)), weather);
+            setValue('wind_deg', data.wind_deg, weather);
+            setValue('humidity', data.humidity, weather);
+            setValue('pressure', data.pressure, weather);
             updateWeatherAttribution(data.source.id, locationDetails);
-            findId('weatherSource', weather).val(data.source.id);
+            setValue('weatherSource', data.source.id, weather);
         }
     }
 
     function updateRaceDependentVisibilities(val) {
         if (typeof val === "undefined") {
-            val = findId('is_race').prop('checked');
+            val = findId('is_race')?.checked;
         }
 
-        form.find('.only-race').toggle(val);
+        setHidden(form, '.only-race', !val);
     }
     function buildWeatherDiagnostics(sources) {
         if (!sources || !sources.length) {
             return null;
         }
 
-        const list = $('<ul>').addClass('weatherdata-diagnostics');
-        sources.forEach(function(entry) {
-            var sourceLabel = weatherSourceLabels[entry.source] || entry.source;
-            var reasonLabel = options.weatherReasons[entry.reason] || entry.reason;
-
-            $('<li>').append($('<strong>').text(sourceLabel), document.createTextNode(': ' + reasonLabel)).appendTo(list);
-        });
-
+        const document = form.ownerDocument;
+        const list = document.createElement('ul');
+        list.className = 'weatherdata-diagnostics';
+        for (const entry of sources) {
+            const item = document.createElement('li');
+            const label = document.createElement('strong');
+            label.textContent = weatherSourceLabels[entry.source] || entry.source;
+            item.append(label, ': ' + (options.weatherReasons[entry.reason] || entry.reason));
+            list.append(item);
+        }
         return list;
     }
 
     function clearWeatherDiagnostics() {
-        weather.find('.weatherdata-none-text .weatherdata-diagnostics').remove();
+        for (const diagnostics of weather?.querySelectorAll('.weatherdata-none-text .weatherdata-diagnostics') ?? []) {
+            diagnostics.remove();
+        }
     }
 
     async function tryToLoadWeatherData(hideIfRequestFails = true) {
         const requestVersion = ++weatherRequestVersion;
         clearWeatherDiagnostics();
 
-        weather.find('.weatherdata-loading-text').prop('hidden', false);
-        weather.find('.weatherdata-none-text').prop('hidden', true);
+        setHidden(weather, '.weatherdata-loading-text', false);
+        setHidden(weather, '.weatherdata-none-text', true);
 
         var args = [];
 
-        let date = new Date(findId('time_date').val() + 'T' + findId('time_time').val());
+        let date = new Date(value('time_date') + 'T' + value('time_time'));
         if (Number.isNaN(date.getTime())) {
             date = new Date();
         } else {
@@ -394,38 +418,38 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         // Preserve the weather API's local date parameter and minute precision.
         args.push('date=' + date.getFullYear() + '-' + (date.getMonth() + 1) + '-' + date.getDate() + 'T' + date.getHours() + ':' + date.getMinutes());
 
-        var startCoords = findId('start-coordinates').val();
+        var startCoords = value('start-coordinates');
 
         if (startCoords && startCoords.length) {
             args.push('latlng=' + startCoords);
         }
 
         try {
-            const data = await requestJson(form[0].ownerDocument.defaultView, '_internal/service/weather?' + args.join('&'));
+            const data = await requestJson(form.ownerDocument.defaultView, '_internal/service/weather?' + args.join('&'));
             if (requestVersion !== weatherRequestVersion) {
                 return;
             }
             if (!data) {
-                weather.find('.weatherdata-loading-text').prop('hidden', true);
+                setHidden(weather, '.weatherdata-loading-text', true);
                 return;
             }
 
             if (!data.empty) {
                 updateWeatherDataFrom(data);
 
-                weather.find('.weatherdata-none-text, .weatherdata-button-edit, .weatherdata-loading-text').prop('hidden', true);
-                weather.find('.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove').prop('hidden', false);
+                setHidden(weather, '.weatherdata-none-text, .weatherdata-button-edit, .weatherdata-loading-text', true);
+                setHidden(weather, '.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove', false);
             } else {
-                weather.find('.weatherdata-loading-text').prop('hidden', true);
+                setHidden(weather, '.weatherdata-loading-text', true);
 
                 const diagnostics = buildWeatherDiagnostics(data.sources);
                 if (diagnostics) {
-                    weather.find('.weatherdata-none-text').append(diagnostics);
+                    weather.querySelector('.weatherdata-none-text')?.append(diagnostics);
                 }
 
                 if (hideIfRequestFails) {
-                    weather.find('.weatherdata-none-text, .weatherdata-button-edit').prop('hidden', false);
-                    weather.find('.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove').prop('hidden', true);
+                    setHidden(weather, '.weatherdata-none-text, .weatherdata-button-edit', false);
+                    setHidden(weather, '.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove', true);
                 }
             }
         } catch {
@@ -433,11 +457,11 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
                 return;
             }
 
-            weather.find('.weatherdata-loading-text').prop('hidden', true);
+            setHidden(weather, '.weatherdata-loading-text', true);
 
             if (hideIfRequestFails) {
-                weather.find('.weatherdata-none-text, .weatherdata-button-edit').prop('hidden', false);
-                weather.find('.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove').prop('hidden', true);
+                setHidden(weather, '.weatherdata-none-text, .weatherdata-button-edit', false);
+                setHidden(weather, '.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove', true);
             }
         }
     }
@@ -445,23 +469,25 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     function hideAndUnsetWeatherInputs() {
         ++weatherRequestVersion;
         clearWeatherDiagnostics();
-        weather.find('.weatherdata-loading-text').prop('hidden', true);
-        weather.find('.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove').prop('hidden', true);
-        weather.find('.weatherdata-none-text, .weatherdata-button-edit').prop('hidden', false);
+        setHidden(weather, '.weatherdata-loading-text', true);
+        setHidden(weather, '.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove', true);
+        setHidden(weather, '.weatherdata-none-text, .weatherdata-button-edit', false);
 
-        findId('weatherid', weather).val('1');
-        weather.find('input').val('');
-        weather.find('.weatherdata-source').empty();
+        setValue('weatherid', '1', weather);
+        for (const input of weather?.querySelectorAll('input') ?? []) {
+            input.value = '';
+        }
+        weather?.querySelector('.weatherdata-source')?.replaceChildren();
     }
 
     function hideSelectedDataSeriesAfterSubmit() {
-        form.find("#fieldset-remove-data-series input:checked").each(function(){
-            $(this).parent().hide();
-        });
+        for (const input of form.querySelectorAll('#fieldset-remove-data-series input:checked')) {
+            input.parentElement.hidden = true;
+        }
     }
 
     function getDistance() {
-        return stringToDistance(findId('distance').val());
+        return stringToDistance(value('distance'));
     }
 
     function getTimeInHours() {
@@ -469,45 +495,45 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     }
 
     function getTimeInSeconds() {
-        return common.stringToSeconds(findId('s').val());
+        return common.stringToSeconds(value('s'));
     }
 
     function stringToDistance(string) {
-        return Number(string.replace(',', '.')) * form.find('input[name=distance-to-km-factor]').val();
+        return Number(string.replace(',', '.')) * Number(form.querySelector('input[name=distance-to-km-factor]')?.value);
     }
 
     // Public Methods
 
     self.setOptions = function(opt) {
-        options = $.extend({}, options, opt);
+        options = { ...options, ...opt };
     };
 
     self.init = function(elem, opt) {
         ++weatherRequestVersion;
         form = elem;
-        weather = elem.find('#fieldset-weather');
-        equipment = elem.find('#fieldset-equipment');
+        weather = elem.querySelector('#fieldset-weather');
+        equipment = elem.querySelector('#fieldset-equipment');
         self.setOptions(opt);
 
         formHandlers?.abort();
         formHandlers = new AbortController();
         const signal = formHandlers.signal;
-        elem[0].addEventListener('change', handleFieldChange, { signal });
-        elem[0].addEventListener('click', handleFormClick, { signal });
+        elem.addEventListener('change', handleFieldChange, { signal });
+        elem.addEventListener('click', handleFormClick, { signal });
         initializeActivityLaps({
-            fieldset: elem[0].querySelector('#fieldset-splits'),
+            fieldset: elem.querySelector('#fieldset-splits'),
             baseId: options.baseId,
             distanceToKilometers: stringToDistance,
             timeToSeconds: common.stringToSeconds,
             onSum(distance, duration) {
-                findId('s').val(common.secondsToString(duration));
-                findId('distance').val(distance.toFixed(2));
+                setValue('s', common.secondsToString(duration));
+                setValue('distance', distance.toFixed(2));
                 updatePace();
             },
             signal
         });
 
-        options.canLoadWeather = weather.find('.weatherdata-button-load').length > 0;
+        options.canLoadWeather = Boolean(weather?.querySelector('.weatherdata-button-load'));
 
         initialUpdates();
     };
