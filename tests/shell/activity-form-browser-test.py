@@ -104,26 +104,65 @@ try {
     equal($('#pace-unit').text(), '/km');
     equal($('#activity_kcal').val(), '500');
     equal($('#activity_kcalSource').val(), 'estimated');
-    $('#activity_kcal').val('510').trigger('change');
+    const change = element => element.dispatchEvent(new Event('change', {bubbles: true}));
+    const originalCalories = document.getElementById('activity_kcal');
+    const replacementCalories = originalCalories.cloneNode(true);
+    originalCalories.replaceWith(replacementCalories);
+    replacementCalories.value = '510';
+    change(replacementCalories);
     equal($('#activity_kcalSource').val(), 'manual');
-    $('#activity_s').val('1:00:00').trigger('change');
+    change($('#activity_s').val('1:00:00')[0]);
     equal($('#activity_pace').val(), '6:00');
+    const externalDuration = document.createElement('input');
+    externalDuration.id = 'activity_s';
+    externalDuration.value = '3:00:00';
+    document.body.append(externalDuration);
+    change(externalDuration);
+    equal($('#activity_pace').val(), '6:00');
+    externalDuration.remove();
     equal($('#activity_kcal').val(), '600');
     equal($('#activity_kcalSource').val(), 'estimated');
-    $('#activity_pulseAvg').val('150').trigger('change');
+    const sport = document.getElementById('activity_sport');
+    const bike = new Option('Biking', '2');
+    Object.assign(bike.dataset, {energy: '400', internal: '2', equipmentTypes: '[]', speed: '6',
+        power: '1', outside: '1', distances: '1', privacy: '1', activityType: ''});
+    sport.add(bike);
+    sport.value = '2';
+    change(sport);
+    equal($('#activity_pace').val(), '10.0');
+    equal($('#pace-unit').text(), 'km/h');
+    equal($('#activity_kcal').val(), '400');
+    sport.value = '1';
+    change(sport);
+    equal($('#activity_pace').val(), '6:00');
+    equal($('#activity_kcal').val(), '600');
+    change($('#activity_pulseAvg').val('150')[0]);
     equal($('#activity_kcal').val(), '600');
     activityForm.setOptions({heartRateEnergyModel: {offset: -500, slope: 9}});
-    $('#activity_pulseAvg').trigger('change');
+    change($('#activity_pulseAvg')[0]);
     equal($('#activity_kcal').val(), '850');
-    $('#activity_pulseAvg').val('50').trigger('change');
+    change($('#activity_pulseAvg').val('50')[0]);
     equal($('#activity_kcal').val(), '600');
-    $('#activity_pulseAvg').val('').trigger('change');
+    change($('#activity_pulseAvg').val('')[0]);
     equal($('#activity_kcal').val(), '600');
     activityForm.setOptions({heartRateEnergyModel: null});
-    $('#activity_is_race').prop('checked', true).trigger('change');
+    change($('#activity_is_race').prop('checked', true)[0]);
     equal($('.only-race').css('display'), 'block');
-    $('#activity_is_race').prop('checked', false).trigger('change');
+    change($('#activity_is_race').prop('checked', false)[0]);
     equal($('.only-race').css('display'), 'none');
+    const datedEquipment = document.createElement('div');
+    datedEquipment.className = 'depends-on-date';
+    datedEquipment.innerHTML = '<label><input type="checkbox" data-start="2025-02-14" checked>Equipment</label>';
+    document.getElementById('fieldset-equipment').append(datedEquipment);
+    const availableEquipment = datedEquipment.querySelector('input');
+    change($('#activity_time_date').val('2025-02-13')[0]);
+    equal(availableEquipment.disabled, true);
+    equal(availableEquipment.checked, false);
+    change($('#activity_time_date').val('2025-02-14')[0]);
+    equal(availableEquipment.disabled, false);
+    equal(availableEquipment.checked, false);
+    datedEquipment.remove();
+    change($('#activity_time_date').val('2025-02-13')[0]);
     equal(document.querySelectorAll('template.split-prototype').length, 1);
     document.querySelector('.add-split').click();
     const firstSplit = $('.splits li:first');
@@ -185,7 +224,9 @@ try {
     const globalsBeforeWeather = Object.fromEntries(['elements', 'min', 'i', 'tt'].map(
         name => [name, Object.prototype.hasOwnProperty.call(window, name)]
     ));
-    $('.weatherdata-button-load').trigger('click');
+    const weatherButton = document.querySelector('.weatherdata-button-load');
+    weatherButton.replaceWith(weatherButton.cloneNode(true));
+    document.querySelector('.weatherdata-button-load').click();
     equal(request, '_internal/service/weather?date=2025-2-13T10:31');
     for (const name of ['elements', 'min', 'i', 'tt']) {
         equal(Object.prototype.hasOwnProperty.call(window, name), globalsBeforeWeather[name]);
@@ -198,35 +239,35 @@ try {
     };
     checkPlaceholder();
     response = {empty: true, sources: [{source: 'openweathermap', reason: 'rate_limited'}]};
-    $('.weatherdata-button-load').trigger('click');
+    document.querySelector('.weatherdata-button-load').click();
     equal($('.weatherdata-diagnostics li').length, 1);
     equal($('.weatherdata-diagnostics li').text(), 'OpenWeatherMap: Abfragelimit überschritten');
     checkPlaceholder();
 
     for (const emptyResponse of [{empty: true}, {empty: true, sources: []}]) {
         response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
-        $('.weatherdata-button-load').trigger('click');
+        document.querySelector('.weatherdata-button-load').click();
         equal($('.weatherdata-diagnostics li').length, 1);
         response = emptyResponse;
-        $('.weatherdata-button-load').trigger('click');
+        document.querySelector('.weatherdata-button-load').click();
         equal($('.weatherdata-diagnostics').length, 0);
         equal($('.weatherdata-none-text').prop('hidden'), false);
         checkPlaceholder();
     }
 
     response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
-    $('.weatherdata-button-load').trigger('click');
+    document.querySelector('.weatherdata-button-load').click();
     equal($('.weatherdata-diagnostics li').length, 1);
     networkFailure = true;
-    $('.weatherdata-button-load').trigger('click');
+    document.querySelector('.weatherdata-button-load').click();
     equal($('.weatherdata-diagnostics').length, 0);
     equal($('.weatherdata-none-text').prop('hidden'), false);
     checkPlaceholder();
     networkFailure = false;
 
-    $('.weatherdata-button-load').trigger('click');
+    document.querySelector('.weatherdata-button-load').click();
     equal($('.weatherdata-diagnostics li').length, 1);
-    $('.weatherdata-button-remove').trigger('click');
+    document.querySelector('.weatherdata-button-remove').click();
     equal($('.weatherdata-diagnostics').length, 0);
     equal($('.weatherdata-none-text').prop('hidden'), false);
     checkPlaceholder();
@@ -237,7 +278,7 @@ try {
         $('#activity_time_date').val(date);
         $('#activity_time_time').val(time);
         $('#activity_s').val(duration);
-        $('.weatherdata-button-load').trigger('click');
+        document.querySelector('.weatherdata-button-load').click();
         equal(request, '_internal/service/weather?date=' + expected);
     };
     for (const [duration, expected] of [
@@ -279,21 +320,21 @@ try {
     $('#activity_time_date').val('invalid');
     $('#activity_s').val('4:00:00');
     const before = formatDate(new Date());
-    $('.weatherdata-button-load').trigger('click');
+    document.querySelector('.weatherdata-button-load').click();
     const after = formatDate(new Date());
     equal([before, after].some(value => request === '_internal/service/weather?date=' + value), true);
     checkMidpoint('2025-02-13', '10:00', '1:02:59', '2025-2-13T10:31');
 
     const markup = '<b data-weather-test>untrusted</b>';
     response = {empty: true, sources: [{source: markup, reason: markup}]};
-    $('.weatherdata-button-load').trigger('click');
+    document.querySelector('.weatherdata-button-load').click();
     equal($('.weatherdata-diagnostics li').text(), markup + ': ' + markup);
     equal($('.weatherdata-diagnostics strong').text(), markup);
     equal($('[data-weather-test]').length, 0);
 
     response = {empty: false, weatherid: 1, temperature: 18, source: {id: 2, name: markup},
         location: {name: markup}};
-    $('.weatherdata-button-load').trigger('click');
+    document.querySelector('.weatherdata-button-load').click();
     equal($('.weatherdata-source').text(), 'Source of weather data: internal database (' + markup + ')');
     equal($('[data-weather-test]').length, 0);
     equal($('#activity_temperature').val(), '18');
@@ -312,7 +353,7 @@ try {
         [{lat: 52.26}, '']
     ]) {
         response.location = location;
-        $('.weatherdata-button-load').trigger('click');
+        document.querySelector('.weatherdata-button-load').click();
         equal($('.weatherdata-source').text(), 'Source of weather data: internal database' + (expected ? ' (' + expected + ')' : ''));
     }
 
@@ -329,7 +370,7 @@ try {
     ]) {
         response.source = {id, name: markup};
         response.location = {};
-        $('.weatherdata-button-load').trigger('click');
+        document.querySelector('.weatherdata-button-load').click();
         equal($('.weatherdata-source').text(), label ? 'Source of weather data: ' + label : '');
         equal($('.weatherdata-source a').length, url ? 1 : 0);
         if (url) equal($('.weatherdata-source a').attr('href'), url);
@@ -340,12 +381,12 @@ try {
     response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
     for (const fail of [false, true]) {
         networkFailure = fail;
-        $('#activity_time_date').trigger('change');
+        change($('#activity_time_date')[0]);
         equal($('.weatherdata-source').prop('hidden'), false);
         equal($('#activity_temperature').val(), '18');
         equal($('.weatherdata-loading-text').prop('hidden'), true);
     }
-    $('.weatherdata-button-load').trigger('click');
+    document.querySelector('.weatherdata-button-load').click();
     equal($('.weatherdata-source').prop('hidden'), true);
     equal($('.weatherdata-button-edit').prop('hidden'), false);
     equal($('.weatherdata-diagnostics').length, 0);
@@ -366,14 +407,19 @@ try {
         equal($('.route-name-load').prop('disabled'), status === 'Searching');
         equal($('#activity_notes').prop('readonly'), status === 'Searching');
     };
-    $('.route-name-load').trigger('click');
+    const routeButton = document.querySelector('.route-name-load');
+    routeButton.replaceWith(routeButton.cloneNode(true));
+    document.querySelector('.route-name-load').click();
     checkRouteName('Old name', 'My note', 'Searching');
+    const startedRequest = routeNameRequest;
+    document.querySelector('.route-name-load').click();
+    equal(routeNameRequest, startedRequest);
     routeNameRequest.reject();
     checkRouteName('Old name', 'My note', 'Failed');
-    $('.route-name-load').trigger('click');
+    document.querySelector('.route-name-load').click();
     routeNameRequest.resolve({message: 'Not found'});
     checkRouteName('Old name', 'My note', 'Not found');
-    $('.route-name-load').trigger('click');
+    document.querySelector('.route-name-load').click();
     routeNameRequest.resolve({routeName: '<b>New</b> name', notes: 'My note and hut', message: 'Filled in'});
     checkRouteName('<b>New</b> name', 'My note and hut', 'Filled in');
     $.post = originalPost;
@@ -385,7 +431,7 @@ try {
         return {fail(handler) { entry.reject = handler; }};
     };
     const loadWeather = () => {
-        $('.weatherdata-button-load').trigger('click');
+        document.querySelector('.weatherdata-button-load').click();
         return pending.shift();
     };
     const weatherResponse = (temperature, id) => ({
@@ -451,14 +497,14 @@ try {
     ]) {
         loadWeather().resolve(weatherResponse(25, 5));
         const outstanding = loadWeather();
-        $('.weatherdata-button-remove').trigger('click');
+        document.querySelector('.weatherdata-button-remove').click();
         checkRemovedWeather();
         complete(outstanding);
         checkRemovedWeather();
     }
 
     older = loadWeather();
-    $('.weatherdata-button-remove').trigger('click');
+    document.querySelector('.weatherdata-button-remove').click();
     newer = loadWeather();
     older.resolve(weatherResponse(13, 4));
     equal($('.weatherdata-loading-text').prop('hidden'), false);
@@ -495,6 +541,14 @@ try {
         activityForm.init(replacementForm, {isNew: false, loadWeather: false});
         checkWeather(35, label);
     }
+    const currentForm = $('#activity');
+    activityForm.init(currentForm, {isNew: false, loadWeather: true});
+    activityForm.init(currentForm, {isNew: false, loadWeather: true});
+    equal(pending.length, 0);
+    change(currentForm.find('#activity_time_date').val('2025-02-14')[0]);
+    equal(pending.length, 1);
+    pending.shift().resolve(weatherResponse(36, 5));
+    checkWeather(36, 'Open-Meteo (CC BY 4.0)');
 
 
     $('body').append('<table id="ajax-navigation"><tbody>' +
@@ -519,7 +573,7 @@ try {
     equal(navigation.find('tr.highlight').hasClass('edited'), false);
     equal(multiForm.find('#activity_next-multi-editor').val(), '30');
     equal(multiForm.find('input[type=submit]').val(), continueLabel);
-    multiForm.find('#activity_s').val('1:00:00').trigger('change');
+    change(multiForm.find('#activity_s').val('1:00:00')[0]);
     equal(multiForm.find('#activity_kcal').val(), '123');
     equal(pending.length, 0);
 
