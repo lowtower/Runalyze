@@ -186,3 +186,35 @@ test('the map loads and toggles fullscreen from the keyboard without jQuery', as
     await expect(page.locator('#test-map')).not.toHaveClass(/fullscreen/);
     expect(await page.evaluate(() => [typeof window.$, typeof window.jQuery])).toEqual(['undefined', 'undefined']);
 });
+
+test.describe('map controls on touch screens', () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+    test('fullscreen follows the device theme and respects the account override', async ({ page }) => {
+        await page.emulateMedia({ colorScheme: 'light' });
+        await page.route('https://*.openstreetmap.org/**', route => route.fulfill({ body: '' }));
+        await openFixture(page, '<div id="test-map" class="map" data-runalyze-map="{}"></div>');
+        for (const path of build.entryPoints.ui.css) {
+            await page.addStyleTag({ url: '/' + path });
+        }
+
+        const button = page.locator('#test-map button.leaflet-control-zoom-full');
+        const tiles = page.locator('#test-map .leaflet-tile-pane');
+        if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+            await expect(button).toHaveCSS('width', '44px');
+            await expect(button).toHaveCSS('height', '44px');
+        }
+        await expect(button).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await expect(button).toHaveCSS('background-color', 'rgb(15, 26, 66)');
+        await expect(tiles).toHaveCSS('filter', 'brightness(0.75)');
+        await page.evaluate(() => { document.documentElement.dataset.theme = 'runalyze'; });
+        await expect(button).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+        await expect(tiles).toHaveCSS('filter', 'brightness(1)');
+        await button.tap();
+        await expect(button).toHaveAttribute('aria-pressed', 'true');
+        await button.tap();
+        await expect(button).toHaveAttribute('aria-pressed', 'false');
+    });
+});
