@@ -818,6 +818,84 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $page->filter('#conf-tab-dataset i.fa-cubes'));
     }
 
+    public function testColumnsAreSavedInTheRequestedOrderAndNewOnesFollow(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $page = $this->Client->request('GET', '/activities');
+        $menu = $page->filter('form[action="/settings/dataset/columns"]');
+        $this->assertCount(1, $menu->filter('a[href="/settings/dataset"]'));
+        $this->assertSame([DatasetKey::Sport->value, DatasetKey::Title->value], array_slice($this->selectedColumns($page), 0, 2));
+
+        $this->Client->request('POST', '/settings/dataset/columns', [
+            '_token' => $menu->filter('[name="_token"]')->attr('value'),
+            'columns' => [DatasetKey::Cadence->value, DatasetKey::Distance->value, DatasetKey::Duration->value, 999],
+            'positions' => [
+                DatasetKey::Distance->value => '2',
+                DatasetKey::Duration->value => '1',
+                DatasetKey::Pace->value => '3',
+            ],
+        ]);
+
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertSame('/activities', $this->Client->getResponse()->headers->get('Location'));
+        $this->assertSame(
+            [DatasetKey::Duration->value, DatasetKey::Distance->value, DatasetKey::Cadence->value],
+            $this->selectedColumns($this->Client->followRedirect())
+        );
+        $this->assertFalse($this->findDatasetForAccount($this->Account, DatasetKey::Pace->value)?->getActive());
+    }
+
+    public function testDefaultColumnsCanBeRestoredFromTheCalendar(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $form = $this->Client->request('GET', '/calendar?start=1785542400&end=1788220799')
+            ->filter('form[action="/settings/dataset/columns"]')
+            ->form();
+
+        $this->Client->request('POST', '/settings/dataset/columns', [
+            ...$form->getPhpValues(),
+            'columns' => [DatasetKey::Cadence->value],
+            'reset' => '1',
+        ]);
+
+        $this->assertStatusCode(303, $this->Client);
+        $this->assertSame('/calendar?start=1785542400&end=1788220799', $this->Client->getResponse()->headers->get('Location'));
+        $this->assertSame([
+            DatasetKey::Sport->value,
+            DatasetKey::Title->value,
+            DatasetKey::Distance->value,
+            DatasetKey::Duration->value,
+            DatasetKey::Pace->value,
+            DatasetKey::Elevation->value,
+            DatasetKey::Energy->value,
+            DatasetKey::HeartrateAverage->value,
+            DatasetKey::VO2maxIcon->value,
+            DatasetKey::VO2maxValue->value,
+            DatasetKey::Trimp->value,
+        ], $this->selectedColumns($this->Client->followRedirect()));
+    }
+
+    public function testColumnsAreNotSavedWithoutAValidToken(): void
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->Client->request('POST', '/settings/dataset/columns', [
+            'columns' => [DatasetKey::Cadence->value],
+        ]);
+
+        $this->assertFalse($this->Client->getResponse()->isRedirect('/activities'));
+        $this->assertNotContains(DatasetKey::Cadence->value, $this->selectedColumns($this->Client->request('GET', '/activities')));
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function selectedColumns(Crawler $page): array
+    {
+        return $page->filter('[data-column-menu] input[name="columns[]"][checked]')
+            ->each(static fn (Crawler $column): int => (int) $column->attr('value'));
+    }
+
     public function testDatasetPostActionRequiresAuthentication(): void
     {
         $this->Client->request('POST', '/settings/dataset');
@@ -825,7 +903,7 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->isSuccessful($this->Client->getResponse(), false);
     }
 
-    public function testSubmittingDatasetFormActivatesAPreviouslyInactiveKeyAndChangesItsStyle(): void
+    public function testSubmittingDatasetFormActivatesAPreviouslyInactiveKey(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
@@ -840,7 +918,6 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $values = $this->withDatasetFieldsSet($form, $keyId, [
             'active' => '1',
-            'style' => 'my-custom-style',
         ]);
 
         $this->Client->request('POST', '/settings/dataset', $values);
@@ -851,7 +928,6 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertInstanceOf(\App\Entity\Dataset::class, $persisted);
         $this->assertTrue($persisted->getActive());
-        $this->assertSame('my-custom-style', $persisted->getStyle());
 
         $page = $this->Client->followRedirect();
         $this->assertStatusCode(200, $this->Client);
@@ -859,7 +935,6 @@ final class SettingsControllerTest extends AbstractFixturesAwareWebTestCase
         $row = $page->filter('#conf-tab-dataset > li')->reduce(static fn (Crawler $row): bool => (int) $row->filter('input[name$="[keyId]"]')->attr('value') === $keyId);
         $this->assertCount(1, $row);
         $this->assertCount(1, $row->filter('input[name$="[active]"][checked]'));
-        $this->assertSame('my-custom-style', $row->filter('input[name$="[style]"]')->attr('value'));
     }
 
     public function testSubmittingDatasetFormWithNonNumericPositionDoesNotPersistChanges(): void

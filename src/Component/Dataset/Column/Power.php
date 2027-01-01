@@ -30,9 +30,4 @@ final class Power extends AbstractDatasetColumn
     {
         return SummaryMode::Average;
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

@@ -37,9 +37,4 @@ final class FitRecoveryTime extends AbstractDatasetColumn
         return $context->dataview()
             ->fitRecoveryTime();
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

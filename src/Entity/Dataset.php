@@ -25,11 +25,6 @@ class Dataset implements AccountRelatedEntityInterface
     #[ORM\Column(name: 'active', type: \Doctrine\DBAL\Types\Types::BOOLEAN)]
     private bool $active = true;
 
-    #[ORM\Column(name: 'style', type: \Doctrine\DBAL\Types\Types::STRING, length: 100, nullable: false, options: [
-        'default' => '',
-    ])]
-    private string $style = '';
-
     #[ORM\Column(name: 'position', type: 'tinyint', options: [
         'unsigned' => true,
     ])]
@@ -75,18 +70,6 @@ class Dataset implements AccountRelatedEntityInterface
     public function getActive(): bool
     {
         return $this->active;
-    }
-
-    public function setStyle(string $style): self
-    {
-        $this->style = $style;
-
-        return $this;
-    }
-
-    public function getStyle(): string
-    {
-        return $this->style;
     }
 
     public function setPosition(int $position): self

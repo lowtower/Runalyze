@@ -58,7 +58,6 @@ final class DataBrowserFactoryTest extends TestCase
         $connection->method('fetchAllAssociative')->willReturnCallback(static fn (string $sql): array => str_contains($sql, 'FROM `custom_dataset`') ? [[
             'keyid' => DatasetKey::Sport->value,
             'active' => 1,
-            'style' => '',
             'privacy' => true,
         ]] : []);
         $factory = $this->factory($connection, [
@@ -116,13 +115,11 @@ final class DataBrowserFactoryTest extends TestCase
                     [
                         'keyid' => DatasetKey::Sport->value,
                         'active' => 1,
-                        'style' => '',
                         'privacy' => true,
                     ],
                     [
                         'keyid' => DatasetKey::Title->value,
                         'active' => 1,
-                        'style' => '',
                         'privacy' => false,
                     ],
                 ],

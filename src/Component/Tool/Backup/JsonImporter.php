@@ -24,7 +24,7 @@ class JsonImporter
 
     private const array UPDATE_COLUMNS = [
         'runalyze_conf' => ['key', 'value'],
-        'runalyze_dataset' => ['active', 'style', 'position', 'keyid'],
+        'runalyze_dataset' => ['active', 'position', 'keyid'],
         'runalyze_plugin' => ['active', 'order', 'key'],
         'runalyze_plugin_conf' => ['pluginid', 'config', 'value'],
     ];
@@ -292,7 +292,6 @@ class JsonImporter
                         UPDATE `' . $this->DatabasePrefix . 'dataset`
                         SET
                             `active`=?,
-                            `style`=?,
                             `position`=?
                         WHERE `accountid`=? AND `keyid`=?'),
             'runalyze_plugin' => $this->DB->prepare('UPDATE `' . $this->DatabasePrefix . 'plugin` SET `active`=?, `order`=? WHERE `accountid`=? AND `key`=?'),
@@ -321,7 +320,7 @@ class JsonImporter
                 break;
 
             case 'runalyze_dataset':
-                $values = [$row['active'], $row['style'], $row['position'], $this->AccountID, $row['keyid']];
+                $values = [$row['active'], $row['position'], $this->AccountID, $row['keyid']];
                 break;
 
             case 'runalyze_plugin':

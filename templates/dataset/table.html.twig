@@ -1,0 +1,76 @@
+{# Table with one row for each activity.
+   rows: list of {lead, cells, attributes, class, separated}, without cells only the lead is shown
+   summaries: list of {label, cells}
+
+   There are as many columns as fit: the order of the columns decides which ones are left out on small screens.
+   On phones an activity has two lines, the second one with the first four values. #}
+{% set summaries = summaries|default([]) %}
+{% set breakpoints = [
+    '', '', '', '',
+    '@max-3xl:hidden', '@max-[53rem]:hidden', '@max-[58rem]:hidden', '@max-[63rem]:hidden', '@max-[68rem]:hidden',
+    '@max-[73rem]:hidden', '@max-[78rem]:hidden', '@max-[83rem]:hidden', '@max-[88rem]:hidden', '@max-[93rem]:hidden',
+] %}
+{% set cell_class, number, lead_count = {}, -1, 1 %}
+{% for index, column in columns %}
+    {% if column.role == 'value' %}
+        {% if column.heading is not null %}{% set number = number + 1 %}{% endif %}
+        {% set cell_class = cell_class + {(index): 'order-2 min-w-0 flex-1 basis-1/5 ' ~ (column.is_text ? 'truncate text-start @3xl:max-w-44 ' : 'text-end ') ~ (breakpoints[number] ?? '@max-[98rem]:hidden')} %}
+    {% elseif column.role == 'menu' %}
+        {% set cell_class = cell_class + {(index): 'relative order-1 w-10 text-end [&_[data-runalyze-menu-content]:not([data-positioned])]:absolute [&_[data-runalyze-menu-content]:not([data-positioned])]:end-0'} %}
+    {% else %}
+        {% set lead_count = lead_count + 1 %}
+        {% set cell_class = cell_class + {(index): column.role == 'title' ? 'grow basis-[calc(100%-11.5rem)] truncate text-start @3xl:max-w-44' : 'w-8 text-center'} %}
+    {% endif %}
+{% endfor %}
+{% set cell_padding = 'px-1.5 py-1 @3xl:px-2' %}
+
+{% macro cells(columns, cells, cell_class, cell_padding) %}
+    {% for index, column in columns %}
+        <td class="{{ cell_padding }} {{ cell_class[index] }}">
+            {%- if column.role == 'value' %}<span class="sr-only @3xl:hidden">{{ column.label }} </span>{% endif -%}
+            {{- include('dataset/cell_content.html.twig', {content: cells[index]}, with_context: false)|trim|raw -}}
+        </td>
+    {% endfor %}
+{% endmacro %}
+
+<table class="zebra block w-full whitespace-nowrap tabular-nums [&_a]:no-underline [&_a]:hover:underline [&_td_a]:text-base-content @3xl:table">
+    <thead class="{{ show_header ?? true ? 'hidden @3xl:table-header-group' : 'sr-only' }}">
+        <tr class="text-xs text-muted">
+            <th scope="col" class="{{ cell_padding }} text-start font-normal">{{ 'Date'|trans }}</th>
+            {% for index, column in columns %}
+                {% if column.heading is not null %}
+                    {% set shares_heading = columns[index + 1] is defined and columns[index + 1].heading is null %}
+                    <th scope="col" class="{{ cell_padding }} font-normal {{ cell_class[index] }}"{% if shares_heading %} colspan="2"{% endif %}>
+                        {%- if column.heading ~ '' and column.role != 'sport' -%}
+                            {{ column.heading }}
+                        {%- else -%}
+                            <span class="sr-only">{{ column.label }}</span>
+                        {%- endif -%}
+                    </th>
+                {% endif %}
+            {% endfor %}
+        </tr>
+    </thead>
+    <tbody class="block @3xl:table-row-group">
+        {% for row in rows %}
+            <tr{{ row.attributes|default('') }} class="flex flex-wrap items-center @3xl:table-row {{ row.class|default('') }}{{ row.separated|default(false) ? ' @3xl:border-t @3xl:border-outline/50' }}">
+                <th scope="row" class="{{ cell_padding }} w-27 text-start font-normal @3xl:w-auto">{{ row.lead }}</th>
+                {% if row.cells is not empty %}
+                    {{ _self.cells(columns, row.cells, cell_class, cell_padding) }}
+                {% elseif columns is not empty %}
+                    <td class="hidden @3xl:table-cell" colspan="{{ columns|length }}"></td>
+                {% endif %}
+            </tr>
+        {% endfor %}
+    </tbody>
+    {% if summaries is not empty %}
+        <tfoot id="data-browser-summary" class="block border-t border-outline @max-3xl:mt-1 @3xl:table-footer-group">
+            {% for summary in summaries %}
+                <tr class="flex flex-wrap items-center @3xl:table-row">
+                    <th scope="row" class="{{ cell_padding }} basis-full text-start font-semibold" colspan="{{ lead_count }}">{{ summary.label }}</th>
+                    {{ _self.cells(columns|filter(column => column.role in ['value', 'menu']), summary.cells, cell_class, cell_padding) }}
+                </tr>
+            {% endfor %}
+        </tfoot>
+    {% endif %}
+</table>

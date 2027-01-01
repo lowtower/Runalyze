@@ -16,26 +16,6 @@ use Twig\Markup;
 class DatasetTable
 {
     /**
-     * Values that are visible at first glance, in the order of their display.
-     *
-     * @var list<DatasetKey>
-     */
-    private const array PRIMARY_KEYS = [
-        DatasetKey::Setting,
-        DatasetKey::Sport,
-        DatasetKey::Title,
-        DatasetKey::Distance,
-        DatasetKey::Duration,
-        DatasetKey::Pace,
-        DatasetKey::Elevation,
-        DatasetKey::Energy,
-        DatasetKey::HeartrateAverage,
-        DatasetKey::VO2maxIcon,
-        DatasetKey::VO2maxValue,
-        DatasetKey::Trimp,
-    ];
-
-    /**
      * @var list<DatasetKey>
      */
     protected array $ActiveKeys;
@@ -44,6 +24,11 @@ class DatasetTable
      * @var array<int, AbstractDatasetColumn>
      */
     private array $columns = [];
+
+    /**
+     * @var array<int, true> indexes of the columns that have a value in at least one row
+     */
+    private array $usedIndexes = [];
 
     /**
      * @var list<WeatherSource>
@@ -59,49 +44,89 @@ class DatasetTable
         protected DatasetConfiguration $Configuration,
         private readonly TranslatorInterface $translator
     ) {
-        $this->ActiveKeys = $this->Configuration->activeKeys();
+        $this->ActiveKeys = $this->orderedKeys($this->Configuration->activeKeys());
     }
 
     /**
-     * Columns with a position are visible at first glance, all others are additional details.
+     * The symbol of the sport and the title come first and the menu last, all others keep the order of the account.
      *
-     * @return list<array{label: string, short_label: string|Markup, position: int|null}>
+     * @param list<DatasetKey> $keys
+     * @return list<DatasetKey>
      */
-    public function columnLabels(): array
+    private function orderedKeys(array $keys): array
     {
-        return array_map(function (DatasetKey $key): array {
-            $column = $this->column($key);
-            $position = array_search($key, self::PRIMARY_KEYS, true);
+        if (in_array(DatasetKey::VO2maxIcon, $keys, true) && in_array(DatasetKey::VO2maxValue, $keys, true)) {
+            $keys = array_values(array_filter($keys, static fn (DatasetKey $key): bool => $key !== DatasetKey::VO2maxIcon));
+            array_splice($keys, (int) array_search(DatasetKey::VO2maxValue, $keys, true), 0, [DatasetKey::VO2maxIcon]);
+        }
 
-            return [
-                'label' => $column->label(),
-                'short_label' => $key === DatasetKey::Title ? '' : $column->shortLabel(),
-                'position' => $position === false ? null : $position,
-            ];
-        }, $this->ActiveKeys);
+        usort($keys, static fn (DatasetKey $a, DatasetKey $b): int => self::rank($a) <=> self::rank($b));
+
+        return $keys;
+    }
+
+    private static function rank(DatasetKey $key): int
+    {
+        return match ($key) {
+            DatasetKey::Sport => 0,
+            DatasetKey::Title => 1,
+            DatasetKey::Setting => 3,
+            default => 2,
+        };
     }
 
     /**
-     * Data for templates/dataset/values.html.twig
+     * Columns with at least one value, so the cells of all rows have to be created before.
+     * The keys are the indexes of the cells. A column without a heading shares the one of the column before.
+     *
+     * @return array<int, array{label: string, heading: string|Markup|null, role: 'sport'|'title'|'value'|'menu', is_text: bool}>
+     */
+    public function columns(): array
+    {
+        $columns = [];
+        $previousKey = null;
+        foreach (array_intersect_key($this->ActiveKeys, $this->usedIndexes) as $index => $key) {
+            $column = $this->column($key);
+            $columns[$index] = [
+                'label' => $column->label(),
+                'heading' => $key === DatasetKey::VO2maxValue && $previousKey === DatasetKey::VO2maxIcon ? null : $column->shortLabel(),
+                'role' => match ($key) {
+                    DatasetKey::Sport => 'sport',
+                    DatasetKey::Title => 'title',
+                    DatasetKey::Setting => 'menu',
+                    default => 'value',
+                },
+                'is_text' => $column->isText(),
+            ];
+            $previousKey = $key;
+        }
+
+        return $columns;
+    }
+
+    /**
+     * Data for templates/dataset/table.html.twig
      *
      * @param list<DatasetKey> $hiddenKeys
-     * @return list<array{class: string, style: string, content: string|Markup|CellTemplate}>
+     * @return list<string|Markup|CellTemplate> contents of the cells
      */
     public function cells(DatasetContext $context, array $hiddenKeys = [], bool $isSummary = false): array
     {
         $cells = array_map(
-            fn (DatasetKey $key): array => in_array($key, $hiddenKeys, true) ? [
-                'class' => '',
-                'style' => '',
-                'content' => '',
-            ] : $this->cell($key, $context),
+            fn (DatasetKey $key): string|Markup|CellTemplate => in_array($key, $hiddenKeys, true) ? '' : $this->column($key)->contentFor($context),
             $this->ActiveKeys
         );
+
+        foreach ($cells as $index => $content) {
+            if ($content instanceof CellTemplate || (string) $content !== '') {
+                $this->usedIndexes[$index] = true;
+            }
+        }
 
         $footnoteIndex = null;
         $hasTemperature = false;
         foreach ($this->ActiveKeys as $index => $key) {
-            $content = $cells[$index]['content'];
+            $content = $cells[$index];
             if (! $key->isWeatherColumn() || $content === '' || ($content instanceof Markup && (string) $content === '')) {
                 continue;
             }
@@ -119,34 +144,14 @@ class DatasetTable
         if ($footnoteIndex !== null) {
             $footnotes = $this->weatherFootnotesForRow($context, $isSummary, $hasTemperature);
             if ($footnotes !== []) {
-                $cell = $cells[$footnoteIndex];
-                $cells[$footnoteIndex] = [
-                    'class' => $cell['class'],
-                    'style' => $cell['style'],
-                    'content' => new CellTemplate('dataset/column/weather_footnote.html.twig', [
-                        'content' => $cell['content'],
-                        'footnotes' => $footnotes,
-                    ]),
-                ];
+                $cells[$footnoteIndex] = new CellTemplate('dataset/column/weather_footnote.html.twig', [
+                    'content' => $cells[$footnoteIndex],
+                    'footnotes' => $footnotes,
+                ]);
             }
         }
 
-        return $cells;
-    }
-
-    /**
-     * @return array{class: string, style: string, content: string|Markup|CellTemplate}
-     */
-    private function cell(DatasetKey $key, DatasetContext $context): array
-    {
-        $column = $this->column($key);
-        $valueStyle = $column->valueDependendCssStyle($context);
-
-        return [
-            'class' => trim($column->cssClass() . ' ' . ($valueStyle['class'] ?? '')),
-            'style' => $this->Configuration->getStyle($key) . ($valueStyle['style'] ?? ''),
-            'content' => $column->contentFor($context),
-        ];
+        return array_values($cells);
     }
 
     /**

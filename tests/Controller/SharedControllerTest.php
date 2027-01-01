@@ -897,10 +897,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicActivity, $privateActivity): void {
             $db->executeStatement('INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name) VALUES (?, ?, ?)', [$sportId, $accountId, 'Running']);
 
-            $dataset = 'INSERT INTO ' . $this->databasePrefix . 'dataset (accountid, keyid, active, position, style, privacy) VALUES (?, ?, 1, ?, ?, ?)';
-            $db->executeStatement($dataset, [$accountId, DatasetKey::Distance->value, 1, '', 1]);
-            $db->executeStatement($dataset, [$accountId, DatasetKey::Title->value, 2, '', 1]);
-            $db->executeStatement($dataset, [$accountId, DatasetKey::HeartrateAverage->value, 3, 'color:rgb(17, 18, 19);', 0]);
+            $dataset = 'INSERT INTO ' . $this->databasePrefix . 'dataset (accountid, keyid, active, position, privacy) VALUES (?, ?, 1, ?, ?)';
+            $db->executeStatement($dataset, [$accountId, DatasetKey::Distance->value, 1, 1]);
+            $db->executeStatement($dataset, [$accountId, DatasetKey::Title->value, 2, 1]);
+            $db->executeStatement($dataset, [$accountId, DatasetKey::HeartrateAverage->value, 3, 0]);
 
             $insert = 'INSERT INTO ' . $this->databasePrefix . 'training (id, accountid, sportid, time, s, distance, title, pulse_avg, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?, ?, ?)';
             $db->executeStatement($insert, [$publicActivity->getId(), $accountId, $sportId, $publicActivity->getTime(), 'Public browser run', 177, 1]);
@@ -916,7 +916,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             ]);
 
             $this->assertStatusCode(200, $this->Client);
-            $rows = $crawler->filter('#data-browser-container li.training');
+            $rows = $crawler->filter('#data-browser-container tr.training');
             $this->assertCount($showPrivateActivities ? 2 : 1, $rows);
             $this->assertCount(0, $rows->filter('[onclick]'));
             $this->assertCount(1, $rows->filter('a.training[rel]'));
@@ -931,7 +931,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $this->assertCount(0, $rows->filter('#training_' . $privateActivity->getId()));
 
             $freshPage = $this->requestAsVisitor('/athlete/' . $this->Account->getUsername() . '?start=' . ($time - 86400) . '&end=' . ($time + 86400));
-            $freshRows = $freshPage->filter('#data-browser-container li.training');
+            $freshRows = $freshPage->filter('#data-browser-container tr.training');
             $this->assertCount($showPrivateActivities ? 2 : 1, $freshRows);
             $this->assertCount(1, $freshRows->filter('#training_' . $publicId . ' [data-runalyze-training-url]'));
             $this->assertCount(0, $freshRows->filter('#training_' . $privateId . ' [data-runalyze-training-url]'));
@@ -943,8 +943,8 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertStringContainsString('3.11', $publicRow->text());
                 $this->assertStringContainsString('mi', $publicRow->text());
                 $this->assertStringNotContainsString('177', $publicRow->text());
-                $this->assertStringNotContainsString('188', $browser->filter('li.training')->text());
-                $this->assertCount(0, $browser->filter('dd[style*="color:rgb(17, 18, 19)"]'));
+                $this->assertStringNotContainsString('188', $browser->filter('tr.training')->text());
+                $this->assertStringNotContainsString('HR', $browser->filter('thead')->text());
                 if ($showPrivateActivities) {
                     $this->assertStringContainsString('Private browser run', $browser->text());
                 } else {
