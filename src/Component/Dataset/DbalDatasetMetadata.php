@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Component\Dataset;
 
+use App\Bridge\Activity\Calculation\PaceCalculator;
 use App\Component\Activity\ActivityTypeDetails;
 use App\Component\Activity\Data\TrackSeries;
 use App\Component\Activity\EquipmentDetails;
 use App\Component\Activity\TagDetails;
+use App\Component\Activity\Tool\PaceZones;
 use App\Component\Configuration\Parameter\DatabaseOrder;
 use App\Component\Math\Distribution;
 use App\Component\Sport\SportDetails;
@@ -50,12 +52,8 @@ final class DbalDatasetMetadata implements DatasetMetadataProvider
 
     public function heartRateHistogram(int $activityId): array
     {
-        $row = $this->connection->fetchAssociative(
-            'SELECT `time`, `heartrate` FROM `' . $this->tablePrefix . 'trackdata` WHERE `activityid` = ? AND `accountid` = ?',
-            [$activityId, $this->accountId],
-            [ParameterType::INTEGER, ParameterType::INTEGER]
-        );
-        if ($row === false || (string) $row['time'] === '' || (string) $row['heartrate'] === '') {
+        $row = $this->trackData($activityId, TrackSeries::HEARTRATE);
+        if ($row === []) {
             return [];
         }
 
@@ -69,6 +67,37 @@ final class DbalDatasetMetadata implements DatasetMetadataProvider
         }
 
         return array_filter($histogram, is_int(...), ARRAY_FILTER_USE_KEY);
+    }
+
+    public function paceHistogram(int $activityId): array
+    {
+        $trackData = TrackSeries::fromDatabase($this->trackData($activityId, TrackSeries::DISTANCE));
+        $paces = PaceCalculator::calculateSeriesInSections($trackData, PaceZones::SECTION_SIZE);
+        if ($paces === []) {
+            return [];
+        }
+
+        return array_filter(Distribution::fromTimeSeries($paces, $trackData->time())->histogram(), is_int(...), ARRAY_FILTER_USE_KEY);
+    }
+
+    /**
+     * @param TrackSeries::HEARTRATE|TrackSeries::DISTANCE $series
+     * @return array<string, string> empty if the time or the series is missing
+     */
+    private function trackData(int $activityId, string $series): array
+    {
+        $row = $this->connection->fetchAssociative(
+            'SELECT `time`, `' . $series . '` FROM `' . $this->tablePrefix . 'trackdata` WHERE `activityid` = ? AND `accountid` = ?',
+            [$activityId, $this->accountId],
+            [ParameterType::INTEGER, ParameterType::INTEGER]
+        );
+        if ($row === false) {
+            return [];
+        }
+
+        $row = array_map(strval(...), $row);
+
+        return in_array('', $row, true) ? [] : $row;
     }
 
     /**

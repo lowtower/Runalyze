@@ -49,4 +49,51 @@ final class PaceZonesTest extends TestCase
         yield 'slower than all zones' => [301, 2];
         yield 'without movement' => [0, 2];
     }
+
+    public function testSharesStartWithTheSlowestPaceAndSkipUnusedZones(): void
+    {
+        $zones = new PaceZones([[
+            'pace' => 240,
+        ], [
+            'pace' => 270,
+        ], [
+            'pace' => 300,
+        ]]);
+
+        $this->assertSame([
+            [
+                'index' => 3,
+                'color' => null,
+                'percentage' => 50.0,
+            ],
+            [
+                'index' => 2,
+                'color' => 'var(--color-zone-2)',
+                'percentage' => 25.0,
+            ],
+            [
+                'index' => 0,
+                'color' => 'var(--color-zone-5)',
+                'percentage' => 25.0,
+            ],
+        ], $zones->shares([
+            0 => 10,
+            200 => 15,
+            240 => 5,
+            290 => 20,
+            400 => 30,
+        ]));
+    }
+
+    public function testThereAreNoSharesWithoutZonesOrTime(): void
+    {
+        $this->assertSame([], new PaceZones([])->shares([
+            300 => 60,
+        ]));
+        $this->assertSame([], new PaceZones([[
+            'pace' => 300,
+        ]])->shares([
+            300 => 0,
+        ]));
+    }
 }
