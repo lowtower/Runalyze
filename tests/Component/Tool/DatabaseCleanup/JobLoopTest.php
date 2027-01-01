@@ -388,4 +388,55 @@ final class JobLoopTest extends KernelTestCase
         $this->assertSame([$numberOfActivities . ' activities have been updated.'], $job->messages());
         $this->assertEquals(0, $this->connection->fetchOne('SELECT COUNT(*) FROM runalyze_training WHERE accountid = 0 AND trimp = 0'));
     }
+
+    public function testMissingBestEffortsAreCalculatedForTheAccount(): void
+    {
+        $this->connection->executeStatement(
+            'INSERT INTO runalyze_training (id, accountid, sportid, time, s, is_power_calculated) VALUES
+                (1, 0, 1, 1477839906, 100, 0),
+                (2, 0, 1, 1477839906, 100, 1),
+                (3, 0, 1, 1477839906, 100, NULL),
+                (4, 1, 1, 1477839906, 100, 0)'
+        );
+
+        foreach ([1, 2, 3, 4] as $activityId) {
+            $this->connection->insert('runalyze_trackdata', [
+                'activityid' => $activityId,
+                'accountid' => $activityId === 4 ? 1 : 0,
+                '`time`' => '0|50|100',
+                'distance' => $activityId === 3 ? null : '0|0.2|0.4',
+                'power' => $activityId === 3 ? null : '200|200|200',
+                'pauses' => '[{"time":50,"duration":20}]',
+            ]);
+        }
+
+        $this->assertSame(['Best efforts have been calculated for 2 activities.'], $this->messagesOfBestEffortJob());
+        $this->assertEquals([
+            [1, 'distance', 400, 120],
+            [1, 'duration', 30, 120],
+            [1, 'duration', 60, 200],
+            [1, 'duration', 120, 400],
+            [1, 'power', 30, 200],
+            [1, 'power', 60, 166.67],
+            [1, 'power', 120, 166.67],
+            [2, 'distance', 400, 120],
+            [2, 'duration', 30, 120],
+            [2, 'duration', 60, 200],
+            [2, 'duration', 120, 400],
+        ], $this->connection->fetchAllNumeric('SELECT activity_id, type, length, value FROM runalyze_best_effort ORDER BY activity_id, type, length'));
+        $this->assertSame(['Best efforts have been calculated for 0 activities.'], $this->messagesOfBestEffortJob());
+    }
+
+    /**
+     * @return array<string>
+     */
+    private function messagesOfBestEffortJob(): array
+    {
+        $job = new JobLoop([
+            JobLoop::BEST_EFFORTS => true,
+        ], $this->connection, 0, 'runalyze_', new FakeTranslator(), $this->configuration, Gender::None);
+        $job->run();
+
+        return array_map(strval(...), $job->messages());
+    }
 }
