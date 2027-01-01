@@ -28,7 +28,7 @@ final class InstalledSchemaTest extends KernelTestCase
     {
         $this->import(DatabaseInitializer::DATABASE_STRUCTURE_FILE);
         $installedSchema = $this->describeSchema();
-        $this->assertCount(29, $installedSchema['tables']);
+        $this->assertCount(30, $installedSchema['tables']);
         $this->assertCount(3, $installedSchema['checks']);
         $this->dropAllTables();
 
@@ -126,7 +126,7 @@ final class InstalledSchemaTest extends KernelTestCase
         $comparableRules = array_intersect_key($mappedRules, $installedRules);
         ksort($comparableRules);
 
-        $this->assertCount(27, $installedRules);
+        $this->assertCount(29, $installedRules);
         $this->assertSame($installedRules, $comparableRules);
     }
 

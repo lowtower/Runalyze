@@ -432,6 +432,16 @@ CREATE TABLE IF NOT EXISTS `runalyze_raceresult` (
   KEY `accountid` (`accountid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
+CREATE TABLE IF NOT EXISTS `runalyze_best_effort` (
+  `activity_id` int(10) unsigned NOT NULL,
+  `type` varchar(10) NOT NULL,
+  `length` int(10) unsigned NOT NULL,
+  `value` decimal(10,2) unsigned NOT NULL,
+  `accountid` int(10) unsigned NOT NULL,
+  PRIMARY KEY (`activity_id`,`type`,`length`),
+  KEY `account_type_length` (`accountid`,`type`,`length`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
 CREATE TABLE IF NOT EXISTS `messenger_messages` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `body` longtext NOT NULL,
@@ -524,6 +534,10 @@ ALTER TABLE `runalyze_trackdata`
 ALTER TABLE `runalyze_raceresult`
   ADD CONSTRAINT `runalyze_raceresult_ibfk_1` FOREIGN KEY (`accountid`) REFERENCES `runalyze_account` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `runalyze_raceresult_ibfk_2` FOREIGN KEY (`activity_id`) REFERENCES `runalyze_training` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE `runalyze_best_effort`
+  ADD CONSTRAINT `runalyze_best_effort_ibfk_1` FOREIGN KEY (`accountid`) REFERENCES `runalyze_account` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `runalyze_best_effort_ibfk_2` FOREIGN KEY (`activity_id`) REFERENCES `runalyze_training` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE `runalyze_notification`
   ADD CONSTRAINT `FK_F99B51889B6B5FBA` FOREIGN KEY (`account_id`) REFERENCES `runalyze_account` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;

@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Component\Activity\Data\TrackSeries;
+use App\Component\Activity\Pause\Pause;
 use App\Component\Activity\Pause\PauseCollection;
 use App\Entity\Adapter\TrackDataAdapter;
 use App\Entity\Common\AccountRelatedEntityInterface;
@@ -874,6 +875,10 @@ class Trackdata implements AccountRelatedEntityInterface
             TrackSeries::PRONATION_EXCURSION_RIGHT => $this->pronationExcursionRight,
             TrackSeries::PERFORMANCE_CONDITION => $this->performanceCondition,
             TrackSeries::RESPIRATION_RATE => $this->respirationRate,
+            TrackSeries::PAUSES => array_map(static fn (Pause $pause): array => [
+                'time' => $pause->getTimeIndex(),
+                'duration' => $pause->getDuration(),
+            ], $this->pauses->getElements()),
         ]);
     }
 

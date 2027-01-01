@@ -117,4 +117,13 @@ final class SubSegmentMaximizationTest extends TestCase
         $this->assertEqualsWithDelta(15.0, $instance->getMaximumForLengthIndex(0), PHP_FLOAT_EPSILON);
         $this->assertEqualsWithDelta(21.0, $instance->getMaximumForLengthIndex(1), PHP_FLOAT_EPSILON);
     }
+
+    public function testShorterSegmentIsPreferredIfItStillReachesTheLength(): void
+    {
+        $instance = new SubSegmentMaximization([1, 1, 1, 1], [1, 1, 3, 3], [6]);
+        $instance->minimize();
+
+        $this->assertEqualsWithDelta(2.0, $instance->getMaximumForLengthIndex(0), PHP_FLOAT_EPSILON);
+        $this->assertSame([2, 3], $instance->getIndizesOfMaximumForLengthIndex(0));
+    }
 }
