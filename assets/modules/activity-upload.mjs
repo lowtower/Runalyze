@@ -1,6 +1,6 @@
 const initialized = Symbol.for('runalyze.activityUpload');
 
-export function initializeActivityUploads({ $, browser }) {
+export function initializeActivityUploads({ runalyze, browser }) {
     browser.document.querySelectorAll('[data-runalyze-activity-upload]').forEach(root => {
         if (root[initialized]) {
             return;
@@ -14,10 +14,14 @@ export function initializeActivityUploads({ $, browser }) {
             return;
         }
 
-        const isCurrent = () => root.isConnected && (target ? root.closest('#ajax') === target : root.closest('#main[data-runalyze-dashboard-url]') === nativePage);
+        const isCurrent = () => target ? runalyze.Overlay.isCurrentContent(root) : root.isConnected && root.closest('#main[data-runalyze-dashboard-url]') === nativePage;
         const appendError = message => {
             if (isCurrent()) {
-                $('<p>').addClass('error appended-by-uploader').text(message).appendTo(root);
+                const paragraph = browser.document.createElement('p');
+                paragraph.className = 'error appended-by-uploader';
+                paragraph.setAttribute('role', 'alert');
+                paragraph.textContent = message;
+                root.append(paragraph);
             }
         };
 
@@ -30,7 +34,7 @@ export function initializeActivityUploads({ $, browser }) {
             }
 
             input.disabled = true;
-            $(root).addClass('loading');
+            root.classList.add('loading');
             let results;
             try {
                 const { uploadFiles } = await import('./upload.mjs');
@@ -48,7 +52,7 @@ export function initializeActivityUploads({ $, browser }) {
                 input.disabled = false;
                 return;
             } finally {
-                $(root).removeClass('loading');
+                root.classList.remove('loading');
             }
 
             results.filter(result => !result.success).forEach(result => {
@@ -60,15 +64,11 @@ export function initializeActivityUploads({ $, browser }) {
                 return;
             }
 
-            $(root).find('.appended-by-uploader').remove();
+            root.querySelectorAll('.appended-by-uploader').forEach(error => error.remove());
             const parameter = results.length === 1 ? 'file' : 'files';
             const names = results.map(result => result.name.replace(/;/g, '_-_')).join(';');
             const url = importUrl + '?' + parameter + '=' + encodeURIComponent(names);
-            if (target) {
-                $(target).loadDiv(url, null, {latestOnly: true});
-            } else {
-                browser.location.assign(url);
-            }
+            browser.location.assign(url);
         });
     });
 }
