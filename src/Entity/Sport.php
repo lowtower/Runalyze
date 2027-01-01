@@ -16,6 +16,8 @@ use App\Repository\SportRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * @phpstan-import-type PaceZone from PaceZones
@@ -104,6 +106,24 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
         'default' => 1,
     ])]
     private int $seasonStart = 1;
+
+    /**
+     * @var int|null upper limit of easy training [bpm]
+     */
+    #[Assert\Range(min: 40, max: 250)]
+    #[ORM\Column(name: 'first_threshold', type: 'tinyint', nullable: true, options: [
+        'unsigned' => true,
+    ])]
+    private ?int $firstThreshold = null;
+
+    /**
+     * @var int|null lower limit of hard training [bpm]
+     */
+    #[Assert\Range(min: 40, max: 250)]
+    #[ORM\Column(name: 'second_threshold', type: 'tinyint', nullable: true, options: [
+        'unsigned' => true,
+    ])]
+    private ?int $secondThreshold = null;
 
     #[ORM\JoinColumn(name: 'main_equipmenttypeid', referencedColumnName: 'id', onDelete: 'SET NULL')]
     #[ORM\ManyToOne(targetEntity: EquipmentType::class)]
@@ -396,6 +416,56 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     public function hasOwnSeason(): bool
     {
         return $this->seasonStart !== 1;
+    }
+
+    /**
+     * @param int|null $heartRate [bpm]
+     */
+    public function setFirstThreshold(?int $heartRate): self
+    {
+        $this->firstThreshold = $heartRate;
+
+        return $this;
+    }
+
+    /**
+     * @return int|null upper limit of easy training [bpm]
+     */
+    public function getFirstThreshold(): ?int
+    {
+        return $this->firstThreshold;
+    }
+
+    /**
+     * @param int|null $heartRate [bpm]
+     */
+    public function setSecondThreshold(?int $heartRate): self
+    {
+        $this->secondThreshold = $heartRate;
+
+        return $this;
+    }
+
+    /**
+     * @return int|null lower limit of hard training [bpm]
+     */
+    public function getSecondThreshold(): ?int
+    {
+        return $this->secondThreshold;
+    }
+
+    #[Assert\Callback]
+    public function validateThresholds(ExecutionContextInterface $context): void
+    {
+        if (($this->firstThreshold === null) !== ($this->secondThreshold === null)) {
+            $context->buildViolation('Both thresholds are needed.')
+                ->atPath($this->firstThreshold === null ? 'firstThreshold' : 'secondThreshold')
+                ->addViolation();
+        } elseif ($this->firstThreshold !== null && $this->firstThreshold >= $this->secondThreshold) {
+            $context->buildViolation('The second threshold has to be higher than the first one.')
+                ->atPath('secondThreshold')
+                ->addViolation();
+        }
     }
 
     public function setMainEquipmenttype(?EquipmentType $mainEquipmenttype = null): self

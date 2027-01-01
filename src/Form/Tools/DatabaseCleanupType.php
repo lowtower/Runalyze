@@ -30,6 +30,7 @@ class DatabaseCleanupType extends AbstractType
             ->add('activityElevationOverwrite', CheckboxType::class, $notRequiredOptions)
             ->add('activityVO2max', CheckboxType::class, $notRequiredOptions)
             ->add('activityTrimp', CheckboxType::class, $notRequiredOptions)
-            ->add('activityBestEfforts', CheckboxType::class, $notRequiredOptions);
+            ->add('activityBestEfforts', CheckboxType::class, $notRequiredOptions)
+            ->add('activityHeartRateDistributions', CheckboxType::class, $notRequiredOptions);
     }
 }

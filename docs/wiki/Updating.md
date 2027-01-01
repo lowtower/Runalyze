@@ -20,6 +20,7 @@ If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-an
 - `Version20270101140000` deletes the CSS styles of the dataset settings. They cannot be restored without a backup.
 - `Version20270101150000` adds the table `best_effort`. Run *Calculate missing best efforts* in the database cleanup once to fill it for existing activities. Backups do not contain this table, so run it after importing a backup too.
 - `Version20270101170000` empties the table `best_effort`, because the times for the critical speed are new. Run *Calculate missing best efforts* again if you already did.
+- `Version20270101190000` adds the table `heart_rate_distribution` and the columns `first_threshold` and `second_threshold` of the sports. Run *Calculate missing heart rate distributions* in the database cleanup once, and after importing a backup.
 
 ## Updating to the state of 2026-12-31 or later
 
