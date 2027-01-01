@@ -105,7 +105,7 @@ try {
         checkHeaders(options);
         return networkFailure ? Promise.reject(new TypeError('Network failure')) : Promise.resolve(jsonResponse(response));
     };
-    const activityForm = window.activityFormUnderTest || Runalyze.ActivityForm;
+    const activityForm = createActivityForm();
     equal(Object.keys(activityForm).sort().join(','), 'init,setOptions');
     const activityFormTemplate = $('#activity').clone();
     const initialize = () => initializeActivityForm({ document, activityForm });
@@ -719,10 +719,10 @@ def main():
     module = (ROOT / "assets/modules/activity-form.mjs").as_uri()
     initializer = (ROOT / "assets/modules/activity-form-initializer.mjs").as_uri()
     for timezone in ("UTC", "Europe/Berlin", "America/New_York"):
-        for mode in ("global-api", "module"):
+        for mode in ("production", "module"):
             run(browser, tags, module, initializer, mode, timezone)
         run_deferred(browser, tags, timezone)
-    print("Activity form global API, module factory and Vite lifecycle passed across three timezones.")
+    print("Activity form production and source module factories and Vite lifecycle passed across three timezones.")
 
 
 def run(browser, tags, module, initializer, mode, timezone):
@@ -732,11 +732,11 @@ def run(browser, tags, module, initializer, mode, timezone):
         entries = json.loads((ROOT / "public/build/entrypoints.json").read_text())
         editor = next(path for path in entries["entryPoints"]["runtime-full"]["dynamic"]
                       if path.startswith("build/activity-form-"))
+        if mode == "production":
+            module = (ROOT / "public" / editor).as_uri()
         setup = (
             f'<script type="module">import {{ createActivityForm }} from "{module}";'
             f'import {{ initializeActivityForm }} from "{initializer}";'
-            + ('window.activityFormUnderTest = createActivityForm();' if mode == "module" else
-               f'import "{(ROOT / "public" / editor).as_uri()}";')
             + "document.getElementById('activity').setAttribute('data-activity-form', 'true');"
             + f'{SCRIPT}</script>'
         )
@@ -776,9 +776,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(typeof Runalyze.initializeActivityForm, 'undefined');
         // The unmarked form loads its enhancement without bootstrapping the page.
         equal(Runalyze.isReady(), false);
-        for (let attempt = 0; !Runalyze.ActivityForm && attempt < 100; attempt++) {
+        for (let attempt = 0; !document.querySelector('#activity[data-activity-form-ready]') && attempt < 100; attempt++) {
             await new Promise(resolve => setTimeout(resolve, 25));
         }
+        equal(typeof Runalyze.ActivityForm, 'undefined');
         equal($('#activity_pace').val(), '5:00');
         equal($('#activity_kcal').val(), '500');
 
@@ -917,6 +918,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         Runalyze.reinit();
         $('#activity-fixture').append(originalForm);
         Runalyze.reinit();
+        equal(typeof Runalyze.ActivityForm, 'undefined');
         equal($('#activity_pace').val(), '5:00');
         equal($('#activity_kcal').val(), '500');
         const replacementEquipment = $('#fieldset-equipment');
@@ -1080,12 +1082,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             $('#multi-editor-navigation li[data-activity="30"] .multi-edit-open')[0].click();
             await pending.shift().reject();
             equal($('#activity')[0] === currentForm, true);
-            equal(editor.hasClass(Runalyze.Options.loadingClass()), true);
+            equal(editor.hasClass('loading'), true);
             await pending.shift().resolve();
             equal($('#activity').attr('data-fixture-url'), '/activity/30/edit');
             equal(editor.find('script').length, 0);
             equal(window.executedActivityResponses.length, 0);
-            equal(editor.hasClass(Runalyze.Options.loadingClass()), false);
+            equal(editor.hasClass('loading'), false);
 
             $('#multi-editor-navigation li[data-activity="10"] .multi-edit-open')[0].click();
             $('#multi-editor-navigation li[data-activity="20"] .multi-edit-open')[0].click();
@@ -1135,7 +1137,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 await pending.shift().resolve();
                 equal(pageForm.find('#activity').attr('data-fixture-url'), '/activity/20/edit');
                 equal(pageForm.find('template[data-runalyze-command]').length, 0);
-                equal(pageForm.hasClass(Runalyze.Options.loadingClass()), false);
+                equal(pageForm.hasClass('loading'), false);
                 pageNavigation.find('[data-activity="10"] .multi-edit-open')[0].click();
                 equal(pending.length, 1);
                 pageForm.append('<div id="gps-results"><template data-runalyze-command="refresh-activity" data-runalyze-edit-url="/activity/20/edit"></template></div>');
@@ -1151,6 +1153,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             window.fetch = originalFetch;
         }
 
+        const { createConfig } = await import('/source/config-preferences.mjs');
+        let shared = false;
+        const config = createConfig({ document, isSharedView: () => shared });
         const mapLayerRequests = [];
         const originalPreferencesFetch = window.fetch;
         window.fetch = (url, options) => {
@@ -1161,15 +1166,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             return Promise.resolve(new Response(null, {status: 204}));
         };
         try {
-            Runalyze.Config.setLeafletLayer('OpenStreetMap (de)');
+            config.setLeafletLayer('OpenStreetMap (de)');
             equal(mapLayerRequests.length, 0);
 
             $('head').append('<meta name="runalyze-map-layer-url" content="/subdir/settings/activity-view/map-layer">');
-            Runalyze.Config.setLeafletLayer('OpenStreetMap (de)');
+            config.setLeafletLayer('OpenStreetMap (de)');
             equal(mapLayerRequests.length, 0);
 
             $('head').append('<meta name="runalyze-map-layer-token" content="fixture-map-token">');
-            Runalyze.Config.setLeafletLayer('OpenStreetMap (de)');
+            config.setLeafletLayer('OpenStreetMap (de)');
             equal(mapLayerRequests.length, 1);
             equal(mapLayerRequests[0].url, '/subdir/settings/activity-view/map-layer');
             equal(mapLayerRequests[0].type, 'POST');
@@ -1203,14 +1208,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             equal(generalFieldset.hasClass('collapsed'), true);
             equal(generalButton.getAttribute('aria-expanded'), 'false');
             equal(mapLayerRequests.length, 2);
-            equal(typeof Runalyze.Config.ignoreActivityID, 'undefined');
-
-            Runalyze.Options.setSharedView();
-            Runalyze.Config.setLeafletLayer('MapboxOutdoor');
-            generalLegend.dataset.runalyzeFieldsetToggle = 'SPORT';
-            generalButton.click();
-            equal(generalFieldset.hasClass('collapsed'), false);
-            equal(generalButton.getAttribute('aria-expanded'), 'true');
+            equal(typeof Runalyze.Config, 'undefined');
+            shared = true;
+            config.setLeafletLayer('MapboxOutdoor');
+            config.setActivityFormLegend('SPORT', false);
             equal(mapLayerRequests.length, 2);
             generalFieldset.remove();
         } finally {

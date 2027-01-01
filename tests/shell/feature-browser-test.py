@@ -155,11 +155,15 @@ try {
         '<fieldset id="general-b" class="collapsed"><legend data-runalyze-fieldset-toggle="" data-runalyze-fieldset-exclusive><button type="button" aria-expanded="false">Other</button></legend></fieldset>' +
         '<div id="general-unrelated">Unrelated</div>'
     );
-    const originalFieldsetPreference = Runalyze.Config.setActivityFormLegend;
+    const originalFieldsetFetch = window.fetch;
+    const fieldsetMeta = $('<meta name="runalyze-field-visibility-url" content="/preferences"><meta name="runalyze-field-visibility-token" content="token">').appendTo('head');
     const fieldsetPreferences = [];
     let fieldsetSubmissions = 0;
     fieldsetFixture.on('submit', event => { event.preventDefault(); fieldsetSubmissions++; });
-    Runalyze.Config.setActivityFormLegend = (key, value) => fieldsetPreferences.push([key, value]);
+    window.fetch = async (url, {body}) => {
+        fieldsetPreferences.push([url, body.get('key'), body.get('value'), body.get('_token')]);
+        return new Response(null, {status: 204});
+    };
     try {
         const assertExpanded = (id, expanded) => {
             equal($(id).hasClass('collapsed'), !expanded);
@@ -169,7 +173,7 @@ try {
         initialize();
         $('#general-a button span')[0].click();
         assertExpanded('#general-a', false);
-        equal(JSON.stringify(fieldsetPreferences), '[["SPORT",false]]');
+        equal(JSON.stringify(fieldsetPreferences), '[["/preferences","SPORT","false","token"]]');
         $('#general-a button')[0].click();
         assertExpanded('#general-a', true);
         $('#general-b button')[0].click();
@@ -185,7 +189,8 @@ try {
         assertExpanded('#general-replaced', false);
         equal(fieldsetPreferences.length, 2);
     } finally {
-        Runalyze.Config.setActivityFormLegend = originalFieldsetPreference;
+        window.fetch = originalFieldsetFetch;
+        fieldsetMeta.remove();
         fieldsetFixture.remove();
     }
 
@@ -308,9 +313,9 @@ try {
         const request = nativeRequests.at(-1);
         equal(request.url, url);
         equal(request.options.method, method);
-        equal(document.getElementById(target).classList.contains(Runalyze.Options.loadingClass()), true);
+        equal(document.getElementById(target).classList.contains('loading'), true);
         await request.complete(html);
-        equal(document.getElementById(target).classList.contains(Runalyze.Options.loadingClass()), false);
+        equal(document.getElementById(target).classList.contains('loading'), false);
     };
     captureNative();
     const ajaxLink = document.getElementById('ajax-link');

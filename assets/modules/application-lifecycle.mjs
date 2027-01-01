@@ -1,4 +1,5 @@
-
+import { createConfig } from './config-preferences.mjs';
+import { pageOptions } from './options.mjs';
 import { registerActivityFieldsetControls, registerActivityFormLifecycle } from './activity-form-initializer.mjs';
 
 import { registerMultiEditorLifecycle } from './multi-editor.mjs';
@@ -16,7 +17,8 @@ export function registerApplicationLifecycle(fragmentLoader) {
     registerMultiEditorLifecycle(fragmentLoader);
     registerNotificationsLifecycle();
     registerSettingsUiLifecycle();
-    registerFieldsetControls(document, (key, expanded) => globalThis.Runalyze.Config.setActivityFormLegend(key, expanded));
+    const config = createConfig({ document, isSharedView: pageOptions.isSharedView });
+    registerFieldsetControls(document, config.setActivityFormLegend);
     registerFeatureLifecycle(fragmentLoader);
     registerDashboardLifecycle();
     registerChartLifecycle(() => globalThis.Runalyze.Maps);

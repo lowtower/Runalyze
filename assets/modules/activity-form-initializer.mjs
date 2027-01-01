@@ -1,3 +1,4 @@
+import { pageOptions } from './options.mjs';
 import { postConfigurationPreference } from './config-preferences.mjs';
 import { setFieldsetExpanded } from './fieldset-controls.mjs';
 
@@ -64,6 +65,7 @@ export function initializeActivityForm({ document = globalThis.document, activit
 
 export function registerActivityFormLifecycle() {
     let initializedForm = null;
+    let activityForm;
     let loading;
 
     const initialize = () => {
@@ -72,14 +74,20 @@ export function registerActivityFormLifecycle() {
             return;
         }
 
-        const activityForm = globalThis.Runalyze?.ActivityForm;
         if (!activityForm) {
-            loading ??= import('../legacy/activity-form.js').then(initialize).catch(error => console.error(error));
+            loading ??= import('./activity-form.mjs').then(({ createActivityForm }) => {
+                activityForm = createActivityForm();
+                initialize();
+            }).catch(error => {
+                loading = null;
+                console.error(error);
+            });
             return;
         }
 
         initializeActivityForm({ document, activityForm });
         initializedForm = form;
+        form.dataset.activityFormReady = 'true';
     };
 
     document.addEventListener('runalyze:before-load-hooks', initialize);
@@ -93,11 +101,6 @@ export function registerActivityFieldsetControls(root = document) {
             : null;
         const fieldset = legend?.parentElement;
         if (!fieldset?.matches('fieldset[id]') || !fieldset.closest('#activity[data-activity-form]')) {
-            return;
-        }
-
-        const runalyze = globalThis.Runalyze;
-        if (typeof runalyze?.Options?.isSharedView !== 'function') {
             return;
         }
 
@@ -115,7 +118,7 @@ export function registerActivityFieldsetControls(root = document) {
                 url: activityFormVisibilityUrl,
                 token: activityFormVisibilityToken,
                 data: { key, value: String(expanded) },
-                isSharedView: () => runalyze.Options.isSharedView()
+                isSharedView: pageOptions.isSharedView
             });
         }
     });

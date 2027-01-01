@@ -1,4 +1,5 @@
 /* Derived from Runalyze Feature (c) 2014 Hannes Christiansen. */
+import { pageOptions } from './options.mjs';
 import { initializeSportIconPickers } from './sport-icon-picker.mjs';
 
 let initializeMultiSelects;
@@ -8,11 +9,11 @@ export function createFeatureForms({ runalyze, browser, fragmentLoader }) {
 
     function initFormularElements() {
         if (initializeMultiSelects) {
-            initializeMultiSelects(browser.document, runalyze.Options.text);
+            initializeMultiSelects(browser.document, pageOptions.text);
         } else if (!loadingSelects && browser.document.querySelector('select[data-runalyze-multi-select]')) {
             loadingSelects = import('./multi-select.mjs').then(module => {
                 initializeMultiSelects = module.initializeMultiSelects;
-                initializeMultiSelects(browser.document, runalyze.Options.text);
+                initializeMultiSelects(browser.document, pageOptions.text);
             }).catch(error => browser.console.error(error));
         }
 

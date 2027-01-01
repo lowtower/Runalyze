@@ -321,7 +321,7 @@ test('backup upload opens a native import preview', async ({ page }) => {
 test('activity field changes recalculate pace and track manually entered calories', async ({ page }) => {
     await page.goto('/activity/new');
     await waitForApplication(page);
-    await page.waitForFunction(() => window.Runalyze?.ActivityForm);
+    await expect(page.locator('#activity')).toHaveAttribute('data-activity-form-ready', 'true');
     await page.locator('#activity_sport').selectOption({ label: 'Running' });
 
     const duration = page.locator('#activity_s');
@@ -353,7 +353,7 @@ test('sport selection and activity fieldset preferences use native controls and 
     await page.route('**/_internal/service/weather?*', route => route.fulfill({json: {empty: true}}));
     await page.goto('/activity/new');
     await waitForApplication(page);
-    await page.waitForFunction(() => window.Runalyze?.ActivityForm);
+    await expect(page.locator('#activity')).toHaveAttribute('data-activity-form-ready', 'true');
     await expect(page.locator('.weatherdata-loading-text')).toBeHidden();
     const sport = page.locator('#activity_sport');
     const type = page.locator('#activity_type');
@@ -422,7 +422,7 @@ test('weather uses native requests and shares progress with legacy requests', as
     });
     await page.goto('/activity/new');
     await waitForApplication(page);
-    await page.waitForFunction(() => window.Runalyze?.ActivityForm);
+    await expect(page.locator('#activity')).toHaveAttribute('data-activity-form-ready', 'true');
     await expect(page.locator('.weatherdata-loading-text')).toBeHidden();
     await expect(page.locator('[data-runalyze-request-progress]')).toBeHidden();
     holdWeather = true;
@@ -469,7 +469,7 @@ test('route name lookup uses native POST and releases the form after success and
     const id = await activity.getAttribute('rel');
     await page.goto('/activity/' + id + '/edit');
     await waitForApplication(page);
-    await page.waitForFunction(() => window.Runalyze?.ActivityForm);
+    await expect(page.locator('#activity')).toHaveAttribute('data-activity-form-ready', 'true');
     await expect(page.locator('#activity_tag + .ts-wrapper')).toHaveCount(1);
 
     const button = page.getByRole('button', {name: 'Find route name'});
@@ -520,7 +520,7 @@ test('an activity with a new lap can be saved', async ({ page }) => {
     await page.goto('/activity/new');
     await waitForApplication(page);
     await page.getByLabel('Duration', { exact: true }).first().fill('30:00');
-    await page.waitForFunction(() => window.Runalyze?.ActivityForm);
+    await expect(page.locator('#activity')).toHaveAttribute('data-activity-form-ready', 'true');
     await expect(page.locator('template.split-prototype')).toHaveCount(1);
     expect(await page.locator('#activity').evaluate(form => [...new FormData(form).keys()].some(name => name.includes('__name__')))).toBe(false);
 

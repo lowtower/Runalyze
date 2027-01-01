@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import vm from 'node:vm';
 import * as common from '../../assets/modules/common.mjs';
 import { createOptions, initializeOptions } from '../../assets/modules/options.mjs';
 import { createRequestProgress, registerRequestProgress, tracksRequest } from '../../assets/modules/request-progress.mjs';
@@ -87,32 +86,18 @@ test('standalone module parses and formats durations independently of timezone',
     checkDurations(common);
 });
 
-test('runtime adapters preserve synchronous Common and Formatter access', async () => {
-    const context = vm.createContext({Runalyze: {}, jQuery: {}});
-    context.window = context;
-    const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
-    globalThis.window = context;
-    try {
-        await import('../../assets/legacy/common.js');
-        const runtime = context.Runalyze;
-        assert.deepEqual(Object.keys(runtime.Common), ['parseDate', 'stringToSeconds', 'secondsToString']);
-        await import('../../assets/legacy/formatter.js');
-        assert.equal(runtime.Formatter.formatPace(300, 0, false), '5:00');
-        checkFormatter(runtime.Formatter);
-        checkDates(runtime.Common);
-        checkDurations(runtime.Common);
-        assert.equal(runtime.Formatter.formatPace(300, 0, true), '5:00 min/km');
-        assert.equal(runtime.Formatter.formatPace(300, 6, true), '12.0 km/h');
-        assert.equal(runtime.Formatter.formatPace(599.5, 0, true), '10:00 min/km');
-        runtime.Common.secondsToString = () => 'custom';
-        assert.equal(runtime.Formatter.formatPace(300, 0, false), 'custom');
-    } finally {
-        if (previousWindow) {
-            Object.defineProperty(globalThis, 'window', previousWindow);
-        } else {
-            delete globalThis.window;
-        }
-    }
+test('page options decode shared visibility, provider keys and translated text', () => {
+    const options = initializeOptions(createOptions(), {querySelector: () => ({dataset: {
+        sharedView: 'true', cartoApiKey: 'a&b', thunderforestApiKey: 'forest', mapboxApiKey: 'map',
+        texts: JSON.stringify({loadError: 'Fehler <1>'})
+    }})});
+    assert.equal(options.isSharedView(), true);
+    assert.equal(options.cartoAuth(), 'a&b');
+    assert.equal(options.thunderforestAuth(), 'forest');
+    assert.equal(options.MapboxAuth(), 'map');
+    assert.equal(options.text('loadError'), 'Fehler <1>');
+    assert.equal(options.text('fullscreen'), 'Fullscreen');
+    assert.equal(createOptions().isSharedView(), false);
 });
 
 function checkFormatter(formatter) {
@@ -143,7 +128,6 @@ function checkFormatter(formatter) {
 }
 
 test('standalone Formatter imports Common', () => {
-    const context = vm.createContext({});
     const formatter = createFormatter();
     assert.equal(formatter.formatPace(300, 0, false), '5:00');
     checkFormatter(formatter);
