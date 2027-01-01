@@ -589,6 +589,23 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame([142, 163], [$reloaded?->getFirstThreshold(), $reloaded?->getSecondThreshold()]);
     }
 
+    public function testThresholdsAreEstimatedUntilTheyAreEntered(): void
+    {
+        $sport = $this->getEntityManager()->getRepository(Sport::class)->findOneBy([
+            'account' => $this->Account,
+            'internalSportId' => InternalSport::Running->value,
+        ]);
+        $this->assertInstanceOf(Sport::class, $sport);
+        $this->loginClient($this->Client, $this->Account, 'default');
+
+        $this->assertStringContainsString('164 and 186 bpm', $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/edit')->filter('#SportForm')->text());
+
+        $sport->setFirstThreshold(142)->setSecondThreshold(163);
+        $this->getEntityManager()->flush();
+
+        $this->assertStringNotContainsString('Rule of thumb', $this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/edit')->filter('#SportForm')->text());
+    }
+
     #[TestWith(['142', '', 'Both thresholds are needed.'])]
     #[TestWith(['', '163', 'Both thresholds are needed.'])]
     #[TestWith(['163', '163', 'The second threshold has to be higher than the first one.'])]

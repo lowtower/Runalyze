@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Statistics\IntensityDistribution\Tests;
 
+use App\Component\Sport\InternalSport;
 use App\Entity\Account;
 use App\Entity\HeartRateDistribution;
 use App\Entity\Plugin;
@@ -138,13 +139,14 @@ final class IntensityDistributionPresenterTest extends AbstractFixturesAwareWebT
 
     public function testPageLinksToTheSettingsWithoutThresholds(): void
     {
-        $cycling = $this->sport('Cycling');
+        $cycling = $this->sport('Cycling')->setInternalSportId(InternalSport::Cycling->value);
         $this->addActivity($cycling, '2026-05-01', self::POLARIZED_HOUR)->setFitLactateThresholdHR(165);
 
         $page = $this->requestPage();
 
         $this->assertCount(1, $page->filter('a[href$="/settings/sport/' . $cycling->getId() . '/edit"]'));
         $this->assertStringContainsString('at 165 bpm', $page->filter('.d-alert')->text());
+        $this->assertStringContainsString('146 and 178 bpm', $page->filter('.d-alert')->text());
         $this->assertCount(0, $page->filter('#intensity-distribution'));
     }
 

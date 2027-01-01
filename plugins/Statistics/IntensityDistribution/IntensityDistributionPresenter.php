@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\IntensityDistribution;
 
 use App\Component\Activity\Intensity\HeartRateDistributionReader;
+use App\Component\Activity\Intensity\HeartRateThresholds;
 use App\Component\Activity\Intensity\IntensityDistribution;
 use App\Component\Chart\ChartColor;
 use App\Component\Chart\ChartDefinition;
 use App\Component\Date\CalendarNames;
+use App\Component\Sport\InternalSport;
 use App\Entity\Account;
 use App\Entity\Plugin;
 use App\Entity\Sport;
@@ -114,6 +116,7 @@ final readonly class IntensityDistributionPresenter implements StatisticsInterfa
             'yearLabel' => $period['years'][$period['year']] ?? (string) $period['year'],
             'hasThresholds' => $hasThresholds,
             'estimatedThreshold' => $sport instanceof Sport && ! $hasThresholds ? $this->reader->findEstimatedThreshold($accountId, $sportId) : null,
+            'thresholdEstimate' => $hasThresholds ? null : HeartRateThresholds::estimatedFor(InternalSport::tryFrom((int) $sport?->getInternalSportId()), $configuration->getMaximalHeartRate()),
             'index' => $index === null ? null : number_format($index, 2, ',', ''),
             'polarizedAbove' => number_format(IntensityDistribution::POLARIZED_ABOVE, 2, ',', ''),
             'zones' => $zones,
