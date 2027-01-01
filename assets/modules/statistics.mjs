@@ -3,9 +3,8 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
-export function createStatistics({ $, runalyze }) {
+export function createStatistics({ $, runalyze, document }) {
     const self = {};
-    const content = '#statistics-inner';
     let currentUrl = '';
 
     function synchronizeSelection() {
@@ -38,14 +37,14 @@ export function createStatistics({ $, runalyze }) {
     };
 
     self.load = function (url) {
-        const $content = $(content);
-        if (!url || !$content.length) {
+        const content = document.getElementById('statistics-inner');
+        if (!url || !content) {
             return;
         }
 
         currentUrl = url;
         synchronizeSelection();
-        $content.loadDiv(url, null, {latestOnly: true});
+        $(content).loadDiv(url, null, {latestOnly: true});
     };
 
     return self;
