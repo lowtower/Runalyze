@@ -550,3 +550,27 @@ Compared with develop `77385509` using Node 22.23.5 (gzip 6, Brotli 5):
 
 No package or license changes. The shared fragment transport and its
 completion effects remain compatibility work.
+
+## Bundle 19: fragment navigation and activity section tabs
+
+One delegated native click handler handles the remaining fragment links and
+CSRF-protected POST buttons. Replaced links and buttons work without rebinding;
+modified clicks retain normal browser behavior. The native target lookup accepts
+both current data-target and legacy target attributes. The existing fragment
+loader still handles requests and completion.
+
+Activity section navigation has explicit group and panel attributes with
+native fragment links, accessible current selection and initial hidden states
+rendered by Twig. Javascript changes only the relevant panel visibility,
+including the All option. Chart sizing is handled by the existing
+ResizeObserver. The old jQuery animation and unused generic toggle adapter
+are removed.
+
+Compared with develop `6487f9f8` using Node 22.23.5 (gzip 6, Brotli 5):
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 179749 | 59586 | 57552 |
+| runtime-full (after) | 179377 | 59479 | 57448 |
+
+No package or license changes.

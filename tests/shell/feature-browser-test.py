@@ -13,7 +13,6 @@ ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = """
 <!doctype html><meta charset="utf-8">
 <div id="container">
-    <a class="toggle" rel="toggle-target" href="#">Toggle</a><div id="toggle-target">Content</div>
     <div id="statistics-inner"></div>
     <div id="data-browser-inner">
     </div>
@@ -22,10 +21,13 @@ FIXTURE = """
     <a id="calendar-navigation" class="ajax" href="/fixture/calendar" data-target="data-browser-inner" data-confirm="Continue?">Calendar</a>
     <a id="public-navigation" class="ajax" href="/fixture/public" data-target="publicList">Public calendar</a>
     <div id="publicList"></div>
-    <ul><li><a class="change" target="feature-tabs" href="#first-tab">First</a></li>
-    <li><a class="change" target="feature-tabs" href="#second-tab">Second</a></li></ul>
-    <div id="feature-tabs"><div id="first-tab" class="change">First content</div>
-    <div id="second-tab" class="change" style="display:none">Second content</div></div>
+    <section data-runalyze-section-tabs>
+        <nav><a data-runalyze-section-tab="feature-tabs" href="#first-tab" aria-current="true">First</a>
+        <a data-runalyze-section-tab="feature-tabs" href="#second-tab">Second</a>
+        <a data-runalyze-section-tab="feature-tabs" href="#feature-tabs">All</a></nav>
+        <div id="feature-tabs" data-runalyze-section-tab-container><div id="first-tab" data-runalyze-section-tab-panel>First content</div>
+        <div id="second-tab" data-runalyze-section-tab-panel hidden>Second content</div><div id="non-tab">Map</div></div>
+    </section>
     <input id="toggle-active-splits" type="checkbox" checked
         data-runalyze-visibility-target="#rounds-info-window tr.unimportant">
     <table id="rounds-info-window"><tbody><tr id="active-lap"><td>Active</td></tr>
@@ -273,11 +275,7 @@ try {
         equal($('#' + prefix + '_dateTo').val(), '2026-12-31');
     }
 
-    $('.toggle').trigger('click');
-    equal(visible('#toggle-target'), false);
-    Runalyze.Feature.initToggle();
-    $('.toggle').trigger('click');
-    equal(visible('#toggle-target'), true);
+    equal(typeof Runalyze.Feature.initToggle, 'undefined');
 
     click('#toggle-active-splits');
     equal(visible('#rest-lap'), false);
@@ -290,22 +288,43 @@ try {
     click('#toggle-active-splits');
     equal(visible('#rest-lap'), false);
 
-    $('#ajax-link').trigger('click');
+    const ajaxLink = document.getElementById('ajax-link');
+    const modifiedClick = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
+    ajaxLink.dispatchEvent(modifiedClick);
+    equal(modifiedClick.defaultPrevented, false);
+    equal(requests.length, 0);
+    ajaxLink.click();
     equal(requests.length, 0);
     allow = true;
-    $('#ajax-link').trigger('click');
+    const replacementLink = ajaxLink.cloneNode(true);
+    ajaxLink.replaceWith(replacementLink);
+    replacementLink.click();
     equal(requests.length, 1);
     equal(requests[0].target, 'statistics-inner');
     equal(requests[0].url, '/statistics');
     equal(requests[0].data, 'big');
-    $('#noop').trigger('click');
+    click('#noop');
     equal(requests.length, 1);
 
-    equal($('a.change').first().hasClass('triggered'), true);
-    $('a.change').last().trigger('click');
-    equal($('a.change').last().hasClass('triggered'), true);
+    const tabs = () => document.querySelectorAll('a[data-runalyze-section-tab]');
+    equal(tabs()[0].getAttribute('aria-current'), 'true');
+    const replacementTab = tabs()[1].cloneNode(true);
+    tabs()[1].replaceWith(replacementTab);
+    replacementTab.click();
+    equal(tabs()[1].getAttribute('aria-current'), 'true');
+    equal(tabs()[0].hasAttribute('aria-current'), false);
     equal(visible('#first-tab'), false);
     equal(visible('#second-tab'), true);
+    equal(visible('#non-tab'), true);
+    tabs()[2].click();
+    equal(tabs()[2].getAttribute('aria-current'), 'true');
+    equal(visible('#first-tab'), true);
+    equal(visible('#second-tab'), true);
+    initialize();
+    tabs()[0].click();
+    equal(visible('#first-tab'), true);
+    equal(visible('#second-tab'), false);
+    equal(visible('#non-tab'), true);
 
     let nativeChanges = 0;
     document.querySelector('#tags').addEventListener('change', () => nativeChanges++);
@@ -340,28 +359,29 @@ try {
     confirmationForm.remove();
 
     $('<button type="button" id="post-button" data-runalyze-post-url="/post?strategy=none" data-target="ajax" data-csrf-token="secret">Post</button>').appendTo('#container');
-    initialize();
-    initialize();
     $('#post-button')[0].click();
     equal(requests.length, 3);
     equal(requests[2].target, 'ajax');
     equal(requests[2].url, '/post?strategy=none');
     equal(JSON.stringify(requests[2].data), JSON.stringify({_token: 'secret'}));
+    $('#post-button').removeAttr('data-csrf-token');
+    click('#post-button');
+    equal(requests.length, 3);
     $('#post-button').remove();
 
     const beforeNavigation = requests.length;
     allow = false;
-    $('#calendar-navigation').trigger('click');
+    click('#calendar-navigation');
     equal(requests.length, beforeNavigation);
     allow = true;
     initialize();
     initialize();
-    $('#calendar-navigation').trigger('click');
+    click('#calendar-navigation');
     equal(requests.at(-1).target, 'data-browser-inner');
     equal(requests.at(-1).url, '/fixture/calendar');
-    $('#public-navigation').trigger('click');
+    click('#public-navigation');
     equal(requests.at(-1).target, 'publicList');
-    $('#noop').trigger('click');
+    click('#noop');
     equal(requests.length, beforeNavigation + 2);
     equal(reloads, 1);
     $('#feature-form').addClass('no-automatic-reload');

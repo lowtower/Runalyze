@@ -1,84 +1,101 @@
 /* Derived from Runalyze Feature (c) 2014 Hannes Christiansen. */
-export function createFeatureNavigation({ $, runalyze, browser }) {
-    function initAjaxLinks() {
-        $('a.ajax').off('click').on('click', function (e) {
-            e.preventDefault();
+export function createFeatureNavigation({ $, browser }) {
+    const document = browser.document;
+    let initialized = false;
 
-            if ($(this).data('confirm')) {
-                if (!browser.confirm($(this).data('confirm'))) {
-                    return false;
+    function selectSectionTab(link) {
+        const section = link.closest('[data-runalyze-section-tabs]');
+        if (!section) {
+            return false;
+        }
+
+        const groupId = link.dataset.runalyzeSectionTab;
+        const group = [...section.querySelectorAll('[data-runalyze-section-tab-container]')]
+            .find(container => container.id === groupId);
+        if (!group) {
+            return false;
+        }
+
+        const panels = [...group.querySelectorAll(':scope > [data-runalyze-section-tab-panel]')];
+        const href = link.getAttribute('href');
+        const selected = panels.find(panel => href === '#' + panel.id);
+        const all = href === '#' + groupId;
+        if (!selected && !all) {
+            return false;
+        }
+
+        for (const tab of section.querySelectorAll('a[data-runalyze-section-tab]')) {
+            if (tab.dataset.runalyzeSectionTab === groupId) {
+                if (tab === link) {
+                    tab.setAttribute('aria-current', 'true');
+                } else {
+                    tab.removeAttribute('aria-current');
                 }
             }
+        }
 
-            const href = $(this).attr('href');
-            // A real target would open a new window where scripts are not available.
-            const target = this.dataset.target ?? $(this).attr('target');
+        for (const panel of panels) {
+            panel.hidden = !all && panel !== selected;
+        }
 
-            if (href !== '#') {
-                $('#'+target).loadDiv(href, $(this).attr("data-size"));
+        return true;
+    }
+
+    function handleClick(event) {
+        if (event.defaultPrevented) {
+            return;
+        }
+
+        const button = event.target.closest('button[data-runalyze-post-url]');
+        if (button) {
+            event.preventDefault();
+            const { runalyzePostUrl, target, csrfToken } = button.dataset;
+            const container = document.getElementById(target);
+            if (!button.disabled && container && runalyzePostUrl && csrfToken) {
+                $(container).loadDiv(runalyzePostUrl, { _token: csrfToken });
             }
+            return;
+        }
 
-            return false;
-        });
-    }
+        const link = event.target.closest('a.ajax, a[data-runalyze-section-tab]');
+        if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey
+            || event.altKey || link.hasAttribute('download')) {
+            return;
+        }
 
-    function initPostButtons() {
-        $('button[data-runalyze-post-url]').off('click.post').on('click.post', function () {
-            const { runalyzePostUrl, target, csrfToken } = this.dataset;
-
-            $('#' + target).loadDiv(runalyzePostUrl, { _token: csrfToken });
-        });
-    }
-
-    function initToggle() {
-        $(".toggle").off('click').on('click', function (e) {
-            e.preventDefault();
-            $("#"+$(this).attr("rel")).animate({opacity: 'toggle'});
-        });
-    }
-
-    function select(link) {
-        $('a.change[target=' + $(link).attr('target') + ']').removeAttr('aria-current').removeClass('triggered').parent().removeClass('triggered');
-        $(link).attr('aria-current', 'true').addClass('triggered').parent().addClass('triggered');
-    }
-
-    function initChangeDiv() {
-        $("a.change").each(function () {
-            if ($("a.change[target="+$(this).attr("target")+"].triggered").length === 0) {
-                $("a.change[target="+$(this).attr("target")+"]:first").each((index, link) => select(link));
-            } else {
-                $("a.change[target="+$(this).attr("target")+"].triggered").parent().addClass('triggered');
+        if (link.hasAttribute('data-runalyze-section-tab')) {
+            if (selectSectionTab(link)) {
+                event.preventDefault();
             }
-        }).off('click').on('click', function (e) {
-            e.preventDefault();
+            return;
+        }
 
-            select(this);
+        const href = link.getAttribute('href');
+        if (href === '#') {
+            event.preventDefault();
+            return;
+        }
 
-            const target = "#"+$(this).attr("target");
-            const $target = $(target);
+        // Older fragment links use target for the container, not a browsing context.
+        const target = document.getElementById(link.dataset.target ?? link.getAttribute('target'));
+        if (!target || !href) {
+            return;
+        }
 
-            const fragment = '#' + $(this).attr('href').split('#').pop();
-            const $newDiv = $(target === $(this).attr('href') ? fragment + ' .change' : fragment);
+        event.preventDefault();
+        if (link.dataset.confirm && !browser.confirm(link.dataset.confirm)) {
+            return;
+        }
 
-            const $oldDiv = $(target+" > .change:visible, " + target + " > .panel-content > .change:visible, " + target + " > .statistics-container > .change:visible").not($newDiv);
-
-            $target.addClass('loading');
-
-            const fadeInNewDiv = function() {
-                $newDiv.fadeTo( runalyze.Options.fadeSpeed(), 1, function () {
-                    $target.hide().removeClass( runalyze.Options.loadingClass() ).fadeIn();
-                });
-            };
-
-            if ($oldDiv.length) {
-                $oldDiv.fadeOut( runalyze.Options.fadeSpeed(), fadeInNewDiv);
-            } else {
-                fadeInNewDiv();
-            }
-
-            return false;
-        });
+        $(target).loadDiv(href, link.getAttribute('data-size') ?? undefined);
     }
 
-    return { initAjaxLinks, initPostButtons, initToggle, initChangeDiv };
+    return {
+        init() {
+            if (!initialized) {
+                document.addEventListener('click', handleClick);
+                initialized = true;
+            }
+        }
+    };
 }
