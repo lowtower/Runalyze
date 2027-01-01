@@ -818,6 +818,7 @@ test('zones and the icon of a sport can be changed', async ({ page }) => {
     await page.goto('/settings/sport');
     await page.getByRole('link', { name: 'Running', exact: true }).click();
     await expect(page.locator('main#page').getByRole('heading', { name: 'Edit sport' })).toBeVisible();
+    await waitForApplication(page);
 
     const zones = page.getByRole('group', { name: 'Pace zones' });
     const count = await zones.getByRole('listitem').count();
