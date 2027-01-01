@@ -1,5 +1,5 @@
 /* Derived from Runalyze Feature (c) 2014 Hannes Christiansen. */
-export function createFeatureNavigation({ $, browser }) {
+export function createFeatureNavigation({ fragmentLoader, browser }) {
     const document = browser.document;
     let initialized = false;
 
@@ -52,7 +52,7 @@ export function createFeatureNavigation({ $, browser }) {
             const { runalyzePostUrl, target, csrfToken } = button.dataset;
             const container = document.getElementById(target);
             if (!button.disabled && container && runalyzePostUrl && csrfToken) {
-                $(container).loadDiv(runalyzePostUrl, { _token: csrfToken });
+                void fragmentLoader.load([container], runalyzePostUrl, { _token: csrfToken });
             }
             return;
         }
@@ -87,7 +87,7 @@ export function createFeatureNavigation({ $, browser }) {
             return;
         }
 
-        $(target).loadDiv(href, link.getAttribute('data-size') ?? undefined);
+        void fragmentLoader.load([target], href, link.getAttribute('data-size') ?? undefined);
     }
 
     return {

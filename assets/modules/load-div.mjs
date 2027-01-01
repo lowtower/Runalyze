@@ -108,8 +108,7 @@ export function createFragmentLoader({ browser, runalyze, reveal }) {
     return { load, invalidate };
 }
 
-export function installLoadDiv({ $, runalyze, browser }) {
-    const loader = createFragmentLoader({ browser, runalyze, reveal: target => $(target).hide().fadeIn() });
+export function installLoadDiv({ $, loader }) {
     $.fn.extend({
         invalidateLoadDiv() {
             return this.each(function () {
