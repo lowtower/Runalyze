@@ -377,11 +377,12 @@ class Sport implements IdentifiableEntityInterface, NamedEntityInterface, Accoun
     }
 
     /**
-     * @param array<array-key, PaceZone>|null $paceZones paces in seconds per kilometer
+     * @param array<array-key, array{pace?: float|int|null, name?: string|null}>|null $paceZones paces in seconds per kilometer,
+     *                                                                                         zones without a pace are ignored
      */
     public function setPaceZones(?array $paceZones): self
     {
-        $this->paceZones = new PaceZones($paceZones ?? [])
+        $this->paceZones = new PaceZones(array_filter($paceZones ?? [], static fn (array $zone): bool => isset($zone['pace'])))
             ->zones ?: null;
 
         return $this;

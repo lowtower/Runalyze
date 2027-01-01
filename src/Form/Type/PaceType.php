@@ -34,7 +34,7 @@ class PaceType extends AbstractType
 
     public function buildView(FormView $view, FormInterface $form, array $options): void
     {
-        $view->vars['input_unit'] = $options['unit']->getAppendix();
+        $view->vars['input_unit'] = $options['unit']->getLabel();
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -63,7 +63,7 @@ class PaceType extends AbstractType
         $value = str_replace(',', '.', trim($value));
 
         if ($unit->isTimeFormat()) {
-            $number = preg_match('/^(\d{1,2}):([0-5]\d)$/D', $value, $matches) === 1 ? 60 * (int) $matches[1] + (int) $matches[2] : 0;
+            $number = preg_match('/^(\d{1,2})(?::([0-5]\d))?$/D', $value, $matches) === 1 ? 60 * (int) $matches[1] + (int) ($matches[2] ?? 0) : 0;
         } else {
             $number = preg_match('/^\d{1,3}(\.\d{1,2})?$/D', $value) === 1 ? (float) $value : 0;
         }
