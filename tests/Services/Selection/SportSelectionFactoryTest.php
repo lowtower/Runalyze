@@ -24,7 +24,7 @@ final class SportSelectionFactoryTest extends TestCase
     {
         $sport = $this->createStub(Sport::class);
         $sport->method('getId')->willReturn(1);
-        $sport->method('getName')->willReturn('All');
+        $sport->method('getName')->willReturn('All sports');
 
         $repository = $this->createStub(SportRepository::class);
         $repository->method('findAllFor')->willReturn([$sport]);
@@ -39,7 +39,7 @@ final class SportSelectionFactoryTest extends TestCase
         $translator = new Translator('de');
         $translator->addLoader('array', new ArrayLoader());
         $translator->addResource('array', [
-            'All' => 'Alle',
+            'All sports' => 'Alle Sportarten',
         ], 'de');
 
         return new SportSelectionFactory($repository, $configurationManager, new TokenStorage(), $translator);
@@ -52,13 +52,13 @@ final class SportSelectionFactoryTest extends TestCase
         $selection = $factory->getSelection(SportSelectionFactory::ALL, account: new Account(1_700_000_000));
 
         $this->assertSame([
-            SportSelectionFactory::ALL => 'Alle',
-            1 => 'All',
+            SportSelectionFactory::ALL => 'Alle Sportarten',
+            1 => 'All sports',
         ], $selection->getList());
-        $this->assertSame('Alle', $selection->getCurrentLabel());
+        $this->assertSame('Alle Sportarten', $selection->getCurrentLabel());
 
         $selection->setCurrentKey('1');
-        $this->assertSame('All', $selection->getCurrentLabel());
+        $this->assertSame('All sports', $selection->getCurrentLabel());
     }
 
     public function testSelectionWithoutAllOptionPreservesTheSportName(): void
@@ -68,9 +68,9 @@ final class SportSelectionFactoryTest extends TestCase
         $selection = $factory->getSelection('1', false, new Account(1_700_000_000));
 
         $this->assertSame([
-            1 => 'All',
+            1 => 'All sports',
         ], $selection->getList());
-        $this->assertSame('All', $selection->getCurrentLabel());
+        $this->assertSame('All sports', $selection->getCurrentLabel());
     }
 
     public function testUnknownSelectionFallsBackToConfiguredRunningSport(): void
@@ -80,7 +80,7 @@ final class SportSelectionFactoryTest extends TestCase
         $selection = $factory->getSelection('unknown', account: new Account(1_700_000_000));
 
         $this->assertSame('1', $selection->getCurrentKey());
-        $this->assertSame('All', $selection->getCurrentLabel());
+        $this->assertSame('All sports', $selection->getCurrentLabel());
     }
 
     public function testSelectionRequiresAnAccount(): void

@@ -1,0 +1,51 @@
+{% extends 'plugins/statistics/base.html.twig' %}
+
+{% import '_macro/leaflet.html.twig' as leaflet %}
+
+{% block pluginTitle %}{{ 'Explorer tiles'|trans }}{% endblock %}
+{% block glossary %}glossary-explorer-tiles{% endblock %}
+
+{% block filters %}
+    {% set parameters = {id: pluginId, sport: filter.sport, jahr: filter.year} %}
+    {{ include('plugins/statistics/filter.html.twig', {label: 'Sport'|trans, key: 'sport', options: filter.sports, parameters}, with_context: false) }}
+    {{ include('plugins/statistics/filter.html.twig', {label: 'Time range'|trans, key: 'jahr', options: filter.years, parameters}, with_context: false) }}
+{% endblock %}
+
+{% block statistic_content %}
+    {% if isIncomplete %}
+        <twig:Alert>{{ 'Some of your activities are missing here.'|trans }} <a class="d-link" href="{{ path('tools-cleanup') }}">{{ 'Calculate missing tiles'|trans }}</a></twig:Alert>
+    {% endif %}
+
+    {% if count == 0 %}
+        <twig:Section><p class="p-1.5 text-muted">{{ 'No activities found.'|trans }}</p></twig:Section>
+    {% else %}
+        {% set map = leaflet.map('map-explorer-tiles', {
+            height: 'min(600px, 70vh)',
+            layer,
+            scroll,
+            bounds,
+            routes: layers,
+        }) %}
+        <twig:Section id="explorer-tiles">
+            <dl class="grid grid-cols-3 items-end gap-x-3 px-1.5 pt-1">
+                <twig:Metric label="{{ 'Visited tiles'|trans }}" value="{{ count }}" />
+                <twig:Metric label="{{ 'Largest square'|trans }}" value="{{ square }} × {{ square }}" />
+                <twig:Metric label="{{ 'Largest cluster'|trans }}" value="{{ cluster }}" />
+            </dl>
+            <ul class="my-2 flex flex-wrap gap-x-4 px-1.5 text-sm text-muted">
+                {% for entry in [
+                    {label: 'Visited before'|trans, fill: 'var(--color-zone-2)', opacity: 0.45, stroke: 'var(--color-zone-2)'},
+                    {label: 'New: %period%'|trans({'%period%': newLabel}), fill: 'var(--color-secondary)', opacity: 0.75, stroke: 'var(--color-secondary)', change: new},
+                    {label: 'Largest cluster'|trans, fill: 'var(--color-zone-4)', opacity: 0.5, stroke: 'var(--color-zone-4)'},
+                    {label: 'Largest square'|trans, fill: 'none', opacity: 1, stroke: 'var(--color-zone-5)', width: 4},
+                ]|filter(entry => entry.change is not defined or entry.change is not null) %}
+                    <li><svg class="inline size-3 align-baseline" aria-hidden="true"><rect width="100%" height="100%" fill="{{ entry.fill }}" fill-opacity="{{ entry.opacity }}" stroke="{{ entry.stroke }}" stroke-width="{{ entry.width ?? 1 }}" /></svg> {{ entry.label }}{% if entry.change ?? null %} {{ include('activity/value.html.twig', {value: entry.change}, with_context: false) }}{% endif %}</li>
+                {% endfor %}
+            </ul>
+            {{ map }}
+        </twig:Section>
+        <twig:Section id="explorer-tiles-over-time" title="{{ 'Tiles over time'|trans }}">
+            {{ include('_include/chart.html.twig', {chart, full_width: true}, with_context: false) }}
+        </twig:Section>
+    {% endif %}
+{% endblock %}

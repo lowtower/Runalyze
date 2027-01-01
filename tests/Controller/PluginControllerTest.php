@@ -493,7 +493,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->request('GET', $link($from) . '?sport=' . $value);
         $page = $this->Client->request('GET', $link($to));
 
-        $this->assertSame('All', $page->filter('[data-filter=sport] a[aria-current]')->text());
+        $this->assertSame('All sports', $page->filter('[data-filter=sport] a[aria-current]')->text());
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]

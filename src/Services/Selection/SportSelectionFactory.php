@@ -43,7 +43,7 @@ class SportSelectionFactory
         $sportList = [];
 
         if ($allIsAvailable) {
-            $sportList[self::ALL] = $this->translator->trans('All');
+            $sportList[self::ALL] = $this->translator->trans('All sports');
         }
 
         foreach ($this->SportRepository->findAllFor($account) as $sport) {

@@ -44,7 +44,7 @@ final readonly class StatisticsFilterFactory
         };
 
         $sports = [
-            self::ALL => $this->translator->trans('All'),
+            self::ALL => $this->translator->trans('All sports'),
         ];
         foreach ($this->sportRepository->findAllFor($account) as $availableSport) {
             $sports[(int) $availableSport->getId()] = $availableSport->getName();

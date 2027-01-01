@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Entity;
 
+use App\Component\Map\ExplorerTiles;
 use App\Entity\Route;
 
 #[\PHPUnit\Framework\Attributes\Group('default')]
@@ -66,6 +67,19 @@ final class RouteTest extends \PHPUnit\Framework\TestCase
         );
 
         $this->assertFalse($this->Route->areMinMaxGeohashSynchronized());
+    }
+
+    public function testVisitedTilesFollowTheGeohashes(): void
+    {
+        $this->assertNull($this->Route->getTiles());
+
+        $this->Route->setLatitudesAndLongitudes([52.5163, 0.0], [13.3777, 0.0])->synchronize();
+
+        $this->assertSame(ExplorerTiles::visitedBy([52.5163], [13.3777]), $this->Route->getTiles());
+
+        $this->Route->setGeohashes(null)->synchronize();
+
+        $this->assertNull($this->Route->getTiles());
     }
 
     public function testCoordinatesAreEmptyWithoutGeohashes(): void

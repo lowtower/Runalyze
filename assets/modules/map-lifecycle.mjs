@@ -54,7 +54,7 @@ export function prepareRoute(data, leaflet, routes) {
         }))
     };
 
-    for (const key of ['autofit', 'visible', 'hoverable', 'options', 'tooltip']) {
+    for (const key of ['autofit', 'visible', 'hoverable', 'casing', 'options', 'tooltip']) {
         if (Object.prototype.hasOwnProperty.call(options, key)) {
             route[key] = options[key];
         }

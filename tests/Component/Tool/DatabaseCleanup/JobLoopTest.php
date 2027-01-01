@@ -461,6 +461,34 @@ final class JobLoopTest extends KernelTestCase
         $this->assertSame(['Heart rate distributions have been calculated for 0 activities.'], $this->messagesOf(JobLoop::HEART_RATE_DISTRIBUTIONS));
     }
 
+    public function testMissingTilesAreCalculatedForTheAccount(): void
+    {
+        foreach ([
+            [1, 0, 'u33db2kfq1q9|d|e', null],
+            [2, 0, null, null],
+            [3, 0, '7zzzzzzzzzzz', null],
+            [4, 0, 'u33db2kfq1q9', '[1]'],
+            [5, 1, 'u33db2kfq1q9', null],
+        ] as [$id, $accountId, $geohashes, $tiles]) {
+            $this->connection->insert('runalyze_route', [
+                'id' => $id,
+                'accountid' => $accountId,
+                'geohashes' => $geohashes,
+                'tiles' => $tiles,
+            ]);
+        }
+
+        $this->assertSame(['Tiles have been calculated for 2 routes.'], $this->messagesOf(JobLoop::TILES));
+        $this->assertSame([
+            [1, '[144184573]'],
+            [2, null],
+            [3, '[]'],
+            [4, '[1]'],
+            [5, null],
+        ], $this->connection->fetchAllNumeric('SELECT id, tiles FROM runalyze_route WHERE id <= 5 ORDER BY id'));
+        $this->assertSame(['Tiles have been calculated for 0 routes.'], $this->messagesOf(JobLoop::TILES));
+    }
+
     /**
      * @return array<string>
      */

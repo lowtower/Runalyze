@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Component\Map;
+
+/**
+ * Tiles of online maps that were visited. Each tile is stored as one number for its column and row.
+ *
+ * @see https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames
+ */
+final readonly class ExplorerTiles
+{
+    private const int ZOOM = 14;
+
+    private const int SIZE = 1 << self::ZOOM;
+
+    /**
+     * Online maps end here [°]
+     */
+    private const float MAXIMAL_LATITUDE = 85.0511;
+
+    /**
+     * @var array<int, true> ordered by column and row
+     */
+    private array $tiles;
+
+    /**
+     * @param iterable<int> $tiles
+     */
+    public function __construct(iterable $tiles)
+    {
+        $unique = [];
+        foreach ($tiles as $tile) {
+            $unique[$tile] = true;
+        }
+
+        ksort($unique);
+        $this->tiles = $unique;
+    }
+
+    /**
+     * @param array<int, float> $latitudes [°]
+     * @param array<int, float> $longitudes [°] with the same keys
+     * @return list<int>
+     */
+    public static function visitedBy(array $latitudes, array $longitudes): array
+    {
+        $tiles = [];
+        foreach ($latitudes as $index => $latitude) {
+            if (isset($longitudes[$index]) && abs($latitude) < self::MAXIMAL_LATITUDE) {
+                $column = (int) floor(($longitudes[$index] + 180) / 360 * self::SIZE) % self::SIZE;
+                $row = (int) floor((1 - asinh(tan(deg2rad($latitude))) / M_PI) / 2 * self::SIZE);
+                $tiles[$column * self::SIZE + $row] = true;
+            }
+        }
+
+        return array_keys($tiles);
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function tiles(): array
+    {
+        return array_keys($this->tiles);
+    }
+
+    public function count(): int
+    {
+        return count($this->tiles);
+    }
+
+    /**
+     * @return array{tile: int, size: int}|null its north-western tile and the number of tiles on each side
+     */
+    public function largestSquare(): ?array
+    {
+        $sizes = [];
+        $largest = null;
+        foreach (array_keys($this->tiles) as $tile) {
+            // Each tile is the south-eastern corner of a square that extends the squares of its neighbors.
+            $size = 1 + min($sizes[$tile - 1] ?? 0, $sizes[$tile - self::SIZE] ?? 0, $sizes[$tile - self::SIZE - 1] ?? 0);
+            $sizes[$tile] = $size;
+            if ($size > ($largest['size'] ?? 0)) {
+                $largest = [
+                    'tile' => $tile - ($size - 1) * (self::SIZE + 1),
+                    'size' => $size,
+                ];
+            }
+        }
+
+        return $largest;
+    }
+
+    /**
+     * @return list<int> largest connected group of tiles whose four neighbors are visited
+     */
+    public function largestCluster(): array
+    {
+        $surrounded = array_filter(
+            $this->tiles,
+            fn (int $tile): bool => array_all(self::neighbors($tile), fn (int $neighbor): bool => isset($this->tiles[$neighbor])),
+            ARRAY_FILTER_USE_KEY
+        );
+
+        $largest = [];
+        while ($surrounded !== []) {
+            $queue = [array_key_first($surrounded)];
+            unset($surrounded[$queue[0]]);
+            for ($index = 0; isset($queue[$index]); ++$index) {
+                foreach (self::neighbors($queue[$index]) as $neighbor) {
+                    if (isset($surrounded[$neighbor])) {
+                        unset($surrounded[$neighbor]);
+                        $queue[] = $neighbor;
+                    }
+                }
+            }
+
+            if (count($queue) > count($largest)) {
+                $largest = $queue;
+            }
+        }
+
+        return $largest;
+    }
+
+    /**
+     * @param int $tile north-western tile
+     * @param int $size number of tiles on each side
+     * @return array{float, float, float, float} south, west, north, east [°]
+     */
+    public static function bounds(int $tile, int $size = 1): array
+    {
+        $column = intdiv($tile, self::SIZE);
+        $row = $tile % self::SIZE;
+
+        return [self::latitude($row + $size), self::longitude($column), self::latitude($row), self::longitude($column + $size)];
+    }
+
+    /**
+     * @return list<int>
+     */
+    private static function neighbors(int $tile): array
+    {
+        return [$tile - 1, $tile + 1, $tile - self::SIZE, $tile + self::SIZE];
+    }
+
+    private static function latitude(int $row): float
+    {
+        return round(rad2deg(atan(sinh(M_PI * (1 - 2 * $row / self::SIZE)))), 5);
+    }
+
+    private static function longitude(int $column): float
+    {
+        return round($column / self::SIZE * 360 - 180, 5);
+    }
+}
