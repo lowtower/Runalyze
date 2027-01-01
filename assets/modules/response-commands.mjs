@@ -1,4 +1,4 @@
-export function executeResponseCommands({ runalyze, document }) {
+export function executeResponseCommands({ runalyze, document, fragmentLoader }) {
     const rangeChanges = [];
 
     for (const element of document.querySelectorAll('template[data-runalyze-command]')) {
@@ -34,15 +34,17 @@ export function executeResponseCommands({ runalyze, document }) {
             case 'reload-page':
                 runalyze.reloadPage();
                 break;
-            case 'refresh-activity-overlay':
-                if (source?.closest('#multi-editor-form')) {
-                    globalThis.jQuery('#multi-editor-form').loadDiv(runalyzeEditUrl + '?multi=1', null, {latestOnly: true});
+            case 'refresh-activity-overlay': {
+                const multiEditor = source?.closest('#multi-editor-form');
+                if (multiEditor) {
+                    void fragmentLoader.load([multiEditor], runalyzeEditUrl + '?multi=1', null, {latestOnly: true});
                 } else if (source?.closest('#main[data-runalyze-dashboard-url]') && source.closest('#gps-results')) {
                     document.defaultView.location.reload();
                 } else {
                     runalyze.Overlay.refreshActivity(source, runalyzeEditUrl, runalyzeElevationUrl);
                 }
                 break;
+            }
             case 'change-data-browser-range':
                 if (runalyzeRange === 'week' || runalyzeRange === 'month') {
                     rangeChanges.push(runalyzeRange);

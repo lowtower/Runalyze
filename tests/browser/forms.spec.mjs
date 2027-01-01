@@ -525,8 +525,25 @@ test('the native multi editor saves and continues with the next activity', async
     const list = page.locator('#multi-editor-navigation');
     const form = page.locator('#multi-editor-form #activity');
     await expect(form).toBeVisible();
+    await page.evaluate(() => {
+        window.jQuery.fn.loadDiv = () => { throw new Error('Native multi-editor must not use the jQuery fragment adapter'); };
+    });
+    const first = list.locator('[data-activity]').first();
+    const firstId = await first.getAttribute('data-activity');
     const second = list.locator('[data-activity]').nth(1);
     const secondId = await second.getAttribute('data-activity');
+    const selectActivity = async (item, id) => {
+        const response = page.waitForResponse(response => {
+            const url = new URL(response.url());
+            return url.pathname === '/activity/' + id + '/edit' && url.searchParams.get('multi') === '1' && response.ok();
+        });
+        await item.getByRole('button').first().click();
+        expect((await response).request().resourceType()).toBe('fetch');
+        await expect(form).toHaveAttribute('data-activity-form-multi-id', id);
+        await expect(item.getByRole('button').first()).toHaveAttribute('aria-current', 'true');
+    };
+    await selectActivity(second, secondId);
+    await selectActivity(first, firstId);
     const saveRequest = page.waitForRequest(request => request.method() === 'POST' && /\/activity\/\d+\/edit$/.test(new URL(request.url()).pathname));
     await form.getByRole('button', { name: 'Save and continue', exact: true }).click();
     const saved = await saveRequest;

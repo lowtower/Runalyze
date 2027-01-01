@@ -4,10 +4,11 @@ import { registerRequestProgress } from '../modules/request-progress.mjs';
 import { registerLoginRedirect } from '../modules/reload-orchestrator.mjs';
 
 // Register before the legacy transport and all feature adapters.
-window.Runalyze = createRunalyze({
+export const { runalyze, fragmentLoader } = createRunalyze({
     $: window.jQuery,
     browser: window
 });
+window.Runalyze = runalyze;
 
 // Preserve the legacy touch-feedback workaround without an inline script.
 window.document.addEventListener('touchstart', () => {}, true);
