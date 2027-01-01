@@ -271,6 +271,7 @@ The legacy statistics classes and plugin-specific PHP includes have been removed
 | Module under `plugins/Statistics/` | Dashboard presenter | Stable installation key |
 | --- | --- | --- |
 | `Analyse/` | `AnalysisStatisticsPresenter` | `RunalyzePluginStat_Analyse` |
+| `BestEfforts/` | `BestEffortStatisticsPresenter` | `RunalyzePluginStat_BestEfforts` |
 | `Eddington/` | `EddingtonStatisticsPresenter` | `RunalyzePluginStat_Eddington` |
 | `Hoehenmeter/` | `ElevationStatisticsPresenter` | `RunalyzePluginStat_Hoehenmeter` |
 | `MonthlyStats/` | `MonthlyStatisticsPresenter` | `RunalyzePluginStat_MonthlyStats` |

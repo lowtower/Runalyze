@@ -1,0 +1,46 @@
+{% extends 'plugins/statistics/base.html.twig' %}
+
+{% block pluginTitle %}{{ 'Best efforts'|trans }}{% endblock %}
+
+{% block filters %}
+    {% if sport is not null %}
+        {% if sports|length > 1 %}
+            {{ include('plugins/statistics/filter.html.twig', {label: 'Sport'|trans, key: 'sport', options: sports, parameters: {id: pluginId, sport, jahr: year}}, with_context: false) }}
+        {% endif %}
+        {# Another period starts with its default comparison. #}
+        {{ include('plugins/statistics/filter.html.twig', {label: 'Time range'|trans, key: 'jahr', options: years, parameters: {id: pluginId, sport, jahr: year}, current: yearLabel}, with_context: false) }}
+        <twig:LinkMenu name="statistics-filter" data-filter="vergleich" :current="comparison ? 'Comparison: %period%'|trans({'%period%': comparisons[comparison]}) : comparisons[comparison]" :links="comparisons|map((name, value) => {
+            label: name,
+            url: path('plugin-display', {id: pluginId, sport, jahr: year, vergleich: value}),
+            active: value == comparison,
+        })" />
+    {% endif %}
+{% endblock %}
+
+{% block statistic_content %}
+    {% if isIncomplete %}
+        <twig:Alert>{{ 'Some of your activities have no best efforts yet.'|trans }} <a class="d-link" href="{{ path('tools-cleanup') }}">{{ 'Calculate missing best efforts'|trans }}</a></twig:Alert>
+    {% endif %}
+
+    {% if tabs is empty %}
+        <twig:Section><p class="p-1.5 text-muted">{{ 'No activities found.'|trans }}</p></twig:Section>
+    {% else %}
+        {% set selected = tabs|keys|first %}
+        <div id="best-efforts" class="grid grid-cols-1 gap-2" data-runalyze-chart-group>
+            {% if tabs|length > 1 %}
+                <twig:Switcher :label="'Value'|trans" :options="tabs|map(tab => tab.label)" :selected="selected" />
+            {% endif %}
+            {% for key, tab in tabs %}
+                <div data-runalyze-chart-panel="{{ key }}" class="grid grid-cols-1 gap-2"{% if key != selected %} hidden{% endif %}>
+                    <twig:Section :title="tabs|length == 1 ? tab.label : null">
+                        {{ include('_include/chart.html.twig', {chart: tab.chart, full_width: true}, with_context: false) }}
+                    </twig:Section>
+                    <twig:Section>
+                        {{ include('@BestEfforts/table.html.twig', {tab, type: key, yearLabel, comparedLabel: comparisons[comparison]}, with_context: false) }}
+                    </twig:Section>
+                </div>
+            {% endfor %}
+        </div>
+        <p class="px-1.5 text-xs text-muted">{{ 'Pauses count as time.'|trans }}{% if tabs.distance is defined or tabs.duration is defined %} {{ 'Efforts faster than the world record are left out, because they result from GPS errors.'|trans }}{% endif %}</p>
+    {% endif %}
+{% endblock %}
