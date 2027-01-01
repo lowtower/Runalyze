@@ -11,6 +11,7 @@ use App\Component\Activity\Data\RouteSeries;
 use App\Component\Activity\Data\TrackSeries;
 use App\Component\Activity\Intensity\HeartRateDistributionUpdater;
 use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Component\Map\ExplorerTilesUpdater;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
@@ -32,6 +33,8 @@ class JobLoop extends Job
     public const string BEST_EFFORTS = 'activityBestEfforts';
 
     public const string HEART_RATE_DISTRIBUTIONS = 'activityHeartRateDistributions';
+
+    public const string TILES = 'activityTiles';
 
     /**
      * Track data of all activities of a large account do not fit into memory.
@@ -79,6 +82,12 @@ class JobLoop extends Job
             $number = new HeartRateDistributionUpdater($this->connection, $this->DatabasePrefix)->calculateMissing($this->AccountId);
 
             $this->addMessage(sprintf($this->translator->trans('Heart rate distributions have been calculated for %d activities.'), $number));
+        }
+
+        if ($this->isRequested(self::TILES)) {
+            $number = new ExplorerTilesUpdater($this->connection, $this->DatabasePrefix)->calculateMissing($this->AccountId);
+
+            $this->addMessage(sprintf($this->translator->trans('Tiles have been calculated for %d routes.'), $number));
         }
     }
 
