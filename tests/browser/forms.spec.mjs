@@ -664,7 +664,7 @@ test('the race performance chart is operable with the keyboard', async ({ page }
     const main = page.locator('#main');
     await expect(main.locator('.race circle').first()).toBeVisible();
     await main.getByLabel('Value').selectOption('pace');
-    await expect(main.locator('.y.axis')).toContainText('/km');
+    await expect(main.locator('.y.axis')).toContainText('min/km');
     await expect(main.locator('.other-races circle')).toHaveCount(1);
     await main.getByLabel('Show only personal bests').press('Space');
     await expect(main.locator('.other-races circle')).toHaveCount(0);

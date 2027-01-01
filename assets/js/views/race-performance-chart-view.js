@@ -111,7 +111,7 @@ export function renderRacePerformance(root, raceData, options) {
                 plot.yMap = function(d) { return plot.yScale(plot.yValue(d)); };
                 plot.yAxis = d3.axisLeft().scale(plot.yScale);
                 plot.yAxis.tickFormat(function(d) {
-                    return Runalyze.Formatter.formatPace(d, 0, 'short');
+                    return Runalyze.Formatter.formatPace(d, 0, true);
                 });
             } else if (isAgeGrade) {
                 plot.yValue = function(d) { return d.ageGrade; };

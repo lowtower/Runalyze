@@ -32,7 +32,7 @@ final readonly class PaceFormatter
 
     public function format(float $secondsPerKilometer): string
     {
-        return $this->value($secondsPerKilometer) . $this->appendix();
+        return $this->value($secondsPerKilometer) . "\u{A0}" . $this->appendix();
     }
 
     public function value(float $secondsPerKilometer): string
@@ -48,7 +48,7 @@ final readonly class PaceFormatter
 
     public function appendix(): string
     {
-        return ($this->isTimeFormat() ? '' : "\u{A0}") . $this->unit->getAppendix();
+        return $this->unit->getAppendix();
     }
 
     public function compare(int $pace, int $reference, bool $withUnit = true): ?SignedDifference
@@ -64,6 +64,6 @@ final readonly class PaceFormatter
 
         $value = $difference === 0 && $this->isTimeFormat() ? '0:00' : $this->value(abs($difference));
 
-        return new SignedDifference($difference >= 0, ($difference >= 0 ? '+' : '-') . $value . ($withUnit ? $this->appendix() : ''));
+        return new SignedDifference($difference >= 0, ($difference >= 0 ? '+' : '-') . $value . ($withUnit ? "\u{A0}" . $this->appendix() : ''));
     }
 }

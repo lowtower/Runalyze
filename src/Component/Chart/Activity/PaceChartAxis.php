@@ -33,6 +33,7 @@ final readonly class PaceChartAxis
         $axis = [
             'formatter' => [
                 'kind' => 'duration',
+                'unit' => $unit->getAppendix(),
             ],
         ];
         sort($values, SORT_NUMERIC);

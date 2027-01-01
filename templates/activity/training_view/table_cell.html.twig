@@ -14,7 +14,7 @@
 {%- else -%}
     {%- if cell.italic ?? false %}<i>{% endif -%}
     {{- include('activity/value.html.twig', {value: cell.content}, with_context=false) -}}
-    {%- if cell.unit ?? false %}<small class="text-muted">{{ cell.unit }}</small>{% endif -%}
+    {%- if cell.unit ?? false %} <small class="text-muted">{{ cell.unit }}</small>{% endif -%}
     {%- if cell.hint ?? false %} <i class="fa fa-fw fa-info-circle" data-runalyze-tooltip title="{{ cell.hint }}"></i>{% endif -%}
     {%- if cell.italic ?? false %}</i>{% endif -%}
 {%- endif -%}

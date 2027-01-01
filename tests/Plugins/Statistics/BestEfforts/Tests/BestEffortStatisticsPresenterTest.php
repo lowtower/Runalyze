@@ -106,7 +106,7 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
             ['1 min', "984\u{A0}ft", '5:22', '02.04.', null, null, null],
             ['1 h', "10,00\u{A0}mi", '6:00', '02.04.', null, null, null],
         ], $this->cells('duration'));
-        $this->assertSame('/mi', $this->present()['tabs']['duration']['paceUnit']);
+        $this->assertSame('min/mi', $this->present()['tabs']['duration']['paceUnit']);
     }
 
     public function testShowsOnlyPowerForCycling(): void
@@ -251,7 +251,7 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
         $this->assertTrue($chart['yAxes'][0]['inverse']);
         $this->assertSame([
             'kind' => 'pace-seconds',
-            'unit' => '/km',
+            'unit' => 'min/km',
         ], $chart['yAxes'][0]['formatter']);
         $this->assertSame([
             '2026' => 'chart-1',
@@ -281,7 +281,7 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
         $tab = $this->present()['tabs']['critical-speed'];
 
         $this->assertSame('3:20', $tab['figure']['value']);
-        $this->assertSame('/km', $tab['figure']['unit']);
+        $this->assertSame('min/km', $tab['figure']['unit']);
         $this->assertEquals(new SignedDifference(true, '−0:50'), $tab['figure']['change']);
         $this->assertSame(['400 m', '800 m', '5 km'], array_column($this->cells('critical-speed'), 0));
     }
@@ -393,7 +393,7 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
         $this->assertSame(['Pace per distance', 'Pace per duration'], $page->filter('#best-efforts [data-runalyze-chart-tab]')->each(static fn (Crawler $tab): string => $tab->text()));
         $this->assertCount(1, $page->filter('#best-efforts [data-runalyze-chart-panel][hidden]'));
         $table = $page->filter('#best-efforts table')->eq(0);
-        $this->assertSame(['Distance', '2026', 'Pace [/km]', 'Date', '2025', 'Difference'], $table->filter('thead th')->each(static fn (Crawler $cell): string => $cell->text()));
+        $this->assertSame(['Distance', '2026', 'Pace [min/km]', 'Date', '2025', 'Difference'], $table->filter('thead th')->each(static fn (Crawler $cell): string => $cell->text()));
         $this->assertSame(['400 m', '1:20', '3:20', '01.03.', '1:30', '−0:10'], $table->filter('tbody :is(th, td)')->each(static fn (Crawler $cell): string => $cell->text()));
         $this->assertSame('−0:10', $table->filter('.text-success')->text());
         $this->assertCount(2, $table->filter('a[href*="/activity/"]'));
@@ -408,7 +408,7 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
         $panel = $this->requestPage()->filter('[data-runalyze-chart-panel="critical-speed"]');
 
         $this->assertCount(1, $panel->filter('dt a[href$="/glossary/critical-speed"]'));
-        $this->assertSame('3:20 /km', $panel->filter('dl dd')->eq(0)->text());
+        $this->assertSame('3:20 min/km', $panel->filter('dl dd')->eq(0)->text());
         $this->assertSame('−0:50 compared to 2025', $panel->filter('dl dd')->eq(1)->text());
         $this->assertSame('−0:50', $panel->filter('dl .text-success')->text());
         $this->assertSame('Distance', $panel->filter('thead th')->first()->text());

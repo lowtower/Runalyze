@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace Runalyze\Plugins\Panels\Prognose\Controller;
 
-use App\Component\Unit\PaceUnit;
 use App\Entity\Account;
 use App\Entity\Plugin as PluginInstallation;
 use App\Repository\PluginConfRepository;
 use App\Repository\PluginRepository;
 use App\Repository\RaceresultRepository;
-use App\Repository\SportRepository;
 use App\Repository\TrainingRepository;
 use App\Services\Configuration\ConfigurationManager;
 use Runalyze\Plugins\Panels\Prognose\PrognoseCalculatorWindowRenderer;
@@ -30,8 +28,7 @@ final class PrognoseController extends AbstractController
 {
     public function __construct(
         private readonly PluginRepository $pluginRepository,
-        private readonly ConfigurationManager $configurationManager,
-        private readonly SportRepository $sportRepository
+        private readonly ConfigurationManager $configurationManager
     ) {}
 
     /**
@@ -60,12 +57,6 @@ final class PrognoseController extends AbstractController
 
         $submittedInput = $request->isMethod('POST') ? $request->request->all() : [];
 
-        $sport = $this->sportRepository->findOneBy([
-            'id' => $runningSportId,
-            'account' => $account->getId(),
-        ]);
-        $paceUnit = $sport?->getSpeedUnit() ?? PaceUnit::SecondsPerKilometer;
-
         return new Response(
             $windowRenderer->render(
                 $account,
@@ -76,7 +67,7 @@ final class PrognoseController extends AbstractController
                 $configuration->getData()->getVO2maxShape(),
                 $prognosePanelPresenter->getMarathonShape($account, $configuration),
                 $configuration->getGeneral()->getDistanceUnitSystem(),
-                $paceUnit
+                $prognosePanelPresenter->getPaceUnit($account, $configuration)
             )
         );
     }
