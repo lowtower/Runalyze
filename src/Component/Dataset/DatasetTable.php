@@ -108,21 +108,17 @@ class DatasetTable
      * Data for templates/dataset/table.html.twig
      *
      * @param list<DatasetKey> $hiddenKeys
-     * @return list<array{class: string, style: string, content: string|Markup|CellTemplate}>
+     * @return list<string|Markup|CellTemplate> contents of the cells
      */
     public function cells(DatasetContext $context, array $hiddenKeys = [], bool $isSummary = false): array
     {
         $cells = array_map(
-            fn (DatasetKey $key): array => in_array($key, $hiddenKeys, true) ? [
-                'class' => '',
-                'style' => '',
-                'content' => '',
-            ] : $this->cell($key, $context),
+            fn (DatasetKey $key): string|Markup|CellTemplate => in_array($key, $hiddenKeys, true) ? '' : $this->column($key)->contentFor($context),
             $this->ActiveKeys
         );
 
-        foreach ($cells as $index => $cell) {
-            if ($cell['content'] instanceof CellTemplate || (string) $cell['content'] !== '') {
+        foreach ($cells as $index => $content) {
+            if ($content instanceof CellTemplate || (string) $content !== '') {
                 $this->usedIndexes[$index] = true;
             }
         }
@@ -130,7 +126,7 @@ class DatasetTable
         $footnoteIndex = null;
         $hasTemperature = false;
         foreach ($this->ActiveKeys as $index => $key) {
-            $content = $cells[$index]['content'];
+            $content = $cells[$index];
             if (! $key->isWeatherColumn() || $content === '' || ($content instanceof Markup && (string) $content === '')) {
                 continue;
             }
@@ -148,34 +144,14 @@ class DatasetTable
         if ($footnoteIndex !== null) {
             $footnotes = $this->weatherFootnotesForRow($context, $isSummary, $hasTemperature);
             if ($footnotes !== []) {
-                $cell = $cells[$footnoteIndex];
-                $cells[$footnoteIndex] = [
-                    'class' => $cell['class'],
-                    'style' => $cell['style'],
-                    'content' => new CellTemplate('dataset/column/weather_footnote.html.twig', [
-                        'content' => $cell['content'],
-                        'footnotes' => $footnotes,
-                    ]),
-                ];
+                $cells[$footnoteIndex] = new CellTemplate('dataset/column/weather_footnote.html.twig', [
+                    'content' => $cells[$footnoteIndex],
+                    'footnotes' => $footnotes,
+                ]);
             }
         }
 
-        return $cells;
-    }
-
-    /**
-     * @return array{class: string, style: string, content: string|Markup|CellTemplate}
-     */
-    private function cell(DatasetKey $key, DatasetContext $context): array
-    {
-        $column = $this->column($key);
-        $valueStyle = $column->valueDependendCssStyle($context);
-
-        return [
-            'class' => trim($column->cssClass() . ' ' . ($valueStyle['class'] ?? '')),
-            'style' => $this->Configuration->getStyle($key) . ($valueStyle['style'] ?? ''),
-            'content' => $column->contentFor($context),
-        ];
+        return array_values($cells);
     }
 
     /**

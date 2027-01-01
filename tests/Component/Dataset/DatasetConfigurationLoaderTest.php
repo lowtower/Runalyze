@@ -26,14 +26,14 @@ final class DatasetConfigurationLoaderTest extends TestCase
             'driver' => 'pdo_sqlite',
             'memory' => true,
         ]);
-        $this->connection->executeStatement('CREATE TABLE custom_dataset (accountid INTEGER, keyid INTEGER, position INTEGER, active INTEGER, style TEXT, privacy INTEGER)');
+        $this->connection->executeStatement('CREATE TABLE custom_dataset (accountid INTEGER, keyid INTEGER, position INTEGER, active INTEGER, privacy INTEGER)');
         foreach ([
-            [1, DatasetKey::Distance->value, 3, 1, 'color: red', 0],
-            [1, DatasetKey::Duration->value, 1, 1, '', 1],
-            [1, DatasetKey::Pace->value, 2, 0, '', 1],
-            [2, DatasetKey::Title->value, 1, 1, '', 1],
+            [1, DatasetKey::Distance->value, 3, 1, 0],
+            [1, DatasetKey::Duration->value, 1, 1, 1],
+            [1, DatasetKey::Pace->value, 2, 0, 1],
+            [2, DatasetKey::Title->value, 1, 1, 1],
         ] as $row) {
-            $this->connection->executeStatement('INSERT INTO custom_dataset VALUES (?, ?, ?, ?, ?, ?)', $row);
+            $this->connection->executeStatement('INSERT INTO custom_dataset VALUES (?, ?, ?, ?, ?)', $row);
         }
 
         $this->loader = new DatasetConfigurationLoader($this->connection, new FakeTranslator(), 'custom_');
@@ -57,13 +57,10 @@ final class DatasetConfigurationLoaderTest extends TestCase
         $this->assertTrue($configuration->isActive(DatasetKey::Duration));
         $this->assertTrue($configuration->isActive(DatasetKey::Distance));
         $this->assertFalse($configuration->isActive(DatasetKey::Pace));
-        $this->assertSame('', $configuration->getStyle(DatasetKey::Duration));
-        $this->assertSame('', $configuration->getStyle(DatasetKey::Pace));
         $this->assertSame(1, $configuration->data()[DatasetKey::Duration->value]['privacy']);
         $this->assertSame(1, $configuration->data()[DatasetKey::Pace->value]['privacy']);
         $this->assertSame([DatasetKey::Duration, DatasetKey::Pace, DatasetKey::Distance], $configuration->allKeys());
         $this->assertSame([DatasetKey::Duration, DatasetKey::Distance], $configuration->activeKeys());
-        $this->assertSame('color: red', $configuration->getStyle(DatasetKey::Distance));
         $this->assertSame(0, $configuration->data()[DatasetKey::Distance->value]['privacy']);
         $this->assertSame([DatasetKey::Duration], $this->loader->load(1, isShared: true)->activeKeys());
         $this->assertSame([DatasetKey::Title], $this->loader->load(2)->allKeys());
@@ -75,14 +72,6 @@ final class DatasetConfigurationLoaderTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $configuration->isActive(DatasetKey::Title);
-    }
-
-    public function testUnknownKeyCannotBeReadForStyle(): void
-    {
-        $configuration = $this->loader->load(1);
-
-        $this->expectException(InvalidArgumentException::class);
-        $configuration->getStyle(DatasetKey::Title);
     }
 
     public function testMissingConfigurationUsesDefaultsOnlyWhenRequested(): void

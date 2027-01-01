@@ -38,9 +38,4 @@ final class FitTrainingEffect extends AbstractDatasetColumn
         return $context->dataview()
             ->fitTrainingEffect();
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

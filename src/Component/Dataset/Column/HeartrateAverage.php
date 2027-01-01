@@ -4,18 +4,12 @@ declare(strict_types=1);
 
 namespace App\Component\Dataset\Column;
 
-use App\Component\Activity\Value\HeartRate;
 use App\Component\Dataset\AbstractDatasetColumn;
 use App\Component\Dataset\DatasetContext;
 use App\Component\Dataset\SummaryMode;
 
 final class HeartrateAverage extends AbstractDatasetColumn
 {
-    // Bounds of the bar if the athlete has no resting or maximal heart rate.
-    private const int HR_MIN = 40;
-
-    private const int HR_MAX = 220;
-
     public function fields(): array
     {
         return ['pulse_avg'];
@@ -45,43 +39,5 @@ final class HeartrateAverage extends AbstractDatasetColumn
     public function summaryMode(): SummaryMode
     {
         return SummaryMode::Average;
-    }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
-
-    public function valueDependendCssStyle(DatasetContext $context): ?array
-    {
-        return self::hrBarCssStyle($context->dataview()->hrAvg());
-    }
-
-    /**
-     * @return array{class: ?string, style: string}|null
-     */
-    public static function hrBarCssStyle(?HeartRate $hr, ?string $class = 'bar gray'): ?array
-    {
-        if (! $hr instanceof HeartRate) {
-            return null;
-        }
-
-        $hrBpm = $hr->inBPM();
-        if ($hrBpm === null || $hrBpm <= 0) {
-            return null;
-        }
-
-        $hrMin = $hr->getHRrest() ?: self::HR_MIN;
-        $hrMax = $hr->getHRmax() ?: self::HR_MAX;
-        if ($hrMax <= $hrMin) {
-            return null;
-        }
-
-        $percentage = round(100 * ($hrBpm - $hrMin) / ($hrMax - $hrMin));
-
-        return [
-            'class' => $class,
-            'style' => '--perc: ' . $percentage . '%;',
-        ];
     }
 }

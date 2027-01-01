@@ -27,9 +27,9 @@ final class SearchResultsListTest extends TestCase
             'memory' => true,
         ]);
         try {
-            $db->executeStatement('CREATE TABLE custom_dataset (accountid INTEGER, keyid INTEGER, active INTEGER, style TEXT, privacy INTEGER, position INTEGER)');
+            $db->executeStatement('CREATE TABLE custom_dataset (accountid INTEGER, keyid INTEGER, active INTEGER, privacy INTEGER, position INTEGER)');
             $db->executeStatement('CREATE TABLE custom_training (id INTEGER PRIMARY KEY, accountid INTEGER, sportid INTEGER, typeid INTEGER, time INTEGER, s INTEGER, use_vo2max INTEGER, is_track INTEGER, temperature REAL, weather_source INTEGER)');
-            $db->executeStatement('INSERT INTO custom_dataset VALUES (1, ?, 1, ?, 1, 0)', [DatasetKey::Temperature->value, '']);
+            $db->executeStatement('INSERT INTO custom_dataset VALUES (1, ?, 1, 1, 0)', [DatasetKey::Temperature->value]);
             foreach ([
                 [1, WeatherSource::MeteostatNet],
                 [1, WeatherSource::MeteostatNet],
@@ -70,11 +70,6 @@ final class SearchResultsListTest extends TestCase
             'role' => $role,
             'is_text' => false,
         ];
-        $cell = static fn (string $content): array => [
-            'class' => '',
-            'style' => '',
-            'content' => $content,
-        ];
         $table = new Crawler($this->renderTemplate('search/results_list.html.twig', [
             'results' => [
                 'columns' => [
@@ -86,7 +81,7 @@ final class SearchResultsListTest extends TestCase
                 'rows' => [[
                     'activityId' => 1,
                     'date' => '31.12.2026',
-                    'cells' => [$cell('<b>Run</b>'), $cell('+'), $cell('47.83'), $cell('unused'), $cell('')],
+                    'cells' => ['<b>Run</b>', '+', '47.83', 'unused', ''],
                 ]],
                 'weatherAttribution' => null,
             ],

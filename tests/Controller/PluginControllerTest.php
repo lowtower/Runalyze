@@ -1310,7 +1310,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $running = $this->findSportOf($account, InternalSport::Running);
         $cycling = $this->findSportOf($account, InternalSport::Cycling);
         $foreign = $this->findSportOf($other, InternalSport::Running);
-        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(DatasetKey::Distance->value)->setStyle('font-weight:bold;'));
+        $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(DatasetKey::Distance->value));
         $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(DatasetKey::HeartrateAverage->value)->setPosition(1));
         $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(DatasetKey::Pace->value)->setPosition(2));
         $entityManager->persist(new Dataset()->setAccount($account)->setKeyId(DatasetKey::Temperature->value)->setActive(false)->setPosition(3));
@@ -1339,7 +1339,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertSame('January', $january->filter('a')->text());
         $this->assertNull($january->filter('a')->attr('onclick'));
         $this->assertSame('2x', $january->filter('td')->eq(0)->text());
-        $this->assertStringContainsString('30,0', $january->filter('td[style="font-weight:bold;"]')->text());
+        $this->assertStringContainsString('30,0', $january->filter('td')->eq(1)->text());
         $this->assertStringEndsWith("67\u{00a0}%", $january->filter('td')->eq(2)->text());
         $february = $monthly->filter('tbody tr')->eq(10);
         $this->assertStringContainsString('+50', $february->filter('td')->eq(1)->text());

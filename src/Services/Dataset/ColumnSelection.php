@@ -81,7 +81,7 @@ final readonly class ColumnSelection
     }
 
     /**
-     * Restores the default columns, their order and their styles. What others can see stays as it is.
+     * Restores the default columns and their order. What others can see stays as it is.
      */
     public function reset(Account $account): void
     {
@@ -93,7 +93,6 @@ final readonly class ColumnSelection
             if ($default !== null) {
                 $this->entityManager->persist($dataset
                     ->setActive((bool) $default['active'])
-                    ->setStyle((string) $default['style'])
                     ->setPosition($positions[$dataset->getKeyId()] + 1));
             }
         }
@@ -117,8 +116,7 @@ final readonly class ColumnSelection
                     ->setAccount($account)
                     ->setKeyId($keyId)
                     ->setActive($savedKeys === [] && $default['active'])
-                    ->setPrivacy((bool) $default['privacy'])
-                    ->setStyle((string) $default['style']);
+                    ->setPrivacy((bool) $default['privacy']);
             }
         }
 

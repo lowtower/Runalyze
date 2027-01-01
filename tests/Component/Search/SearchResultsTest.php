@@ -496,7 +496,7 @@ final class SearchResultsTest extends KernelTestCase
             'memory' => true,
         ]);
         try {
-            $connection->executeStatement('CREATE TABLE custom_dataset (accountid INTEGER, keyid INTEGER, active INTEGER, style TEXT, privacy INTEGER, position INTEGER)');
+            $connection->executeStatement('CREATE TABLE custom_dataset (accountid INTEGER, keyid INTEGER, active INTEGER, privacy INTEGER, position INTEGER)');
             $connection->executeStatement('CREATE TABLE custom_training (id INTEGER PRIMARY KEY, accountid INTEGER, sportid INTEGER, time INTEGER)');
             $connection->executeStatement('CREATE TABLE custom_raceresult (activity_id INTEGER)');
             $connection->executeStatement('CREATE TABLE custom_activity_tag (activityid INTEGER, tagid INTEGER)');

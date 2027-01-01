@@ -117,7 +117,6 @@ class DatasetConfiguration
             $column = DatasetKey::from($keyId)->column($translator);
             $data[$keyId] = [
                 'active' => $active,
-                'style' => $column->defaultCssStyle(),
                 'privacy' => $column->isPublicByDefault(),
                 'privacyOption' => $column->hasPrivacyOption(),
             ];
@@ -178,14 +177,6 @@ class DatasetConfiguration
     public function isActive(DatasetKey $key): bool
     {
         return $this->keyData($key)['active'] == 1;
-    }
-
-    /**
-     * @throws InvalidArgumentException
-     */
-    public function getStyle(DatasetKey $key): string
-    {
-        return (string) $this->keyData($key)['style'];
     }
 
     /**

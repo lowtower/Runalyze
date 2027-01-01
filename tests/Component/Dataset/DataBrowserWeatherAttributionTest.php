@@ -33,7 +33,6 @@ final class DataBrowserWeatherAttributionTest extends KernelTestCase
             [
                 'keyid' => DatasetKey::Temperature->value,
                 'active' => 1,
-                'style' => '',
                 'privacy' => 1,
             ],
         ], $translator, isShared: true);

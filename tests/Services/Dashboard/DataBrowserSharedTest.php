@@ -416,7 +416,7 @@ final class DataBrowserSharedTest extends KernelTestCase
      */
     private function cells(array $data): string
     {
-        return implode('', array_map($this->renderCell(...), array_column(array_merge(...array_column($data['rows'], 'cells')), 'content')));
+        return implode('', array_map($this->renderCell(...), array_merge(...array_column($data['rows'], 'cells'))));
     }
 
     private function metadataContext(int $accountId, string $prefix, bool $isShared): DatasetContext

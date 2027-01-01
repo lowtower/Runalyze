@@ -897,10 +897,10 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $db->transactional(function (Connection $db) use ($accountId, $sportId, $publicActivity, $privateActivity): void {
             $db->executeStatement('INSERT INTO ' . $this->databasePrefix . 'sport (id, accountid, name) VALUES (?, ?, ?)', [$sportId, $accountId, 'Running']);
 
-            $dataset = 'INSERT INTO ' . $this->databasePrefix . 'dataset (accountid, keyid, active, position, style, privacy) VALUES (?, ?, 1, ?, ?, ?)';
-            $db->executeStatement($dataset, [$accountId, DatasetKey::Distance->value, 1, '', 1]);
-            $db->executeStatement($dataset, [$accountId, DatasetKey::Title->value, 2, '', 1]);
-            $db->executeStatement($dataset, [$accountId, DatasetKey::HeartrateAverage->value, 3, 'color:rgb(17, 18, 19);', 0]);
+            $dataset = 'INSERT INTO ' . $this->databasePrefix . 'dataset (accountid, keyid, active, position, privacy) VALUES (?, ?, 1, ?, ?)';
+            $db->executeStatement($dataset, [$accountId, DatasetKey::Distance->value, 1, 1]);
+            $db->executeStatement($dataset, [$accountId, DatasetKey::Title->value, 2, 1]);
+            $db->executeStatement($dataset, [$accountId, DatasetKey::HeartrateAverage->value, 3, 0]);
 
             $insert = 'INSERT INTO ' . $this->databasePrefix . 'training (id, accountid, sportid, time, s, distance, title, pulse_avg, is_public) VALUES (?, ?, ?, ?, 1800, 5, ?, ?, ?)';
             $db->executeStatement($insert, [$publicActivity->getId(), $accountId, $sportId, $publicActivity->getTime(), 'Public browser run', 177, 1]);
@@ -944,7 +944,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 $this->assertStringContainsString('mi', $publicRow->text());
                 $this->assertStringNotContainsString('177', $publicRow->text());
                 $this->assertStringNotContainsString('188', $browser->filter('tr.training')->text());
-                $this->assertCount(0, $browser->filter('td[style*="color:rgb(17, 18, 19)"]'));
+                $this->assertStringNotContainsString('HR', $browser->filter('thead')->text());
                 if ($showPrivateActivities) {
                     $this->assertStringContainsString('Private browser run', $browser->text());
                 } else {

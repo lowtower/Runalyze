@@ -26,6 +26,10 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 - The lists of activities, the calendar and the search results are tables with one column for each value. The columns can be chosen and ordered above the lists; new accounts start with twelve of them. Columns that do not fit are left out, and so are columns without any value.
 
+#### Removed
+
+- The values of the dataset have no CSS styles anymore. Styles of existing accounts are deleted. Migration: `Version20270101140000`.
+
 ### 2026-12-31
 
 #### Added
