@@ -6,12 +6,14 @@ namespace Runalyze\Plugins\Panels\Prognose;
 
 use App\Component\Account\AccountLocalDate;
 use App\Component\Configuration\RunalyzeConfigurationList;
+use App\Component\Unit\PaceUnit;
 use App\Entity\Account;
 use App\Entity\Plugin;
 use App\Model\Prognosis\PrognosisData;
 use App\Plugin\Panel\PanelConfigurationInterface;
 use App\Plugin\Panel\PanelInterface;
 use App\Repository\RaceresultRepository;
+use App\Repository\SportRepository;
 use App\Repository\TrainingRepository;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\PluginConfigurationStorageInterface;
@@ -28,6 +30,7 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
     public function __construct(
         private TrainingRepository $trainingRepository,
         private RaceresultRepository $raceResultRepository,
+        private SportRepository $sportRepository,
         private ConfigurationManager $configurationManager,
         private PluginConfigurationStorageInterface $configurationStorage,
         private TranslatorInterface $translator,
@@ -204,6 +207,17 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
         );
     }
 
+    public function getPaceUnit(Account $account, RunalyzeConfigurationList $configuration): PaceUnit
+    {
+        $sport = $this->sportRepository->findOneBy([
+            'id' => $configuration->getGeneral()
+                ->getRunningSport(),
+            'account' => $account->getId(),
+        ]);
+
+        return $sport?->getSpeedUnit() ?? PaceUnit::SecondsPerKilometer;
+    }
+
     public function getTemplate(): string
     {
         return '@Prognose/panel.html.twig';
@@ -215,7 +229,7 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
     }
 
     /**
-     * @return array{prognosis_data: PrognosisData}
+     * @return array{pace_unit: PaceUnit, prognosis_data: PrognosisData}
      *
      * @throws InvalidArgumentException if the installation does not belong to the account,
      *                                  has a different stable key, is not a panel, or is inactive
@@ -240,6 +254,7 @@ final readonly class PrognosePanelPresenter implements PanelInterface, PanelConf
         $basicEndurance = $this->getMarathonShape($account, $accountConfiguration);
 
         return [
+            'pace_unit' => $this->getPaceUnit($account, $accountConfiguration),
             'prognosis_data' => new PrognosisData(
                 $this->trainingRepository,
                 $this->raceResultRepository,

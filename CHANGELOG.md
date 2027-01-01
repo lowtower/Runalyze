@@ -40,6 +40,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 #### Changed
 
 - Without thresholds, the statistic *Intensity distribution* and the sport settings suggest starting values for running (82 % and 93 % of the maximal heart rate) and cycling (73 % and 89 %). The glossary names the studies behind them.
+- Paces show their complete unit everywhere, e.g. 5:30 min/km instead of 5:30/km, also in headings of tables and in charts.
 - The sport filter of the statistics shows "All sports" instead of "All".
 - The lists of activities, the calendar and the search results are tables with one column for each value. The columns can be chosen and ordered above the lists; new accounts start with twelve of them. Columns that do not fit are left out, and so are columns without any value.
 - Abbreviated headings of tables show their full name on hover.
@@ -51,6 +52,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Fixed
 
+- The panel *Prognosis* shows the pace in the unit of the running sport instead of km/h.
 - Saving several pace zones with an invalid pace shows the messages next to the fields instead of an error page. The fields show the complete unit, e.g. min/km, and accept whole minutes, so 6 becomes 6:00.
 - "Pace" is translated with "Tempo" everywhere in German.
 

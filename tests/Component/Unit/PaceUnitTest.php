@@ -36,30 +36,29 @@ final class PaceUnitTest extends TestCase
     }
 
     #[DataProvider('descriptions')]
-    public function testDescription(int $storedValue, string $appendix, string $label, bool $isTimeFormat, ?int $decimals): void
+    public function testDescription(int $storedValue, string $appendix, bool $isTimeFormat, ?int $decimals): void
     {
         $unit = PaceUnit::from($storedValue);
 
         $this->assertSame($appendix, $unit->getAppendix());
-        $this->assertSame($label, $unit->getLabel());
         $this->assertSame($isTimeFormat, $unit->isTimeFormat());
         $this->assertSame($decimals, $unit->getDecimals());
     }
 
     /**
-     * @return iterable<string, array{int, string, string, bool, ?int}>
+     * @return iterable<string, array{int, string, bool, ?int}>
      */
     public static function descriptions(): iterable
     {
-        yield 'min/km' => [0, '/km', 'min/km', true, null];
-        yield 'min/mi' => [1, '/mi', 'min/mi', true, null];
-        yield 'min/500m' => [2, '/500m', 'min/500m', true, null];
-        yield 'min/500y' => [3, '/500y', 'min/500y', true, null];
-        yield 'min/100m' => [4, '/100m', 'min/100m', true, null];
-        yield 'min/100y' => [5, '/100y', 'min/100y', true, null];
-        yield 'km/h' => [6, 'km/h', 'km/h', false, 1];
-        yield 'mph' => [7, 'mph', 'mph', false, 1];
-        yield 'm/s' => [8, 'm/s', 'm/s', false, 1];
+        yield 'min/km' => [0, 'min/km', true, null];
+        yield 'min/mi' => [1, 'min/mi', true, null];
+        yield 'min/500m' => [2, 'min/500m', true, null];
+        yield 'min/500y' => [3, 'min/500y', true, null];
+        yield 'min/100m' => [4, 'min/100m', true, null];
+        yield 'min/100y' => [5, 'min/100y', true, null];
+        yield 'km/h' => [6, 'km/h', false, 1];
+        yield 'mph' => [7, 'mph', false, 1];
+        yield 'm/s' => [8, 'm/s', false, 1];
     }
 
     public function testMissingPaceHasNoSpeed(): void

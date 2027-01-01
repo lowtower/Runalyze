@@ -70,10 +70,8 @@ export function createFormatter({ common = commonModule } = {}) {
     self.formatPace = function(secondsPerKilometer, internalUnitEnum, withUnit) {
         var pace = self.getPaceObject(secondsPerKilometer, internalUnitEnum);
 
-        if (withUnit === "short") {
-            return pace.string + pace.shortAppendix;
-        } else if (withUnit) {
-            return pace.string + pace.appendix;
+        if (withUnit) {
+            return pace.string + ' ' + pace.appendix;
         }
 
         return pace.string;
@@ -97,7 +95,6 @@ export function createFormatter({ common = commonModule } = {}) {
                 paceUnit.isDecimal ? value.toFixed(1) : common.secondsToString(value, true)
             ),
             appendix: paceUnit.appendix,
-            shortAppendix: paceUnit.appendix.substr(0, 4) === "min/" ? paceUnit.appendix.substr(3) : paceUnit.appendix,
             isDecimal: paceUnit.isDecimal
         };
     };

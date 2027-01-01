@@ -39,7 +39,7 @@ final class PaceIntensityTest extends TestCase
     {
         $bar = $this->bar($this->context());
 
-        $this->assertSame('slower than 5:00/km: 25 %; 5:00 - 4:00/km: 50 %; Interval faster than 4:00/km: 25 %', $bar->attr('aria-label'));
+        $this->assertSame("slower than 5:00\u{A0}min/km: 25 %; 5:00 - 4:00\u{A0}min/km: 50 %; Interval faster than 4:00\u{A0}min/km: 25 %", $bar->attr('aria-label'));
         $this->assertSame([
             'width: 25%; background: var(--color-base-300)',
             'width: 50%; background: var(--color-zone-3)',
@@ -56,7 +56,7 @@ final class PaceIntensityTest extends TestCase
             'name' => '<b>Fast</b>',
         ]]));
 
-        $this->assertSame('&lt;b&gt;Fast&lt;/b&gt; faster than 4:00/km: 100 %', $bar->attr('title'));
+        $this->assertSame("&lt;b&gt;Fast&lt;/b&gt; faster than 4:00\u{A0}min/km: 100 %", $bar->attr('title'));
     }
 
     public function testCellIsEmptyWithoutZonesPaceDistanceSportOrActivity(): void

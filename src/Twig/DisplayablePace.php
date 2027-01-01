@@ -13,11 +13,6 @@ class DisplayablePace extends DisplayableValue
         parent::__construct($value, $unit);
     }
 
-    public function getWithUnit(?int $decimals = null, ?string $decimalPoint = null, ?string $thousandsSeparator = null): string
-    {
-        return $this->getValue($decimals, $decimalPoint, $thousandsSeparator) . $this->getUnit();
-    }
-
     public function getValue(?int $decimals = null, ?string $decimalPoint = null, ?string $thousandsSeparator = null): string
     {
         $isNegative = $this->Value < 0;

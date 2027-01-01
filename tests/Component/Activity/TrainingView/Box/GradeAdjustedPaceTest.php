@@ -57,7 +57,7 @@ final class GradeAdjustedPaceTest extends TestCase
      */
     public static function units(): iterable
     {
-        yield 'pace' => [PaceUnit::SecondsPerKilometer->value, '5:00', '/km', 'GAP'];
-        yield 'speed' => [PaceUnit::KilometerPerHour->value, '12,0', "\u{A0}km/h", 'GAP Speed'];
+        yield 'pace' => [PaceUnit::SecondsPerKilometer->value, '5:00', 'min/km', 'GAP'];
+        yield 'speed' => [PaceUnit::KilometerPerHour->value, '12,0', 'km/h', 'GAP Speed'];
     }
 }

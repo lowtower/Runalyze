@@ -130,7 +130,7 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
      */
     public static function sportPaceUnits(): iterable
     {
-        yield 'typed sport pace' => [PaceUnit::SecondsPerKilometer->value, '5:00/km'];
+        yield 'typed sport pace' => [PaceUnit::SecondsPerKilometer->value, "5:00\u{A0}min/km"];
         yield 'unknown unit falls back to speed' => [999, "12.0\u{00A0}km/h"];
     }
 

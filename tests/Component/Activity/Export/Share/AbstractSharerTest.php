@@ -112,6 +112,6 @@ final class AbstractSharerTest extends TestCase
         $context->method('dataview')->willReturn(new ActivityDataview($activity, $translator, new AccountActivityViewSettings(new RunalyzeConfigurationList($translator))));
         $context->method('sport')->willReturn(new SportDetails(paceUnit: PaceUnit::SecondsPerMile));
 
-        $this->assertStringContainsString('(8:03/mi)', new AbstractSharerTestFixture($context, translator: $translator)->exposeText());
+        $this->assertStringContainsString('5,0 km Running in 25:00 (8:03 min/mi)', new AbstractSharerTestFixture($context, translator: $translator)->exposeText());
     }
 }

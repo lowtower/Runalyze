@@ -26,12 +26,12 @@ final class PaceFormatterTest extends TestCase
      */
     public static function sportUnits(): iterable
     {
-        yield 'seconds per kilometer' => [0, '5:00/km'];
-        yield 'seconds per mile' => [1, '8:03/mi'];
-        yield 'seconds per 500 m' => [2, '2:30/500m'];
-        yield 'seconds per 500 yd' => [3, '2:17/500y'];
-        yield 'seconds per 100 m' => [4, '0:30/100m'];
-        yield 'seconds per 100 yd' => [5, '0:27/100y'];
+        yield 'seconds per kilometer' => [0, "5:00\u{A0}min/km"];
+        yield 'seconds per mile' => [1, "8:03\u{A0}min/mi"];
+        yield 'seconds per 500 m' => [2, "2:30\u{A0}min/500m"];
+        yield 'seconds per 500 yd' => [3, "2:17\u{A0}min/500y"];
+        yield 'seconds per 100 m' => [4, "0:30\u{A0}min/100m"];
+        yield 'seconds per 100 yd' => [5, "0:27\u{A0}min/100y"];
         yield 'kilometers per hour' => [6, "12,0\u{A0}km/h"];
         yield 'miles per hour' => [7, "7,5\u{A0}mph"];
         yield 'meters per second' => [8, "3,3\u{A0}m/s"];
@@ -51,19 +51,19 @@ final class PaceFormatterTest extends TestCase
     {
         $formatter = new PaceFormatter(PaceUnit::SecondsPerKilometer);
 
-        $this->assertSame('4:51/km', $formatter->format(PaceFormatter::secondsPerKilometer(291.5, 1.003)));
-        $this->assertSame('-:--/km', $formatter->format(PaceFormatter::secondsPerKilometer(50.0, 0.0)));
-        $this->assertSame('1:01:00/km', $formatter->format(3660));
+        $this->assertSame("4:51\u{A0}min/km", $formatter->format(PaceFormatter::secondsPerKilometer(291.5, 1.003)));
+        $this->assertSame("-:--\u{A0}min/km", $formatter->format(PaceFormatter::secondsPerKilometer(50.0, 0.0)));
+        $this->assertSame("1:01:00\u{A0}min/km", $formatter->format(3660));
     }
 
     public function testFormatsSwimmingIntervalAndItsComparison(): void
     {
         $formatter = new PaceFormatter(PaceUnit::SecondsPer100m);
 
-        $this->assertSame('1:00/100m', $formatter->format(PaceFormatter::secondsPerKilometer(30.0, 0.05)));
-        $this->assertEquals(new SignedDifference(true, '+0:01/100m'), $formatter->compare(590, 600));
-        $this->assertEquals(new SignedDifference(false, '-0:01/100m'), $formatter->compare(610, 600));
-        $this->assertEquals(new SignedDifference(true, '+0:00/100m'), $formatter->compare(600, 600));
+        $this->assertSame("1:00\u{A0}min/100m", $formatter->format(PaceFormatter::secondsPerKilometer(30.0, 0.05)));
+        $this->assertEquals(new SignedDifference(true, "+0:01\u{A0}min/100m"), $formatter->compare(590, 600));
+        $this->assertEquals(new SignedDifference(false, "-0:01\u{A0}min/100m"), $formatter->compare(610, 600));
+        $this->assertEquals(new SignedDifference(true, "+0:00\u{A0}min/100m"), $formatter->compare(600, 600));
         $this->assertEquals(new SignedDifference(true, '+0:01'), $formatter->compare(590, 600, false));
         $this->assertNull($formatter->compare(0, 600));
     }

@@ -120,7 +120,7 @@ final class TrainingPaceTablesTest extends TestCase
      */
     public static function ownPaceZones(): iterable
     {
-        yield 'pace' => [PaceUnit::SecondsPerKilometer, ['Interval faster than 3:20/km', '5:00 - 3:20/km', 'slower than 5:00/km']];
+        yield 'pace' => [PaceUnit::SecondsPerKilometer, ["Interval faster than 3:20\u{A0}min/km", "5:00 - 3:20\u{A0}min/km", "slower than 5:00\u{A0}min/km"]];
         yield 'speed' => [PaceUnit::KilometerPerHour, ["Interval faster than 18,0\u{A0}km/h", "12,0 - 18,0\u{A0}km/h", "slower than 12,0\u{A0}km/h"]];
     }
 
@@ -537,7 +537,7 @@ final class TrainingPaceTablesTest extends TestCase
         $imperial = new TableLaps($context, $translator);
         $this->assertSame("0.62\u{A0}mi", $imperial->templateData()['bodies'][0]['rows'][0]['cells'][1]['content']);
         $this->assertSame('5:00', $imperial->templateData()['bodies'][0]['rows'][0]['cells'][3]['content']);
-        $this->assertSame('/km', $imperial->templateData()['header'][3]['unit']);
+        $this->assertSame('min/km', $imperial->templateData()['header'][3]['unit']);
 
         $configuration->set('general.DISTANCE_UNIT_SYSTEM', DistanceUnitSystem::METRIC);
 
@@ -620,7 +620,7 @@ final class TrainingPaceTablesTest extends TestCase
         $this->assertSame(['Manual Laps', 'Computed Laps', 'Pace Goal'], $data['change_menu']['titles']);
         $this->assertFalse($data['change_menu']['show_all']);
         $this->assertSame(['plot', 'plot', 'table'], array_column(array_column(array_column($data['rows'], 'data'), 'plot'), 'kind'));
-        $this->assertSame('5:00/km', $data['rows'][2]['data']['plot']['table']['bodies'][0]['rows'][0]['cells'][8]['content']);
+        $this->assertSame("5:00\u{A0}min/km", $data['rows'][2]['data']['plot']['table']['bodies'][0]['rows'][0]['cells'][8]['content']);
         foreach ($data['rows'] as $row) {
             $this->assertEquals(
                 $isShared ? [] : [RowMessage::info('More details about your laps', 'activity/42/splits-info', 'big')],
@@ -655,7 +655,7 @@ final class TrainingPaceTablesTest extends TestCase
      */
     public static function paceFormats(): iterable
     {
-        yield 'pace' => [PaceUnit::SecondsPerKilometer->value, '2:30', '/km', '> 2:30/km', '-'];
-        yield 'speed' => [PaceUnit::KilometerPerHour->value, '24,0', "\u{A0}km/h", "> 24,0\u{A0}km/h", "0,0\u{A0}km/h"];
+        yield 'pace' => [PaceUnit::SecondsPerKilometer->value, '2:30', 'min/km', "> 2:30\u{A0}min/km", '-'];
+        yield 'speed' => [PaceUnit::KilometerPerHour->value, '24,0', 'km/h', "> 24,0\u{A0}km/h", "0,0\u{A0}km/h"];
     }
 }

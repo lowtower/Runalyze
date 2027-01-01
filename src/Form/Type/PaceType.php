@@ -34,7 +34,7 @@ class PaceType extends AbstractType
 
     public function buildView(FormView $view, FormInterface $form, array $options): void
     {
-        $view->vars['input_unit'] = $options['unit']->getLabel();
+        $view->vars['input_unit'] = $options['unit']->getAppendix();
     }
 
     public function configureOptions(OptionsResolver $resolver): void

@@ -131,7 +131,7 @@ try {
         units: {
             distance: { kind: 'number', unit: 'mi', conversion: 'factor', multiplier: 0.621371192 },
             elevation: { kind: 'number', unit: 'ft', conversion: 'factor', multiplier: 3280.84 },
-            pace: { kind: 'pace-seconds', unit: '/km', conversion: 'factor', multiplier: 1 }
+            pace: { kind: 'pace-seconds', unit: 'min/km', conversion: 'factor', multiplier: 1 }
         },
         error_message: 'Error'
     }));

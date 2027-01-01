@@ -60,6 +60,7 @@ final class PaceChartFactoryTest extends TestCase
         if ($speedUnit === null) {
             $this->assertSame('reciprocal', $spec['yAxes'][0]['transform']);
             $this->assertSame('duration', $spec['yAxes'][0]['formatter']['kind']);
+            $this->assertSame(PaceUnit::from($unit ?? 0)->getAppendix(), $spec['yAxes'][0]['formatter']['unit']);
         } else {
             $this->assertSame($speedUnit, $spec['yAxes'][0]['formatter']['unit']);
             $this->assertArrayNotHasKey('transform', $spec['yAxes'][0]);

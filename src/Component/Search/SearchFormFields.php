@@ -8,6 +8,7 @@ use App\Component\Activity\Weather\Pressure;
 use App\Component\Activity\Weather\WeatherCondition;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Component\Dataset\DatasetKey;
+use App\Component\Unit\PaceUnit;
 use DateTimeImmutable;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -158,7 +159,7 @@ class SearchFormFields
         return [
             $this->numericConditionField('distance', $this->translator->trans('Distance'), $this->configuration->getGeneral()->getDistanceUnitSystem()->distanceUnit()),
             $this->durationConditionField('s', $this->translator->trans('Duration')),
-            $this->numericConditionField('pace', $this->translator->trans('Pace'), '/km'),
+            $this->numericConditionField('pace', $this->translator->trans('Pace'), PaceUnit::SecondsPerKilometer->getAppendix()),
             $this->stringConditionField('partner', $this->translator->trans('Partner')),
             $this->booleanField('is_race', $this->translator->trans('Is race')),
             $this->booleanField('is_public', $this->translator->trans('Is public')),

@@ -57,6 +57,7 @@ class SectionDecouplingRow extends TrainingViewSectionRow
                 ],
                 [
                     'content' => $this->isPower ? 'W' : 'GAP',
+                    'unit' => $this->isPower ? null : $pace->appendix(),
                     'title' => $this->isPower ? $this->translator->trans('Power') : $this->translator->trans('Grade adjusted pace'),
                 ],
                 [
