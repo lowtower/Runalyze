@@ -6,9 +6,9 @@ const panelNames = (page) => page.locator('#panels [data-runalyze-panel-action="
 
 const answerOf = async (page, address) => {
     const response = await page.waitForResponse(response => response.url().includes(address) && response.ok());
+    expect(response.request().resourceType()).toBe('fetch');
+    expect(response.request().headers()['x-requested-with']).toBe('XMLHttpRequest');
     if (response.request().method() === 'POST') {
-        expect(response.request().resourceType()).toBe('fetch');
-        expect(response.request().headers()['x-requested-with']).toBe('XMLHttpRequest');
         expect(new URLSearchParams(response.request().postData()).get('_token')).toBeTruthy();
     }
     return response;
@@ -58,6 +58,10 @@ test('the order of the panels can be changed with the keyboard', async ({ page }
 });
 
 test('panel refresh keeps native actions working after replacement', async ({ page }) => {
+    await waitForApplication(page);
+    await page.evaluate(() => {
+        window.jQuery.fn.loadDiv = () => { throw new Error('Fragment navigation must not use the jQuery adapter'); };
+    });
     const sports = panel(page, 'Sports');
     const toggle = sports.getByRole('button', { name: 'Sports', exact: true });
     const oldToggle = await toggle.elementHandle();
@@ -104,6 +108,10 @@ test('the week is accessible', async ({ page }) => {
 });
 
 test('the week changes without reloading the page and stays selected', async ({ page }) => {
+    await waitForApplication(page);
+    await page.evaluate(() => {
+        window.jQuery.fn.loadDiv = () => { throw new Error('Fragment navigation must not use the jQuery adapter'); };
+    });
     const heading = page.locator('#data-browser h1');
     await expect(heading).toHaveText('This week');
 
@@ -120,10 +128,15 @@ test('the week changes without reloading the page and stays selected', async ({ 
 });
 
 test('an activity opens below the week', async ({ page }) => {
+    await waitForApplication(page);
+    await page.evaluate(() => {
+        window.jQuery.fn.loadDiv = () => { throw new Error('Fragment navigation must not use the jQuery adapter'); };
+    });
     const activity = page.locator('#data-browser tr.training a').first();
     const title = await activity.textContent();
 
-    await activity.click();
+    const url = await activity.getAttribute('href');
+    await Promise.all([answerOf(page, url), activity.click()]);
 
     await expect(page.locator('#statistics-inner h1').first()).toContainText(title);
     expect(new URL(page.url()).pathname).toBe('/dashboard');
