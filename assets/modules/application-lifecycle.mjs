@@ -13,7 +13,7 @@ import { registerMapLoader } from './map-loader.mjs';
 export function registerApplicationLifecycle(fragmentLoader) {
     registerActivityFormLifecycle();
     registerActivityFieldsetControls();
-    registerMultiEditorLifecycle();
+    registerMultiEditorLifecycle(fragmentLoader);
     registerNotificationsLifecycle();
     registerSettingsUiLifecycle();
     registerFieldsetControls(document, (key, expanded) => globalThis.Runalyze.Config.setActivityFormLegend(key, expanded));

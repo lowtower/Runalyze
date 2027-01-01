@@ -6,9 +6,11 @@
 import { createHookRegistry } from './hook-registry.mjs';
 import { createReloadOrchestrator } from './reload-orchestrator.mjs';
 import { executeResponseCommands } from './response-commands.mjs';
+import { createFragmentLoader } from './load-div.mjs';
 
 export function createRunalyze({ $, browser }) {
     const self = {};
+    const fragmentLoader = createFragmentLoader({ browser, runalyze: self, reveal: target => $(target).hide().fadeIn() });
 
     const initHooks = createHookRegistry();
     const loadHooks = createHookRegistry();
@@ -22,7 +24,7 @@ export function createRunalyze({ $, browser }) {
     function runLoadHooks() {
         browser.document.dispatchEvent(new browser.Event('runalyze:before-load-hooks'));
         loadHooks.run();
-        executeResponseCommands({ runalyze: self, document: browser.document });
+        executeResponseCommands({ runalyze: self, document: browser.document, fragmentLoader });
     }
 
     self.addInitHook = function (key, hook) {
@@ -50,5 +52,5 @@ export function createRunalyze({ $, browser }) {
 
     Object.assign(self, createReloadOrchestrator({ $, runalyze: self, browser }));
 
-    return self;
+    return { runalyze: self, fragmentLoader };
 }
