@@ -1,5 +1,5 @@
 import { pageOptions } from './options.mjs';
-export function executeResponseCommands({ runalyze, document, fragmentLoader }) {
+export function executeResponseCommands({ runalyze, dashboard, document, fragmentLoader }) {
     const rangeChanges = [];
 
     for (const element of document.querySelectorAll('template[data-runalyze-command]')) {
@@ -14,10 +14,10 @@ export function executeResponseCommands({ runalyze, document, fragmentLoader }) 
 
         switch (runalyzeCommand) {
             case 'reload-data-browser':
-                runalyze.DataBrowser.reload();
+                dashboard.dataBrowser.reload();
                 break;
             case 'reload-training':
-                runalyze.Training.reload();
+                dashboard.training.reload();
                 break;
             case 'reload-data-browser-and-training':
                 runalyze.reloadDataBrowserAndTraining();

@@ -10,6 +10,9 @@ import { pollWhileVisible } from '../../assets/modules/visible-polling.mjs';
 import { createFormatter } from '../../assets/modules/formatter.mjs';
 import { createLayers } from '../../assets/modules/leaflet-layers.mjs';
 import { createMapLifecycle, prepareRoute } from '../../assets/modules/map-lifecycle.mjs';
+import { createPanels } from '../../assets/modules/panels.mjs';
+import { createStatistics } from '../../assets/modules/statistics.mjs';
+import { createDataBrowser } from '../../assets/modules/databrowser.mjs';
 import { createHookRegistry } from '../../assets/modules/hook-registry.mjs';
 import { createReloadOrchestrator, redirectToLogin, registerLoginRedirect } from '../../assets/modules/reload-orchestrator.mjs';
 
@@ -187,16 +190,15 @@ test('hook failures propagate and stop the current pass', () => {
 
 test('reload orchestration delegates to the selected plugin or all plugins in order', () => {
     const calls = [];
-    const runalyze = {
-        Statistics: {
-            reload: () => calls.push('statistics')
-        },
-        Panels: {
+    const runalyze = {};
+    const dashboard = {
+        statistics: { reload: () => calls.push('statistics') },
+        panels: {
             reloadAll: () => calls.push('panels'),
             load: id => calls.push(['panel', id])
         }
     };
-    Object.assign(runalyze, createReloadOrchestrator({ runalyze }));
+    Object.assign(runalyze, createReloadOrchestrator({ runalyze, dashboard }));
     runalyze.reloadAllPlugins();
     runalyze.reloadAllPlugins('');
     runalyze.reloadAllPlugins(2);
@@ -208,9 +210,11 @@ test('reload orchestration resolves the current runtime dependencies and public 
     const calls = [];
     const runalyze = {};
     const browser = { location: { reload: () => calls.push('page') } };
-    Object.assign(runalyze, createReloadOrchestrator({ runalyze, browser }));
-    runalyze.DataBrowser = { reload: () => calls.push('data-browser') };
-    runalyze.Training = { reload: () => calls.push('training') };
+    const dashboard = {
+        dataBrowser: { reload: () => calls.push('data-browser') },
+        training: { reload: () => calls.push('training') }
+    };
+    Object.assign(runalyze, createReloadOrchestrator({ runalyze, browser, dashboard }));
     runalyze.reloadPlugin = id => calls.push(['override', id]);
     runalyze.reloadDataBrowserAndTraining();
     runalyze.reloadPage();
@@ -225,6 +229,37 @@ test('dashboard reload does not send requests without a dashboard container', as
     };
     const orchestrator = createReloadOrchestrator({ browser, runalyze: {} });
     await orchestrator.reloadContent();
+});
+
+test('panel refresh can exclude a class without reloading the whole sidebar', () => {
+    const calls = [];
+    const panel = {id: 'panel-1', classList: {contains: () => false}};
+    const skipped = {id: 'panel-2', classList: {contains: name => name === 'skip'}};
+    const sidebar = {querySelectorAll: () => [panel, skipped]};
+    const document = {getElementById: id => id === 'panels' ? sidebar : panel};
+    const panels = createPanels({document, fragmentLoader: {load: (targets, url) => calls.push(url)}});
+    panels.reloadAll('skip');
+    assert.deepEqual(calls, ['plugin/1']);
+});
+
+test('dashboard selection survives detail URLs and missing targets do not trigger requests', () => {
+    let target = {};
+    const document = {
+        getElementById: id => id === 'statistics-inner' ? target : null,
+        querySelectorAll: () => []
+    };
+    const calls = [];
+    const statistics = createStatistics({document, fragmentLoader: {load: (targets, url) => calls.push(url)}});
+    assert.equal(statistics.currentId(), '');
+    statistics.load('activity/42?tab=details');
+    assert.equal(statistics.currentId(), '42');
+    target = null;
+    statistics.reload();
+    statistics.clearSelection();
+    statistics.load(undefined);
+    assert.deepEqual(calls, ['activity/42?tab=details']);
+    assert.equal(statistics.currentId(), '');
+    assert.deepEqual(createDataBrowser({document}).currentTimes(), {start: undefined, end: undefined, page: undefined});
 });
 
 test('declarative routes resolve only known marker and formatter descriptors', () => {
