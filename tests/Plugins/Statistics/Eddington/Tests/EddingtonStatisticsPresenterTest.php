@@ -174,8 +174,9 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
 
         $chart = $this->chart();
 
-        $this->assertSame(['0 km', '1 km', '2 km', '3 km', '4 km'], $chart['xAxis']['categories']);
-        $this->assertSame([[1, 3], [2, 2], [3, 1], [4, 0]], $chart['series'][0]['data']);
+        $this->assertSame(0, $chart['xAxis']['min']);
+        $this->assertSame('km', $chart['xAxis']['formatter']['unit']);
+        $this->assertSame([[1, 3], [2, 2], [3, 1]], $chart['series'][0]['data']);
         $this->assertSame([[0, 0], [1, 1], [2, 2], [3, 3], [4, 4]], $chart['series'][1]['data']);
         $this->assertSame(2, $chart['series'][0]['highlightUntil']);
         $this->assertSame([[
@@ -227,8 +228,7 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
 
         $chart = $this->chart('elevation');
 
-        $this->assertCount(51, $chart['xAxis']['categories']);
-        $this->assertSame('50 m', array_last($chart['xAxis']['categories']));
+        $this->assertSame([50, 50], array_last($chart['series'][1]['data']));
     }
 
     public function testShowsTheRequestedSportOrTheMainSport(): void
