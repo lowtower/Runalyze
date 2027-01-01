@@ -382,6 +382,7 @@ final class EddingtonStatisticsPresenterTest extends AbstractFixturesAwareWebTes
         $page = $this->Client->request('GET', '/plugin/' . $this->installation->getId());
         $this->assertStatusCode(200, $this->Client);
         $this->assertSame('Eddington number', $page->filter('#statistic h1')->text());
+        $this->assertCount(1, $page->filter('#statistic header a[href$="/glossary/eddington-number"]'));
         $this->assertSame(
             ['Distance 1 km ±0 in 2026 1 more day for 2', 'Duration 1 min ±0 in 2026 2 more days for 2'],
             $page->filter('#eddington-charts [data-runalyze-chart-tab]')->each(static fn ($tab): string => $tab->text())

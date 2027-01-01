@@ -388,6 +388,7 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
         $page = $this->requestPage();
 
         $this->assertSame('Best efforts', $page->filter('#statistic h1')->text());
+        $this->assertCount(1, $page->filter('#statistic header a[href$="/glossary/best-efforts"]'));
         $this->assertSame('Comparison: 2025', $page->filter('[data-filter="vergleich"] summary')->text());
         $this->assertSame(['Pace per distance', 'Pace per duration'], $page->filter('#best-efforts [data-runalyze-chart-tab]')->each(static fn (Crawler $tab): string => $tab->text()));
         $this->assertCount(1, $page->filter('#best-efforts [data-runalyze-chart-panel][hidden]'));
@@ -406,6 +407,7 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
 
         $panel = $this->requestPage()->filter('[data-runalyze-chart-panel="critical-speed"]');
 
+        $this->assertCount(1, $panel->filter('dt a[href$="/glossary/critical-speed"]'));
         $this->assertSame('3:20 /km', $panel->filter('dl dd')->eq(0)->text());
         $this->assertSame('−0:50 compared to 2025', $panel->filter('dl dd')->eq(1)->text());
         $this->assertSame('−0:50', $panel->filter('dl .text-success')->text());

@@ -49,6 +49,7 @@ final class GradeAdjustedPaceTest extends TestCase
         $this->assertSame($expectedValue, $data['value']);
         $this->assertSame($expectedUnit, $data['unit']);
         $this->assertSame('avg. ' . $expectedLabel, $data['info']);
+        $this->assertSame('grade-adjusted-pace', $data['glossary']);
     }
 
     /**
