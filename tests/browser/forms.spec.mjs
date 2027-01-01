@@ -80,6 +80,44 @@ test('search results fit on phones and their menu opens with the keyboard', asyn
     await expect(trigger).toBeFocused();
 });
 
+test('search result actions preserve filters and confirm activity deletion', async ({ page }) => {
+    await page.goto('/search');
+    await waitForApplication(page);
+    const form = page.locator('#main #search');
+    await form.locator('input[name="title"]').fill(editedRunTitle);
+    await form.getByRole('button', { name: 'Search', exact: true }).click();
+    await waitForApplication(page);
+
+    const row = page.locator('#searchResult [data-activity-result]').filter({ has: page.locator('[data-action="privacy"]') }).first();
+    const id = await row.locator('[data-action="privacy"]').getAttribute('data-activityid');
+    const result = page.locator('#searchResult [data-activity-result]').filter({ has: page.locator(`[data-activityid="${id}"]`) });
+    const menu = result.locator('details[data-runalyze-menu] > summary[aria-label="More"]');
+    const privacy = result.locator('[data-action="privacy"]');
+    await menu.click();
+    const before = (await privacy.textContent()).trim();
+    await Promise.all([page.waitForEvent('load'), privacy.click()]);
+    await waitForApplication(page);
+    await expect(form.locator('input[name="title"]')).toHaveValue(editedRunTitle);
+    await expect(privacy).not.toHaveText(before);
+
+    await menu.click();
+    await Promise.all([page.waitForEvent('load'), privacy.click()]);
+    await waitForApplication(page);
+    await expect(privacy).toHaveText(before);
+
+    const deletes = [];
+    page.on('request', request => {
+        if (request.method() === 'POST' && request.url().endsWith('/activity/' + id + '/delete')) {
+            deletes.push(request);
+        }
+    });
+    await menu.click();
+    page.once('dialog', dialog => dialog.dismiss());
+    await result.getByRole('button', { name: 'Delete activity' }).click();
+    await expect(result).toBeVisible();
+    expect(deletes).toEqual([]);
+});
+
 test('analysis forms submit in their tools page', async ({ page }) => {
     const trendRequests = [];
     page.on('request', request => {
@@ -815,6 +853,9 @@ test('body values can be added and deleted on a phone', async ({ page, browser }
     } finally {
         await context.close();
     }
+    page.once('dialog', dialog => dialog.dismiss());
+    await table.getByRole('button', { name: 'Delete: 03.02.2020' }).click();
+    await expect(entry).toBeVisible();
     page.once('dialog', dialog => dialog.accept());
     await table.getByRole('button', { name: 'Delete: 03.02.2020' }).click();
     await expect(entry).toHaveCount(0);
@@ -822,8 +863,10 @@ test('body values can be added and deleted on a phone', async ({ page, browser }
 
 test('a wrong password is rejected when changing the mail address', async ({ page }) => {
     await page.goto('/settings/account');
+    await waitForApplication(page);
     await page.getByRole('link', { name: 'Change your mail address' }).click();
     await expect(page.locator('main#page #main form')).toBeVisible();
+    await waitForApplication(page);
     await page.getByLabel('Enter your current password').fill('wrong password');
     await page.getByLabel('Mail', { exact: true }).fill('new-address@example.org');
     await page.getByRole('button', { name: 'Change', exact: true }).click();
@@ -833,6 +876,7 @@ test('a wrong password is rejected when changing the mail address', async ({ pag
 
     await page.getByRole('link', { name: 'Account settings' }).last().click();
     await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
+    await waitForApplication(page);
 });
 
 test('the options of the public athlete page only show up when it is enabled', async ({ page }) => {
