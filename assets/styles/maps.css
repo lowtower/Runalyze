@@ -41,6 +41,31 @@
 }
 
 /* Own RUNALYZE-specific styles */
+.leaflet-container {
+    background: var(--color-base-300);
+}
+.leaflet-tile-pane {
+    filter: brightness(var(--map-brightness));
+}
+.leaflet-bar a,
+.leaflet-bar a:is(:hover, :focus),
+.leaflet-bar a.leaflet-disabled,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-control-layers,
+.leaflet-control-layers-expanded,
+.leaflet-container .leaflet-control-attribution,
+.leaflet-control-scale-line {
+    border-color: var(--color-outline);
+    background-color: var(--color-base-100);
+    color: var(--color-base-content);
+    text-shadow: none;
+}
+.leaflet-bar a.leaflet-disabled {
+    color: var(--color-outline);
+}
+.leaflet-container .leaflet-control-attribution a {
+    color: var(--color-primary);
+}
 .leaflet-control-layers-list {
     max-height: 250px;
     overflow-x: auto;
