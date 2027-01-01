@@ -22,6 +22,10 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 ### 2027-01-01
 
+#### Added
+
+- The lists of activities have a column "Intensity", a bar with the share of time in each heart rate zone. It is not selected by default.
+
 #### Changed
 
 - The lists of activities, the calendar and the search results are tables with one column for each value. The columns can be chosen and ordered above the lists; new accounts start with twelve of them. Columns that do not fit are left out, and so are columns without any value.

@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Component\Dataset;
 
 use App\Component\Activity\ActivityTypeDetails;
+use App\Component\Activity\Data\TrackSeries;
 use App\Component\Activity\EquipmentDetails;
 use App\Component\Activity\TagDetails;
 use App\Component\Configuration\Parameter\DatabaseOrder;
+use App\Component\Math\Distribution;
 use App\Component\Sport\SportDetails;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use InvalidArgumentException;
 
 final class DbalDatasetMetadata implements DatasetMetadataProvider
 {
@@ -43,6 +46,29 @@ final class DbalDatasetMetadata implements DatasetMetadataProvider
     public function tag(int $tagid): TagDetails
     {
         return TagDetails::fromRow($this->row('tag', $tagid));
+    }
+
+    public function heartRateHistogram(int $activityId): array
+    {
+        $row = $this->connection->fetchAssociative(
+            'SELECT `time`, `heartrate` FROM `' . $this->tablePrefix . 'trackdata` WHERE `activityid` = ? AND `accountid` = ?',
+            [$activityId, $this->accountId],
+            [ParameterType::INTEGER, ParameterType::INTEGER]
+        );
+        if ($row === false || (string) $row['time'] === '' || (string) $row['heartrate'] === '') {
+            return [];
+        }
+
+        try {
+            $histogram = Distribution::fromTimeSeries(
+                array_map(static fn (string $bpm): ?int => (int) $bpm > 0 ? (int) $bpm : null, TrackSeries::explode($row['heartrate'])),
+                array_map(intval(...), TrackSeries::explode($row['time']))
+            )->histogram();
+        } catch (InvalidArgumentException) {
+            return [];
+        }
+
+        return array_filter($histogram, is_int(...), ARRAY_FILTER_USE_KEY);
     }
 
     /**
