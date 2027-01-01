@@ -3,78 +3,54 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
-export function createDataBrowser({ $, runalyze }) {
-
+export function createDataBrowser({ document, runalyze }) {
     const self = {};
+    let initialized = false;
+    const reloadLink = () => document.getElementById('refreshDataBrowser');
 
-    const options = {
-        selectorReload:        '#refreshDataBrowser'
-    };
+    function handleClick(event) {
+        const action = event.target.closest('#data-browser .submenu [data-action]');
+        if (!action) {
+            return;
+        }
 
-    function initInlineDropdownLinksForActivities() {
-        $('#data-browser').find('.submenu [data-action]').off('click').on('click', function (e){
-            e.stopPropagation();
+        event.preventDefault();
+        const { activityid: id, action: type } = action.dataset;
 
-            if ($(this).data('action') == 'delete') {
-                runalyze.Training.deleteActivity($(this).data('activityid'), $(this).data('confirm'), {
-                    useOverlay: true
-                });
-            } else if ($(this).data('action') == 'privacy') {
-                runalyze.Training.changePrivacyOfActivity($(this).data('activityid'), {
-                    beforeSend: function () {
-                        $("#data-browser-inner").addClass('loading');
-                    },
-                    success: self.reload,
-                    error: function () {
-                        $("#data-browser-inner").removeClass('loading');
-                    }
-                });
-            }
-        });
+        if (type === 'delete') {
+            runalyze.Training.deleteActivity(id, action.dataset.confirm, { useOverlay: true });
+        } else if (type === 'privacy') {
+            runalyze.Training.changePrivacyOfActivity(id, {
+                beforeSend() {
+                    document.getElementById('data-browser-inner')?.classList.add('loading');
+                },
+                success: self.reload,
+                error() {
+                    document.getElementById('data-browser-inner')?.classList.remove('loading');
+                }
+            });
+        }
     }
 
     self.init = function () {
-        initInlineDropdownLinksForActivities();
-    };
-
-    self.reinit = function () {
-        initInlineDropdownLinksForActivities();
+        if (!initialized) {
+            document.addEventListener('click', handleClick);
+            initialized = true;
+        }
     };
 
     self.reload = function () {
-        $( options.selectorReload ).trigger('click');
+        reloadLink()?.click();
     };
 
     self.currentTimes = function () {
-        var href = $( options.selectorReload ).attr('href');
-        var params;
-        var start;
-        var end;
-        var page;
-
-        if (!href || !href.includes('?')) {
-            return {start, end};
-        }
-
-        href = href.substr(href.indexOf('?')+1);
-        params = href.split('&');
-
-        for (var i = 0; i < params.length; i++) {
-            var val = params[i].split('=');
-
-            if (val[0] == 'start') {
-                start = val[1];
-            } else if (val[0] == 'end') {
-                end = val[1];
-            } else if (val[0] == 'page') {
-                page = val[1];
-            }
-        }
+        const href = reloadLink()?.getAttribute('href');
+        const params = href ? new URL(href, document.baseURI).searchParams : new URLSearchParams();
 
         return {
-            start: start,
-            end: end,
-            page: page
+            start: params.get('start') ?? undefined,
+            end: params.get('end') ?? undefined,
+            page: params.get('page') ?? undefined
         };
     };
 
