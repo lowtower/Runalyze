@@ -233,7 +233,9 @@ test('backup upload opens a native import preview', async ({ page }) => {
     await page.goto('/tools/backup-import');
     await waitForApplication(page);
     const upload = page.locator('#main [data-runalyze-backup-upload] input[type="file"]');
+    const preview = page.waitForRequest(request => new URL(request.url()).pathname === '/tools/backup-import/import');
     await upload.setInputFiles('tests/testfiles/backup/default-empty.json.gz');
+    expect((await preview).isNavigationRequest()).toBe(true);
     await expect(page).toHaveURL(/\/tools\/backup-import\/import$/);
     await expect(page.locator('#main form[action$="/tools/backup-import/import/do"]:not(.ajax)')).toBeVisible();
     await waitForApplication(page);
@@ -474,10 +476,15 @@ test('an activity with a new lap can be saved', async ({ page }) => {
 test('several uploaded files are listed for the import', async ({ page }) => {
     await page.goto('/activity/upload');
     await waitForApplication(page);
+    const preview = page.waitForRequest(request => {
+        const url = new URL(request.url());
+        return url.pathname === '/activity/upload' && url.searchParams.has('files');
+    });
     await page.locator('#file-upload input').setInputFiles(['FR265-with-self-evaluation.fit', 'FR630-with-lth.fit'].map(
         name => fileURLToPath(new URL(`../testfiles/fit/${name}`, import.meta.url))
     ));
 
+    expect((await preview).isNavigationRequest()).toBe(true);
     await page.waitForURL(url => url.pathname.endsWith('/activity/upload') && url.searchParams.has('files'));
     await waitForApplication(page);
     await expect(page.getByRole('heading', { name: 'Choose activities' })).toBeVisible();
