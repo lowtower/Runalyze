@@ -1,74 +1,82 @@
 import { markCurrentActivity, updateMultiEditorContinuation } from './activity-form-initializer.mjs';
 
-export function registerMultiEditorLifecycle() {
+export function registerMultiEditorLifecycle(fragmentLoader) {
     const initialized = new WeakSet();
 
     const initialize = () => {
-        const $ = globalThis.jQuery;
         const overlay = globalThis.Runalyze?.Overlay;
-        if (typeof $?.fn?.jquery !== 'string' || typeof overlay?.container !== 'function') {
+        const nativeContainer = document.getElementById('multi-editor-form');
+        const navigation = document.querySelector(nativeContainer
+            ? '#multi-editor-navigation[data-multi-editor]' : '#ajax-navigation[data-multi-editor]');
+        const container = nativeContainer || overlay?.container()?.[0];
+        const outer = document.getElementById('ajax-outer');
+        if (!navigation || initialized.has(navigation) || container == null || (!nativeContainer && !outer)) {
             return;
         }
 
-        const navigation = $('#ajax-navigation[data-multi-editor], #multi-editor-navigation[data-multi-editor]');
-        const nativeContainer = $('#multi-editor-form');
-        const container = nativeContainer.length ? nativeContainer : overlay.container();
-        const outer = $('#ajax-outer');
-        if (!navigation.length || initialized.has(navigation[0]) || !container?.length || (!nativeContainer.length && !outer.length)) {
-            return;
+        initialized.add(navigation);
+        if (!nativeContainer) {
+            outer.append(navigation);
         }
-
-        initialized.add(navigation[0]);
-        if (!nativeContainer.length) {
-            navigation.appendTo(outer);
-        }
-        navigation.prop('hidden', false);
+        navigation.hidden = false;
 
         // Above the form, the open list would push the form out of the screen.
         const closeListOnSmallScreens = () => {
             if (globalThis.matchMedia('(width < 64rem)').matches) {
-                navigation.find('details').prop('open', false);
+                for (const details of navigation.querySelectorAll('details')) {
+                    details.open = false;
+                }
             }
         };
         closeListOnSmallScreens();
 
         const updateContinuation = () => {
             updateMultiEditorContinuation(
-                container[0].querySelector('#activity[data-activity-form]'),
-                navigation[0],
-                navigation[0].dataset.multiEditorContinueLabel
+                container.querySelector('#activity[data-activity-form]'),
+                navigation,
+                navigation.dataset.multiEditorContinueLabel
             );
         };
 
         const onSuccess = () => {
             updateContinuation();
-            $('#ajax-prev, #ajax-next').remove();
+            for (const link of document.querySelectorAll('#ajax-prev, #ajax-next')) {
+                link.remove();
+            }
         };
 
         const loadActivity = (url, size) => {
-            if (nativeContainer.length) {
-                nativeContainer.loadDiv(url + '?multi=1', null, { success: onSuccess, latestOnly: true });
+            if (nativeContainer) {
+                void fragmentLoader.load([nativeContainer], url + '?multi=1', null, { success: onSuccess, latestOnly: true });
             } else {
                 overlay.load(url, { success: onSuccess, size, latestOnly: true });
             }
         };
 
-        navigation.on('click', '.multi-edit-remove-link', function (event) {
-            $(this).closest('[data-activity]').remove();
-            event.stopPropagation();
-            updateContinuation();
+        navigation.addEventListener('click', event => {
+            const remove = event.target.closest('.multi-edit-remove-link');
+            if (remove) {
+                remove.closest('[data-activity]')?.remove();
+                event.stopPropagation();
+                updateContinuation();
+                return;
+            }
+
+            const activity = event.target.closest('[data-edit-url]');
+            if (activity) {
+                markCurrentActivity(navigation, activity);
+                closeListOnSmallScreens();
+                loadActivity(activity.dataset.editUrl);
+            }
         });
 
-        navigation.on('click', '[data-edit-url]', function () {
-            markCurrentActivity(navigation[0], this);
-            closeListOnSmallScreens();
-            loadActivity(this.dataset.editUrl);
-        });
-
-        const first = navigation.find('[data-edit-url]').first();
-        if (first.length) {
-            container.append($('<div>').addClass('panel-content').css('min-height', '400px'));
-            loadActivity(first[0].dataset.editUrl, 'small');
+        const first = navigation.querySelector('[data-edit-url]');
+        if (first) {
+            const placeholder = document.createElement('div');
+            placeholder.className = 'panel-content';
+            placeholder.style.minHeight = '400px';
+            container.append(placeholder);
+            loadActivity(first.dataset.editUrl, 'small');
         }
     };
 

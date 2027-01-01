@@ -4,7 +4,7 @@ import { initializeSportIconPickers } from './sport-icon-picker.mjs';
 let initializeMultiSelects;
 let loadingSelects;
 
-export function createFeatureForms({ $, runalyze, browser }) {
+export function createFeatureForms({ $, runalyze, browser, fragmentLoader }) {
 
     function initFormularElements() {
         if (initializeMultiSelects) {
@@ -106,11 +106,14 @@ export function createFeatureForms({ $, runalyze, browser }) {
         data.push({ name: 'submit', value: 'submit' });
 
         if (formID === 'search' && !form.querySelector('input[name="send-to-multi-editor"]:checked')) {
-            $(document.getElementById('searchResult')).loadDiv(url + '?pager=true', data);
+            const result = document.getElementById('searchResult');
+            if (result) {
+                void fragmentLoader.load([result], url + '?pager=true', data);
+            }
             return;
         }
 
-        $(document.getElementById('pluginTool') || container).loadDiv(url, data, {
+        void fragmentLoader.load([document.getElementById('pluginTool') || container], url, data, {
             success() {
                 $('#submit-info').fadeIn().delay(4000).fadeOut();
 
