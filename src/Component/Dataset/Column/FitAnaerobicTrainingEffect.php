@@ -39,9 +39,4 @@ final class FitAnaerobicTrainingEffect extends AbstractDatasetColumn
         return $context->dataview()
             ->fitAnaerobicTrainingEffect();
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

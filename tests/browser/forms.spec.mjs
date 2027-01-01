@@ -66,8 +66,7 @@ test('search results fit on phones and their menu opens with the keyboard', asyn
     await expect(result).toBeVisible();
     await waitForApplication(page);
 
-    await result.locator('details:not([data-runalyze-menu]) > summary').click();
-    await expect(result.locator('details dl')).toBeVisible();
+    await expect(result.getByRole('cell', { name: /^Distance/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
     const trigger = result.locator('details[data-runalyze-menu] > summary[aria-label="More"]');
@@ -711,20 +710,6 @@ test('plugin configuration opens as a page with the keyboard', async ({ page }) 
     await page.locator('main#page').getByRole('link', { name: 'Plugins', exact: true }).click();
     await expect(page).toHaveURL(/\/settings\/plugins$/);
     await expect(page.locator('main#page').getByRole('heading', { name: 'Plugins', exact: true })).toBeVisible();
-    await waitForApplication(page);
-});
-
-test('the styles of the dataset only show up on demand', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await page.goto('/settings/dataset');
-    await waitForApplication(page);
-    const style = page.getByRole('textbox', { name: 'CSS-Style: Distance', exact: true });
-    await expect(style).toBeHidden();
-    await page.getByRole('checkbox', { name: 'CSS-Style', exact: true }).check();
-    await expect(style).toBeVisible();
-
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Dataset' })).toBeVisible();
     await waitForApplication(page);
 });
 

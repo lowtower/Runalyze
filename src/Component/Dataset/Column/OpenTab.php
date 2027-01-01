@@ -48,9 +48,4 @@ final class OpenTab extends AbstractDatasetColumn
             'activity_id' => null,
         ]);
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

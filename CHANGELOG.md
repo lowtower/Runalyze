@@ -26,6 +26,14 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 - The best efforts of an activity are stored on import: the best times from 400 m to the marathon and the best distance and measured power from 30 seconds to 2 hours (#877). Pauses count as time. *Calculate missing best efforts* in the database cleanup fills them for existing activities. Migration: `Version20270101150000`.
 
+#### Changed
+
+- The lists of activities, the calendar and the search results are tables with one column for each value. The columns can be chosen and ordered above the lists; new accounts start with twelve of them. Columns that do not fit are left out, and so are columns without any value.
+
+#### Removed
+
+- The values of the dataset have no CSS styles anymore. Styles of existing accounts are deleted. Migration: `Version20270101140000`.
+
 ### 2026-12-31
 
 #### Added

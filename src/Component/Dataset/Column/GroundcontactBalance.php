@@ -40,9 +40,4 @@ final class GroundcontactBalance extends AbstractDatasetColumn
     {
         return SummaryMode::Average;
     }
-
-    public function cssClass(): string
-    {
-        return 'small';
-    }
 }

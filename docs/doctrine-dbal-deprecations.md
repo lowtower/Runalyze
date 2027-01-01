@@ -39,6 +39,8 @@ avoids reusing old field mappings and keeps query and metadata caches
 separate. Clear and warm the Symfony cache during deployment whenever ORM
 mapping attributes change, for example with
 `APP_ENV=prod php bin/console cache:clear --env=prod`.
+The `dev` environment keeps both caches in memory only, so changed entities are
+used immediately.
 
 The repository regression test asserts the effective metadata types and
 hydrates equipment through the dashboard's `findForPanel()` query after

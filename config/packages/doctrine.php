@@ -168,6 +168,17 @@ return static function (ContainerConfigurator $containerConfigurator): void {
                 ],
             ],
         ]);
+        // Entities change during development, a persistent cache would keep their old columns.
+        $containerConfigurator->extension('cache', [
+            'pools' => [
+                'doctrine.metadata_cache_pool' => [
+                    'adapter' => 'cache.adapter.array',
+                ],
+                'doctrine.system_cache_pool' => [
+                    'adapter' => 'cache.adapter.array',
+                ],
+            ],
+        ]);
     }
 
     if ($containerConfigurator->env() === 'test') {

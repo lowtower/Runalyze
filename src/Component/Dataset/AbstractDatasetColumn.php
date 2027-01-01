@@ -92,21 +92,11 @@ abstract class AbstractDatasetColumn
         return '';
     }
 
-    public function cssClass(): string
-    {
-        return '';
-    }
-
-    public function defaultCssStyle(): string
-    {
-        return '';
-    }
-
     /**
-     * @return array{class: ?string, style: string}|null
+     * Texts are aligned to the left, numbers to the right.
      */
-    public function valueDependendCssStyle(DatasetContext $context): ?array
+    public function isText(): bool
     {
-        return null;
+        return false;
     }
 }

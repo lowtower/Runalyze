@@ -39,7 +39,7 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
 
     private const array DISPLAYED_TEXTS = [
         'account', 'city', 'creator', 'details', 'equipment', 'equipmentNotes', 'equipmentType',
-        'notes', 'partner', 'race', 'sport', 'style', 'tag', 'title', 'type',
+        'notes', 'partner', 'race', 'sport', 'tag', 'title', 'type',
     ];
 
     private Connection $sqlConnection;
@@ -242,7 +242,6 @@ final class UserTextEscapingTest extends AbstractFixturesAwareWebTestCase
                     ->setAccount($this->account)
                     ->setKeyId($key->value)
                     ->setPosition($position)
-                    ->setStyle(self::MARKUP . 'style')
             );
         }
 

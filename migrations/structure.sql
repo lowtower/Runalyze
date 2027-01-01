@@ -89,7 +89,6 @@ CREATE TABLE IF NOT EXISTS `runalyze_conf` (
 CREATE TABLE IF NOT EXISTS `runalyze_dataset` (
   `keyid` tinyint(3) unsigned NOT NULL,
   `active` tinyint(1) unsigned NOT NULL DEFAULT 1,
-  `style` varchar(100) NOT NULL DEFAULT '',
   `position` tinyint(3) unsigned NOT NULL DEFAULT 0,
   `privacy` tinyint(1) unsigned NOT NULL DEFAULT 1,
   `accountid` int(10) unsigned NOT NULL,

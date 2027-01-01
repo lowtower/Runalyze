@@ -15,6 +15,10 @@ This page is about updates of version 5.0. To move from v4.3 to 5.0, follow [Upg
 
 If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-and-Restore.md#restore) together with the previous revision of the code.
 
+## Updating to the state of 2027-01-01 or later
+
+- `Version20270101140000` deletes the CSS styles of the dataset settings. They cannot be restored without a backup.
+
 ## Updating to the state of 2026-12-31 or later
 
 - Run `php bin/download-data.php places` once on LAMP. It downloads about 200,000 settlements from [GeoNames](https://www.geonames.org/) and stores them in `data/places.sqlite`. Imports use this index for the titles of activities without a title in the file. Without the index, the title is the name of the sport. The Docker setup downloads the index at startup.
