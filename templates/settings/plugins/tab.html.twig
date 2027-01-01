@@ -6,7 +6,6 @@
     {{ parent() }}
     {% if app.request.xmlHttpRequest %}
         {% if submitted %}{{ reload_command }}{% endif %}
-        <template data-runalyze-command="reset-overlay-classes"></template>
     {% endif %}
 {% endblock %}
 
@@ -14,7 +13,7 @@
     {% if submitted %}
         <twig:Alert type="success" id="submit-info" class="mb-2">{{ 'The settings have been saved.'|trans }}</twig:Alert>
     {% endif %}
-    <form action="{{ path('settings-plugins') }}" method="post" id="config_tab_plugins" class="{{ settings_form_class }}rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0">
+    <form action="{{ path('settings-plugins') }}" method="post" id="config_tab_plugins" class="rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0">
         <input type="hidden" name="configTabKey" value="config_tab_plugins">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
         <twig:FormSection id="_legend_0" title="{{ 'Panels'|trans }}" :expanded="false" exclusive>
@@ -28,11 +27,9 @@
         </twig:FormSection>
         <twig:Button type="submit" name="submit" small class="mt-2 px-6">{{ 'Save'|trans }}</twig:Button>
     </form>
-    {% if not app.request.xmlHttpRequest %}
-        {% for plugin in available_plugins %}
-            <form id="install-plugin-{{ loop.index }}" action="{{ path('plugin-install', {key: plugin.key}) }}" method="post">
-                <input type="hidden" name="_token" value="{{ csrf_token('panel-write') }}">
-            </form>
-        {% endfor %}
-    {% endif %}
+    {% for plugin in available_plugins %}
+        <form id="install-plugin-{{ loop.index }}" action="{{ path('plugin-install', {key: plugin.key}) }}" method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('panel-write') }}">
+        </form>
+    {% endfor %}
 {% endblock %}

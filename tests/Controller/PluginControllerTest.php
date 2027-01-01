@@ -428,7 +428,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $options = $this->postWithToken($config . '&active=0', xhr: true);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('Activate plugin', $options->filter('button[data-runalyze-post-url]')->text());
+        $this->assertSame('Activate plugin', $options->filter('form[action*="active="] button[type=submit]')->text());
         $this->assertSame(['Intervals', 'Trail & <Hill>'], $options->filter('select[name=tag] option')->each(static fn ($option): string => $option->text()));
         $this->assertSame((string) $intervals->getId(), $options->filter('select[name=tag] option[selected]')->attr('value'));
         $this->assertCount(1, $options->filter('template[data-runalyze-command="reload-content"]'));
@@ -1817,7 +1817,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
-    public function testInstallingAPluginInTheOverlayReloadsThePageBehindIt(): void
+    public function testInstallingAPluginThroughAFragmentReturnsAReloadCommand(): void
     {
         $this->loginClient($this->Client, $this->Account, 'default');
 
@@ -1934,11 +1934,11 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->xmlHttpRequest('POST', $url . '&active=0', $token);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('Activate plugin', $page->filter('button[data-runalyze-post-url]')->text());
+        $this->assertSame('Activate plugin', $page->filter('form[action*="active="] button[type=submit]')->text());
 
         $page = $this->Client->xmlHttpRequest('POST', $url . '&active=1', $token);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('Deactivate plugin', $page->filter('button[data-runalyze-post-url]')->text());
+        $this->assertSame('Deactivate plugin', $page->filter('form[action*="active="] button[type=submit]')->text());
 
         $page = $this->Client->xmlHttpRequest('GET', '/plugin/' . $id);
         $this->assertStatusCode(200, $this->Client);
@@ -1963,12 +1963,12 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->xmlHttpRequest('POST', $url . '&active=0', $token);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('Activate plugin', $page->filter('button[data-runalyze-post-url]')->text());
+        $this->assertSame('Activate plugin', $page->filter('form[action*="active="] button[type=submit]')->text());
         $this->assertCount(1, $page->filter('template[data-runalyze-command="reload-content"]'));
 
         $page = $this->Client->xmlHttpRequest('POST', $url . '&active=2', $token);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('Deactivate plugin', $page->filter('button[data-runalyze-post-url]')->text());
+        $this->assertSame('Deactivate plugin', $page->filter('form[action*="active="] button[type=submit]')->text());
 
         $page = $this->Client->xmlHttpRequest('GET', '/plugin/' . $plugin->getId() . '?sport=all&dat=km');
         $this->assertStatusCode(200, $this->Client);

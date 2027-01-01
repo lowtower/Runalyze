@@ -7,7 +7,7 @@
     <twig:PageHeader :title="title" />
     <div class="grid grid-cols-1 gap-2 pb-2 text-[0.8125rem]">
         <twig:Section title="{{ 'Calculate laps'|trans }}">
-            <form id="rounds-configurator" class="group/laps{{ app.request.xmlHttpRequest ? ' ajax no-automatic-reload' }}" method="post" action="{{ action }}">
+            <form id="rounds-configurator" class="group/laps" method="post" action="{{ action }}">
                 {% if activity_id is not null %}
                     <input type="hidden" name="id" value="{{ activity_id }}">
                 {% endif %}
@@ -36,7 +36,7 @@
 
         <twig:Section title="{{ 'Laps'|trans }}" id="rounds">
             {% if table.rows is not empty %}
-                <form id="rounds-sort" method="post" action="{{ action }}" class="flex flex-wrap items-end gap-2 pb-2{{ app.request.xmlHttpRequest ? ' ajax no-automatic-reload' }}">
+                <form id="rounds-sort" method="post" action="{{ action }}" class="flex flex-wrap items-end gap-2 pb-2">
                     {% if options.distance is not null %}
                         <input type="hidden" name="distance" value="{{ options.distance }}">
                     {% endif %}

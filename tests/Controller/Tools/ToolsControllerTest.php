@@ -815,7 +815,7 @@ final class ToolsControllerTest extends AbstractFixturesAwareWebTestCase
         $fragment = $client->xmlHttpRequest('GET', '/tools/cleanup');
 
         $this->assertStatusCode(200, $client);
-        $this->assertCount(1, $fragment->filter('form#database-cleanup.ajax'));
+        $this->assertCount(1, $fragment->filter('form#database-cleanup:not(.ajax)'));
         $this->assertCount(0, $fragment->filter('#main'));
     }
 

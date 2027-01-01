@@ -1,14 +1,13 @@
-{% macro page_button(id, page, icon, label, in_overlay) %}
-    <button id="{{ id }}" {% if in_overlay %}type="button" data-runalyze-search-page="{{ page }}"{% else %}type="submit" form="search" name="page" value="{{ page }}"{% endif %} class="d-btn d-btn-ghost d-btn-sm d-btn-square pointer-coarse:min-h-11 pointer-coarse:min-w-11" aria-label="{{ label }}"><i class="fa fa-fw {{ icon }}" aria-hidden="true"></i></button>
+{% macro page_button(id, page, icon, label) %}
+    <button id="{{ id }}" type="submit" form="search" name="page" value="{{ page }}" class="d-btn d-btn-ghost d-btn-sm d-btn-square pointer-coarse:min-h-11 pointer-coarse:min-w-11" aria-label="{{ label }}"><i class="fa fa-fw {{ icon }}" aria-hidden="true"></i></button>
 {% endmacro %}
 <div id="searchResult">
     {% if results.withResults %}
-        {% set in_overlay = app.request.xmlHttpRequest %}
         <div class="flex min-h-8 items-center justify-center gap-1 pt-1">
-            {% if results.showBack %}{{ _self.page_button('search-back', results.page - 1, 'fa-chevron-left', 'Previous page'|trans, in_overlay) }}{% endif %}
+            {% if results.showBack %}{{ _self.page_button('search-back', results.page - 1, 'fa-chevron-left', 'Previous page'|trans) }}{% endif %}
             <p role="status">{{ results.foundText }}</p>
-            {% if results.showNext %}{{ _self.page_button('search-next', results.page + 1, 'fa-chevron-right', 'Next page'|trans, in_overlay) }}{% endif %}
+            {% if results.showNext %}{{ _self.page_button('search-next', results.page + 1, 'fa-chevron-right', 'Next page'|trans) }}{% endif %}
         </div>
-        {{ include('search/results_list.html.twig', {results: results, native_search: not in_overlay}, with_context: false) }}
+        {{ include('search/results_list.html.twig', {results: results}, with_context: false) }}
     {% endif %}
 </div>

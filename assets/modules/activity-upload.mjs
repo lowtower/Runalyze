@@ -1,20 +1,19 @@
 const initialized = Symbol.for('runalyze.activityUpload');
 
-export function initializeActivityUploads({ runalyze, browser }) {
+export function initializeActivityUploads({ browser }) {
     browser.document.querySelectorAll('[data-runalyze-activity-upload]').forEach(root => {
         if (root[initialized]) {
             return;
         }
 
         const input = root.querySelector('input[type="file"]');
-        const target = root.closest('#ajax');
         const nativePage = root.closest('#main[data-runalyze-dashboard-url]');
         const { uploadEndpoint, importUrl, csrfToken, uploadError } = root.dataset;
-        if (!input || (!target && !nativePage) || !uploadEndpoint || !importUrl) {
+        if (!input || !nativePage || !uploadEndpoint || !importUrl) {
             return;
         }
 
-        const isCurrent = () => target ? runalyze.Overlay.isCurrentContent(root) : root.isConnected && root.closest('#main[data-runalyze-dashboard-url]') === nativePage;
+        const isCurrent = () => root.isConnected && root.closest('#main[data-runalyze-dashboard-url]') === nativePage;
         const appendError = message => {
             if (isCurrent()) {
                 const paragraph = browser.document.createElement('p');

@@ -87,7 +87,7 @@ final class PrognoseCalculatorWindowRendererTest extends KernelTestCase
 
         $this->assertStringNotContainsString('id="main"', $html);
         $this->assertStringNotContainsString('id="panels"', $html);
-        $this->assertStringContainsString(' ajax no-automatic-reload"', $html);
+        $this->assertStringNotContainsString(' ajax no-automatic-reload"', $html);
         $this->assertStringContainsString('value="robert-bock" selected', $html);
         $this->assertStringContainsString('value="5,00"', $html);
         $this->assertStringContainsString('value="10,00"', $html);

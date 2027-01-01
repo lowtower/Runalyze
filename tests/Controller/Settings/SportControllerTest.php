@@ -177,7 +177,7 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(1, $crawler->filter('#sports'));
         $this->assertGreaterThan(0, $crawler->filter('main#page form[action*="/settings/sport/add/"]:not(.ajax) input[name="_token"]')->count());
         $fragment = $this->Client->xmlHttpRequest('GET', '/settings/sport');
-        $this->assertGreaterThan(0, $fragment->filter('button[data-runalyze-post-url*="/settings/sport/add/"][data-target="ajax"]')->count());
+        $this->assertGreaterThan(0, $fragment->filter('form[action*="/settings/sport/add/"]:not(.ajax) input[name="_token"]')->count());
     }
 
     public function testTypeAddActionRequiresAuthentication(): void

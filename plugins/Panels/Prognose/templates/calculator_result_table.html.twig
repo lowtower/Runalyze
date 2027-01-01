@@ -25,7 +25,7 @@
                     <td class="font-semibold" data-label="{{ 'Best time'|trans }}">{{ has_personal_best ? prognosis.pb }}</td>
                     <td>{{ has_personal_best ? prognosis['pb-pace'] }}</td>
                     <td data-label="VO2max">{{ has_personal_best ? prognosis['pb-vo2max'] }}</td>
-                    <td>{% if has_personal_best %}<a class="training" href="{{ path('ActivityShow', {id: prognosis['pb-activity-id']}) }}" rel="{{ prognosis['pb-activity-id'] }}" data-runalyze-close-overlay>{{ prognosis['pb-date'] }}</a>{% endif %}</td>
+                    <td>{% if has_personal_best %}<a class="training" href="{{ path('ActivityShow', {id: prognosis['pb-activity-id']}) }}" rel="{{ prognosis['pb-activity-id'] }}">{{ prognosis['pb-date'] }}</a>{% endif %}</td>
                 </tr>
             {% endfor %}
         {% else %}

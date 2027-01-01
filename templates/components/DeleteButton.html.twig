@@ -1,6 +1,6 @@
 {# Button with its own form that asks before it deletes something. "name" tells screen readers what gets deleted. #}
-{% props action, token, name = '', text = false, ajax = true %}
-<form {{ attributes.defaults({action, method: 'post', class: ajax ? 'ajax no-automatic-reload' : null, 'data-confirm': 'Do you really want to delete this?'|trans}) }}>
+{% props action, token, name = '', text = false %}
+<form {{ attributes.defaults({action, method: 'post', 'data-confirm': 'Do you really want to delete this?'|trans}) }}>
     <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
     {% if text %}
         <button type="submit" class="d-btn d-btn-sm d-btn-outline d-btn-error rounded-full px-5 text-[0.8125rem] pointer-coarse:min-h-11">{{ 'Delete'|trans }}</button>

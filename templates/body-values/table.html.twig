@@ -75,7 +75,7 @@
                                 <td data-label="{{ label }}" class="whitespace-nowrap @max-2xl:order-1">{{ value }}</td>
                             {% endfor %}
                             <td class="@max-2xl:order-1">{{ entry.notes }}</td>
-                            <td><twig:DeleteButton :action="url('body-values-delete', {id: entry.id})" token="body-values-delete" :ajax="app.request.xmlHttpRequest" :name="date" /></td>
+                            <td><twig:DeleteButton :action="url('body-values-delete', {id: entry.id})" token="body-values-delete" :name="date" /></td>
                         </tr>
                     {% endfor %}
                 </tbody>

@@ -656,11 +656,11 @@ try {
     checkWeather(36, 'Open-Meteo (CC BY 4.0)');
 
 
-    $('body').append('<table id="ajax-navigation"><tbody>' +
+    $('body').append('<table id="multi-editor-navigation"><tbody>' +
         '<tr class="link highlight" data-activity="10"></tr>' +
         '<tr class="link edited" data-activity="20"></tr>' +
         '<tr class="link" data-activity="30"></tr></tbody></table>');
-    const navigation = $('#ajax-navigation');
+    const navigation = $('#multi-editor-navigation');
     const multiForm = activityFormTemplate.clone();
     const continueLabel = 'Save & "continue"';
     multiForm.attr({
@@ -757,6 +757,7 @@ def run_deferred(browser, tags, timezone):
         directory = Path(temp)
         page = directory / "index.html"
         (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
+        (directory / "source").symlink_to(ROOT / "assets/modules", target_is_directory=True)
         entries = json.loads((ROOT / "public/build/entrypoints.json").read_text())
         tags = "".join(f'<script type="module" src="/{path.lstrip("/")}"></script>'
                        for path in entries["entryPoints"]["runtime-full"]["js"])
@@ -872,7 +873,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.querySelector('.add-split').click();
         equal($('.splits li').length, 2);
 
-        $('body').append('<table id="ajax-navigation"><tbody>' +
+        $('body').append('<table id="multi-editor-navigation"><tbody>' +
             '<tr class="link highlight" data-activity="10"></tr>' +
             '<tr class="link edited" data-activity="20"></tr>' +
             '<tr class="link" data-activity="30"></tr></tbody></table>');
@@ -896,16 +897,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
         let observedBySuccess = false;
         try {
-            await new Promise(resolve => $('#activity-fixture').loadDiv('fixture', null, {success: () => {
+            const {createFragmentLoader} = await import('/source/fragment-loader.mjs');
+            const loader = createFragmentLoader({browser: window, runalyze: Runalyze, reveal: element => $(element).hide().fadeIn()});
+            await loader.load([document.getElementById('activity-fixture')], 'fixture', null, {success: () => {
                 equal(observedByHook, true);
                 equal($('#activity_pace').val(), '6:00');
                 equal($('#activity_kcal').val(), '600');
-                equal($('#ajax-navigation tr.highlight').attr('data-activity'), '20');
+                equal($('#multi-editor-navigation tr.highlight').attr('data-activity'), '20');
                 equal($('#activity_next-multi-editor').val(), '30');
                 equal($('#activity input[type=submit]').val(), 'Save & continue');
                 observedBySuccess = true;
-                resolve();
-            }}));
+            }});
         } finally {
             window.fetch = originalFixtureFetch;
         }
@@ -923,13 +925,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(replacementEquipment.hasClass('collapsed'), !replacementInitiallyCollapsed);
         equal(replacementEquipment.find('legend button').attr('aria-expanded'), String(replacementInitiallyCollapsed));
 
-        $('#ajax-navigation, #activity-fixture').remove();
+        $('#multi-editor-navigation, #activity-fixture').remove();
         $('body').append('<div id="container"></div>');
         Runalyze.init();
-        const overlay = $('#ajax');
+        const editor = $('<div id="multi-editor-form"></div>').appendTo('#container');
+        const mountNavigation = nav => {
+            $('#multi-editor-navigation').remove();
+            editor.empty();
+            $('#container').prepend(nav);
+        };
         const continueLabel = 'Save & "continue"';
         const makeNavigation = () => {
-            const nav = $('<div id="ajax-navigation" data-multi-editor="true" hidden>')
+            const nav = $('<div id="multi-editor-navigation" data-multi-editor="true" hidden>')
                 .attr('data-multi-editor-continue-label', continueLabel);
             const details = $('<details open><summary><span class="multi-edit-position"></span></summary></details>').appendTo(nav);
             const list = $('<ol>').appendTo(details);
@@ -947,7 +954,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const responseFor = url => $(originalForm).attr({
             'data-activity-form-is-new': 'false',
             'data-fixture-url': url
-        })[0].outerHTML + '<a id="ajax-prev"></a><a id="ajax-next"></a>';
+        })[0].outerHTML;
         window.fetch = function(url, options) {
             const path = new URL(url, document.baseURI).pathname;
             if (!path.startsWith('/activity/')) {
@@ -959,72 +966,71 @@ document.addEventListener('DOMContentLoaded', async () => {
             return Promise.resolve({ok: true, status: 200, redirected: false, headers: new Headers(), text: async () => responseFor(path)});
         };
         try {
-            overlay.html(makeNavigation());
+            mountNavigation(makeNavigation());
             Runalyze.reinit();
             await settleFragment();
             equal(requestedUrls.join(','), '/activity/10/edit');
-            equal($('#ajax-outer > #ajax-navigation').length, 1);
-            equal($('#ajax-navigation').prop('hidden'), false);
+            equal($('#container > #multi-editor-navigation').length, 1);
+            equal($('#multi-editor-navigation').prop('hidden'), false);
             equal($('#activity_next-multi-editor').val(), '20');
             equal($('#activity input[type=submit]').val(), continueLabel);
             equal($('#ajax-prev, #ajax-next').length, 0);
-            equal(overlay.hasClass('small-window'), true);
 
             Runalyze.reinit();
             await settleFragment();
             equal(requestedUrls.length, 1);
-            $('#ajax-navigation li[data-activity="20"] .multi-edit-open')[0].click();
+            $('#multi-editor-navigation li[data-activity="20"] .multi-edit-open')[0].click();
             await settleFragment();
             equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit');
-            equal($('#ajax-navigation li[data-activity="10"]').hasClass('edited'), true);
-            equal($('#ajax-navigation li.highlight').attr('data-activity'), '20');
-            equal($('#ajax-navigation [aria-current]').closest('li').attr('data-activity'), '20');
+            equal($('#multi-editor-navigation li[data-activity="10"]').hasClass('edited'), true);
+            equal($('#multi-editor-navigation li.highlight').attr('data-activity'), '20');
+            equal($('#multi-editor-navigation [aria-current]').closest('li').attr('data-activity'), '20');
             equal($('.multi-edit-position').text(), '2 / 3');
             equal($('#activity_next-multi-editor').val(), '30');
 
-            $('#ajax-navigation li[data-activity="10"] .multi-edit-remove-link')[0].click();
+            $('#multi-editor-navigation li[data-activity="10"] .multi-edit-remove-link')[0].click();
             equal(requestedUrls.length, 2);
-            equal($('#ajax-navigation li[data-activity="10"]').length, 0);
-            $('#ajax-navigation li[data-activity="30"] .multi-edit-open')[0].click();
+            equal($('#multi-editor-navigation li[data-activity="10"]').length, 0);
+            $('#multi-editor-navigation li[data-activity="30"] .multi-edit-open')[0].click();
             await settleFragment();
             equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit,/activity/30/edit');
             equal($('#activity_next-multi-editor').val(), '');
             equal($('#activity input[type=submit]').val(), 'Save');
             equal($('#ajax-prev, #ajax-next').length, 0);
 
-            $('#ajax-navigation').remove();
-            overlay.html(makeNavigation().find('ol').empty().end());
+            $('#multi-editor-navigation').remove();
+            mountNavigation(makeNavigation().find('ol').empty().end());
             Runalyze.reinit();
             await settleFragment();
             equal(requestedUrls.length, 3);
-            equal($('#ajax-outer > #ajax-navigation').length, 1);
-            $('#ajax-navigation').remove();
-            overlay.html(makeNavigation());
+            equal($('#container > #multi-editor-navigation').length, 1);
+            $('#multi-editor-navigation').remove();
+            mountNavigation(makeNavigation());
             Runalyze.reinit();
             await settleFragment();
             equal(requestedUrls.length, 4);
             $('#activity_kcal').val('123');
-            $('#ajax-navigation li[data-activity="20"] .multi-edit-remove-link')[0].click();
+            $('#multi-editor-navigation li[data-activity="20"] .multi-edit-remove-link')[0].click();
             equal(requestedUrls.length, 4);
             equal($('#activity_next-multi-editor').val(), '30');
             equal($('#activity input[type=submit]').val(), continueLabel);
             equal($('#activity_kcal').val(), '123');
 
-            $('#ajax-navigation li[data-activity="30"] .multi-edit-remove-link')[0].click();
+            $('#multi-editor-navigation li[data-activity="30"] .multi-edit-remove-link')[0].click();
             equal(requestedUrls.length, 4);
             equal($('#activity_next-multi-editor').val(), '');
             equal($('#activity input[type=submit]').val(), 'Save');
             equal($('#activity_kcal').val(), '123');
 
-            $('#ajax-navigation').remove();
-            overlay.html(makeNavigation());
+            $('#multi-editor-navigation').remove();
+            mountNavigation(makeNavigation());
             Runalyze.reinit();
             await settleFragment();
             equal(requestedUrls.length, 5);
             $('#activity_kcal').val('456');
-            $('#ajax-navigation li[data-activity="10"] .multi-edit-remove-link')[0].click();
+            $('#multi-editor-navigation li[data-activity="10"] .multi-edit-remove-link')[0].click();
             equal(requestedUrls.length, 5);
-            equal($('#ajax-navigation li.highlight').length, 0);
+            equal($('#multi-editor-navigation li.highlight').length, 0);
             equal($('#activity_next-multi-editor').val(), '');
             equal($('#activity input[type=submit]').val(), 'Save');
             equal($('#activity_kcal').val(), '456');
@@ -1050,10 +1056,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }));
             };
             window.executedActivityResponses = [];
-            $('#ajax-navigation').remove();
-            overlay.html(makeNavigation());
+            $('#multi-editor-navigation').remove();
+            mountNavigation(makeNavigation());
             Runalyze.reinit();
-            $('#ajax-navigation li[data-activity="20"] .multi-edit-open')[0].click();
+            $('#multi-editor-navigation li[data-activity="20"] .multi-edit-open')[0].click();
             equal(pending.length, 2);
             const first = pending.shift();
             const second = pending.shift();
@@ -1062,43 +1068,43 @@ document.addEventListener('DOMContentLoaded', async () => {
             await second.resolve();
             const currentForm = $('#activity')[0];
             equal($('#activity').attr('data-fixture-url'), second.url);
-            equal($('#ajax-navigation li.highlight').attr('data-activity'), '20');
+            equal($('#multi-editor-navigation li.highlight').attr('data-activity'), '20');
             equal($('#activity_next-multi-editor').val(), '30');
             await first.resolve();
             equal($('#activity')[0] === currentForm, true);
             equal(window.executedActivityResponses.length, 0);
-            equal(overlay.find('script').length, 0);
-            equal($('#ajax-navigation li.highlight').attr('data-activity'), '20');
+            equal(editor.find('script').length, 0);
+            equal($('#multi-editor-navigation li.highlight').attr('data-activity'), '20');
 
-            $('#ajax-navigation li[data-activity="10"] .multi-edit-open')[0].click();
-            $('#ajax-navigation li[data-activity="30"] .multi-edit-open')[0].click();
+            $('#multi-editor-navigation li[data-activity="10"] .multi-edit-open')[0].click();
+            $('#multi-editor-navigation li[data-activity="30"] .multi-edit-open')[0].click();
             await pending.shift().reject();
             equal($('#activity')[0] === currentForm, true);
-            equal(overlay.hasClass(Runalyze.Options.loadingClass()), true);
+            equal(editor.hasClass(Runalyze.Options.loadingClass()), true);
             await pending.shift().resolve();
             equal($('#activity').attr('data-fixture-url'), '/activity/30/edit');
-            equal(overlay.find('script').length, 0);
+            equal(editor.find('script').length, 0);
             equal(window.executedActivityResponses.length, 0);
-            equal(overlay.hasClass(Runalyze.Options.loadingClass()), false);
+            equal(editor.hasClass(Runalyze.Options.loadingClass()), false);
 
-            $('#ajax-navigation li[data-activity="10"] .multi-edit-open')[0].click();
-            $('#ajax-navigation li[data-activity="20"] .multi-edit-open')[0].click();
+            $('#multi-editor-navigation li[data-activity="10"] .multi-edit-open')[0].click();
+            $('#multi-editor-navigation li[data-activity="20"] .multi-edit-open')[0].click();
             const staleSuccess = pending.shift();
             await pending.shift().reject();
-            equal(overlay.find('.error').text().includes('Fixture failure'), true);
+            equal(editor.find('.error').text().includes('Fixture failure'), true);
             await staleSuccess.resolve();
-            equal(overlay.find('.error').text().includes('Fixture failure'), true);
+            equal(editor.find('.error').text().includes('Fixture failure'), true);
 
-            $('#ajax-navigation li[data-activity="30"] .multi-edit-open')[0].click();
+            $('#multi-editor-navigation li[data-activity="30"] .multi-edit-open')[0].click();
             const closingRequest = pending.shift();
-            Runalyze.Overlay.close();
+            editor.remove();
+            $('#multi-editor-navigation').remove();
             await closingRequest.resolve();
             equal(window.executedActivityResponses.length, 0);
-            equal(overlay.find('.error').text().includes('Fixture failure'), true);
+            equal(editor.find('.error').text().includes('Fixture failure'), true);
 
 
-            const originalLoadDiv = $.fn.loadDiv;
-            $.fn.loadDiv = () => { throw new Error('Native multi-editor must not use the jQuery fragment adapter'); };
+            equal(typeof $.fn.loadDiv, 'undefined');
             const pageNavigation = makeNavigation().attr('id', 'multi-editor-navigation');
             const pageForm = $('<div id="multi-editor-form"></div>');
             $('#container').append(pageNavigation, pageForm);
@@ -1121,7 +1127,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 equal(pageForm.find('#activity_next-multi-editor').val(), '');
                 equal(pageNavigation.find('.multi-edit-position').text(), '2 / 2');
 
-                pageForm.append('<template data-runalyze-command="refresh-activity-overlay" data-runalyze-edit-url="/activity/20/edit"></template>');
+                pageForm.append('<div id="gps-results"><template data-runalyze-command="refresh-activity" data-runalyze-edit-url="/activity/20/edit"></template></div>');
                 Runalyze.reinit();
                 equal(pending.length, 1);
                 equal(pending[0].url, '/activity/20/edit');
@@ -1130,8 +1136,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 equal(pageForm.find('#activity').attr('data-fixture-url'), '/activity/20/edit');
                 equal(pageForm.find('template[data-runalyze-command]').length, 0);
                 equal(pageForm.hasClass(Runalyze.Options.loadingClass()), false);
+                pageNavigation.find('[data-activity="10"] .multi-edit-open')[0].click();
+                equal(pending.length, 1);
+                pageForm.append('<div id="gps-results"><template data-runalyze-command="refresh-activity" data-runalyze-edit-url="/activity/20/edit"></template></div>');
+                Runalyze.reinit();
+                equal(pending.length, 1);
+                await pending.shift().resolve();
+                equal(pageForm.find('#activity').attr('data-fixture-url'), '/activity/10/edit');
             } finally {
-                $.fn.loadDiv = originalLoadDiv;
                 pageNavigation.remove();
                 pageForm.remove();
             }

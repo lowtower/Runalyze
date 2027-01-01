@@ -697,16 +697,11 @@ test('fragment Fetch retains the latest response, form fields and shared progres
     await page.route('**/fragment-fixture/*', route => {
         pending.set(new URL(route.request().url()).pathname.split('/').pop(), route);
     });
-    const target = page.locator('#fragment-fixture');
+    const target = page.locator('#statistics-inner');
     const progress = page.locator('[data-runalyze-request-progress]');
     await page.evaluate(() => {
-        const target = document.createElement('div');
-        target.id = 'fragment-fixture';
-        document.body.append(target);
-        window.fragmentCompletions = 0;
-        const settings = {latestOnly: true, success: () => { window.fragmentCompletions++; }};
-        window.jQuery(target).loadDiv('fragment-fixture/old', null, settings);
-        window.jQuery(target).loadDiv('fragment-fixture/current .selected', null, settings);
+        window.Runalyze.Statistics.load('fragment-fixture/old');
+        window.Runalyze.Statistics.load('fragment-fixture/current .selected');
         window.jQuery.get('fragment-fixture/legacy');
     });
     await expect.poll(() => pending.size).toBe(3);
@@ -725,23 +720,28 @@ test('fragment Fetch retains the latest response, form fields and shared progres
     await pending.get('legacy').fulfill({body: 'Done'});
     await expect(progress).toBeHidden();
     await expect(target).toHaveText('Current');
-    expect(await page.evaluate(() => ({completions: window.fragmentCompletions, script: window.fragmentScriptExecuted}))).toEqual({completions: 1, script: undefined});
+    expect(await page.evaluate(() => window.fragmentScriptExecuted)).toBeUndefined();
 
-    await target.evaluate(element => {
-        window.jQuery(element).loadDiv('fragment-fixture/post', [
-            {name: '_token', value: 'fixture token'}, {name: 'tag', value: 'A & B'}, {name: 'tag', value: 'C'}
-        ], {success: () => { window.fragmentCompletions++; }});
+    await page.evaluate(() => {
+        const editor = document.createElement('div');
+        editor.id = 'multi-editor-form';
+        editor.innerHTML = '<form id="activity" data-activity-form action="fragment-fixture/post"><input name="_token" value="fixture token"><input name="tag" value="A &amp; B"><input name="tag" value="C"></form>';
+        document.body.append(editor);
+        const form = editor.querySelector('form');
+        form.requestSubmit();
+        form.removeAttribute('data-activity-form');
     });
     await expect.poll(() => pending.has('post')).toBe(true);
     const request = pending.get('post').request();
     expect(request.method()).toBe('POST');
     expect(request.resourceType()).toBe('fetch');
     expect(request.headers()['content-type']).toContain('application/x-www-form-urlencoded');
-    expect([...new URLSearchParams(request.postData())]).toEqual([['_token', 'fixture token'], ['tag', 'A & B'], ['tag', 'C']]);
+    expect([...new URLSearchParams(request.postData())]).toEqual([['_token', 'fixture token'], ['tag', 'A & B'], ['tag', 'C'], ['submit', 'submit']]);
     await pending.get('post').fulfill({status: 204});
     await expect(target).not.toHaveClass(/loading/);
     await expect(target).toHaveText('Current');
-    expect(await page.evaluate(() => window.fragmentCompletions)).toBe(2);
+    await expect(page.locator('#multi-editor-form')).not.toHaveClass(/loading/);
+    await expect(page.locator('#multi-editor-form form input[name=tag]').first()).toHaveValue('A & B');
 });
 
 test('a dashboard reload uses Fetch without changing the page URL', async ({ page }) => {

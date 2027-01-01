@@ -18,7 +18,7 @@ export function registerFeatureLifecycle(fragmentLoader) {
         });
 
         // Replace the legacy hook in place: navigation handlers must retain their
-        // ordering relative to Overlay, Panels and Training during migration.
+        // ordering relative to Panels and Training during initialization.
         runalyze.addLoadHook('init-feature', feature.init);
         registeredRuntime = runalyze;
     };
