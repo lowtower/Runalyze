@@ -664,6 +664,13 @@ test('equipment categories and objects can be managed on a phone without an over
 
 test('equipment statistics can be sorted on a phone without JavaScript', async ({ page, browser }) => {
     test.setTimeout(90_000);
+    const activity = page.locator('#data-browser .training[id^="training_"]').filter({ hasText: editedRunTitle });
+    const activityId = (await activity.getAttribute('id')).replace('training_', '');
+    const activityUrl = '/activity/' + activityId + '/edit';
+    await page.goto(activityUrl);
+    await waitForApplication(page);
+    const activityDate = await page.locator('#activity_time_date').inputValue();
+
     await page.goto('/settings/equipment/category/add');
     await waitForApplication(page);
     const main = page.locator('main#page');
@@ -683,17 +690,14 @@ test('equipment statistics can be sorted on a phone without JavaScript', async (
         await waitForApplication(page);
         await main.getByLabel('Name', { exact: true }).fill(name);
         await main.getByLabel('prev. distance', { exact: true }).fill(distance);
+        await main.getByLabel('Start of use', { exact: true }).fill(activityDate);
         await main.getByRole('button', { name: 'Add', exact: true }).click();
         await expect(page).toHaveURL(categoryUrl);
         await expect(main.getByRole('link', { name, exact: true })).toBeVisible();
         await waitForApplication(page);
     }
 
-    await page.goto('/dashboard');
-    await waitForApplication(page);
-    const activity = page.locator('#data-browser .training[id^="training_"]').filter({ hasText: editedRunTitle });
-    const activityId = (await activity.getAttribute('id')).replace('training_', '');
-    await page.goto('/activity/' + activityId + '/edit');
+    await page.goto(activityUrl);
     await waitForApplication(page);
     await expect(page.locator('#activity_tag + .ts-wrapper')).toHaveCount(1);
     await page.getByRole('checkbox', { name: 'Sort shoes 10', exact: true }).check();
