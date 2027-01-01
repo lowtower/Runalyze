@@ -89,6 +89,44 @@ final readonly class HeartRateZones
     }
 
     /**
+     * Zones without a color get one of the theme that fits to their position.
+     *
+     * @param array<int, float|int> $histogram seconds by heart rate [bpm], ascending
+     * @return list<array{start: int, end: int, text: string, color: string|null, percentage: float}> lowest zone first,
+     *                                                                                               without unused zones
+     */
+    public function shares(array $histogram): array
+    {
+        $total = array_sum($histogram);
+        if ($total <= 0) {
+            return [];
+        }
+
+        $shares = [];
+        $zones = array_reverse($this->between((int) array_key_first($histogram), (int) array_key_last($histogram)), true);
+        foreach ($zones as $index => $zone) {
+            $end = isset($zones[$index + 1]) ? $zones[$index + 1]['hr'] - 1 : (int) array_key_last($histogram);
+            $seconds = array_sum(array_filter($histogram, static fn (int $bpm): bool => $bpm >= $zone['hr'] && $bpm <= $end, ARRAY_FILTER_USE_KEY));
+            if ($seconds > 0) {
+                $shares[] = [
+                    'start' => $zone['hr'],
+                    'end' => $end,
+                    'text' => $zone['t'] ?? '',
+                    'color' => $zone['c'] ?? ($this->source === HeartRateZoneSource::Sport ? $this->themeColor($index) : null),
+                    'percentage' => 100.0 * $seconds / $total,
+                ];
+            }
+        }
+
+        return $shares;
+    }
+
+    private function themeColor(int $index): ?string
+    {
+        return $index === 0 ? null : self::COLORS[(int) ceil(5 * $index / count($this->zones)) - 1];
+    }
+
+    /**
      * @param non-empty-array<int, float|int|numeric-string|null> $bounds
      * @return non-empty-list<array{hr: int, t: string, c: string}>
      */
