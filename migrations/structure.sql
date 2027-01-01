@@ -219,6 +219,8 @@ CREATE TABLE IF NOT EXISTS `runalyze_sport` (
   `hr_zone_bounds` varchar(200) DEFAULT NULL,
   `pace_zones` JSON DEFAULT NULL,
   `season_start` tinyint(2) unsigned NOT NULL DEFAULT 1,
+  `first_threshold` tinyint(3) unsigned DEFAULT NULL,
+  `second_threshold` tinyint(3) unsigned DEFAULT NULL,
   `main_equipmenttypeid` int(10) unsigned DEFAULT NULL,
   `default_typeid` int(10) unsigned DEFAULT NULL,
   `is_main` tinyint(1) unsigned NOT NULL DEFAULT 0,
@@ -442,6 +444,14 @@ CREATE TABLE IF NOT EXISTS `runalyze_best_effort` (
   KEY `account_type_length` (`accountid`,`type`,`length`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
+CREATE TABLE IF NOT EXISTS `runalyze_heart_rate_distribution` (
+  `activity_id` int(10) unsigned NOT NULL,
+  `seconds` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`seconds`)),
+  `accountid` int(10) unsigned NOT NULL,
+  PRIMARY KEY (`activity_id`),
+  KEY `accountid` (`accountid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
 CREATE TABLE IF NOT EXISTS `messenger_messages` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `body` longtext NOT NULL,
@@ -538,6 +548,10 @@ ALTER TABLE `runalyze_raceresult`
 ALTER TABLE `runalyze_best_effort`
   ADD CONSTRAINT `runalyze_best_effort_ibfk_1` FOREIGN KEY (`accountid`) REFERENCES `runalyze_account` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `runalyze_best_effort_ibfk_2` FOREIGN KEY (`activity_id`) REFERENCES `runalyze_training` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE `runalyze_heart_rate_distribution`
+  ADD CONSTRAINT `runalyze_heart_rate_distribution_ibfk_1` FOREIGN KEY (`accountid`) REFERENCES `runalyze_account` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `runalyze_heart_rate_distribution_ibfk_2` FOREIGN KEY (`activity_id`) REFERENCES `runalyze_training` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE `runalyze_notification`
   ADD CONSTRAINT `FK_F99B51889B6B5FBA` FOREIGN KEY (`account_id`) REFERENCES `runalyze_account` (`id`) ON DELETE CASCADE ON UPDATE CASCADE;

@@ -52,6 +52,35 @@ final class TrackdataListenerTest extends AbstractRepositoryTestCase
         $this->assertSame(120.0, $this->storedBestEfforts($activity)['distance 400']);
     }
 
+    public function testHeartRateDistributionFollowsTheTrackdata(): void
+    {
+        $activity = $this->saveActivityWithTrackdata();
+        $trackdata = $activity->getTrackdata();
+        $this->assertInstanceOf(Trackdata::class, $trackdata);
+        $this->assertNull($this->storedSecondsByHeartRate($activity));
+
+        $trackdata->setHeartrate([0, 120, 120, 120, 120, 120, 120, 150, 150, 150, 150]);
+        $this->getEntityManager()->flush();
+
+        $this->assertSame([
+            120 => 60,
+            150 => 40,
+        ], $this->storedSecondsByHeartRate($activity));
+
+        $trackdata->setHeartrate(array_fill(0, 11, 130));
+        $this->getEntityManager()->flush();
+
+        $this->assertSame([
+            130 => 100,
+        ], $this->storedSecondsByHeartRate($activity));
+
+        $activity->setTrackdata();
+        $this->getEntityManager()->remove($trackdata);
+        $this->getEntityManager()->flush();
+
+        $this->assertNull($this->storedSecondsByHeartRate($activity));
+    }
+
     public function testBestEffortsAreRemovedWithTheActivity(): void
     {
         $this->getEntityManager()->getRepository(Training::class)->remove($this->saveActivityWithTrackdata());
@@ -76,6 +105,16 @@ final class TrackdataListenerTest extends AbstractRepositoryTestCase
         $this->getEntityManager()->getRepository(Training::class)->save($activity);
 
         return $activity;
+    }
+
+    /**
+     * @return array<int, int>|null
+     */
+    private function storedSecondsByHeartRate(Training $activity): ?array
+    {
+        $seconds = $this->getEntityManager()->getConnection()->fetchOne('SELECT seconds FROM runalyze_heart_rate_distribution WHERE activity_id = ?', [$activity->getId()]);
+
+        return $seconds === false ? null : json_decode((string) $seconds, true, flags: JSON_THROW_ON_ERROR);
     }
 
     /**
