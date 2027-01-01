@@ -56,15 +56,20 @@ FIXTURE = """
 </fieldset>
 <fieldset id="fieldset-splits">
 <ul class="splits"></ul>
-<div class="split-prototype" data-lap-class="flex">
-<div class="split-distance"><label>Distance</label><input></div>
-<div class="split-duration"><input></div>
-<div class="split-intensity"><select><option value="">Active</option><option value="R">Rest</option></select></div>
+<template class="split-prototype"><li class="flex">
+<div class="split-distance"><label for="activity_splits___name___distance">Distance</label><input id="activity_splits___name___distance" name="activity[splits][__name__][distance]"></div>
+<div class="split-duration"><input name="activity[splits][__name__][duration]"></div>
+<div class="split-intensity"><select name="activity[splits][__name__][intensity]"><option value="">Active</option><option value="R">Rest</option></select></div>
 <button type="button" class="split-copy">Copy</button>
 <button type="button" class="split-remove">Remove</button>
-</div>
+</li></template>
 <button type="button" class="add-split">Add</button>
 <button type="button" class="sum-splits">Sum</button>
+<button type="button" class="round-splits">Round</button>
+<button type="button" class="active-splits">Active</button>
+<button type="button" class="rest-splits">Rest</button>
+<button type="button" class="alternate-splits-active">Alternate active</button>
+<button type="button" class="alternate-splits-rest">Alternate rest</button>
 </fieldset>
 <input type="hidden" id="activity_next-multi-editor" value="">
 <input type="submit" value="Save">
@@ -91,6 +96,7 @@ try {
     const activityFormTemplate = $('#activity').clone();
     const initialize = () => initializeActivityForm({ $, activityForm });
     $('#activity_temperature').val('  ');
+    equal([...new FormData(document.getElementById('activity')).keys()].some(name => name.includes('__name__')), false);
     initialize();
     equal($('#activity_temperature').val(), '');
     equal($('.weatherdata-none-text').prop('hidden'), false);
@@ -118,13 +124,13 @@ try {
     equal($('.only-race').css('display'), 'block');
     $('#activity_is_race').prop('checked', false).trigger('change');
     equal($('.only-race').css('display'), 'none');
-    equal($('.split-prototype').length, 0);
-    $('.add-split').trigger('click');
+    equal(document.querySelectorAll('template.split-prototype').length, 1);
+    document.querySelector('.add-split').click();
     const firstSplit = $('.splits li:first');
     firstSplit.find('.split-distance input').val('2.50');
     firstSplit.find('.split-duration input').val('12:34');
     firstSplit.find('.split-intensity select').val('R');
-    $('.add-split').trigger('click');
+    document.querySelector('.add-split').click();
     const secondSplit = $('.splits li:last');
     equal($('.splits li').length, 2);
     equal(firstSplit[0] === secondSplit[0], false);
@@ -135,22 +141,46 @@ try {
     equal(secondSplit.find('.split-duration input').val(), '6:00');
     equal(secondSplit.find('.split-intensity select').val(), '');
     equal(secondSplit.find('.split-distance label').attr('for'), secondSplit.find('.split-distance input').attr('id'));
-    firstSplit.find('.split-remove').trigger('click');
+    firstSplit.find('.split-copy')[0].click();
+    const copiedSplit = $('.splits li').eq(1);
+    equal($('.splits li').length, 3);
+    equal(copiedSplit.find('.split-distance input').val(), '2.50');
+    equal(copiedSplit.find('.split-duration input').val(), '12:34');
+    equal(copiedSplit.find('.split-intensity select').val(), 'R');
+    const lapIds = [...document.querySelectorAll('.splits input, .splits select')].map(control => control.id);
+    equal(new Set(lapIds).size, lapIds.length);
+    for (const label of document.querySelectorAll('.splits label[for]')) {
+        equal(label.closest('li').querySelector('.split-distance input').id, label.htmlFor);
+    }
+    copiedSplit.find('.split-distance input').val('2.46');
+    document.querySelector('.round-splits').click();
+    equal(copiedSplit.find('.split-distance input').val(), '2.50');
+    document.querySelector('.alternate-splits-active').click();
+    equal($('.splits .split-intensity select').map((_, select) => select.value).get().join(','), ',R,');
+    document.querySelector('.alternate-splits-rest').click();
+    equal($('.splits .split-intensity select').map((_, select) => select.value).get().join(','), 'R,,R');
+    document.querySelector('.rest-splits').click();
+    equal($('.splits .split-intensity select').map((_, select) => select.value).get().join(','), 'R,R,R');
+    document.querySelector('.active-splits').click();
+    equal($('.splits .split-intensity select').map((_, select) => select.value).get().join(','), ',,');
+    firstSplit.find('.split-remove')[0].click();
+    copiedSplit.find('.split-remove')[0].click();
     equal($('.splits li').length, 1);
     equal($('.splits li:first')[0] === secondSplit[0], true);
     equal(secondSplit.find('.split-distance input').attr('name'), 'activity[splits][0][distance]');
     equal(secondSplit.find('.split-duration input').attr('name'), 'activity[splits][0][duration]');
     equal(secondSplit.find('.split-intensity select').attr('name'), 'activity[splits][0][intensity]');
-    $('.split-copy').trigger('click');
+    $('.split-copy')[0].click();
     equal($('.splits li').length, 2);
     equal($('.splits li:last .split-distance input').attr('name'), 'activity[splits][1][distance]');
-    $('.sum-splits').trigger('click');
+    document.querySelector('.sum-splits').click();
     equal($('#activity_distance').val(), '2.00');
     equal($('#activity_s').val(), '00:12:00');
     equal($('#activity_pace').val(), '6:00');
-    $('.splits li:first .split-remove').trigger('click');
+    $('.splits li:first .split-remove')[0].click();
     equal($('.splits li').length, 1);
     equal($('.splits li:first .split-distance input').attr('name'), 'activity[splits][0][distance]');
+    equal(new FormData(document.getElementById('activity')).get('activity[splits][0][intensity]'), '');
     $('#activity_s').val('1:02:59');
     const globalsBeforeWeather = Object.fromEntries(['elements', 'min', 'i', 'tt'].map(
         name => [name, Object.prototype.hasOwnProperty.call(window, name)]
@@ -677,11 +707,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         $('#activity_kcal').val('123');
-        $('.add-split').trigger('click');
+        document.querySelector('.add-split').click();
         Runalyze.reinit();
         equal($('#activity_kcal').val(), '123');
         equal($('.splits li').length, 1);
-        $('.add-split').trigger('click');
+        document.querySelector('.add-split').click();
         equal($('.splits li').length, 2);
 
         $('body').append('<table id="ajax-navigation"><tbody>' +

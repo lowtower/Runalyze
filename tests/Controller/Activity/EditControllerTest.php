@@ -86,19 +86,7 @@ final class EditControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     /**
-     * Removes the "splits" CollectionType prototype markup (the ".split-prototype" container in
-     * activity/form.html.twig) from the crawled DOM before building the Form object.
-     *
-     * That container is only hidden via a CSS class ("hide"), not via a "hidden" input type or
-     * a "disabled" attribute, so its inputs (named "activity[splits][__name__][distance]" etc.,
-     * using Symfony's default CollectionType prototype_name "__name__") are regular, active form
-     * fields as far as DomCrawler is concerned. In a real browser, client-side JavaScript is
-     * responsible for never submitting this template (it only clones and activates it when the
-     * user clicks "add new lap"); this test has no JavaScript engine, so without this removal
-     * the crawler would submit the empty prototype as if it were a real split, and
-     * ActivityRoundType::reverseTransform() would then construct a Round with a null distance,
-     * causing a TypeError. This mirrors real browser behaviour rather than working around a
-     * production defect.
+     * DomCrawler includes the controls inside inert templates when building a form.
      */
     private function removeSplitsPrototypeFromForm(Crawler $formCrawler): void
     {
