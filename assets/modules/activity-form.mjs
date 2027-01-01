@@ -1,6 +1,7 @@
 import * as commonModule from './common.mjs';
 import { createFormatter } from './formatter.mjs';
 import { initializeActivityLaps } from './activity-laps.mjs';
+import { requestJson } from './request-json.mjs';
 
 export function createActivityForm({ $ = globalThis.jQuery, common = commonModule, formatter = createFormatter({ common }) } = {}) {
 
@@ -152,16 +153,30 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         }
     }
 
-    function loadRouteName(button) {
+    async function loadRouteName(button) {
         const status = form.find('.route-name-status');
         const routeName = findId('routename');
         const notes = findId('notes');
+
+        const url = button.data('url');
+        const token = button.data('csrf-token');
+        if (!url || !token) {
+            return;
+        }
 
         button.prop('disabled', true);
         notes.prop('readonly', true);
         status.text(button.data('loading-text'));
 
-        $.post(button.data('url'), { _token: button.data('csrf-token'), notes: notes.val() }).done(function(data) {
+        try {
+            const data = await requestJson(button[0].ownerDocument.defaultView, url, {
+                method: 'POST',
+                body: new URLSearchParams({ _token: token, notes: notes.val() ?? '' })
+            });
+            if (!data) {
+                return;
+            }
+
             if (data.routeName) {
                 routeName.val(data.routeName);
             }
@@ -171,12 +186,12 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
             }
 
             status.text(data.message);
-        }).fail(function() {
+        } catch {
             status.text(button.data('error-text'));
-        }).always(function() {
+        } finally {
             button.prop('disabled', false);
             notes.prop('readonly', false);
-        });
+        }
     }
 
     function updateVisibilitiesAndDefaultValuesForSport(elem, initial) {
@@ -354,7 +369,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         weather.find('.weatherdata-none-text .weatherdata-diagnostics').remove();
     }
 
-    function tryToLoadWeatherData(hideIfRequestFails = true) {
+    async function tryToLoadWeatherData(hideIfRequestFails = true) {
         const requestVersion = ++weatherRequestVersion;
         clearWeatherDiagnostics();
 
@@ -385,8 +400,13 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
             args.push('latlng=' + startCoords);
         }
 
-        $.get('_internal/service/weather?'+args.join('&'), function(data) {
+        try {
+            const data = await requestJson(form[0].ownerDocument.defaultView, '_internal/service/weather?' + args.join('&'));
             if (requestVersion !== weatherRequestVersion) {
+                return;
+            }
+            if (!data) {
+                weather.find('.weatherdata-loading-text').prop('hidden', true);
                 return;
             }
 
@@ -408,7 +428,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
                     weather.find('.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove').prop('hidden', true);
                 }
             }
-        }).fail(function(){
+        } catch {
             if (requestVersion !== weatherRequestVersion) {
                 return;
             }
@@ -419,7 +439,7 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
                 weather.find('.weatherdata-none-text, .weatherdata-button-edit').prop('hidden', false);
                 weather.find('.weatherdata-fields, .weatherdata-source, .weatherdata-button-remove').prop('hidden', true);
             }
-        });
+        }
     }
 
     function hideAndUnsetWeatherInputs() {

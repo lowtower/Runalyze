@@ -268,6 +268,109 @@ test('activity field changes recalculate pace and track manually entered calorie
     await expect(page.locator('#activity_is_track')).toBeHidden();
 });
 
+test('weather uses native requests and shares progress with legacy requests', async ({ page }) => {
+    const weatherRequests = [];
+    let holdWeather = false;
+    await page.route('**/_internal/service/weather?*', route => {
+        if (!holdWeather) return route.fulfill({json: {empty: true}});
+        weatherRequests.push(route);
+    });
+    await page.goto('/activity/new');
+    await waitForApplication(page);
+    await page.waitForFunction(() => window.Runalyze?.ActivityForm);
+    await expect(page.locator('.weatherdata-loading-text')).toBeHidden();
+    await expect(page.locator('[data-runalyze-request-progress]')).toBeHidden();
+    holdWeather = true;
+
+    const progress = page.getByRole('progressbar', {name: 'Loading', exact: true});
+    const loadWeather = page.getByRole('button', {name: 'Load weather data'});
+    await loadWeather.click();
+    await expect.poll(() => weatherRequests.length).toBe(1);
+    expect(weatherRequests[0].request().resourceType()).toBe('fetch');
+    expect(weatherRequests[0].request().headers()['x-requested-with']).toBe('XMLHttpRequest');
+    await expect(progress).toBeVisible();
+
+    let legacy;
+    await page.route('**/progress-fixture/legacy', route => { legacy = route; });
+    await page.evaluate(() => { window.jQuery.get('progress-fixture/legacy'); });
+    await expect.poll(() => Boolean(legacy)).toBe(true);
+    await weatherRequests[0].fulfill({json: {
+        empty: false, weatherid: 1, temperature: 19, wind_speed: 1, wind_deg: 0,
+        humidity: 50, pressure: 1010, source: {id: 5}
+    }});
+    await expect(page.locator('#activity_temperature')).toHaveValue('19');
+    await expect(progress).toBeVisible();
+    await legacy.fulfill({body: 'OK'});
+    await expect(progress).toBeHidden();
+
+    await loadWeather.click();
+    await expect.poll(() => weatherRequests.length).toBe(2);
+    await expect(progress).toBeVisible();
+    await weatherRequests[1].fulfill({contentType: 'application/json', body: 'Not JSON'});
+    await expect(page.locator('.weatherdata-none-text')).toBeVisible();
+    await expect(progress).toBeHidden();
+
+    await page.route('**/en/login', route => route.fulfill({body: 'Session expired'}));
+    await waitForApplication(page);
+    await loadWeather.click();
+    await expect.poll(() => weatherRequests.length).toBe(3);
+    await weatherRequests[2].fulfill({headers: {'X-Runalyze-Login-Url': '/en/login'}, body: 'Login required'});
+    await expect(page).toHaveURL(/\/en\/login$/);
+    await expect(page.getByText('Session expired')).toBeVisible();
+});
+
+test('route name lookup uses native POST and releases the form after success and failure', async ({ page }) => {
+    const activity = page.locator('#data-browser tr.training').filter({hasText: editedRunTitle}).locator('a.training').first();
+    const id = await activity.getAttribute('rel');
+    await page.goto('/activity/' + id + '/edit');
+    await waitForApplication(page);
+    await page.waitForFunction(() => window.Runalyze?.ActivityForm);
+    await expect(page.locator('#activity_tag + .ts-wrapper')).toHaveCount(1);
+
+    const button = page.getByRole('button', {name: 'Find route name'});
+    test.skip(await button.count() === 0, 'Route name lookup is not configured');
+    const notes = page.locator('#activity_notes');
+    const notesSection = page.locator('#fieldset-notes');
+    if (await notesSection.evaluate(section => section.classList.contains('collapsed'))) {
+        await notesSection.locator('legend button').click();
+    }
+    await notes.fill('Track & hill');
+    const routeName = page.locator('#activity_routename');
+    const requests = [];
+    await page.route('**/activity/*/route-name', route => { requests.push(route); });
+    const progress = page.getByRole('progressbar', {name: 'Loading', exact: true});
+
+    await button.click();
+    await expect.poll(() => requests.length).toBe(1);
+    expect(requests[0].request().method()).toBe('POST');
+    expect(requests[0].request().resourceType()).toBe('fetch');
+    expect(requests[0].request().headers()['x-requested-with']).toBe('XMLHttpRequest');
+    const body = new URLSearchParams(requests[0].request().postData());
+    expect(body.get('_token')).toBe(await button.getAttribute('data-csrf-token'));
+    expect(body.get('notes')).toBe('Track & hill');
+    await expect(button).toBeDisabled();
+    await expect(notes).not.toBeEditable();
+    await expect(progress).toBeVisible();
+
+    await requests[0].fulfill({json: {routeName: 'River loop', notes: 'Track & hill, bridge', message: 'Route found'}});
+    await expect(routeName).toHaveValue('River loop');
+    await expect(notes).toHaveValue('Track & hill, bridge');
+    await expect(notes).toBeEditable();
+    await expect(button).toBeEnabled();
+    await expect(page.locator('.route-name-status')).toHaveText('Route found');
+    await expect(progress).toBeHidden();
+
+    await button.click();
+    await expect.poll(() => requests.length).toBe(2);
+    await expect(progress).toBeVisible();
+    await requests[1].fulfill({contentType: 'application/json', body: 'Not JSON'});
+    await expect(routeName).toHaveValue('River loop');
+    await expect(notes).toBeEditable();
+    await expect(button).toBeEnabled();
+    await expect(page.locator('.route-name-status')).toHaveText(await button.getAttribute('data-error-text'));
+    await expect(progress).toBeHidden();
+});
+
 test('an activity with a new lap can be saved', async ({ page }) => {
     await page.goto('/activity/new');
     await waitForApplication(page);
