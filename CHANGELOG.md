@@ -37,6 +37,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - The panels are part of each page and no longer loaded afterwards.
 - Computed laps of an activity have the layout of the manual laps: values of each lap instead of sums, the difference to the average pace, and the average.
 - All statistics share the chosen sport and period until the logout.
+- The checkboxes of the database cleanup are aligned in both columns.
 
 #### Removed
 

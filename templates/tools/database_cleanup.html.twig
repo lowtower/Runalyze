@@ -34,7 +34,7 @@
             </p>
             <div class="grid grid-cols-1 gap-x-6 @xl:grid-cols-2">
                 <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">{{ form_widget(form.activityElevation) }}{{ form_label(form.activityElevation, 'Recalculate elevation'|trans) }}</div>
-                <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11 ms-7">{{ form_widget(form.activityElevationOverwrite) }}{{ form_label(form.activityElevationOverwrite, 'Overwrite manual values'|trans) }}</div>
+                <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11 @max-xl:ms-7">{{ form_widget(form.activityElevationOverwrite) }}{{ form_label(form.activityElevationOverwrite, 'Overwrite manual values'|trans) }}</div>
                 <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">{{ form_widget(form.activityVO2max) }}{{ form_label(form.activityVO2max, 'Recalculate effective %VO2max% values'|trans({'%VO2max%': 'VO<sub>2</sub>max'}), {label_html: true, translation_domain: false}) }}</div>
                 <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">{{ form_widget(form.activityTrimp) }}{{ form_label(form.activityTrimp, 'Recalculate TRIMP values'|trans) }}</div>
                 <div class="flex min-h-8 items-center gap-2 pointer-coarse:min-h-11">{{ form_widget(form.activityBestEfforts) }}{{ form_label(form.activityBestEfforts, 'Calculate missing best efforts'|trans) }}</div>
