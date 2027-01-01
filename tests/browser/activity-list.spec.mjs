@@ -36,6 +36,26 @@ test('the columns are chosen and ordered above the list', async ({ page }) => {
     await expect(headings.filter({ hasText: 'TRIMP' })).toHaveCount(1);
 });
 
+test('the list is filtered and each filter can be removed', async ({ page }) => {
+    await page.goto('/activities');
+    await waitForApplication(page);
+    const menu = page.locator('[data-filter-menu]');
+    await menu.locator('summary').click();
+    await menu.getByLabel('Title', { exact: true }).fill('no activity has this title');
+    await menu.getByLabel('Notes', { exact: true }).fill('nor this note');
+    await menu.getByRole('button', { name: 'Filter', exact: true }).click();
+
+    await expect(page).toHaveURL(/\/activities\?title=no\+activity|\/activities\?title=no%20activity/);
+    await expect(page.getByText('Found 0 activities')).toBeVisible();
+    await expect(menu.locator('summary')).toContainText('Filter (2)');
+
+    await page.getByRole('link', { name: /^Remove: Title/ }).click();
+    await expect(page).toHaveURL(/\/activities\?notes=nor/);
+    await page.locator('#data-browser').getByRole('link', { name: 'Reset filters' }).first().click();
+    await expect(page).toHaveURL(/\/activities$/);
+    await expect(page.getByText('Found 0 activities')).toHaveCount(0);
+});
+
 test('the list never needs to be scrolled sideways', async ({ page }) => {
     await page.goto('/activities');
 
@@ -44,10 +64,11 @@ test('the list never needs to be scrolled sideways', async ({ page }) => {
         const overflow = await page.locator('#data-browser table').evaluate(table => table.scrollWidth - table.parentElement.clientWidth);
         expect(overflow, `at ${width} pixels`).toBeLessThanOrEqual(0);
 
-        const menu = page.locator('[data-column-menu]');
-        await menu.locator('summary').click();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth), `menu at ${width} pixels`).toBe(width);
-        await menu.locator('summary').click();
+        for (const menu of [page.locator('[data-filter-menu]'), page.locator('[data-column-menu]')]) {
+            await menu.locator('summary').click();
+            expect(await page.evaluate(() => document.documentElement.scrollWidth), `menu at ${width} pixels`).toBe(width);
+            await menu.locator('summary').click();
+        }
     }
 });
 
@@ -59,4 +80,10 @@ test('the lists of activities are accessible', async ({ page }) => {
         const { violations } = await new AxeBuilder({ page }).include('#data-browser').analyze();
         expect(violations, address).toEqual([]);
     }
+
+    await page.goto('/activities?title=run');
+    await waitForApplication(page);
+    await page.locator('[data-filter-menu] > summary').click();
+    const { violations } = await new AxeBuilder({ page }).include('#data-browser').analyze();
+    expect(violations).toEqual([]);
 });

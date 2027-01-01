@@ -9,7 +9,7 @@ use App\Component\Activity\ActivityPresentationNotFoundException;
 use App\Component\Activity\ActivitySummary;
 use App\Component\Activity\TrainingView\TrainingView;
 use App\Component\Date\LocalTime;
-use App\Component\Search\SearchResultsFactory;
+use App\Component\Search\ActivityFilters;
 use App\Entity\Account;
 use App\Plugin\Panel\PanelRegistry;
 use App\Plugin\Statistics\StatisticsRegistry;
@@ -18,6 +18,7 @@ use App\Services\Activity\ActivityPresentationContextFactory;
 use App\Services\Activity\ActivityShareMenu;
 use App\Services\Activity\AgeGradeLookup;
 use App\Services\Activity\SharedActivityUrlGenerator;
+use App\Services\Dashboard\ActivityListFactory;
 use App\Services\Dashboard\DashboardStatisticsProvider;
 use App\Services\Dashboard\DataBrowserFactory;
 use App\Services\Dashboard\MonthOverview;
@@ -57,7 +58,7 @@ class DashboardController extends AbstractPluginsAwareController
         private readonly DataBrowserFactory $dataBrowserFactory,
         private readonly ActivityPresentationContextFactory $activityPresentationContextFactory,
         private readonly DashboardStatisticsProvider $statisticsProvider,
-        private readonly SearchResultsFactory $searchResultsFactory,
+        private readonly ActivityListFactory $activityListFactory,
         private readonly WeekOverviewFactory $weekOverviewFactory,
         private readonly MonthOverviewFactory $monthOverviewFactory
     ) {
@@ -138,8 +139,15 @@ class DashboardController extends AbstractPluginsAwareController
     #[IsGranted('ROLE_USER')]
     public function activitiesAction(Request $request, #[CurrentUser] Account $account): Response
     {
+        $filters = ActivityFilters::fromQuery($request->query->all());
+        $query = $filters->values + array_intersect_key($request->query->all(), array_flip(['id', 'page']));
+        if ($query != $request->query->all()) {
+            // The form also sends its empty fields.
+            return $this->redirectToRoute('activities', $query);
+        }
+
         return $this->render('dashboard/activities.html.twig', [
-            'results' => $this->activityList($request, $account),
+            ...$this->activityListFactory->create($account, $filters, $request->query->getInt('page', 1)),
             'statistics_content' => $this->renderRequestedActivity($request, $account),
         ]);
     }
@@ -149,7 +157,7 @@ class DashboardController extends AbstractPluginsAwareController
     public function activityListAction(Request $request, #[CurrentUser] Account $account): Response
     {
         return $this->render('dashboard/activity_list_window.html.twig', [
-            'results' => $this->activityList($request, $account),
+            ...$this->activityListFactory->create($account, ActivityFilters::fromQuery($request->query->all()), $request->query->getInt('page', 1)),
         ]);
     }
 
@@ -207,14 +215,6 @@ class DashboardController extends AbstractPluginsAwareController
             'month' => $this->monthOverviewFactory->createForWeek($account, $week),
             'latest_activities' => $this->trainingRepository->findLatestSummaries($account, self::LATEST_ACTIVITIES),
         ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function activityList(Request $request, Account $account): array
-    {
-        return $this->searchResultsFactory->create($account, [], $request->query->getInt('page', 1))->templateData($this->sharedActivityUrls);
     }
 
     /**
