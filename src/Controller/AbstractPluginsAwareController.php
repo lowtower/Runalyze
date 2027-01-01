@@ -14,6 +14,7 @@ use App\Services\PluginInstallationManager;
 use App\Services\PluginSettingsProvider;
 use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -25,6 +26,13 @@ use Throwable;
  */
 abstract class AbstractPluginsAwareController extends AbstractController
 {
+    private const string SESSION_STATISTICS_FILTERS = 'statistics.filters';
+
+    /**
+     * Query parameters for the sport and the period that all statistics share
+     */
+    private const array STATISTICS_FILTERS = ['sport', 'jahr'];
+
     public function __construct(
         protected PluginInstallationManager $pluginInstallationManager,
         protected PluginSettingsProvider $pluginSettingsProvider,
@@ -115,7 +123,7 @@ abstract class AbstractPluginsAwareController extends AbstractController
                     }
                 }
 
-                return $this->render($statistic->getTemplate(), $statistic->present($account, $installation, $request->query));
+                return $this->render($statistic->getTemplate(), $statistic->present($account, $installation, $this->queryWithSharedFilters($request)));
             }
         }
 
@@ -123,6 +131,22 @@ abstract class AbstractPluginsAwareController extends AbstractController
             'type' => 'error',
             'message' => $this->translator->trans('The plugin could not be found.'),
         ]);
+    }
+
+    /**
+     * Keeps the chosen sport and period for all statistics until the logout.
+     *
+     * @return InputBag<string|int|float|bool|null>
+     */
+    private function queryWithSharedFilters(Request $request): InputBag
+    {
+        $query = $request->query->all();
+        $session = $request->getSession();
+        $chosen = array_filter(array_intersect_key($query, array_flip(self::STATISTICS_FILTERS)), is_string(...));
+        $filters = $chosen + $session->get(self::SESSION_STATISTICS_FILTERS, []);
+        $session->set(self::SESSION_STATISTICS_FILTERS, $filters);
+
+        return new InputBag($query + $filters);
     }
 
     /**
