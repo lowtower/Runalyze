@@ -3,6 +3,8 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
+import { requestNoContent } from './request-json.mjs';
+
 export function createPanels({ $, runalyze, document }) {
     const self = {};
     let writePending = false;
@@ -36,7 +38,7 @@ export function createPanels({ $, runalyze, document }) {
 
     const idOf = panel => panel.id.match(/^panel-([1-9]\d*)$/)?.[1];
 
-    function write(action, id, onSuccess) {
+    async function write(action, id, onSuccess) {
         const url = document.querySelector('meta[name="runalyze-panel-' + action + '-url"]')?.content;
         const token = document.querySelector('meta[name="runalyze-panel-write-token"]')?.content;
 
@@ -45,15 +47,19 @@ export function createPanels({ $, runalyze, document }) {
         }
 
         writePending = true;
-        $.ajax({
-            url: url.replace('panel-id', encodeURIComponent(String(id))),
-            type: 'POST',
-            data: { _token: token }
-        }).done(onSuccess).fail(function (response) {
-            console.warn('Panel write failed:', response?.status);
-        }).always(function () {
+        try {
+            const saved = await requestNoContent(document.defaultView, url.replace('panel-id', encodeURIComponent(String(id))), {
+                method: 'POST',
+                body: new URLSearchParams({ _token: token })
+            });
+            if (saved) {
+                onSuccess();
+            }
+        } catch (error) {
+            console.warn('Panel write failed:', error.status ?? 0);
+        } finally {
             writePending = false;
-        });
+        }
     }
 
     function handleClick(event) {

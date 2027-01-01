@@ -434,7 +434,11 @@ test('the activity list privacy menu reloads the row after a confirmed write', a
     const changePrivacy = async () => {
         const response = page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith('/privacy'));
         await privacy.click();
-        expect((await response).ok()).toBe(true);
+        const saved = await response;
+        expect(saved.ok()).toBe(true);
+        expect(saved.request().resourceType()).toBe('fetch');
+        expect(saved.request().headers()['x-requested-with']).toBe('XMLHttpRequest');
+        expect(new URLSearchParams(saved.request().postData()).get('_token')).toBeTruthy();
     };
     await changePrivacy();
     await expect(privacy).not.toHaveText(before);

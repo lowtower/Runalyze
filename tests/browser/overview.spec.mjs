@@ -4,7 +4,15 @@ import { expect, signIn, test, waitForApplication } from './support.mjs';
 const panel = (page, name) => page.locator('#panels > .panel').filter({ has: page.getByRole('button', { name, exact: true }) });
 const panelNames = (page) => page.locator('#panels [data-runalyze-panel-action="toggle"]').allTextContents().then((names) => names.map((name) => name.trim()));
 
-const answerOf = (page, address) => page.waitForResponse((response) => response.url().includes(address) && response.ok());
+const answerOf = async (page, address) => {
+    const response = await page.waitForResponse(response => response.url().includes(address) && response.ok());
+    if (response.request().method() === 'POST') {
+        expect(response.request().resourceType()).toBe('fetch');
+        expect(response.request().headers()['x-requested-with']).toBe('XMLHttpRequest');
+        expect(new URLSearchParams(response.request().postData()).get('_token')).toBeTruthy();
+    }
+    return response;
+};
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);

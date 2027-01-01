@@ -3,7 +3,9 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
-export function createTraining({ post, runalyze, browser }) {
+import { requestNoContent } from './request-json.mjs';
+
+export function createTraining({ runalyze, browser }) {
     const self = {};
     const document = browser.document;
     let initialized = false;
@@ -23,6 +25,27 @@ export function createTraining({ post, runalyze, browser }) {
         }
 
         return { url, data: { _token: token } };
+    }
+
+    async function writeActivity(request, settings = {}) {
+        settings.beforeSend?.();
+        let saved;
+        try {
+            saved = await requestNoContent(browser, request.url, {
+                method: 'POST',
+                body: new URLSearchParams(request.data)
+            });
+        } catch (error) {
+            settings.error?.(error);
+            return;
+        }
+
+        if (saved) {
+            settings.success?.();
+        } else {
+            // The session has expired; remove pending UI state before navigation.
+            settings.error?.();
+        }
     }
 
     function handleClick(event) {
@@ -133,13 +156,13 @@ export function createTraining({ post, runalyze, browser }) {
             return false;
         }
 
-        post(request.url, { ...settings, type: 'POST', data: request.data });
+        return writeActivity(request, settings);
     };
 
     self.changePrivacyOfActivity = function (id, settings) {
         const request = writeRequest('privacy', id);
         if (request) {
-            post(request.url, { ...settings, type: 'POST', data: request.data });
+            return writeActivity(request, settings);
         }
     };
 
