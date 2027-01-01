@@ -567,11 +567,24 @@ try {
     const errors = () => $('#upload-container .error').toArray().map(error => error.textContent);
     const loading = () => $('#upload-container').hasClass('loading');
 
-    $('#ajax').html(uploadMarkup);
+    const navigations = [];
+    const captureNavigation = event => {
+        const url = new URL(event.destination.url);
+        if (!url.pathname.startsWith('/fixture/')) {
+            return;
+        }
+        equal(event.cancelable, true);
+        event.preventDefault();
+        navigations.push(url.pathname + url.search);
+    };
+    window.navigation.addEventListener('navigate', captureNavigation);
+    Runalyze.Overlay.init();
+    $('#ajax').show().html(uploadMarkup);
     initialize();
     initialize();
     Runalyze.Feature.init();
-    const beforeUpload = requests.length;
+    const beforeUpload = navigations.length;
+    const legacyUploadCalls = requests.length;
     let input = await chooseFiles('first;file.fit', 'second & file.gpx');
     equal(uploads.length, 2);
     equal(uploads[0].method.toUpperCase(), 'POST');
@@ -581,16 +594,16 @@ try {
     equal(uploads[0].body.get('file').name, 'first;file.fit');
     equal(loading(), true);
     equal(input.disabled, true);
-    equal(requests.length, beforeUpload);
+    equal(navigations.length, beforeUpload);
     await respond(200, {success: true}, {success: true});
-    equal(requests.length, beforeUpload + 1);
-    equal(requests.at(-1).target, 'ajax');
-    equal(requests.at(-1).url, '/fixture/import?files=' + encodeURIComponent('first_-_file.fit;second & file.gpx'));
+    equal(requests.length, legacyUploadCalls);
+    equal(navigations.length, beforeUpload + 1);
+    equal(navigations.at(-1), '/fixture/import?files=' + encodeURIComponent('first_-_file.fit;second & file.gpx'));
     equal(loading(), false);
 
     $('#ajax').html(uploadMarkup);
     initialize();
-    const beforeRetry = requests.length;
+    const beforeRetry = navigations.length;
     input = await chooseFiles('<img src=x>.txt');
     equal(uploads.length, 0);
     equal(errors()[0].startsWith('<img src=x>.txt: '), true);
@@ -601,18 +614,18 @@ try {
     await respond(200, {error: '<b>Rejected</b>'}, {success: true});
     equal(errors().slice(1).join('|'), 'failed.fit: <b>Rejected</b>|Upload failed');
     equal($('#upload-container .error b').length, 0);
-    equal(requests.length, beforeRetry);
+    equal(navigations.length, beforeRetry);
     equal(input.disabled, false);
     await chooseFiles('broken.fit');
     await respond(500, {});
     await new Promise(resolve => setTimeout(resolve, 200));
     equal(uploads.length, 0);
     equal(errors().at(-2).startsWith('broken.fit: '), true);
-    equal(requests.length, beforeRetry);
+    equal(navigations.length, beforeRetry);
     await chooseFiles('failed.fit');
     await respond(200, {success: true});
-    equal(requests.length, beforeRetry + 1);
-    equal(requests.at(-1).url, '/fixture/import?file=failed.fit');
+    equal(navigations.length, beforeRetry + 1);
+    equal(navigations.at(-1), '/fixture/import?file=failed.fit');
     equal(errors().length, 0);
 
     $('#ajax').html(uploadMarkup);
@@ -620,8 +633,15 @@ try {
     await chooseFiles('stale.fit');
     $('#ajax').html(uploadMarkup);
     await respond(200, {success: true});
-    equal(requests.length, beforeRetry + 1);
+    equal(navigations.length, beforeRetry + 1);
     equal(errors().length, 0);
+
+    initialize();
+    await chooseFiles('closed.fit');
+    Runalyze.Overlay.close();
+    await respond(200, {success: true});
+    equal(navigations.length, beforeRetry + 1);
+    Runalyze.Overlay.load('/fixture/upload-form');
 
     const backupMarkup = '<div id="upload-container" data-runalyze-backup-upload data-upload-endpoint="/fixture/backup/upload" data-csrf-token="backup-token" data-import-url="/fixture/backup/import" data-upload-error="Unbekannter Fehler."><label id="file-upload">Backup<input type="file" data-extensions=".gz"></label></div>';
     if (!$('#ajax-outer').length) {
@@ -629,8 +649,8 @@ try {
         $('<div id="overlay"></div>').prependTo('body');
     }
     Runalyze.Overlay.init();
-    $('#ajax').show().html(backupMarkup);
-    const beforeBackup = requests.length;
+    $('#ajax').show().removeClass(Runalyze.Options.loadingClass()).html(backupMarkup);
+    const beforeBackup = navigations.length;
     initialize();
     initialize();
     Runalyze.Feature.init();
@@ -655,28 +675,30 @@ try {
     await chooseFiles('backup.json.gz');
     await respond(200, {});
     equal(errors().join(), 'backup.json.gz: Unbekannter Fehler.');
-    equal(requests.length, beforeBackup);
+    equal(navigations.length, beforeBackup);
 
     await chooseFiles('old.json.gz');
     $('#ajax').html(backupMarkup);
     initialize();
     await respond(200, {success: true});
-    equal(requests.length, beforeBackup);
+    equal(navigations.length, beforeBackup);
     equal(errors().length, 0);
     await chooseFiles('closed.json.gz');
     Runalyze.Overlay.close();
     await respond(200, {success: true});
-    equal(requests.length, beforeBackup);
+    equal(navigations.length, beforeBackup);
     Runalyze.Overlay.load('/fixture/backup');
     $('#ajax').removeClass(Runalyze.Options.loadingClass()).html(backupMarkup);
     initialize();
-    const beforeSuccess = requests.length;
+    const beforeSuccess = navigations.length;
+    const beforeLegacyBackup = requests.length;
     input = await chooseFiles('backup.json.gz');
     await respond(200, {success: true});
-    equal(requests.length, beforeSuccess + 1);
-    equal(requests.at(-1).target, 'ajax');
-    equal(requests.at(-1).url, '/fixture/backup/import');
+    equal(requests.length, beforeLegacyBackup);
+    equal(navigations.length, beforeSuccess + 1);
+    equal(navigations.at(-1), '/fixture/backup/import');
     equal(input.disabled, true);
+    window.navigation.removeEventListener('navigate', captureNavigation);
     window.XMLHttpRequest = NativeXhr;
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
@@ -899,21 +921,33 @@ document.addEventListener('DOMContentLoaded', () => {
             assert(document.querySelectorAll('#file-upload input[type=file]').length === 1,
                 'Duplicate upload input');
             const input = document.querySelector('#file-upload input[type=file]');
-            assert(input.multiple && !input.disabled, 'File input not enabled for activity upload');
+            const root = input.closest('[data-runalyze-activity-upload], [data-runalyze-backup-upload]');
+            const backup = root.hasAttribute('data-runalyze-backup-upload');
+            const filename = backup ? 'backup.json.gz' : 'activity.fit';
+            assert(input.multiple === !backup && !input.disabled, 'File input not enabled for upload');
             const uploadChunks = () => performance.getEntriesByType('resource').filter(entry => /\/build\/upload-[^/]+\.js$/.test(entry.name));
             assert(uploadChunks().length === 0, 'Upload code requested before file selection');
+            const importUrl = new URL(root.dataset.importUrl, document.baseURI);
+            if (!backup) importUrl.searchParams.set('file', filename);
+            window.navigation.addEventListener('navigate', event => {
+                if (event.destination.url === importUrl.href) {
+                    sessionStorage.setItem('uploadFixture', JSON.stringify({
+                        url: importUrl.href,
+                        chunks: uploadChunks().length
+                    }));
+                }
+            });
+            $.fn.loadDiv = () => {
+                report({error: 'Import must navigate instead of using the compatibility adapter'});
+                throw new Error('Legacy upload fragment');
+            };
             const transfer = new DataTransfer();
-            transfer.items.add(new File(['runalyze upload fixture'], 'activity.fit',
+            transfer.items.add(new File(['runalyze upload fixture'], filename,
                 {type: 'application/octet-stream'}));
             input.files = transfer.files;
             input.dispatchEvent(new Event('change', {bubbles: true}));
-            await waitFor(() => document.querySelector('#fixture-imported'),
-                'Upload did not complete and navigate to import');
-            assert(uploadChunks().length === 1, 'Expected exactly one deferred upload chunk');
-            const importUrl = new URL('fixture/import?file=activity.fit', document.baseURI).href;
-            assert(performance.getEntriesByType('resource').filter(entry => entry.name === importUrl).length === 1,
-                'Expected one import request with the uploaded filename');
-            await report({passed: true});
+            // The import document reports success once the full navigation completes.
+            await waitFor(() => false, 'Upload did not navigate to the import page');
         } catch (error) {
             await report({error: error.stack || String(error)});
         }
@@ -922,7 +956,7 @@ document.addEventListener('DOMContentLoaded', () => {
 """
 
 
-def run_http_upload(browser, prefix):
+def run_http_upload(browser, prefix, backup=False):
     manifest = json.loads((ROOT / "public/build/entrypoints.json").read_text())
     scripts = manifest["entryPoints"]["runtime-full"]["js"]
     assert scripts
@@ -952,15 +986,35 @@ def run_http_upload(browser, prefix):
             (mount / name).symlink_to(ROOT / "public" / name, target_is_directory=True)
         fixture = mount / "fixture"
         fixture.mkdir()
+        kind = "backup" if backup else "activity"
+        extension = ".gz" if backup else ".fit"
+        multiple = "" if backup else " multiple"
         (fixture / "upload-form").write_text(
-            '<div id="upload-container" data-runalyze-activity-upload '
-            'data-upload-endpoint="fixture/upload" data-csrf-token="activity-token" data-import-url="fixture/import" '
+            f'<div id="upload-container" data-runalyze-{kind}-upload '
+            f'data-upload-endpoint="fixture/upload" data-csrf-token="{kind}-token" data-import-url="fixture/import.html" '
             'data-upload-error="Upload failed">'
             '<label id="file-upload" class="c button upload-button">Upload'
-            '<input type="file" data-extensions=".fit" multiple></label></div>',
+            f'<input type="file" data-extensions="{extension}"{multiple}></label></div>',
             encoding="utf-8",
         )
-        (fixture / "import").write_text('<p id="fixture-imported">Imported</p>', encoding="utf-8")
+        (fixture / "import.html").write_text(
+            '<!doctype html><meta charset="utf-8"><main id="fixture-imported">Imported</main>'
+            + """<script>(async () => {
+                const report = result => fetch('/result', {method: 'POST', body: JSON.stringify(result)});
+                try {
+                    const state = JSON.parse(sessionStorage.getItem('uploadFixture'));
+                    if (state?.url !== location.href || state.chunks !== 1 ||
+                        performance.getEntriesByType('navigation')[0]?.name !== location.href) {
+                        throw new Error('Expected one deferred upload chunk and full import page navigation');
+                    }
+                    sessionStorage.removeItem('uploadFixture');
+                    await report({passed: true});
+                } catch (error) {
+                    await report({error: error.stack || String(error)});
+                }
+            })();</script>""",
+            encoding="utf-8",
+        )
         stylesheet = manifest["entryPoints"]["ui"]["css"][0].lstrip("/")
         (mount / "upload.html").write_text(
             '<!doctype html><meta charset="utf-8">'
@@ -977,15 +1031,15 @@ def run_http_upload(browser, prefix):
             encoding="utf-8",
         )
         _, responses = run_browser_fixture(
-            browser, directory, f"Real activity upload (Vite, {prefix or '/'})",
+            browser, directory, f"Real {kind} upload (Vite, {prefix or '/'})",
             post_handlers={prefix + "/fixture/upload": upload},
         )
-        assert uploaded == [("activity.fit", b"runalyze upload fixture")], uploaded
-        assert tokens == [b"activity-token"], tokens
+        assert uploaded == [("backup.json.gz" if backup else "activity.fit", b"runalyze upload fixture")], uploaded
+        assert tokens == [f"{kind}-token".encode()], tokens
         assert (prefix + "/fixture/upload-form", 200) in responses, responses
-        assert (prefix + "/fixture/import", 200) in responses, responses
+        assert responses.count((prefix + "/fixture/import.html", 200)) == 1, responses
         assert not any("scripts.min.js" in path for path, _ in responses), responses
-    print(f"Real multipart activity upload passed (Vite, {prefix or '/'}).")
+    print(f"Real multipart {kind} upload and page navigation passed (Vite, {prefix or '/'}).")
 
 
 if __name__ == "__main__":
@@ -995,3 +1049,4 @@ if __name__ == "__main__":
     print("Feature, tooltips and vendor widgets passed with Vite.")
     for prefix in ("", "/runalyze"):
         run_http_upload(sys.argv[1], prefix)
+        run_http_upload(sys.argv[1], prefix, backup=True)
