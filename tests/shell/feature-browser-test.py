@@ -317,11 +317,27 @@ try {
     equal($('#tags').val().length, 0);
     equal(nativeChanges, 2);
 
-    $('#feature-form').trigger('submit');
+    $('#feature-form').replaceWith('<form class="ajax" id="feature-form" action="/save" data-confirm="Save?"><input name="name" value="run"><input name="name" value="again"><input name="ignored" disabled value="no"><input name="check" type="checkbox" checked value="yes"><input name="check" type="checkbox" value="no"><textarea name="notes">one\\ntwo</textarea><input type="file" name="file"><input name="actual-button" type="submit" value="Save"></form>');
+    const submit = selector => {
+        const event = new SubmitEvent('submit', { bubbles: true, cancelable: true });
+        document.querySelector(selector).dispatchEvent(event);
+        return event.defaultPrevented;
+    };
+    allow = false;
+    equal(submit('#feature-form'), true);
+    equal(requests.length, 1);
+    allow = true;
+    equal(submit('#feature-form'), true);
     equal(requests.length, 2);
     equal(requests[1].target, 'ajax');
     equal(requests[1].url, '/save');
-    equal(JSON.stringify(requests[1].data), JSON.stringify([{name: 'name', value: 'run'}, {name: 'submit', value: 'submit'}]));
+    equal(JSON.stringify(requests[1].data), JSON.stringify([{name: 'name', value: 'run'}, {name: 'name', value: 'again'}, {name: 'check', value: 'yes'}, {name: 'notes', value: 'one\\r\\ntwo'}, {name: 'submit', value: 'submit'}]));
+    const confirmationForm = $('<form data-confirm="Delete?" id="native-confirm"><button>Delete</button></form>').appendTo('#container');
+    allow = false;
+    equal(submit('#native-confirm'), true);
+    allow = true;
+    equal(submit('#native-confirm'), false);
+    confirmationForm.remove();
 
     $('<button type="button" id="post-button" data-runalyze-post-url="/post?strategy=none" data-target="ajax" data-csrf-token="secret">Post</button>').appendTo('#container');
     initialize();
@@ -348,31 +364,32 @@ try {
     $('#noop').trigger('click');
     equal(requests.length, beforeNavigation + 2);
     equal(reloads, 1);
-    $('#feature-form').addClass('no-automatic-reload').trigger('submit');
+    $('#feature-form').addClass('no-automatic-reload');
+    equal(submit('#feature-form'), true);
     equal(reloads, 1);
-    $('#ajax').html('<form class="ajax" id="search" action="/search"><input type="hidden" name="page" value="1"><input name="distance" value="5"><input type="checkbox" name="send-to-multi-editor" value="1"><input type="submit"></form><div id="searchResult"><table><tbody><tr id="search-row" data-activity-result><td><div class="submenu"><span id="privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div>');
+    $('#ajax').html('<form class="ajax" id="search" action="/search"><input type="hidden" name="id" value="42"><input type="hidden" name="page" value="1"><input name="distance" value="5"><input type="checkbox" name="send-to-multi-editor" value="1"><input type="submit"></form><div id="searchResult"><table><tbody><tr id="search-row" data-activity-result><td><div class="submenu"><span id="privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div>');
     let privacyChanges = 0;
     let deletions = 0;
     Runalyze.Training.changePrivacyOfActivity = (id, settings) => {
-        equal(id, 42);
+        equal(String(id), '42');
         privacyChanges++;
         settings.success();
     };
     Runalyze.Training.deleteActivity = (id, confirmation, settings) => {
-        equal(id, 42);
+        equal(String(id), '42');
         equal(confirmation, 'Delete?');
         deletions++;
         settings.success();
     };
-    initialize();
-    $('#search').trigger('submit');
+    // The form and result were inserted without another lifecycle hook.
+    equal(submit('#search'), true);
     equal(requests.at(-1).target, 'searchResult');
     equal(requests.at(-1).url, '/search?pager=true');
     const beforePrivacy = requests.length;
-    $('#privacy-action').trigger('click');
+    document.getElementById('privacy-action').click();
     equal(privacyChanges, 1);
     equal(requests.length, beforePrivacy + 1);
-    $('#delete-action').trigger('click');
+    document.getElementById('delete-action').click();
     equal(deletions, 1);
     equal($('#search-row').length, 0);
     const renderSearchPage = (back, next) => {
@@ -409,7 +426,7 @@ try {
     equal($('#search input[name="page"]').val(), '2');
 
     $('#search input[type=checkbox]').prop('checked', true);
-    $('#search').trigger('submit');
+    equal(submit('#search'), true);
     equal(requests.at(-1).target, 'ajax');
     equal(requests.at(-1).url, '/search');
     equal(reloads, 1);
@@ -417,23 +434,22 @@ try {
     $('#ajax').empty();
     const nativeSearch = $('<div><form id="search" action="/search"><input type="submit"></form><div id="searchResult"><table><tbody><tr><td><div class="submenu"><span id="native-privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="native-delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div></div>').appendTo('body');
     let nativeSearchRefreshes = 0;
-    nativeSearch.find('form').on('submit', event => {
+    nativeSearch.find('form')[0].addEventListener('submit', event => {
         event.preventDefault();
         nativeSearchRefreshes++;
     });
     initialize();
     initialize();
-    $('#native-privacy-action').trigger('click');
+    document.getElementById('native-privacy-action').click();
     equal(privacyChanges, 2);
     equal(nativeSearchRefreshes, 1);
-    $('#native-delete-action').trigger('click');
+    document.getElementById('native-delete-action').click();
     equal(deletions, 2);
     equal(nativeSearchRefreshes, 2);
     nativeSearch.remove();
 
     $('#ajax').html('<form class="ajax" id="tool" action="/tool"><input type="submit"></form><div id="pluginTool"></div>');
-    initialize();
-    $('#tool').trigger('submit');
+    equal(submit('#tool'), true);
     equal(requests.at(-1).target, 'pluginTool');
     equal(requests.at(-1).url, '/tool');
     equal(reloads, 2);

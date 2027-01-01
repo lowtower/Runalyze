@@ -25,88 +25,108 @@ export function createFeatureForms({ $, runalyze, browser }) {
         }
     }
 
-    function initializeSearchActions() {
-        const form = $('#search');
-        $('#searchResult .submenu [data-action]').off('click.runalyzeSearchAction').on('click.runalyzeSearchAction', function () {
-            const element = $(this);
-            const refresh = () => {
-                if (form.hasClass('ajax')) {
-                    form.trigger('submit');
-                } else {
-                    form[0]?.requestSubmit();
-                }
-            };
-            if (element.data('action') === 'delete') {
-                runalyze.Training.deleteActivity(element.data('activityid'), element.data('confirm'), {
-                    success: function () {
-                        if (form.hasClass('ajax')) {
-                            element.closest('[data-activity-result]').remove();
-                        } else {
-                            refresh();
-                        }
+    const document = browser.document;
+    let initialized = false;
+
+    function handleSearchAction(event) {
+        const element = event.target.closest('#searchResult .submenu [data-action]');
+        const form = document.getElementById('search');
+        if (!element || !form || event.defaultPrevented) {
+            return;
+        }
+
+        event.preventDefault();
+        const { activityid: id, action } = element.dataset;
+        const refresh = () => {
+            if (form.isConnected) {
+                form.requestSubmit();
+            }
+        };
+
+        if (action === 'delete') {
+            runalyze.Training.deleteActivity(id, element.dataset.confirm, {
+                success() {
+                    if (form.classList.contains('ajax')) {
+                        element.closest('[data-activity-result]')?.remove();
+                    } else {
+                        refresh();
                     }
-                });
-            } else if (element.data('action') === 'privacy') {
-                runalyze.Training.changePrivacyOfActivity(element.data('activityid'), {success: refresh});
+                }
+            });
+        } else if (action === 'privacy') {
+            runalyze.Training.changePrivacyOfActivity(id, { success: refresh });
+        }
+    }
+
+    function formValues(form) {
+        const data = [];
+        for (const [name, value] of new FormData(form)) {
+            // File uploads have their own transport. Retain the fragment form's
+            // existing URL-encoded string fields and CRLF line endings.
+            if (typeof value === 'string') {
+                data.push({ name, value: value.replace(/\r?\n/g, '\r\n') });
+            }
+        }
+        return data;
+    }
+
+    function handleSubmit(event) {
+        const form = event.target;
+        if (event.defaultPrevented || !form.matches('form')) {
+            return;
+        }
+
+        if (!form.classList.contains('ajax')) {
+            if (form.hasAttribute('data-confirm') && !browser.confirm(form.dataset.confirm)) {
+                event.preventDefault();
+            }
+            return;
+        }
+
+        // Fragment forms are confined to the legacy overlay or the native multi-editor.
+        const container = form.parentElement?.closest('#ajax, #multi-editor-form');
+        if (!container) {
+            return;
+        }
+
+        event.preventDefault();
+        if (form.querySelector(':scope > button[type="submit"].debug, :scope > button:not([type]).debug, :scope > input[type="submit"].debug')) {
+            browser.alert(new URLSearchParams(formValues(form).map(({ name, value }) => [name, value])).toString());
+            return;
+        }
+
+        if (form.dataset.confirm && !browser.confirm(form.dataset.confirm)) {
+            return;
+        }
+
+        const data = formValues(form);
+        const formID = form.getAttribute('id');
+        const noreload = form.classList.contains('no-automatic-reload');
+        const url = form.getAttribute('action');
+        data.push({ name: 'submit', value: 'submit' });
+
+        if (formID === 'search' && !form.querySelector('input[name="send-to-multi-editor"]:checked')) {
+            $(document.getElementById('searchResult')).loadDiv(url + '?pager=true', data);
+            return;
+        }
+
+        $(document.getElementById('pluginTool') || container).loadDiv(url, data, {
+            success() {
+                $('#submit-info').fadeIn().delay(4000).fadeOut();
+
+                if (formID !== 'search' && formID !== 'tcxUpload' && !noreload) {
+                    runalyze.reloadContent();
+                }
             }
         });
     }
 
     function initFormularSubmit() {
-        initializeSearchActions();
-        $('form[data-confirm]:not(.ajax)').off('submit.confirm').on('submit.confirm', function (event) {
-            if (!browser.confirm(this.dataset.confirm)) {
-                event.preventDefault();
-            }
-        });
-
-        // Fragment forms are confined to the legacy overlay or the native multi-editor.
-        $("#ajax, #multi-editor-form").find("form.ajax").off('submit').on('submit', function (e) {
-            e.preventDefault();
-
-            if ($(this).children(":submit").hasClass('debug')) {
-                browser.alert($(this).serialize());
-                return false;
-            }
-
-            if ($(this).data('confirm')) {
-                if (!browser.confirm($(this).data('confirm'))) {
-                    return false;
-                }
-            }
-
-            const formID = $(this).attr("id");
-            const noreload = $(this).hasClass('no-automatic-reload');
-            const data = $(this).serializeArray();
-            const url = $(this).attr('action');
-            let elem = $(this).closest("#ajax, #multi-editor-form");
-
-            data.push({
-                name:    'submit',
-                value:    'submit'
-            });
-
-            if (formID === "search" && $("form.ajax input[name=send-to-multi-editor]:checked").length === 0) {
-                $("#searchResult").loadDiv(url+'?pager=true', data, {success: initializeSearchActions});
-                return false;
-            }
-
-            if ($("#pluginTool").length) {
-                elem = $("#pluginTool");
-            }
-
-            elem.loadDiv( url, data, {
-                success: function() {
-                    $("#submit-info").fadeIn().delay(4000).fadeOut();
-
-                    if (formID !== "search" && formID !== "tcxUpload" && !noreload) {
-                        runalyze.reloadContent();
-                    }
-                }
-            } );
-
-            return false;
-        });
+        if (!initialized) {
+            document.addEventListener('click', handleSearchAction);
+            document.addEventListener('submit', handleSubmit);
+            initialized = true;
+        }
     }
 
     return { initFormularElements, initFormularSubmit };

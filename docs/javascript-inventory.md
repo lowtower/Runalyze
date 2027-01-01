@@ -524,3 +524,29 @@ Compared with develop `c0625859` using Node 22.23.5 (gzip 6, Brotli 5):
 | runtime-full (after) | 179525 | 59519 | 57498 |
 
 No package or license changes.
+
+## Bundle 18: search result actions and fragment forms
+
+Search result privacy and deletion controls use a delegated native click
+handler. The search form is submitted through requestSubmit, so page and
+overlay searches use their existing submission paths with current filters.
+Updated results work without another initialization hook.
+
+One delegated native submit handler confirms normal forms and handles legacy
+fragment forms only inside the existing overlay or multi-editor container.
+FormData supplies the string fields in browser order, including repeated
+names and selected options. File uploads keep their separate transport. The
+existing URL-encoded array contract, including CRLF line endings and the
+submit marker, is preserved for the fragment loader. Read the form ID
+attribute directly so a field named id cannot change the fragment target. Existing target
+selection, reload behavior and visual completion feedback remain.
+
+Compared with develop `77385509` using Node 22.23.5 (gzip 6, Brotli 5):
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 179525 | 59519 | 57498 |
+| runtime-full (after) | 179749 | 59586 | 57552 |
+
+No package or license changes. The shared fragment transport and its
+completion effects remain compatibility work.
