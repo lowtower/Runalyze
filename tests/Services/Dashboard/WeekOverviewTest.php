@@ -7,6 +7,7 @@ namespace App\Tests\Services\Dashboard;
 use App\Component\Activity\ActivitySummary;
 use App\Component\Date\LocalTime;
 use App\Component\Unit\PaceUnit;
+use App\Services\Dashboard\SportTotals;
 use App\Services\Dashboard\WeekOverview;
 use App\Services\Dashboard\WeekOverviewDay;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -20,7 +21,7 @@ final class WeekOverviewTest extends TestCase
 
     private function activity(string $time, ?float $distance, int $sportId = self::RUNNING): ActivitySummary
     {
-        return new ActivitySummary(1, 'Activity', LocalTime::fromString($time), $sportId, 'Sport', PaceUnit::SecondsPerKilometer, 3000.0, $distance, 140, 100, 50);
+        return new ActivitySummary(1, 'Activity', LocalTime::fromString($time), $sportId, $sportId === self::RUNNING ? 'Running' : 'Cycling', $sportId === self::RUNNING ? 'icons8-Running' : 'icons8-Regular-Biking', PaceUnit::SecondsPerKilometer, 3000.0, $distance, 140, 100, 50);
     }
 
     /**
@@ -50,21 +51,30 @@ final class WeekOverviewTest extends TestCase
         $this->assertSame([false, false, false, false, true, true, true], array_column($days, 'isFuture'));
     }
 
-    public function testTotalsBelongToTheSportOfTheGoal(): void
+    public function testTotalsContainAllSportsAndTheGoalOnlyItsOwn(): void
     {
         $ride = $this->activity('2026-12-16', 40.0, self::CYCLING);
         $week = $this->week([$this->activity('2026-12-14', 10.0), $this->activity('2026-12-15', null), $ride], 40.0);
 
-        $this->assertEqualsWithDelta(10.0, $week->distance(), 1e-9);
-        $this->assertEqualsWithDelta(6000.0, $week->duration(), 1e-9);
-        $this->assertSame(200, $week->elevation());
-        $this->assertSame(100, $week->trimp());
+        $totals = $week->totals();
+        $this->assertSame([3, 50.0, 9000.0, 300, 150], [$totals->count, $totals->distance, $totals->duration, $totals->elevation, $totals->trimp]);
+        $this->assertEqualsWithDelta(10.0, $week->goalDistance(), 1e-9);
         $this->assertSame(25, $week->goalPercentage());
         $this->assertEqualsWithDelta(30.0, $week->remainingDistance(), 1e-9);
-        $this->assertTrue($week->hasOtherSports());
-        $this->assertEqualsWithDelta(9000.0, $week->duration(true), 1e-9);
-        $this->assertSame(150, $week->trimp(true));
         $this->assertSame($ride, $week->latestActivity());
+    }
+
+    public function testTheSportWithTheLongestDurationIsFirst(): void
+    {
+        $sports = $this->week([
+            $this->activity('2026-12-14', 40.0, self::CYCLING),
+            $this->activity('2026-12-15', 10.0),
+            $this->activity('2026-12-16', 12.0),
+        ])->totalsBySport();
+
+        $this->assertSame(['Running', 'Cycling'], array_column($sports, 'name'));
+        $this->assertSame(['icons8-Running', 'icons8-Regular-Biking'], array_column($sports, 'icon'));
+        $this->assertSame([[2, 22.0], [1, 40.0]], array_map(static fn (SportTotals $sport): array => [$sport->totals->count, $sport->totals->distance], $sports));
     }
 
     public function testAnAlmostReachedGoalIsNotRoundedUp(): void
@@ -86,8 +96,8 @@ final class WeekOverviewTest extends TestCase
 
         $this->assertNull($week->goalPercentage());
         $this->assertNull($week->latestActivity());
-        $this->assertFalse($week->hasOtherSports());
-        $this->assertEqualsWithDelta(0.0, $week->distance(), 1e-9);
+        $this->assertSame([], $week->totalsBySport());
+        $this->assertSame(0, $week->totals()->count);
     }
 
     #[TestWith(['2026-12-13', false])]
