@@ -241,8 +241,24 @@ test('an activity with a new lap can be saved', async ({ page }) => {
     await page.goto('/activity/new');
     await waitForApplication(page);
     await page.getByLabel('Duration', { exact: true }).first().fill('30:00');
-    await page.getByRole('button', { name: 'add new lap' }).click();
-    await page.getByRole('combobox', { name: 'Intensity' }).selectOption('Rest');
+    await page.waitForFunction(() => window.Runalyze?.ActivityForm);
+    await expect(page.locator('template.split-prototype')).toHaveCount(1);
+    expect(await page.locator('#activity').evaluate(form => [...new FormData(form).keys()].some(name => name.includes('__name__')))).toBe(false);
+
+    const laps = page.locator('.splits > li');
+    await page.getByRole('button', { name: 'add new lap' }).press('Enter');
+    await expect(laps).toHaveCount(1);
+    await laps.first().getByLabel('Distance', { exact: true }).fill('2.50');
+    await laps.first().getByLabel('Duration', { exact: true }).fill('12:34');
+    await laps.first().getByRole('combobox', { name: 'Intensity' }).selectOption('Rest');
+    await laps.first().getByRole('button', { name: 'Copy lap' }).press('Enter');
+    await expect(laps).toHaveCount(2);
+    await expect(laps.last().getByLabel('Distance', { exact: true })).toHaveValue('2.50');
+    await expect(laps.last().getByLabel('Duration', { exact: true })).toHaveValue('12:34');
+    await expect(laps.last().getByRole('combobox', { name: 'Intensity' })).toHaveValue('R');
+    await laps.first().getByRole('button', { name: 'Remove lap' }).press('Enter');
+    await expect(laps).toHaveCount(1);
+    await expect(laps.first().getByLabel('Distance', { exact: true })).toHaveAttribute('name', 'activity[splits][0][distance]');
 
     const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
     expect(violations).toEqual([]);

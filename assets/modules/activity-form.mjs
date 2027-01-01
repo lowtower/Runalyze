@@ -1,5 +1,6 @@
 import * as commonModule from './common.mjs';
 import { createFormatter } from './formatter.mjs';
+import { initializeActivityLaps } from './activity-laps.mjs';
 
 export function createActivityForm({ $ = globalThis.jQuery, common = commonModule, formatter = createFormatter({ common }) } = {}) {
 
@@ -10,13 +11,12 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     // Private
 
     var form = null;
-    var splits = null;
     var weather = null;
     var equipment = null;
-    var defaultSplit = null;
     var caloriesPerHour = 0;
     var currentPaceUnit = 0;
     let weatherRequestVersion = 0;
+    let lapHandlers;
 
     var options = {
         baseId: 'activity',
@@ -90,8 +90,6 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
         initChangeDistanceOrDurationHandler();
         initChangeHeartRateHandler();
         initChangeCaloriesHandler();
-        initSplitsHandlers();
-        initSingleSplitHandlers();
         initWeatherHandlers();
         initRouteNameHandler();
     }
@@ -139,103 +137,6 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
             if (options.calculateCalories && options.heartRateEnergyModel) {
                 updateCalories();
             }
-        });
-    }
-
-    function initSplitsHandlers() {
-        splits.find('.add-split').click(function(){
-            const newSplit = defaultSplit.clone().appendTo(splits.find('.splits'));
-            newSplit.find('.split-distance input').val('1.00');
-            newSplit.find('.split-duration input').val('6:00');
-            newSplit.find('.split-intensity select').val('');
-
-            reIndexSplits();
-            initSingleSplitHandlers();
-        });
-
-        splits.find('.round-splits').click(function(){
-            splits.find('.splits .split-distance input').each(function(e){
-                $(this).val((Math.round(10 * $(this).val()) / 10).toFixed(2));
-            });
-        });
-
-        splits.find('.sum-splits').click(function(){
-            var dist = 0, time = 0;
-
-            splits.find('.splits .split-distance input').each(function(e){
-                dist += stringToDistance($(this).val());
-            });
-            splits.find('.splits .split-duration input').each(function(e){
-                time += common.stringToSeconds($(this).val());
-            });
-
-            findId('s').val(common.secondsToString(time));
-            findId('distance').val(dist.toFixed(2));
-
-            updatePace();
-        });
-
-        splits.find(".active-splits").click(function(){
-            splits.find('.splits .split-intensity select').val('');
-        });
-
-        splits.find(".rest-splits").click(function(){
-            splits.find('.splits .split-intensity select').val('R');
-        });
-
-        var evenSplits = function(val) {
-            splits.find('.splits .split-intensity:even select').val(val);
-        };
-
-        var oddSplits = function(val) {
-            splits.find('.splits .split-intensity:odd select').val(val);
-        };
-
-        splits.find(".alternate-splits-rest").click(function(){
-            evenSplits('R');
-            oddSplits('');
-        });
-
-        splits.find(".alternate-splits-active").click(function(){
-            evenSplits('');
-            oddSplits('R');
-        });
-    }
-
-    function initSingleSplitHandlers() {
-        splits.find(".split-copy").unbind('click').click(function(){
-            var $p = $(this).closest('li');
-            $p.clone().insertAfter($p);
-
-            reIndexSplits();
-            initSingleSplitHandlers();
-        });
-
-        splits.find(".split-remove").unbind('click').click(function(){
-            $(this).closest('li').remove();
-
-            reIndexSplits();
-            initSingleSplitHandlers();
-        });
-    }
-
-    function reIndexSplits() {
-        var nameByIndex = function(field, index) {
-            return options.baseId + '[splits][' + index + '][' + field + ']';
-        };
-        var idByIndex = function(field, index) {
-            return nameByIndex(field, index).replace(/\[/g, '_').replace(/\]/g, '');
-        };
-
-        var index = 0;
-
-        splits.find("li").each(function(){
-            $(this).find('.split-distance input').attr('id', idByIndex('distance', index)).attr('name', nameByIndex('distance', index));
-            $(this).find('.split-distance label').attr('for', idByIndex('distance', index));
-            $(this).find('.split-duration input').attr('id', idByIndex('duration', index)).attr('name', nameByIndex('duration', index));
-            $(this).find('.split-intensity select').attr('id', idByIndex('intensity', index)).attr('name', nameByIndex('intensity', index));
-
-            ++index;
         });
     }
 
@@ -576,14 +477,24 @@ export function createActivityForm({ $ = globalThis.jQuery, common = commonModul
     self.init = function(elem, opt) {
         ++weatherRequestVersion;
         form = elem;
-        splits = elem.find('#fieldset-splits');
         weather = elem.find('#fieldset-weather');
         equipment = elem.find('#fieldset-equipment');
-        const splitPrototype = splits.find('.split-prototype');
-        defaultSplit = $('<li>').addClass(splitPrototype.data('lap-class')).append(splitPrototype.contents().clone());
-        splitPrototype.remove();
-
         self.setOptions(opt);
+
+        lapHandlers?.abort();
+        lapHandlers = new AbortController();
+        initializeActivityLaps({
+            fieldset: elem[0].querySelector('#fieldset-splits'),
+            baseId: options.baseId,
+            distanceToKilometers: stringToDistance,
+            timeToSeconds: common.stringToSeconds,
+            onSum(distance, duration) {
+                findId('s').val(common.secondsToString(duration));
+                findId('distance').val(distance.toFixed(2));
+                updatePace();
+            },
+            signal: lapHandlers.signal
+        });
 
         options.canLoadWeather = weather.find('.weatherdata-button-load').length > 0;
 

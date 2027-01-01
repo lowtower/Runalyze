@@ -102,9 +102,11 @@
                 {% endfor %}
             </ol>
 
-            <div class="split-prototype" data-lap-class="{{ lap_class }}" hidden>
-                {{ include('activity/form/lap.html.twig', {lap: form.splits.vars.prototype}, with_context=false) }}
-            </div>
+            <template class="split-prototype">
+                <li class="{{ lap_class }}">
+                    {{ include('activity/form/lap.html.twig', {lap: form.splits.vars.prototype}, with_context=false) }}
+                </li>
+            </template>
             {% do form.splits.setRendered() %}
 
             <div class="mt-2 flex flex-wrap items-center gap-1">
