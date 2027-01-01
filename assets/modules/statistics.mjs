@@ -3,7 +3,7 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
-export function createStatistics({ $, runalyze, document }) {
+export function createStatistics({ fragmentLoader, runalyze, document }) {
     const self = {};
     let currentUrl = '';
 
@@ -44,7 +44,7 @@ export function createStatistics({ $, runalyze, document }) {
 
         currentUrl = url;
         synchronizeSelection();
-        $(content).loadDiv(url, null, {latestOnly: true});
+        void fragmentLoader.load([content], url, null, {latestOnly: true});
     };
 
     return self;

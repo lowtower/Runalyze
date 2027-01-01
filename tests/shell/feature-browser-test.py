@@ -57,6 +57,7 @@ FIXTURE = """
 
 CHECKS = """
 (async () => {
+const fixtureFetch = window.fetch;
 try {
     const $ = window.jQuery;
     $.fx.off = true;
@@ -288,23 +289,56 @@ try {
     click('#toggle-active-splits');
     equal(visible('#rest-lap'), false);
 
+    const originalFetch = window.fetch;
+    const nativeRequests = [];
+    const captureNative = () => {
+        window.fetch = (url, options) => {
+            equal(options.mode, 'same-origin');
+            equal(options.credentials, 'same-origin');
+            equal(options.headers['X-Requested-With'], 'XMLHttpRequest');
+            equal(options.headers.Accept.includes('text/html'), true);
+            return new Promise(resolve => {
+                nativeRequests.push({
+                    url: new URL(url).pathname + new URL(url).search,
+                    options,
+                    async complete(html = null) {
+                        resolve({ok: true, status: html === null ? 204 : 200, redirected: false, headers: new Headers(), text: async () => html});
+                        await new Promise(done => setTimeout(done, 0));
+                    }
+                });
+            });
+        };
+    };
+    const assertNative = async (target, url, method = 'GET', html = null) => {
+        const request = nativeRequests.at(-1);
+        equal(request.url, url);
+        equal(request.options.method, method);
+        equal(document.getElementById(target).classList.contains(Runalyze.Options.loadingClass()), true);
+        await request.complete(html);
+        equal(document.getElementById(target).classList.contains(Runalyze.Options.loadingClass()), false);
+    };
+    captureNative();
     const ajaxLink = document.getElementById('ajax-link');
     const modifiedClick = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
     ajaxLink.dispatchEvent(modifiedClick);
     equal(modifiedClick.defaultPrevented, false);
+    equal(nativeRequests.length, 0);
     equal(requests.length, 0);
     ajaxLink.click();
+    equal(nativeRequests.length, 0);
     equal(requests.length, 0);
     allow = true;
     const replacementLink = ajaxLink.cloneNode(true);
     ajaxLink.replaceWith(replacementLink);
     replacementLink.click();
-    equal(requests.length, 1);
-    equal(requests[0].target, 'statistics-inner');
-    equal(requests[0].url, '/statistics');
-    equal(requests[0].data, 'big');
+    equal(requests.length, 0);
+    equal(nativeRequests.length, 1);
+    await assertNative('statistics-inner', '/statistics?big', 'GET', '<p>Native navigation</p>');
+    equal($('#statistics-inner').text(), 'Native navigation');
     click('#noop');
-    equal(requests.length, 1);
+    equal(nativeRequests.length, 1);
+    equal(requests.length, 0);
+    window.fetch = originalFetch;
 
     const tabs = () => document.querySelectorAll('a[data-runalyze-section-tab]');
     equal(tabs()[0].getAttribute('aria-current'), 'true');
@@ -344,13 +378,13 @@ try {
     };
     allow = false;
     equal(submit('#feature-form'), true);
-    equal(requests.length, 1);
+    equal(requests.length, 0);
     allow = true;
     equal(submit('#feature-form'), true);
-    equal(requests.length, 2);
-    equal(requests[1].target, 'ajax');
-    equal(requests[1].url, '/save');
-    equal(JSON.stringify(requests[1].data), JSON.stringify([{name: 'name', value: 'run'}, {name: 'name', value: 'again'}, {name: 'check', value: 'yes'}, {name: 'notes', value: 'one\\r\\ntwo'}, {name: 'submit', value: 'submit'}]));
+    equal(requests.length, 1);
+    equal(requests[0].target, 'ajax');
+    equal(requests[0].url, '/save');
+    equal(JSON.stringify(requests[0].data), JSON.stringify([{name: 'name', value: 'run'}, {name: 'name', value: 'again'}, {name: 'check', value: 'yes'}, {name: 'notes', value: 'one\\r\\ntwo'}, {name: 'submit', value: 'submit'}]));
     const confirmationForm = $('<form data-confirm="Delete?" id="native-confirm"><button>Delete</button></form>').appendTo('#container');
     allow = false;
     equal(submit('#native-confirm'), true);
@@ -359,30 +393,35 @@ try {
     confirmationForm.remove();
 
     $('<button type="button" id="post-button" data-runalyze-post-url="/post?strategy=none" data-target="ajax" data-csrf-token="secret">Post</button>').appendTo('#container');
+    captureNative();
     $('#post-button')[0].click();
-    equal(requests.length, 3);
-    equal(requests[2].target, 'ajax');
-    equal(requests[2].url, '/post?strategy=none');
-    equal(JSON.stringify(requests[2].data), JSON.stringify({_token: 'secret'}));
+    equal(requests.length, 1);
+    equal(nativeRequests.length, 2);
+    equal(nativeRequests.at(-1).options.body.get('_token'), 'secret');
+    await assertNative('ajax', '/post?strategy=none', 'POST');
     $('#post-button').removeAttr('data-csrf-token');
     click('#post-button');
-    equal(requests.length, 3);
+    equal(requests.length, 1);
+    equal(nativeRequests.length, 2);
     $('#post-button').remove();
 
-    const beforeNavigation = requests.length;
+    const beforeNavigation = nativeRequests.length;
     allow = false;
     click('#calendar-navigation');
-    equal(requests.length, beforeNavigation);
+    equal(nativeRequests.length, beforeNavigation);
     allow = true;
     initialize();
     initialize();
     click('#calendar-navigation');
-    equal(requests.at(-1).target, 'data-browser-inner');
-    equal(requests.at(-1).url, '/fixture/calendar');
+    await assertNative('data-browser-inner', '/fixture/calendar', 'GET', '<p>Calendar</p>');
+    equal($('#data-browser-inner').text(), 'Calendar');
     click('#public-navigation');
-    equal(requests.at(-1).target, 'publicList');
+    await assertNative('publicList', '/fixture/public', 'GET', '<p>Public list</p>');
+    equal($('#publicList').text(), 'Public list');
     click('#noop');
-    equal(requests.length, beforeNavigation + 2);
+    equal(nativeRequests.length, beforeNavigation + 2);
+    equal(requests.length, 1);
+    window.fetch = originalFetch;
     equal(reloads, 1);
     $('#feature-form').addClass('no-automatic-reload');
     equal(submit('#feature-form'), true);
@@ -638,6 +677,7 @@ try {
     window.XMLHttpRequest = NativeXhr;
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
+    window.fetch = fixtureFetch;
     document.getElementById('result').textContent = error.stack || String(error);
 }
 })();

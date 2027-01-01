@@ -1,6 +1,6 @@
 import { createFeature } from './feature.mjs';
 
-export function registerFeatureLifecycle() {
+export function registerFeatureLifecycle(fragmentLoader) {
     let registeredRuntime;
 
     const register = () => {
@@ -12,6 +12,7 @@ export function registerFeatureLifecycle() {
 
         const feature = createFeature({
             $,
+            fragmentLoader,
             runalyze,
             browser: globalThis
         });

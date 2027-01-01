@@ -5,7 +5,7 @@
  */
 import { requestNoContent } from './request-json.mjs';
 
-export function createPanels({ $, runalyze, document }) {
+export function createPanels({ fragmentLoader, runalyze, document }) {
     const self = {};
     let writePending = false;
     let initialized = false;
@@ -99,7 +99,7 @@ export function createPanels({ $, runalyze, document }) {
     self.load = function (id) {
         const panel = document.getElementById('panel-' + id);
         if (panel) {
-            $(panel).loadDiv('plugin/' + id);
+            void fragmentLoader.load([panel], 'plugin/' + id, null, {latestOnly: true});
         }
     };
 
@@ -110,7 +110,7 @@ export function createPanels({ $, runalyze, document }) {
         }
 
         if (typeof dontclass === 'undefined') {
-            $(container).loadDiv('_internal/plugin/all-panels');
+            void fragmentLoader.load([container], '_internal/plugin/all-panels', null, {latestOnly: true});
         } else {
             for (const panel of container.querySelectorAll('div.panel')) {
                 const id = idOf(panel);

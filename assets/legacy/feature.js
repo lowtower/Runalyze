@@ -1,8 +1,10 @@
+import { fragmentLoader } from './load-div.js';
 import { createFeature } from '../modules/feature.mjs';
 
 const runalyze = window.Runalyze;
 runalyze.Feature = createFeature({
     $: window.jQuery,
+    fragmentLoader,
     runalyze,
     browser: window
 });
