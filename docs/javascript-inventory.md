@@ -38,7 +38,7 @@ The build configuration, Playwright and shell tests run separately.
 | --- | --- |
 | `assets/runtime-base.js` | jQuery and compatibility helpers. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses native details menus and a native dialog. Bootstrap JavaScript and Popper have been removed. The shared tooltip enhancement uses browser events and daisyUI theme colors. |
 | `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. The activity menu, overlays, settings, dashboard and editor still share this runtime. |
-| `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Race times use native integer arithmetic. |
+| `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Native DOM events handle select-all/none, activity type filters, date ranges, row ordering, checkbox visibility, and import row selection. Overlay search pagination submits the existing form through the browser. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
 | `assets/runtime-maps-and-vendors.js` | The relative time element. Notification polling uses the Page Visibility API. |
 | `assets/modules/application-lifecycle.mjs` | Registers the dashboard, forms, editor, notifications, settings and charts. Sport zone controls and settings fieldsets use native DOM events; the sport-specific global adapter is removed. Password reveal and registration time zone detection only need browser APIs. |
@@ -449,3 +449,29 @@ Compared with develop `3260f3d6` using Node 22.23.5 (gzip 6, Brotli 5):
 
 jQuery remains in the runtime for other consumers. This change replaces two
 component-level uses without changing the package or license inventory.
+
+
+## Bundle 15: declarative form controls
+
+Multi-import selection defaults are rendered with the existing activity
+preview data. New activities are checked and possible duplicates are unchecked
+even without JavaScript. Checking a table cell uses the native checkbox click,
+including its input and change events. Nested tables and interactive controls
+do not toggle the enclosing row.
+
+The shared form controls use native delegated click and change listeners.
+Select-all and select-none synchronize Tom Select and emit a browser change
+event. Disabled options stay unselected. Activity type filtering, date ranges,
+ordering and visibility preserve the existing form values and keyboard behavior.
+Overlay search pagination calls the native form submission method, so the
+existing fragment submit handler still receives the request. The jQuery
+submission and navigation bridge remains separate work.
+
+Compared with develop `06c96475` using Node 22.23.5 (gzip 6, Brotli 5):
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 180232 | 59290 | 57403 |
+| runtime-full (after) | 179898 | 59291 | 57350 |
+
+No package or license changes. jQuery remains for other consumers.
