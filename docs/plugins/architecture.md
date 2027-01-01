@@ -272,6 +272,7 @@ The legacy statistics classes and plugin-specific PHP includes have been removed
 | --- | --- | --- |
 | `Analyse/` | `AnalysisStatisticsPresenter` | `RunalyzePluginStat_Analyse` |
 | `BestEfforts/` | `BestEffortStatisticsPresenter` | `RunalyzePluginStat_BestEfforts` |
+| `IntensityDistribution/` | `IntensityDistributionPresenter` | `RunalyzePluginStat_IntensityDistribution` |
 | `Eddington/` | `EddingtonStatisticsPresenter` | `RunalyzePluginStat_Eddington` |
 | `Hoehenmeter/` | `ElevationStatisticsPresenter` | `RunalyzePluginStat_Hoehenmeter` |
 | `MonthlyStats/` | `MonthlyStatisticsPresenter` | `RunalyzePluginStat_MonthlyStats` |

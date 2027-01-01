@@ -11,6 +11,7 @@ use App\Entity\Sport;
 use App\Entity\Type;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
@@ -575,6 +576,41 @@ final class SportControllerTest extends AbstractFixturesAwareWebTestCase
 
         $crawler = $this->Client->request('GET', '/settings/sport');
         $this->assertStringContainsString('only icon', $crawler->filter('#sports li:contains("Updated Sport Name")')->text());
+    }
+
+    public function testBothThresholdsAreSaved(): void
+    {
+        $sport = $this->persistSportForAccount($this->Account, 'Running');
+
+        $this->submitThresholds($sport, '142', '163');
+
+        $this->assertStatusCode(302, $this->Client);
+        $reloaded = $this->findFresh(Sport::class, $this->idOf($sport));
+        $this->assertSame([142, 163], [$reloaded?->getFirstThreshold(), $reloaded?->getSecondThreshold()]);
+    }
+
+    #[TestWith(['142', '', 'Both thresholds are needed.'])]
+    #[TestWith(['', '163', 'Both thresholds are needed.'])]
+    #[TestWith(['163', '163', 'The second threshold has to be higher than the first one.'])]
+    #[TestWith(['142', '300', 'This value should be between 40 and 250.'])]
+    public function testRejectsInvalidThresholds(string $first, string $second, string $message): void
+    {
+        $sport = $this->persistSportForAccount($this->Account, 'Running');
+
+        $crawler = $this->submitThresholds($sport, $first, $second);
+
+        $this->assertStringContainsString($message, $crawler->filter('form[name="sport"]')->text());
+        $this->assertNull($this->findFresh(Sport::class, $this->idOf($sport))?->getSecondThreshold());
+    }
+
+    private function submitThresholds(Sport $sport, string $first, string $second): Crawler
+    {
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $form = $this->getFormByName($this->Client->request('GET', '/settings/sport/' . $sport->getId() . '/edit'), 'sport');
+        $form[$this->findFieldName($form, '[firstThreshold]')] = $first;
+        $form[$this->findFieldName($form, '[secondThreshold]')] = $second;
+
+        return $this->Client->submit($form);
     }
 
     public function testPaceZonesAreSavedInSecondsPerKilometerAndShownInTheUnitOfTheSport(): void

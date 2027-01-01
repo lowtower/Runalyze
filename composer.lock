@@ -2532,7 +2532,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_glossary.git",
-                "reference": "429bb01d0f73415d47fdfc266029e622127c530f"
+                "reference": "595668719a9156897de626b8b1335859d3477a17"
             },
             "type": "library",
             "license": [
@@ -2558,7 +2558,7 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_translations.git",
-                "reference": "5b4e395005e6fd80589138f10366e0d0303a8335"
+                "reference": "94ff697d8d3b50177a4390035940557e3a6b674c"
             },
             "type": "library",
             "license": [

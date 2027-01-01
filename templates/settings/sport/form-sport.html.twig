@@ -23,6 +23,9 @@
                 For some analyses \'alternative\' types are grouped together whereas \'main\' types are always shown standalone from each other.'|trans, help_tooltip: true}) }}
                 {{ form_row(form.defaultPrivacy, {help: 'Default privacy setting for all new created activities of this sport type.'|trans, help_tooltip: true}) }}
                 {{ form_row(form.seasonStart, {help: 'Statistics per season start with this month. January means that the season is the calendar year.'|trans, help_tooltip: true}) }}
+                {% set thresholds_help = 'Heart rates of the two lactate or ventilatory thresholds, for example from a performance test. The intensity distribution uses them as limits of easy, moderate and hard training.'|trans %}
+                {{ form_row(form.firstThreshold, {help: thresholds_help, help_tooltip: true}) }}
+                {{ form_row(form.secondThreshold, {help: thresholds_help, help_tooltip: true}) }}
             </div>
             <div class="mt-3 {{ grid }}">
                 {% set heart_rate_help %}

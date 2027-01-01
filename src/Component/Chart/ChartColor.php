@@ -13,6 +13,7 @@ enum ChartColor: string
     case Orange = 'chart-2';
     case Aqua = 'chart-3';
     case Purple = 'chart-4';
+    case Zone1 = 'zone-1';
     case Zone2 = 'zone-2';
     case Zone3 = 'zone-3';
     case Zone4 = 'zone-4';

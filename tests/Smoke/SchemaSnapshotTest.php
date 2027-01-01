@@ -17,8 +17,8 @@ final class SchemaSnapshotTest extends TestCase
 
         $this->assertDoesNotMatchRegularExpression('/^\s*(DROP|USE|CREATE\s+DATABASE|INSERT|REPLACE|TRUNCATE)\b/im', $sql);
         $this->assertDoesNotMatchRegularExpression('/\bDEFINER\s*=|\bAUTO_INCREMENT\s*=/i', $sql);
-        $this->assertSame(30, preg_match_all('/^CREATE TABLE\b/im', $sql));
-        $this->assertSame(29, preg_match_all('/\bFOREIGN KEY\s*\(/i', $sql));
+        $this->assertSame(31, preg_match_all('/^CREATE TABLE\b/im', $sql));
+        $this->assertSame(31, preg_match_all('/\bFOREIGN KEY\s*\(/i', $sql));
         $this->assertSame(1, preg_match_all('/^CREATE TRIGGER\b/im', $sql));
     }
 }

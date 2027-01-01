@@ -192,6 +192,14 @@ class SportType extends AbstractType
                 'choice_translation_domain' => false,
                 'label' => 'First month of the season',
             ])
+            ->add('firstThreshold', HeartRateType::class, [
+                'required' => false,
+                'label' => 'First threshold',
+            ])
+            ->add('secondThreshold', HeartRateType::class, [
+                'required' => false,
+                'label' => 'Second threshold',
+            ])
             ->add('hrZoneBounds', CollectionType::class, [
                 'required' => true,
                 'entry_type' => HrZoneBoundType::class,
