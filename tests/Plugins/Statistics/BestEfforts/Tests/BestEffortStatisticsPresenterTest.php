@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\BestEfforts\Tests;
 
 use App\Component\Activity\BestEffort\BestEffortType;
+use App\Component\Activity\BestEffort\CriticalSpeed;
 use App\Component\Activity\Value\SignedDifference;
 use App\Component\Sport\InternalSport;
 use App\Component\Unit\PaceUnit;
@@ -272,6 +273,101 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
         $this->assertSame('20,0', $this->cells('distance')[0][2]);
     }
 
+    public function testShowsTheCriticalSpeedWithItsChange(): void
+    {
+        $this->addCriticalSpeed('2025-03-01', 4.0);
+        $this->addCriticalSpeed('2026-04-02', 5.0);
+
+        $tab = $this->present()['tabs']['critical-speed'];
+
+        $this->assertSame('3:20', $tab['figure']['value']);
+        $this->assertSame('/km', $tab['figure']['unit']);
+        $this->assertEquals(new SignedDifference(true, '−0:50'), $tab['figure']['change']);
+        $this->assertSame(['400 m', '800 m', '5 km'], array_column($this->cells('critical-speed'), 0));
+    }
+
+    #[TestWith([5.0, '18,0', '+3,6', true])]
+    #[TestWith([3.0, '10,8', '−3,6', false])]
+    public function testShowsTheCriticalSpeedInTheUnitOfTheSport(float $speed, string $value, string $change, bool $isImprovement): void
+    {
+        $this->running->setSpeed(PaceUnit::KilometerPerHour->value);
+        $this->addCriticalSpeed('2025-03-01', 4.0);
+        $this->addCriticalSpeed('2026-04-02', $speed);
+
+        $figure = $this->present()['tabs']['critical-speed']['figure'];
+
+        $this->assertSame($value, $figure['value']);
+        $this->assertEquals(new SignedDifference($isImprovement, $change), $figure['change']);
+        $this->assertFalse($this->chart('critical-speed')['yAxes'][0]['inverse']);
+    }
+
+    public function testShowsAnUnchangedCriticalSpeed(): void
+    {
+        $this->addCriticalSpeed('2025-03-01', 4.0);
+        $this->addCriticalSpeed('2026-04-02', 4.0);
+
+        $this->assertSame('±0', $this->present()['tabs']['critical-speed']['figure']['change']);
+    }
+
+    public function testLeavesOutTheCriticalSpeedWithoutAllOfItsDistances(): void
+    {
+        $this->addCriticalSpeed('2025-03-01', 4.0);
+        $this->addEfforts($this->running, '2026-04-02', BestEffortType::GradeAdjusted, [
+            400 => 80.0,
+            5000 => 1300.0,
+        ]);
+
+        $this->assertArrayNotHasKey('critical-speed', $this->present()['tabs']);
+        $this->assertNull($this->present([
+            'vergleich' => '2026',
+            'jahr' => '2025',
+        ])['tabs']['critical-speed']['figure']['change']);
+    }
+
+    public function testChartOfTheCriticalSpeedComparesTheMonthsOfTwoYears(): void
+    {
+        $this->addCriticalSpeed('2024-12-01', 4.0);
+        $this->addCriticalSpeed('2025-12-31', 4.0);
+        $this->addCriticalSpeed('2026-04-02', 5.0);
+
+        $chart = $this->chart('critical-speed');
+
+        $this->assertSame(['Jan', 'Feb', 'Mar'], array_slice($chart['xAxis']['categories'], 0, 3));
+        $this->assertSame(['2026', '2025'], array_column($chart['series'], 'name'));
+        $none = array_fill(0, 12, null);
+        $this->assertSame(array_replace($none, [250.0, 250.0, 250.0, 200.0, 200.0, 200.0]), array_column($chart['series'][0]['data'], 1));
+        $this->assertSame(array_replace($none, [
+            0 => 250.0,
+            1 => 250.0,
+            11 => 250.0,
+        ]), array_column($chart['series'][1]['data'], 1));
+    }
+
+    public function testChartOfTheCriticalSpeedStartsWithTheFirstActivityForAllYears(): void
+    {
+        $this->addCriticalSpeed('2025-11-20', 4.0);
+
+        $chart = $this->chart('critical-speed', [
+            'jahr' => '-1',
+        ]);
+
+        $this->assertSame(['Nov 25', 'Dec 25', 'Jan 26', 'Feb 26', 'Mar 26', 'Apr 26', 'May 26', 'Jun 26'], $chart['xAxis']['categories']);
+        $this->assertSame([250.0, 250.0, 250.0, 250.0, null, null, null, null], array_column($chart['series'][0]['data'], 1));
+    }
+
+    public function testChartOfTheCriticalSpeedUsesEffortsFromBeforeThePeriod(): void
+    {
+        $this->addCriticalSpeed('2025-12-20', 4.0);
+        $this->addCriticalSpeed('2026-06-10', 5.0);
+
+        $chart = $this->chart('critical-speed', [
+            'jahr' => '6',
+        ]);
+
+        $this->assertSame('Jan 26', $chart['xAxis']['categories'][0]);
+        $this->assertSame([250.0, 250.0, 250.0, null, null, 200.0], array_column($chart['series'][0]['data'], 1));
+    }
+
     public function testRejectsTheInstallationOfAnotherAccount(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -292,6 +388,7 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
         $page = $this->requestPage();
 
         $this->assertSame('Best efforts', $page->filter('#statistic h1')->text());
+        $this->assertCount(1, $page->filter('#statistic header a[href$="/glossary/best-efforts"]'));
         $this->assertSame('Comparison: 2025', $page->filter('[data-filter="vergleich"] summary')->text());
         $this->assertSame(['Pace per distance', 'Pace per duration'], $page->filter('#best-efforts [data-runalyze-chart-tab]')->each(static fn (Crawler $tab): string => $tab->text()));
         $this->assertCount(1, $page->filter('#best-efforts [data-runalyze-chart-panel][hidden]'));
@@ -301,6 +398,20 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
         $this->assertSame('−0:10', $table->filter('.text-success')->text());
         $this->assertCount(2, $table->filter('a[href*="/activity/"]'));
         $this->assertCount(0, $page->filter('[data-filter="sport"], .d-alert'));
+    }
+
+    public function testRendersTheCriticalSpeed(): void
+    {
+        $this->addCriticalSpeed('2025-03-01', 4.0);
+        $this->addCriticalSpeed('2026-04-02', 5.0);
+
+        $panel = $this->requestPage()->filter('[data-runalyze-chart-panel="critical-speed"]');
+
+        $this->assertCount(1, $panel->filter('dt a[href$="/glossary/critical-speed"]'));
+        $this->assertSame('3:20 /km', $panel->filter('dl dd')->eq(0)->text());
+        $this->assertSame('−0:50 compared to 2025', $panel->filter('dl dd')->eq(1)->text());
+        $this->assertSame('−0:50', $panel->filter('dl .text-success')->text());
+        $this->assertSame('Distance', $panel->filter('thead th')->first()->text());
     }
 
     public function testLinksKeepTheSelectedSportAndPeriod(): void
@@ -365,11 +476,12 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
     }
 
     /**
+     * @param array<string, string|null> $query
      * @return array<string, mixed>
      */
-    private function chart(string $type): array
+    private function chart(string $type, array $query = []): array
     {
-        return json_decode((string) $this->present()['tabs'][$type]['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
+        return json_decode((string) $this->present($query)['tabs'][$type]['chart']['specification'], true, flags: JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -413,6 +525,17 @@ final class BestEffortStatisticsPresenterTest extends AbstractFixturesAwareWebTe
                 400 => $time,
             ]);
         }
+    }
+
+    /**
+     * @param float $speed [m/s]
+     */
+    private function addCriticalSpeed(string $date, float $speed): void
+    {
+        $this->addEfforts($this->running, $date, BestEffortType::GradeAdjusted, array_map(
+            static fn (int $distance): float => ($distance - 100) / $speed,
+            array_combine(CriticalSpeed::DISTANCES, CriticalSpeed::DISTANCES)
+        ));
     }
 
     /**

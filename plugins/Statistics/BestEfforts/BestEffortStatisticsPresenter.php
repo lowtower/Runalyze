@@ -34,6 +34,8 @@ final readonly class BestEffortStatisticsPresenter implements StatisticsInterfac
 
     private const int NO_COMPARISON = 0;
 
+    private const string CRITICAL_SPEED = 'critical-speed';
+
     /**
      * Distances of shorter durations are shown in meters or feet [s]
      */
@@ -41,6 +43,7 @@ final readonly class BestEffortStatisticsPresenter implements StatisticsInterfac
 
     public function __construct(
         private BestEffortReader $reader,
+        private CriticalSpeedPresenter $criticalSpeed,
         private StatisticsFilterFactory $filterFactory,
         private SportRepository $sportRepository,
         private ConfigurationManager $configurationManager,
@@ -122,7 +125,7 @@ final readonly class BestEffortStatisticsPresenter implements StatisticsInterfac
                 $compared = $this->reader->findBest($accountId, $sportId, $types, $comparedPeriod['from'], $comparedPeriod['until']);
             }
 
-            foreach ($types as $type) {
+            foreach (array_filter($types, static fn (BestEffortType $type): bool => $type !== BestEffortType::GradeAdjusted) as $type) {
                 $efforts = $best[$type->value] ?? [];
                 $comparedEfforts = $compared[$type->value] ?? [];
                 if ($efforts !== [] || $comparedEfforts !== []) {
@@ -137,6 +140,28 @@ final readonly class BestEffortStatisticsPresenter implements StatisticsInterfac
                         'isCompared' => $comparedEfforts !== [],
                     ];
                 }
+            }
+
+            $efforts = $best[BestEffortType::GradeAdjusted->value] ?? [];
+            $comparedEfforts = $compared[BestEffortType::GradeAdjusted->value] ?? [];
+            $criticalSpeed = $this->criticalSpeed->figure($sport, $efforts, $comparedEfforts);
+            if ($criticalSpeed !== null) {
+                $tabs[self::CRITICAL_SPEED] = [
+                    'label' => $this->tabLabel(BestEffortType::GradeAdjusted),
+                    'figure' => $criticalSpeed,
+                    'chart' => $this->criticalSpeed->chart(
+                        $sport,
+                        $accountId,
+                        $yearLabel,
+                        $isYear ? $period['year'] : null,
+                        $comparison > 12 ? $comparison : null,
+                        $period['from'],
+                        $this->filterFactory->todayFor($account)
+                    ),
+                    'rows' => $this->rows(BestEffortType::Distance, $sport, $efforts, $comparedEfforts, $isYear ? 'd.m.' : 'd.m.y', $general->getDistanceUnitSystem()),
+                    'paceUnit' => $sport->getSpeedUnit()->getAppendix(),
+                    'isCompared' => $comparedEfforts !== [],
+                ];
             }
         }
 
@@ -160,7 +185,7 @@ final readonly class BestEffortStatisticsPresenter implements StatisticsInterfac
     private function types(Sport $sport): array
     {
         return match ($sport->getInternalSportId()) {
-            InternalSport::Running->value => BestEffortType::cases(),
+            InternalSport::Running->value => [BestEffortType::Distance, BestEffortType::Duration, BestEffortType::Power, BestEffortType::GradeAdjusted],
             InternalSport::Cycling->value => [BestEffortType::Power],
             default => [],
         };
@@ -172,6 +197,7 @@ final readonly class BestEffortStatisticsPresenter implements StatisticsInterfac
             BestEffortType::Distance => $this->translator->trans('Pace per distance'),
             BestEffortType::Duration => $this->translator->trans('Pace per duration'),
             BestEffortType::Power => $this->translator->trans('Power per duration'),
+            BestEffortType::GradeAdjusted => $this->translator->trans('Critical speed'),
         };
     }
 
