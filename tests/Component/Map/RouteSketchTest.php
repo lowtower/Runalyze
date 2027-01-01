@@ -69,4 +69,46 @@ final class RouteSketchTest extends TestCase
     {
         $this->assertNull(RouteSketch::path($geohashes));
     }
+
+    public function testRoutesOfTheSameAreaShareOneScale(): void
+    {
+        $long = $this->geohashes([[0.0, 10.0], [0.0, 10.1]]);
+        $short = $this->geohashes([[0.0, 10.05], [0.0, 10.1]]);
+
+        $this->assertSame([['M0.0 50.0L100.0 50.0', 'M50.0 50.0L100.0 50.0']], RouteSketch::groupedPaths([$long, $short]));
+    }
+
+    public function testARouteFarAwayHasItsOwnSketch(): void
+    {
+        $home = $this->geohashes([[0.0, 10.0], [0.0, 10.1]]);
+        $virtual = $this->geohashes([[-11.0, 166.0], [-11.1, 166.0]]);
+
+        $this->assertSame(
+            [[
+                0 => 'M0.0 50.0L100.0 50.0',
+                2 => 'M100.0 50.0L0.0 50.0',
+            ], [
+                1 => 'M50.0 0.0L50.0 100.0',
+            ]],
+            RouteSketch::groupedPaths([$home, $virtual, array_reverse($home)])
+        );
+    }
+
+    #[TestWith([10.19, 1])]
+    #[TestWith([10.21, 2])]
+    public function testASharedSketchIsAtMostTwiceAsLargeAsItsLargestRoute(float $end, int $sketches): void
+    {
+        $first = $this->geohashes([[0.0, 10.0], [0.0, 10.1]]);
+        $second = $this->geohashes([[0.0, $end - 0.05], [0.0, $end]]);
+
+        $this->assertCount($sketches, RouteSketch::groupedPaths([$first, $second]));
+    }
+
+    public function testActivitiesWithoutRouteStaySeparate(): void
+    {
+        $this->assertSame([[null], [
+            1 => null,
+        ]], RouteSketch::groupedPaths([null, []]));
+        $this->assertSame([], RouteSketch::groupedPaths([]));
+    }
 }

@@ -1183,7 +1183,7 @@ class TrainingRepository extends ServiceEntityRepository
         return $query
             ->select('t.id AS id, t.title AS title, t.time AS time, t.s AS duration, t.distance AS distance')
             ->addSelect('t.pulseAvg AS heartRate, t.elevation AS elevation, t.trimp AS trimp')
-            ->addSelect('s.id AS sportId, s.name AS sportName, s.speed AS paceUnit, y.name AS typeName')
+            ->addSelect('s.id AS sportId, s.name AS sportName, s.img AS sportIcon, s.speed AS paceUnit, y.name AS typeName')
             ->innerJoin('t.sport', 's', 'WITH', 's.account = :account')
             ->leftJoin('t.type', 'y', 'WITH', 'y.account = :account');
     }
@@ -1199,6 +1199,7 @@ class TrainingRepository extends ServiceEntityRepository
             new LocalTime((int) $row['time']),
             (int) $row['sportId'],
             (string) $row['sportName'],
+            (string) $row['sportIcon'],
             PaceUnit::tryFrom((int) $row['paceUnit']) ?? PaceUnit::KilometerPerHour,
             (float) $row['duration'],
             $row['distance'] === null ? null : (float) $row['distance'],
