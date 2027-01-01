@@ -8,7 +8,7 @@
     <ol class="bounds flex flex-col gap-1 py-1">
         {% for zone in zones %}<li>{{ include('settings/sport/zone.html.twig', {zone: zone}, with_context: false) }}</li>{% endfor %}
     </ol>
-    <div class="bound-prototype" hidden>{{ include('settings/sport/zone.html.twig', {zone: zones.vars.prototype}, with_context: false) }}</div>
+    <template class="bound-prototype">{{ include('settings/sport/zone.html.twig', {zone: zones.vars.prototype}, with_context: false) }}</template>
     <twig:Button variant="outline" small icon="plus" class="zonebound-add">{{ add_label }}</twig:Button>
     {% do zones.setRendered() %}
 </fieldset>

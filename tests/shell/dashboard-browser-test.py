@@ -1209,6 +1209,9 @@ function runtimeDependencies() {
     if (typeof $.metadata !== 'undefined' || typeof $.fn.metadata !== 'undefined') {
         throw new Error('Retired Metadata plugin is still installed');
     }
+    if (typeof runalyze.Sport !== 'undefined') {
+        throw new Error('Retired Sport adapter is still installed');
+    }
     if (typeof window.Geohash !== 'undefined') {
         throw new Error('Retired Geohash library is still installed');
     }
@@ -1226,7 +1229,7 @@ function runtimeDependencies() {
     const modules = Object.fromEntries([
         'Common', 'Formatter', 'Options', 'Config', 'Overlay',
         'Panels', 'DataBrowser', 'Statistics', 'Training',
-        'Feature', 'Notifications', 'Sport'
+        'Feature', 'Notifications'
     ].map(name => {
         if (!runalyze[name]) throw new Error('Missing runtime module: ' + name);
         return [name, runalyze[name]];
