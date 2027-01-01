@@ -12,7 +12,7 @@
                 <twig:ListItem :name="sport.name" icon="{{ sport.img }}" :edit="url('sport-edit', {id: sport.id})" :search="url('search', {get: 'true', sportid: sport.id})">
                     <twig:block name="details">
                         {% if sport.main %}<span>{{ 'Main sport'|trans }}</span>{% endif %}
-                        {% if sport.distances %}<span>{{ sport.speedUnit.label }}</span>{% endif %}
+                        {% if sport.distances %}<span>{{ sport.speedUnit.appendix }}</span>{% endif %}
                         <span><i class="fa fa-{{ sport.defaultPrivacy ? 'lock' : 'unlock' }} me-1" aria-hidden="true"></i>{{ (sport.defaultPrivacy ? 'private' : 'public')|trans }}</span>
                         {% if sport.hrZoneBounds or sport.paceZones %}<span>{{ 'Zones'|trans }}</span>{% endif %}
                         {% if sport.short %}<span>{{ 'Calendar view'|trans }}: {{ 'only icon'|trans }}</span>{% endif %}

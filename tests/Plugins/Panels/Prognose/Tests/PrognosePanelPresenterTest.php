@@ -10,6 +10,7 @@ use App\Component\Unit\DistanceUnit;
 use App\Entity\Account;
 use App\Entity\Plugin;
 use App\Repository\RaceresultRepository;
+use App\Repository\SportRepository;
 use App\Repository\TrainingRepository;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\PluginConfigurationStorageInterface;
@@ -130,6 +131,7 @@ final class PrognosePanelPresenterTest extends TestCase
         $presenter = new PrognosePanelPresenter(
             $repository,
             $this->createStub(RaceresultRepository::class),
+            $this->createStub(SportRepository::class),
             $this->createStub(ConfigurationManager::class),
             $this->createStub(PluginConfigurationStorageInterface::class),
             $translator,
@@ -281,7 +283,7 @@ final class PrognosePanelPresenterTest extends TestCase
         $configurationManager = $this->createStub(ConfigurationManager::class);
         $configurationManager->method('getList')->willReturn($list);
 
-        return new PrognosePanelPresenter($this->createStub(TrainingRepository::class), $this->createStub(RaceresultRepository::class), $configurationManager, $storage, new \App\Tests\Fake\FakeTranslator(), new MockClock('2026-11-22 12:00:00 UTC'));
+        return new PrognosePanelPresenter($this->createStub(TrainingRepository::class), $this->createStub(RaceresultRepository::class), $this->createStub(SportRepository::class), $configurationManager, $storage, new \App\Tests\Fake\FakeTranslator(), new MockClock('2026-11-22 12:00:00 UTC'));
     }
 
     private function account(int $id, string $timezone = 'UTC'): Account

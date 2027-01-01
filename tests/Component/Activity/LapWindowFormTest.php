@@ -109,7 +109,7 @@ final class LapWindowFormTest extends KernelTestCase
             'options' => $options,
             'distance' => $options->distance ?? '',
             'distance_unit' => $unit,
-            'pace_unit' => '/km',
+            'pace_unit' => 'min/km',
             'has_handmade_splits' => true,
             'handmade_laps_differ' => $mismatch,
             'table' => [

@@ -150,10 +150,10 @@ class WindSpeed implements ValueInterface
     public function unit(): string
     {
         if ($this->UnitSystem->isImperial()) {
-            return PaceUnit::MilesPerHour->getLabel();
+            return PaceUnit::MilesPerHour->getAppendix();
         }
 
-        return PaceUnit::KilometerPerHour->getLabel();
+        return PaceUnit::KilometerPerHour->getAppendix();
     }
 
     public function string(bool $withUnit = true, int $decimals = 0): string

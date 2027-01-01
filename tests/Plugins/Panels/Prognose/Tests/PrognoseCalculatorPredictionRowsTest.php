@@ -60,8 +60,8 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
         $this->assertSame('34:24', $rows[0]['pb']);
         $this->assertSame('- 0:36', $rows[0]['diff']);
         $this->assertSame('minus', $rows[0]['diff-class']);
-        $this->assertSame('6:07/km', $rows[0]['prognosis-pace']);
-        $this->assertSame('6:01/km', $rows[0]['pb-pace']);
+        $this->assertSame("6:07\u{A0}min/km", $rows[0]['prognosis-pace']);
+        $this->assertSame("6:01\u{A0}min/km", $rows[0]['pb-pace']);
         $this->assertSame('14.11.2023', $rows[0]['pb-date']);
         $this->assertSame(51, $rows[0]['pb-activity-id']);
     }
@@ -94,7 +94,7 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
         $this->assertSame("5.530\u{00A0}mi", $rows[0]['distance']);
         $this->assertStringNotContainsString('&nbsp;', $rows[0]['distance']);
         $this->assertStringContainsString("\u{00A0}mi", $rows[0]['distance']);
-        $this->assertSame('7:15/mi', $rows[0]['prognosis-pace']);
+        $this->assertSame("7:15\u{A0}min/mi", $rows[0]['prognosis-pace']);
     }
 
     public function testFormatsTrackDistancesWithNonbreakingSpaceBeforeMeters(): void
@@ -161,7 +161,7 @@ final class PrognoseCalculatorPredictionRowsTest extends TestCase
         );
 
         $this->assertSame('-', $rows[0]['prognosis']);
-        $this->assertSame('-:--/km', $rows[0]['prognosis-pace']);
+        $this->assertSame("-:--\u{A0}min/km", $rows[0]['prognosis-pace']);
         $this->assertSame('-', $rows[0]['prognosis-vo2max']);
         $this->assertSame('-', $rows[0]['diff']);
     }

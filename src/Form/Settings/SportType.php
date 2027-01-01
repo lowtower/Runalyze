@@ -166,7 +166,7 @@ class SportType extends AbstractType
                 'label' => 'avg. HR',
             ])
             ->add('speed', ChoiceType::class, [
-                'choices' => array_column(array_map(static fn (PaceUnit $unit): array => [$unit->getLabel(), $unit->value], PaceUnit::cases()), 1, 0),
+                'choices' => array_column(array_map(static fn (PaceUnit $unit): array => [$unit->getAppendix(), $unit->value], PaceUnit::cases()), 1, 0),
                 'choice_translation_domain' => false,
                 'label' => 'Speed unit',
             ])

@@ -699,7 +699,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
             array_map(static fn (string $key): string => (string) $activities[$key]->getId(), ['longer_fast', 'shorter_fast', 'longest']),
             $fastest->each(static fn ($node): ?string => $node->attr('rel'))
         );
-        $this->assertSame('4:00/km', $fastest->first()->filter('span')->first()->text());
+        $this->assertSame("4:00\u{A0}min/km", $fastest->first()->filter('span')->first()->text());
         $this->assertSame('/activity/' . $activities['longer_fast']->getId(), $fastest->first()->attr('href'));
         $cyclingRecord = $sections->eq(0)->filter('.record-row')->eq(1)->filter('a.training');
         $this->assertSame((string) $activities['cycling']->getId(), $cyclingRecord->attr('rel'));

@@ -314,7 +314,7 @@ export function createActivityForm({ common = commonModule, formatter = createFo
         if (elem) {
             elem.value = paceObject.string;
             if (elem.nextElementSibling) {
-                elem.nextElementSibling.textContent = paceObject.shortAppendix;
+                elem.nextElementSibling.textContent = paceObject.appendix;
             }
         }
     }

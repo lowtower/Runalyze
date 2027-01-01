@@ -649,8 +649,8 @@ test('boxplot axes follow measured values, include outliers and keep constant gr
 });
 
 test('formats already converted statistical pace without changing units or wrapping at an hour', () => {
-    assert.equal(formatChartValue(299.8, { kind: 'pace-seconds', unit: '/km' }), '5:00 /km');
-    assert.equal(formatChartValue(3601, { kind: 'pace-seconds', unit: '/mi' }), '60:01 /mi');
+    assert.equal(formatChartValue(299.8, { kind: 'pace-seconds', unit: 'min/km' }), '5:00 min/km');
+    assert.equal(formatChartValue(3601, { kind: 'pace-seconds', unit: 'min/mi' }), '60:01 min/mi');
     assert.equal(formatChartValue(1.25, { decimals: 1, unit: 'h' }), '1.3 h');
 });
 
