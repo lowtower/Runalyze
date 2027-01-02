@@ -370,7 +370,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
     private function assertWidgetAssets(Crawler $page, bool $hasMap): void
     {
         $this->assertCount(0, $page->filter('[data-runalyze-bootstrap], [data-runalyze-request-progress]'));
-        if (!$hasMap) {
+        if (! $hasMap) {
             $this->assertCount(0, $page->filter('[data-runalyze-options], script[src], link[rel="modulepreload"]'));
 
             return;
