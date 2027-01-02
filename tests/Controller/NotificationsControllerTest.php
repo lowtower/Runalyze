@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Component\Account\TimezoneIds;
 use App\Component\Notifications\Message\TemplateBasedMessage;
 use App\Entity\Account;
 use App\Entity\Notification;
 use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
@@ -75,5 +78,27 @@ final class NotificationsControllerTest extends AbstractFixturesAwareWebTestCase
             ->getRepository(Notification::class)
             ->findAllFor($this->Account);
         $this->assertCount(2, $notifications);
+    }
+
+    #[TestWith(['en', 'America/New_York', '2023-11-14T17:13:20-05:00', "Nov 14, 2023, 5:13\u{202F}PM"])]
+    #[TestWith(['de', 'Europe/Berlin', '2023-11-14T23:13:20+01:00', '14. Nov. 2023, 23:13'])]
+    public function testNotificationTimeUsesTheAccountLanguageAndTimezone(string $language, string $timezone, string $datetime, string $label): void
+    {
+        $this->Account->setLanguage($language)->setTimezone(TimezoneIds::idOf($timezone));
+        $this->persistNotificationFor($this->Account);
+
+        $this->loginClient($this->Client, $this->Account, 'default');
+        $session = $this->Client->getSession();
+        $this->assertInstanceOf(SessionInterface::class, $session);
+        $session->set('_locale', $language);
+        $session->save();
+        $crawler = $this->Client->request('GET', '/notifications');
+
+        $this->assertStatusCode(200, $this->Client);
+        $time = $crawler->filter('#full-notifications-list time');
+        $this->assertCount(1, $time);
+        $this->assertSame($datetime, $time->attr('datetime'));
+        $this->assertSame($label, $time->text(null, false));
+        $this->assertCount(0, $crawler->filter('relative-time'));
     }
 }

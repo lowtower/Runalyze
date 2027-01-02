@@ -1206,16 +1206,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(typeof runtime.Overlay, 'undefined', 'Retired overlay runtime');
 
         equal(typeof window.Pace, 'undefined', 'Retired Pace library is absent');
-        const time = document.createElement('relative-time');
-        time.lang = 'en';
-        time.setAttribute('tense', 'past');
-        time.textContent = 'Original time';
-        time.setAttribute('datetime', new Date(Date.now() - 5 * 60000).toISOString());
+        equal(typeof customElements.get('relative-time'), 'undefined', 'Retired relative-time element is absent');
+        const time = document.createElement('time');
+        time.dateTime = '2023-11-14T17:13:20-05:00';
+        time.textContent = 'Nov 14, 2023, 5:13 PM';
         document.body.append(time);
-        await customElements.whenDefined('relative-time');
-        await time.updateComplete;
-        equal(time.shadowRoot.textContent, '5 minutes ago', 'Relative time rendered');
-        time.remove();
 
         equal(typeof window.Geohash, 'undefined', 'Retired Geohash library is absent');
         equal(typeof window.ifvisible, 'undefined', 'Retired visibility library is absent');
@@ -1243,6 +1238,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(selectElements('#target').some(element => element.classList.contains('loading')), false, 'Loading state cleared');
         equal(initCount, 1, 'AJAX does not repeat initialization');
         equal(loadCount, 2, 'AJAX refreshes the page controls');
+        equal(time.dateTime, '2023-11-14T17:13:20-05:00', 'Native notification timestamp retains its date');
+        equal(time.textContent, 'Nov 14, 2023, 5:13 PM', 'Native timestamp needs no script');
         equal(window.fixtureApp, runtime, 'Runtime identity after AJAX');
         equal(typeof window.jQuery, 'undefined', 'Retired jQuery stays absent');
         equal(typeof window.$, 'undefined', 'Retired alias stays absent');

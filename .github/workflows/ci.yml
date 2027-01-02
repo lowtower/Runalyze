@@ -399,7 +399,7 @@ jobs:
           assert.equal(dependencies.leaflet, '1.9.4');
           assert.ok(!dependencies.tablesorter, 'Retired Tablesorter dependency remains');
           assert.ok(!packages['node_modules/tablesorter'], 'Retired Tablesorter lockfile entry remains');
-          for (const name of ['bootstrap', '@popperjs/core', 'jquery']) {
+          for (const name of ['bootstrap', '@popperjs/core', 'jquery', '@github/relative-time-element']) {
               assert.ok(!dependencies[name], 'Retired dependency remains: ' + name);
               assert.ok(!packages['node_modules/' + name], 'Retired lockfile entry remains: ' + name);
           }
@@ -407,6 +407,13 @@ jobs:
           NODE
           test ! -e node_modules/jquery
           test ! -e assets/runtime/jquery.js
+          test ! -e node_modules/@github/relative-time-element
+          test ! -e assets/runtime-maps-and-vendors.js
+          test ! -e assets/runtime/vendor-utilities.js
+          if git grep -IlE 'relative-time-element|<relative-time' -- assets templates src plugins; then
+            echo 'References to the retired relative-time element remain.' >&2
+            exit 1
+          fi
           test ! -e public/vendor/jquery
           if git grep -IlEi 'vendor/jquery/|window\.jQuery|window\.\$[[:space:]]*=|from .*jquery|runtime/jquery\.js' -- src inc plugins templates assets scripts; then
             echo 'References to the retired jQuery runtime remain.' >&2
@@ -482,10 +489,10 @@ jobs:
           const licenses = require('./public/build/third-party-licenses.json');
           const notices = require('./public/build/third-party-notices.json');
           const lock = require('./package-lock.json');
-          assert.ok(![...licenses, ...notices].some(entry => ['bootstrap', '@popperjs/core', 'jquery'].includes(entry.name)),
-              'Retired Bootstrap, Popper or jQuery license remains in the build');
+          assert.ok(![...licenses, ...notices].some(entry => ['bootstrap', '@popperjs/core', 'jquery', '@github/relative-time-element'].includes(entry.name)),
+              'Retired browser dependency license remains in the build');
           for (const [path, metadata] of Object.entries(lock.packages)) {
-              if (!/^node_modules\/(d3-[^/]+|echarts|zrender|tslib|internmap|ml-regression-polynomial|@github\/relative-time-element|@uppy\/[^/]+|@transloadit\/prettier-bytes|lodash)$/.test(path)) {
+              if (!/^node_modules\/(d3-[^/]+|echarts|zrender|tslib|internmap|ml-regression-polynomial|@uppy\/[^/]+|@transloadit\/prettier-bytes|lodash)$/.test(path)) {
                   continue;
               }
               const name = path.slice('node_modules/'.length);

@@ -40,7 +40,7 @@ The build configuration, Playwright and shell tests run separately.
 | `assets/runtime-full.js` | Registers the feature and chart lifecycles directly and bootstraps marked pages after the document is ready. The legacy adapter directory and global Feature adapter are gone. |
 | `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Native DOM events handle select-all/none, activity type filters, date ranges, row ordering, checkbox visibility, and import row selection. Search pagination submits the existing form through the browser. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. The map loader imports the module when a declarative map is present. |
-| `assets/runtime-maps-and-vendors.js` | The relative time element. Notification polling uses the Page Visibility API. |
+| `templates/notifications.html.twig` | Native time elements show the account-localized timestamp. Notification polling uses the Page Visibility API; the list no longer needs a date-formatting library. |
 | `assets/modules/application-lifecycle.mjs` | Registers the dashboard, forms, editor, notifications, settings and charts. Sport zone controls and settings fieldsets use native DOM events; the sport-specific global adapter is removed. Password reveal and registration time zone detection only need browser APIs. |
 | `assets/modules/charts/` | Trend analysis imports polynomial regression only after a successful form response. The renderer imports ECharts. The two plot views share D3 array, axis, scale, color, selection and shape modules. |
 
@@ -684,3 +684,26 @@ Compared with develop `ec88d1e3` using Node 22.23.5 (gzip 6, Brotli 5):
 
 The initial runtime still requires one script request. The registration
 entry and CSS remain byte-identical.
+
+## Native notification timestamps
+
+Only the full notification list used the relative-time custom element, but the
+package was included in the initial runtime of every authenticated page.
+Render an HTML time element with a machine-readable timestamp and the existing
+localized date formatter in the account's timezone. The displayed value is
+the exact localized date and time instead of a continuously updated relative
+label. It is readable without JavaScript and wraps within the notification row.
+The two now-unused runtime entry adapters, npm package and license entry are
+removed. The notification polling and read actions remain unchanged.
+
+Compared with develop `b1881705` (including the explicit application lifecycle)
+using Node 22.23.5 (gzip 6, Brotli 5):
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 95153 | 30914 | 29471 |
+| runtime-full (after) | 71270 | 23777 | 22597 |
+
+The initial runtime shrinks by 23,883 bytes (25.1%) raw, 7,137 gzip and
+6,874 Brotli. No initial request is added. The stylesheet grows by 30 raw
+bytes for the responsive timestamp width.
