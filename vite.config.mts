@@ -12,6 +12,18 @@ const initialJavaScriptBudgets = {
     'runtime-full': { bytes: 55000, gzip: 18500 },
 };
 
+// Additional bytes on first use, after the page entry and its static imports.
+const lazyJavaScriptBudgets = {
+    'activity-form': { bytes: 14500, gzip: 5900 },
+    'climb-score-view': { bytes: 74000, gzip: 25000 },
+    maps: { bytes: 165000, gzip: 49000 },
+    'multi-select': { bytes: 44500, gzip: 15700 },
+    'race-performance-chart-view': { bytes: 75000, gzip: 25000 },
+    renderer: { bytes: 665000, gzip: 222000 },
+    trend: { bytes: 62000, gzip: 15500 },
+    upload: { bytes: 52000, gzip: 17500 },
+};
+
 export default defineConfig({
     input: {
         registration: './assets/registration.js',
@@ -56,6 +68,9 @@ export default defineConfig({
                     if (chunk.type !== 'chunk') {
                         continue;
                     }
+                    if (chunk.isDynamicEntry && !Object.hasOwn(lazyJavaScriptBudgets, chunk.name)) {
+                        this.error('Missing JavaScript budget for dynamic entry: ' + chunk.name);
+                    }
                     const bytes = Buffer.from(chunk.code);
                     const size = {
                         chunk: chunk.name,
@@ -74,21 +89,31 @@ export default defineConfig({
                 console.log('JavaScript sizes in bytes (gzip 6, Brotli 5)');
                 console.table(sizes);
 
-                for (const [name, budget] of Object.entries(initialJavaScriptBudgets)) {
+                const totals = [];
+                const checkBudget = (
+                    name: string,
+                    budget: { bytes: number; gzip: number },
+                    page?: { name: string; files: Set<string> }
+                ) => {
                     const entry = Object.values(bundle).find(chunk =>
-                        chunk.type === 'chunk' && chunk.isEntry && chunk.name === name
+                        chunk.type === 'chunk' && chunk.name === name && (page ? chunk.isDynamicEntry : chunk.isEntry)
                     );
                     if (!entry) {
-                        this.error('Missing JavaScript entry: ' + name);
+                        this.error('Missing ' + (page ? 'dynamic' : 'initial') + ' JavaScript entry: ' + name);
+                    }
+                    if (page?.files.has(entry.fileName)) {
+                        this.error(`${name} must load on demand in ${page.name}`);
                     }
                     const files = new Set([entry.fileName]);
                     let bytes = 0;
                     let gzip = 0;
                     for (const file of files) {
+                        if (page?.files.has(file)) continue;
+
                         const chunk = bundle[file];
                         const size = measurements.get(file);
                         if (!size || chunk?.type !== 'chunk') {
-                            this.error('Cannot measure initial JavaScript: ' + file);
+                            this.error('Cannot measure JavaScript: ' + file);
                         }
                         bytes += size.bytes;
                         gzip += size.gzip;
@@ -96,11 +121,24 @@ export default defineConfig({
                             files.add(dependency);
                         }
                     }
+                    const scenario = page ? page.name + ' + ' + name : name;
+                    totals.push({ scenario, bytes, limit: budget.bytes, gzip, gzipLimit: budget.gzip });
                     if (bytes > budget.bytes || gzip > budget.gzip) {
-                        this.error(`Initial JavaScript budget exceeded for ${name}: `
+                        this.error(`JavaScript budget exceeded for ${scenario}: `
                             + `${bytes}/${budget.bytes} bytes, ${gzip}/${budget.gzip} gzip bytes`);
                     }
+                    return { name, files };
+                };
+
+                const initial = Object.fromEntries(Object.entries(initialJavaScriptBudgets).map(
+                    ([name, budget]) => [name, checkBudget(name, budget)]
+                ));
+                for (const [name, budget] of Object.entries(lazyJavaScriptBudgets)) {
+                    checkBudget(name, budget, initial['runtime-full']);
                 }
+                checkBudget('maps', lazyJavaScriptBudgets.maps, initial.widget);
+                console.log('Initial or additional JavaScript bytes per feature');
+                console.table(totals);
             },
         },
         {

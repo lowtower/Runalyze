@@ -1,8 +1,8 @@
-import { createFormatter } from '../../modules/formatter.mjs';
-import * as d3 from '../../modules/charts/d3-runtime.mjs';
-import { drawBestResultAnnotation } from '../../modules/charts/race-performance-annotation.mjs';
-import { createD3Plot } from '../../modules/charts/d3-plot.mjs';
-import { prepareRaceResults, bestRacePerDistance, prepareAgeStandards, filterRaceResults, closestRaceDistance } from '../../modules/charts/race-performance-data.mjs';
+import { createFormatter } from '../formatter.mjs';
+import * as d3 from './d3-runtime.mjs';
+import { drawBestResultAnnotation } from './race-performance-annotation.mjs';
+import { createD3Plot } from './d3-plot.mjs';
+import { prepareRaceResults, bestRacePerDistance, prepareAgeStandards, filterRaceResults, closestRaceDistance } from './race-performance-data.mjs';
 
 export function renderRacePerformance(root, raceData, options) {
     const plotElement = root.querySelector('[data-runalyze-race-plot]');

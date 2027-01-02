@@ -1,9 +1,9 @@
-import * as d3 from '../../modules/charts/d3-runtime.mjs';
-import { secondsToString } from '../../modules/common.mjs';
-import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../modules/charts/climb-profile.mjs';
-import { createD3Plot } from '../../modules/charts/d3-plot.mjs';
-import { createClimbUnitSystem } from '../../modules/charts/climb-units.mjs';
-import { calculateClimbScore } from '../../modules/charts/climb-score.mjs';
+import * as d3 from './d3-runtime.mjs';
+import { secondsToString } from '../common.mjs';
+import { prepareClimbProfile, climbDuration, climbProfileSegments } from './climb-profile.mjs';
+import { createD3Plot } from './d3-plot.mjs';
+import { createClimbUnitSystem } from './climb-units.mjs';
+import { calculateClimbScore } from './climb-score.mjs';
 
 const plotHeight = 200;
 
