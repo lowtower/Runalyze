@@ -1,6 +1,5 @@
 // Complete application runtime entry.
 import { fragmentLoader, runalyze, training } from './runtime-base.js';
-import './runtime-maps-and-vendors.js';
 import { createFeature } from './modules/feature.mjs';
 import { registerApplicationLifecycle } from './modules/application-lifecycle.mjs';
 import { registerPageBootstrap } from './modules/page-bootstrap.mjs';
