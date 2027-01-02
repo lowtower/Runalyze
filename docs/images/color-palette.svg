@@ -66,9 +66,9 @@
 <rect x="162.66666666666669" y="690" width="49.333333333333336" height="56" rx="10" fill="#0695a6" stroke="#6f7da3" stroke-opacity="0.5"/>
 <text x="162.66666666666669" y="763" font-size="12" font-weight="600" fill="#0b1538">chart-3</text>
 <text x="162.66666666666669" y="778" font-size="12" fill="#4c5877">#0695A6</text>
-<rect x="224.0" y="690" width="49.333333333333336" height="56" rx="10" fill="#813faa" stroke="#6f7da3" stroke-opacity="0.5"/>
+<rect x="224.0" y="690" width="49.333333333333336" height="56" rx="10" fill="#8a1f66" stroke="#6f7da3" stroke-opacity="0.5"/>
 <text x="224.0" y="763" font-size="12" font-weight="600" fill="#0b1538">chart-4</text>
-<text x="224.0" y="778" font-size="12" fill="#4c5877">#813FAA</text>
+<text x="224.0" y="778" font-size="12" fill="#4c5877">#8A1F66</text>
 <rect x="285.33333333333337" y="690" width="49.333333333333336" height="56" rx="10" fill="#c2d4fd" stroke="#6f7da3" stroke-opacity="0.5"/>
 <text x="285.33333333333337" y="763" font-size="12" font-weight="600" fill="#0b1538">zone-1</text>
 <text x="285.33333333333337" y="778" font-size="12" fill="#4c5877">#C2D4FD</text>
@@ -152,9 +152,9 @@
 <rect x="162.66666666666669" y="690" width="49.333333333333336" height="56" rx="10" fill="#17b0be" stroke="#6f7da3" stroke-opacity="0.5"/>
 <text x="162.66666666666669" y="763" font-size="12" font-weight="600" fill="#eef3ff">chart-3</text>
 <text x="162.66666666666669" y="778" font-size="12" fill="#aebbdf">#17B0BE</text>
-<rect x="224.0" y="690" width="49.333333333333336" height="56" rx="10" fill="#a655d0" stroke="#6f7da3" stroke-opacity="0.5"/>
+<rect x="224.0" y="690" width="49.333333333333336" height="56" rx="10" fill="#b9549b" stroke="#6f7da3" stroke-opacity="0.5"/>
 <text x="224.0" y="763" font-size="12" font-weight="600" fill="#eef3ff">chart-4</text>
-<text x="224.0" y="778" font-size="12" fill="#aebbdf">#A655D0</text>
+<text x="224.0" y="778" font-size="12" fill="#aebbdf">#B9549B</text>
 <rect x="285.33333333333337" y="690" width="49.333333333333336" height="56" rx="10" fill="#1f3fb8" stroke="#6f7da3" stroke-opacity="0.5"/>
 <text x="285.33333333333337" y="763" font-size="12" font-weight="600" fill="#eef3ff">zone-1</text>
 <text x="285.33333333333337" y="778" font-size="12" fill="#aebbdf">#1F3FB8</text>

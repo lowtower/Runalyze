@@ -68,7 +68,7 @@ final readonly class TemperatureChartFactory
             ],
         ]], [[
             'name' => $this->translator->trans('Temperature'),
-            'color' => ChartColor::Purple,
+            'color' => ChartColor::Berry,
             'smooth' => $smooth,
             'data' => $points,
             'markings' => [[

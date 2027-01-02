@@ -102,7 +102,7 @@
 [class*="fa-"].link { cursor: pointer; }
 [class*="fa-"].plus { color: var(--color-success); }
 [class*="fa-"].minus { color: var(--color-error); }
-[class*="fa-"].unimportant { opacity: 0.5; }
+[class*="fa-"].unimportant { opacity: 0.75; }
 .fa-rotate-45 { transform: rotate(45deg); }
 
 .vo2max-icon {
