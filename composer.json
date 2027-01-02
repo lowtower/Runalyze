@@ -28,7 +28,7 @@
         "maennchen/zipstream-php": "^3.2",
         "monolog/monolog": "^3.14",
         "psr/cache": "^3.0",
-        "runalyze/age-grade": "v2.2.0",
+        "runalyze/age-grade": "2025.1.0",
         "runalyze/common": "v4.4.0",
         "runalyze/devices": "v0.5.31",
         "runalyze/glossary": "dev-main",
@@ -133,12 +133,12 @@
             "type": "package",
             "package": {
                 "name": "runalyze/age-grade",
-                "version": "v2.2.0",
-                "license": "MIT",
+                "version": "2025.1.0",
+                "license": "MIT AND CC0-1.0 AND CC-BY-4.0",
                 "source": {
                     "url": "https://github.com/lowtower/Runalyze_age-grade.git",
                     "type": "git",
-                    "reference": "e1ae8f3e9ad928e3c7a8518a8b6a8c6d5d3cffe8"
+                    "reference": "222a8a0388220c6b0ec7a0ebf4d1022151b8cee7"
                 }
             }
         },

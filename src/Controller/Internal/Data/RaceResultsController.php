@@ -10,6 +10,7 @@ use App\Entity\Account;
 use App\Repository\PluginConfRepository;
 use App\Repository\RaceresultRepository;
 use App\Services\Activity\AgeGradeLookup;
+use Runalyze\AgeGrade\AgeGrade;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -44,12 +45,11 @@ class RaceResultsController extends AbstractController
         foreach ($races as $race) {
             $dateTime = new LocalTime($race['time']);
             $distance = $race['officialDistance'];
-            $seconds = (int) $race['officialTime'];
-            $ageGrade = $distance === null || $seconds < 1 ? null : $ageGradeLookup->getAgeGrade(
+            $ageGrade = $ageGradeLookup->getAgeGrade(
                 $distance,
-                $seconds,
-                (int) $dateTime->diff($now)
-                    ->format('%y')
+                $race['officialTime'],
+                (int) $now->format('Y') - (int) $dateTime->format('Y'),
+                $race['isTrack']
             );
 
             $result[] = [
@@ -69,6 +69,7 @@ class RaceResultsController extends AbstractController
                 'vo2max_by_time' => $race['vo2maxByTime'],
                 'vo2max_with_elevation' => $race['vo2maxWithElevation'],
                 'age_grade' => $ageGrade?->getPerformance(),
+                'age_grade_source' => $ageGrade instanceof AgeGrade ? $ageGradeLookup->getSourceLabel($distance, $race['isTrack']) : null,
                 'is_fun' => in_array($race['activityId'], $funIds),
             ];
         }

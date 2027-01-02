@@ -28,6 +28,7 @@ use DOMXPath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\MaleTable;
+use Runalyze\AgeGrade\Table\MaleTrackTable;
 use Symfony\Component\DomCrawler\Crawler;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
@@ -262,6 +263,26 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                     $this->assertCount(0, $freshPage->filter('meta[name="runalyze-panel-write-token"]'));
                     $this->assertStringContainsString($expectedAgeGrade, $freshPage->text());
                 }
+                $db->update($this->databasePrefix . 'raceresult', [
+                    'official_distance' => 0.1,
+                    'official_time' => 12.75,
+                ], [
+                    'activity_id' => $activity->getId(),
+                    'accountid' => $this->Account->getId(),
+                ]);
+                $freshPage = $this->requestAsVisitor('/shared/' . $hash, 'UTC');
+                $shortGrade = new MaleTrackTable()->getAgeGrade(50, 0.1, 12.75);
+                $this->assertStringContainsString('Age grade: ' . number_format(100 * $shortGrade->getPerformance(), 2) . ' %', $freshPage->text());
+                $db->update($this->databasePrefix . 'raceresult', [
+                    'official_distance' => 201.0,
+                ], [
+                    'activity_id' => $activity->getId(),
+                    'accountid' => $this->Account->getId(),
+                ]);
+                $freshPage = $this->requestAsVisitor('/shared/' . $hash, 'UTC');
+                $notes = $freshPage->filter('#training-view-tabbed-misc-notes')->text();
+                $this->assertStringContainsString('Official distance', $notes);
+                $this->assertStringNotContainsString('Age grade', $notes);
             }
         } finally {
             if ($db->isTransactionActive()) {
