@@ -827,3 +827,33 @@ entries share the options and loader chunk. Climb unit formatting moves
 to the lazy climb renderer so the full entry no longer needs chart
 formatters at startup. A widget with a loaded map requests five JavaScript
 files instead of two.
+
+## JavaScript loaded on first use
+
+The production build also checks every dynamic entry against a raw and a
+gzip limit. Each row assumes the page entry and its static dependencies
+are already loaded. The build counts the feature and its static imports
+once, excluding those already on the page. It checks maps separately
+after both the full entry and the widget. Nested dynamic imports have
+their own budgets.
+
+| Feature | Additional raw | Raw limit | Additional gzip | gzip limit |
+| --- | ---: | ---: | ---: | ---: |
+| activity-form | 13585 | 14500 | 5572 | 5900 |
+| climb-score-view | 70872 | 74000 | 23774 | 25000 |
+| maps (full entry or widget) | 160828 | 165000 | 47547 | 49000 |
+| multi-select | 42846 | 44500 | 15080 | 15700 |
+| race-performance-chart-view | 72633 | 75000 | 23817 | 25000 |
+| renderer (ECharts) | 653362 | 665000 | 217323 | 222000 |
+| trend | 59702 | 62000 | 14842 | 15500 |
+| upload | 50146 | 52000 | 16821 | 17500 |
+
+Measured with Node 22.23.5 and gzip level 6. The limits allow approximately
+2–7% growth over this build. Add a budget when introducing a dynamic entry.
+If an import becomes eager, review the impact on startup before removing
+its budget.
+
+The two D3 views live alongside their lifecycle modules in
+`assets/modules/charts/`. Their rows each include the shared D3 code.
+Adding the rows together would double-count that code on pages that use
+both views. The browser tests check that D3 loads once and only on demand.

@@ -58,7 +58,7 @@ export function createRacePerformanceInitializer({ root = document, render, requ
     };
 }
 
-export function registerRacePerformanceLifecycle({ loadRenderer = () => import('../../js/views/race-performance-chart-view.js') } = {}) {
+export function registerRacePerformanceLifecycle({ loadRenderer = () => import('./race-performance-chart-view.mjs') } = {}) {
     const initialize = createRacePerformanceInitializer({
         render: async (element, races, options, signal) => {
             const { renderRacePerformance } = await loadRenderer();
