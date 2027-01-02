@@ -4,7 +4,6 @@ import { editedRunTitle, expect, requestFixtureFragment, signIn, test, waitForAp
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
-    await page.waitForURL('**/dashboard');
     await waitForApplication(page);
 });
 

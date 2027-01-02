@@ -1,4 +1,4 @@
-import { editedRunTitle, expect, signIn, test, waitForApplication } from './support.mjs';
+import { editedRunTitle, expect, signIn, submitLogin, test, waitForApplication } from './support.mjs';
 
 const activityFile = 'tests/testfiles/fit/Fenix-2.fit';
 const today = new Date().toISOString().slice(0, 10);
@@ -6,14 +6,13 @@ const today = new Date().toISOString().slice(0, 10);
 test.describe.configure({ mode: 'serial' });
 
 test('rejects a wrong password', async ({ page }) => {
-    await signIn(page, 'wrong-password');
+    await submitLogin(page, 'wrong-password');
 
     await expect(page.getByText('Invalid credentials.')).toBeVisible();
 });
 
 test('imports an activity file', async ({ page }) => {
     await signIn(page);
-    await page.waitForURL('**/dashboard');
     await waitForApplication(page);
     await page.locator('#headline a[href$="/activity/upload"]').click();
     await expect(page).toHaveURL(/\/activity\/upload$/);
@@ -33,7 +32,6 @@ test('imports an activity file', async ({ page }) => {
 
 test('shows and edits the activity', async ({ page }) => {
     await signIn(page);
-    await page.waitForURL('**/dashboard');
     await waitForApplication(page);
     await page.locator('#data-browser tr.training').getByText('Imported run').click();
     await expect(page.locator('#statistics-inner h1')).toBeVisible();
@@ -57,7 +55,6 @@ test('shows and edits the activity', async ({ page }) => {
 
 test('creates a backup in the background', async ({ page }) => {
     await signIn(page);
-    await page.waitForURL('**/dashboard');
     await waitForApplication(page);
     await page.goto('/tools/backup');
     await waitForApplication(page);

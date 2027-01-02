@@ -16,7 +16,6 @@ const answerOf = async (page, address) => {
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
-    await page.waitForURL('**/dashboard');
 });
 
 test('the panels are accessible', async ({ page }) => {
