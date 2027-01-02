@@ -253,6 +253,49 @@ test('registry waits for visibility, reuses instances and disposes detached elem
     assert.equal(observed.size, 0);
 });
 
+test('failed chart updates release their instance and leave other charts usable', () => {
+    let notify;
+    const errors = [];
+    const disposed = [];
+    const ownerDocument = { defaultView: { getComputedStyle: () => ({ getPropertyValue: () => 'blue' }) } };
+    const element = { clientWidth: 400, clientHeight: 200, isConnected: true, ownerDocument };
+    const neighbor = { ...element, id: 'neighbor' };
+    const failure = new Error('Renderer unavailable');
+    let failOnCreate = false;
+    const registry = createChartRegistry({
+        ResizeObserverClass: class {
+            constructor(callback) { notify = callback; }
+            observe() {}
+            unobserve() {}
+        },
+        onError: (error, target) => errors.push([error, target]),
+        createChart(target) {
+            if (target === element && failOnCreate) throw failure;
+            return {
+                resize() { if (target === element) throw failure; },
+                dispose() { disposed.push(target); }
+            };
+        }
+    });
+    registry.mount(element, specification);
+    const original = registry.mount(neighbor, specification);
+    notify([{ target: element }, { target: neighbor }]);
+    assert.equal(registry.get(element), null);
+    assert.deepEqual(disposed, [element]);
+    assert.deepEqual(errors, [[failure, element]]);
+    assert.equal(registry.get(neighbor), original);
+
+    registry.mount(element, specification);
+    registry.remove(neighbor);
+    const beforeThemeChange = registry.mount(neighbor, specification);
+    failOnCreate = true;
+    registry.recolor();
+    assert.equal(registry.get(element), null);
+    assert.deepEqual(errors, [[failure, element], [failure, element]]);
+    assert.ok(registry.get(neighbor));
+    assert.notEqual(registry.get(neighbor), beforeThemeChange);
+});
+
 test('maps categorical training-time bars without escaping series names or dropping zero values', () => {
     const options = buildChartOptions({
         xAxis: { type: 'category', categories: ['Mon', 'Tue'] },

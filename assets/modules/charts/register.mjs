@@ -1,3 +1,4 @@
+import { showChartError } from './error.mjs';
 import { registerAnalysisForms } from './analysis-form.mjs';
 import { registerRacePerformanceLifecycle } from './race-performance-lifecycle.mjs';
 import { registerClimbScoreLifecycle } from './climb-score-lifecycle.mjs';
@@ -35,22 +36,12 @@ export function registerChartLifecycle(getLeaflet) {
     });
 
     const selector = '[data-runalyze-chart]';
-    const reported = new WeakSet();
     let loading;
     let failed = false;
 
     function showErrors() {
         for (const element of document.querySelectorAll(selector)) {
-            if (reported.has(element)) {
-                continue;
-            }
-
-            reported.add(element);
-            element.classList.remove('loading');
-            element.style.height = 'auto';
-            element.setAttribute('role', 'alert');
-            element.removeAttribute('aria-label');
-            element.textContent = element.dataset.runalyzeChartError || 'There is an unknown problem with this plot.';
+            showChartError(element);
         }
     }
 

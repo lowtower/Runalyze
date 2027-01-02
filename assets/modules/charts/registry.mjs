@@ -1,10 +1,11 @@
+import { reportChartError } from './error.mjs';
 import { buildChartOptions } from './specification.mjs';
 import { themeColor } from './theme.mjs';
 
 export function createChartRegistry({
     createChart,
     connectControls = () => () => {},
-    onError = error => console.error(error),
+    onError = reportChartError,
     ResizeObserverClass = globalThis.ResizeObserver
 }) {
     const entries = new Map();
@@ -34,7 +35,7 @@ export function createChartRegistry({
                     update(target);
                 } catch (error) {
                     remove(target);
-                    onError(error);
+                    onError(error, target);
                 }
             }
         }
@@ -87,7 +88,11 @@ export function createChartRegistry({
     function recolor() {
         for (const [element, { specification }] of [...entries]) {
             remove(element);
-            mount(element, specification);
+            try {
+                mount(element, specification);
+            } catch (error) {
+                onError(error, element);
+            }
         }
     }
 
