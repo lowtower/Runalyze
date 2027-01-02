@@ -16,6 +16,7 @@ export function createClimbScoreInitializer({ root = document, render, onError =
         try {
             const data = JSON.parse(element.getAttribute('data-runalyze-climb-score'));
             const stream = {
+                climbs: data.climbs,
                 distance: data.distance,
                 time: data.time,
                 elevation: data.elevation.map(value => Number.isFinite(value) ? value / 1000 : null)

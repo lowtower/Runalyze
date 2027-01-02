@@ -3,7 +3,6 @@ import { secondsToString } from '../common.mjs';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from './climb-profile.mjs';
 import { createD3Plot } from './d3-plot.mjs';
 import { createClimbUnitSystem } from './climb-units.mjs';
-import { calculateClimbScore } from './climb-score.mjs';
 
 const plotHeight = 200;
 
@@ -30,21 +29,15 @@ export function renderClimbScore(stream, units, errorMessage, root = document) {
         return;
     }
     const { raw: untransformedData, display: data, times } = profile;
-    const score = calculateClimbScore(untransformedData);
-    const hillScore = score.totalScore.weightedSumClimbs;
-
-    const progress = root.querySelector('[id="hill-score-progress"]');
-    progress.style.setProperty('--d-value', String(Math.min(100, hillScore * 10)));
-    progress.setAttribute('aria-valuenow', hillScore.toFixed(1));
-    progress.textContent = hillScore.toFixed(1);
-
-    root.querySelector('[data-climb-hilly]').textContent = score.percentageHilly.toFixed(0) + ' %';
-    root.querySelector('[data-climb-flat]').textContent = score.percentageFlat.toFixed(0) + ' %';
-    root.querySelector('[data-climb-ratio]').value = score.percentageHilly;
+    const { climbs } = stream;
+    if (!Array.isArray(climbs)) {
+        showError(plotElement);
+        return;
+    }
 
     const list = root.querySelector('[id="climb-list"]');
     const template = root.querySelector('template[data-climb-template]');
-    const climbMark = index => plotElement.querySelectorAll('.climb')[index];
+    const marks = [];
     const { formatter, transformer } = unitSystem;
 
     const renderProfile = (element, climb) => {
@@ -86,7 +79,7 @@ export function renderClimbScore(stream, units, errorMessage, root = document) {
         }
     };
 
-    const rows = score.climbs.map((climb, index) => {
+    const rows = climbs.map((climb, index) => {
         const duration = climbDuration(times, climb);
         const values = {
             start: formatter.distance(transformer.distance(climb.distanceStart)),
@@ -106,13 +99,17 @@ export function renderClimbScore(stream, units, errorMessage, root = document) {
         const details = row.querySelector('details');
         const profileElement = row.querySelector('[data-climb-profile]');
         details.addEventListener('toggle', () => {
-            climbMark(index)?.classList.toggle('clicked', details.open);
+            marks[index]?.classList.toggle('clicked', details.open);
             if (details.open && !profileElement.hasChildNodes()) {
                 renderProfile(profileElement, climb);
             }
         });
-        row.addEventListener('mouseenter', () => climbMark(index)?.classList.add('hover'));
-        row.addEventListener('mouseleave', () => climbMark(index)?.classList.remove('hover'));
+        for (const event of ['mouseenter', 'focusin']) {
+            row.addEventListener(event, () => marks[index]?.classList.add('hover'));
+        }
+        for (const event of ['mouseleave', 'focusout']) {
+            row.addEventListener(event, () => marks[index]?.classList.remove('hover'));
+        }
         return row;
     });
     list.replaceChildren(...rows);
@@ -136,10 +133,12 @@ export function renderClimbScore(stream, units, errorMessage, root = document) {
 
         const climbArea = plot.svg().append('g');
 
-        score.climbs.forEach((climb, index) => {
+        climbs.forEach((climb, index) => {
             const start = data[climb.indexStart];
             const end = data[climb.indexEnd];
             const group = climbArea.append('g').attr('class', 'climb');
+            marks.push(group.node());
+            group.on('click', () => rows[index].querySelector('summary').click());
             const badge = group.append('g').attr('class', 'climb-badge')
                 .attr('transform', 'translate(' + plot.xMap(end) + ',' + (plot.yMap(end) - 10) + ')');
 

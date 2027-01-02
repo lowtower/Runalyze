@@ -27,9 +27,9 @@ class FietsIndex
 
     /**
      * @param array<array{float, float}> $distancesAndGradients [[km, gradient in 0.00 .. 1.00], ...]
-     * @param int $altitudeAtTop [m]
+     * @param float $altitudeAtTop [m]
      */
-    public function getScoreForProfile(array $distancesAndGradients, int $altitudeAtTop = 0): float
+    public function getScoreForProfile(array $distancesAndGradients, float $altitudeAtTop = 0.0): float
     {
         $score = 0.0;
 
@@ -40,7 +40,7 @@ class FietsIndex
         return $this->addScoreForAltitude($score, $altitudeAtTop);
     }
 
-    private function addScoreForAltitude(float $score, int $altitudeAtTop): float
+    private function addScoreForAltitude(float $score, float $altitudeAtTop): float
     {
         return min($score + max(0, ($altitudeAtTop - 1000) / 1000), 1.5 * $score);
     }
