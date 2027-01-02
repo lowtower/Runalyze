@@ -7,6 +7,8 @@ from pathlib import Path
 
 from native_dom_fixture import DOM_HELPERS
 
+from stylesheet_browser_fixture import application_script
+
 ROOT = Path(__file__).resolve().parents[2]
 
 FIXTURE = """
@@ -129,7 +131,7 @@ try {
     const readAll = selectElements('#full-notifications-list .read-all-notifications-link');
 
     changeElements(menuItem(11).flatMap(element => selectElements('a', element)), element => element.setAttribute('data-size', 'big')).at(0).click();
-    equal(typeof Runalyze.Overlay, 'undefined');
+    equal(typeof fixtureApp.Overlay, 'undefined');
     equal(window.location.hash, '');
     check(0, '11');
     equal(menuItem(11).some(element => element.classList.contains('is-new')), true);
@@ -178,7 +180,7 @@ try {
     equal(pollRequests, 2);
     listItem(21).flatMap(element => selectElements('a', element)).at(0).click();
     check(4, '21');
-    equal(typeof Runalyze.Overlay, 'undefined');
+    equal(typeof fixtureApp.Overlay, 'undefined');
     equal(window.location.hash, '#activity-11');
     equal(listItem(21).some(element => element.classList.contains('is-new')), true);
     pendingWrites.shift().resolve();
@@ -348,7 +350,7 @@ try {
     const nativeReadIndex = requests.length;
     menuItem(36).flatMap(element => selectElements('a', element)).at(0).click();
     check(nativeReadIndex, '36');
-    equal(typeof Runalyze.Overlay, 'undefined');
+    equal(typeof fixtureApp.Overlay, 'undefined');
     pendingWrites.shift().resolve();
     await flush();
     equal(window.location.hash, '#native-tools');
@@ -368,7 +370,7 @@ def main():
     scripts = manifest["entryPoints"]["runtime-full"]["js"]
     assert scripts
     tags = "".join(
-        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        application_script((ROOT / "public" / path.lstrip("/")).as_uri())
         for path in scripts
     )
     module = (ROOT / "assets/modules/notifications.mjs").as_uri()
@@ -456,27 +458,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         const menu = changeElements(selectElements('#new-notifications-menu'), element => element.remove());
         const list = changeElements(selectElements('#full-notifications-list'), element => element.remove());
         const listMarkup = list[0].outerHTML;
-        Runalyze.init();
+        fixtureApp.init();
         equal(registrations, 0);
         equal(polls, 0);
 
         placeElements(menu, 'body', false);
         changeElements(placeElements(parseMarkup('<div id="notification-page"></div>'), 'body', false), element => element.append(...fixtureContent(list)));
-        Runalyze.reinit();
+        fixtureApp.reinit();
         await flush();
         equal(registrations, 1);
         equal(polls, 1);
         equal(menu.flatMap(element => selectElements('.notification-message', element)).length, 1);
 
-        Runalyze.reinit();
-        equal(Runalyze.Notifications, undefined);
+        fixtureApp.reinit();
+        equal(fixtureApp.Notifications, undefined);
         await flush();
         equal(registrations, 1);
         equal(polls, 1);
         equal(menu.flatMap(element => selectElements('.notification-message', element)).length, 1);
 
         list.flatMap(element => selectElements('[data-id="21"] a', element)).at(0).click();
-        equal(typeof Runalyze.Overlay, 'undefined');
+        equal(typeof fixtureApp.Overlay, 'undefined');
         equal(window.location.hash, '');
         equal(writes.length, 1);
         equal(writes[0].url, '/subdir/_internal/notifications/read/21');
@@ -486,8 +488,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(window.location.hash, '#activity-21');
 
         changeElements(selectElements('#notification-page'), element => { element.innerHTML = listMarkup; });
-        Runalyze.reinit();
-        Runalyze.reinit();
+        fixtureApp.reinit();
+        fixtureApp.reinit();
         selectElements('#full-notifications-list [data-id="22"]').at(0).click();
         equal(writes.length, 2);
         equal(writes[1].url, '/subdir/_internal/notifications/read/22');

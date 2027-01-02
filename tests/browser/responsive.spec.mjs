@@ -1,4 +1,4 @@
-import { expect, signIn, test } from './support.mjs';
+import { expect, signIn, test, waitForApplication } from './support.mjs';
 
 const expectPageToFit = async (page) => {
     await page.evaluate(async () => { await document.fonts.ready; });
@@ -86,7 +86,7 @@ test.describe('touch navigation', () => {
         await signIn(page);
         await page.waitForURL('**/dashboard');
         await page.goto('/activities');
-        await page.waitForFunction(() => window.Runalyze?.isReady());
+        await waitForApplication(page);
         const refresh = page.locator('#refreshDataBrowser');
         await expect(refresh).toHaveAccessibleName('Reload current datasheet');
         expect(await refresh.evaluate(element => {

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 const build = JSON.parse(readFileSync(new URL('../../public/build/entrypoints.json', import.meta.url), 'utf8'));
-const scripts = build.entryPoints['runtime-full'].js.map(path => `<script type="module" src="/${path}"></script>`).join('');
+const scripts = build.entryPoints['runtime-full'].js.map(path => `<script type="module">import { application } from "/${path}"; window.fixtureApp = application;</script>`).join('');
 const featureChunks = /\/build\/(maps|multi-select|activity-form|upload)-[^/]+\.js$/;
 
 async function openFixture(page, markup = '') {
@@ -11,7 +11,8 @@ async function openFixture(page, markup = '') {
         body: `<!doctype html><meta charset="utf-8"><div hidden data-runalyze-bootstrap data-runalyze-options data-shared-view="false"></div><div id="container"><div id="main" data-runalyze-dashboard-url="/dashboard">${markup}</div></div>${scripts}`
     }));
     await page.goto('/lazy-feature-fixture');
-    await page.waitForFunction(() => window.Runalyze?.isReady());
+    await page.waitForFunction(() => window.fixtureApp?.isReady());
+    expect(await page.evaluate(() => typeof window.Runalyze)).toBe('undefined');
 }
 
 test('a tooltip stays beside its trigger when the web font finishes loading', async ({ page }) => {
@@ -34,9 +35,9 @@ test('a tooltip stays beside its trigger when the web font finishes loading', as
     }));
     try {
         await page.goto('/tooltip-font-fixture', { waitUntil: 'domcontentloaded' });
-        await page.waitForFunction(() => typeof window.Runalyze?.init === 'function');
+        await page.waitForFunction(() => typeof window.fixtureApp?.init === 'function');
         await page.evaluate(() => {
-            Runalyze.init();
+            fixtureApp.init();
             document.querySelector('#left').dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }));
         });
         await expect.poll(() => fonts.length).toBeGreaterThan(0);
@@ -72,17 +73,17 @@ test('map and select modules are requested once, after their first fragment', as
 
     await page.evaluate(() => {
         document.querySelector('#main').innerHTML = '<div hidden data-runalyze-map="{}"></div><select multiple data-runalyze-multi-select><option value="1">One</option><option value="2">Two</option></select>';
-        Runalyze.reinit();
-        Runalyze.reinit();
+        fixtureApp.reinit();
+        fixtureApp.reinit();
     });
     await expect.poll(() => [...requests].sort()).toEqual(['maps', 'multi-select']);
     await page.evaluate(() => {
         window.removedSelect = document.querySelector('select');
         document.querySelector('#main').innerHTML = '<div hidden data-runalyze-map="{}"></div><select multiple data-runalyze-multi-select><option value="1">One</option><option value="2">Two</option></select>';
-        Runalyze.reinit();
+        fixtureApp.reinit();
     });
     release();
-    await page.waitForFunction(() => window.Runalyze.Maps?.Routes && document.querySelector('select').tomselect);
+    await page.waitForFunction(() => window.fixtureApp.getMap()?.Routes && document.querySelector('select').tomselect);
     expect(await page.evaluate(() => [typeof window.L, typeof window.RunalyzeLeaflet])).toEqual(['undefined', 'undefined']);
     await expect(page.locator('.ts-wrapper')).toHaveCount(1);
     expect(await page.evaluate(() => Boolean(window.removedSelect.tomselect))).toBe(false);
@@ -90,12 +91,12 @@ test('map and select modules are requested once, after their first fragment', as
     await page.evaluate(() => {
         window.firstSelect = document.querySelector('select');
         window.firstSelect.tomselect.addItem('1');
-        Runalyze.reinit();
+        fixtureApp.reinit();
     });
     await expect(page.locator('select')).toHaveValues(['1']);
     await page.evaluate(() => {
         document.querySelector('#main').innerHTML = '<select multiple data-runalyze-multi-select><option value="3">Three</option></select>';
-        Runalyze.reinit();
+        fixtureApp.reinit();
     });
     await page.waitForFunction(() => !window.firstSelect.tomselect && document.querySelector('select').tomselect);
     await expect(page.locator('.ts-wrapper')).toHaveCount(1);
@@ -153,8 +154,8 @@ test('a failed activity editor module leaves native fields and continuation usab
 
     await page.evaluate(markup => {
         document.querySelector('#activity').outerHTML = markup;
-        Runalyze.reinit();
-        Runalyze.reinit();
+        fixtureApp.reinit();
+        fixtureApp.reinit();
     }, form(20));
     await expect(page.getByRole('alert')).toHaveText('Activity editor unavailable');
     await expect(page.locator('#activity')).not.toHaveAttribute('data-activity-form-ready', 'true');
@@ -162,7 +163,7 @@ test('a failed activity editor module leaves native fields and continuation usab
     await expect(page.locator('#activity_next-multi-editor')).toHaveValue('');
     await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
     expect(requests).toHaveLength(1);
-    expect(await page.evaluate(() => typeof Runalyze.ActivityForm)).toBe('undefined');
+    expect(await page.evaluate(() => typeof fixtureApp.ActivityForm)).toBe('undefined');
 });
 
 test('a failed chart renderer shows an error on current and later charts until reload', async ({ page }) => {
@@ -255,14 +256,14 @@ test('retired table sorting stays absent after fragment replacement', async ({ p
     await expect(page.locator('tbody tr')).toHaveText(['20', '3']);
     await page.evaluate(markup => {
         document.querySelector('#main').innerHTML = markup;
-        Runalyze.reinit();
-        Runalyze.reinit();
+        fixtureApp.reinit();
+        fixtureApp.reinit();
     }, markup);
     await expect(page.locator('tbody tr:visible')).toHaveCount(2);
     expect(await page.evaluate(() => [
         typeof window.jQuery,
         typeof window.$,
-        typeof Runalyze.Tablesorter
+        typeof fixtureApp.Tablesorter
     ])).toEqual(Array(3).fill('undefined'));
     expect(requests).toEqual([]);
 });
@@ -278,7 +279,7 @@ test('the map loads and toggles fullscreen from the keyboard without jQuery', as
             routes: [{ id: 1, segments: [[[50, 8], [50.01, 8.01]]] }]
         });
         document.querySelector('#main').append(container);
-        Runalyze.reinit();
+        fixtureApp.reinit();
     });
 
     const button = page.locator('#test-map button.leaflet-control-zoom-full');
@@ -345,14 +346,14 @@ test('the lazy editor initializes only the current form without legacy adapters'
         </form>`;
     await page.evaluate(markup => {
         document.querySelector('#main').innerHTML = markup;
-        Runalyze.reinit();
+        fixtureApp.reinit();
     }, form);
     await expect.poll(() => requests.length).toBe(1);
     const previous = await page.locator('#activity').elementHandle();
     await page.evaluate(markup => {
         document.querySelector('#main').innerHTML = markup;
-        Runalyze.reinit();
-        Runalyze.reinit();
+        fixtureApp.reinit();
+        fixtureApp.reinit();
     }, form);
     release();
     await expect(page.locator('#activity')).toHaveAttribute('data-activity-form-ready', 'true');
@@ -361,7 +362,7 @@ test('the lazy editor initializes only the current form without legacy adapters'
     expect(requests).toHaveLength(1);
     expect(await page.evaluate(() => [
         'ActivityForm', 'Common', 'Formatter', 'Config', 'Options', 'Overlay', 'Feature'
-    ].filter(name => name in window.Runalyze))).toEqual([]);
+    ].filter(name => name in window.fixtureApp))).toEqual([]);
     expect(await page.evaluate(() => typeof window.jQuery)).toBe('undefined');
 });
 
@@ -382,8 +383,8 @@ test('dashboard replacement keeps the selection and registers each action once',
     await page.evaluate(row => {
         document.querySelector('#data-browser tbody').innerHTML = row;
         document.querySelector('#statistics-inner').replaceChildren();
-        Runalyze.init();
-        Runalyze.reinit();
+        fixtureApp.init();
+        fixtureApp.reinit();
     }, row);
     await expect(page.locator('#training_42')).toHaveClass(/highlight/);
     await page.getByRole('button', { name: 'Reload activity' }).press('Space');
@@ -391,5 +392,5 @@ test('dashboard replacement keeps the selection and registers each action once',
     expect(requests).toHaveLength(2);
     expect(await page.evaluate(() => [
         'Panels', 'DataBrowser', 'Statistics', 'Training'
-    ].filter(name => name in window.Runalyze))).toEqual([]);
+    ].filter(name => name in window.fixtureApp))).toEqual([]);
 });

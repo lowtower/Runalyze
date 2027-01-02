@@ -1,4 +1,4 @@
-"""Exercise the Feature compatibility API and Vite load lifecycle in Chromium."""
+"""Exercise feature controls and Vite load lifecycle in Chromium."""
 import json
 import sys
 import tempfile
@@ -6,7 +6,7 @@ from pathlib import Path
 from email import policy
 from email.parser import BytesParser
 
-from stylesheet_browser_fixture import run_browser_fixture, run_dom_result_fixture
+from stylesheet_browser_fixture import application_script, run_browser_fixture, run_dom_result_fixture
 
 from native_dom_fixture import DOM_HELPERS
 
@@ -68,18 +68,18 @@ try {
     let reloads = 0;
     let allow = false;
     window.confirm = () => allow;
-    Runalyze.reloadContent = () => { reloads++; };
-    Runalyze.init();
+    fixtureApp.reloadContent = () => { reloads++; };
+    fixtureApp.init();
     for (let attempt = 0; !document.getElementById('tags').tomselect && attempt < 100; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 25));
     }
     changeElements(placeElements(parseMarkup('<div id="multi-editor-form"></div>'), '#container', false), element => { element.innerHTML = '<form id="activity" data-activity-form action="/save"><input name="name" value="run"><input type="submit"></form>'; });
-    const initialize = () => Runalyze.reinit();
+    const initialize = () => fixtureApp.reinit();
     initialize();
     initialize();
     const visible = selector => selectElements(selector).some(element => element.getClientRects().length > 0);
     initialize();
-    equal(typeof Runalyze.Feature, 'undefined');
+    equal(typeof fixtureApp.Feature, 'undefined');
     const iconMarkup = '<label for="sport-icon">Icon</label>' +
         '<select id="sport-icon" name="sport[img]" data-runalyze-sport-icon required>' +
         '<option value="icons8-Running" selected>icons8-Running</option>' +
@@ -264,7 +264,7 @@ try {
         equal(readControlValue(selectElements('#' + prefix + '_dateTo')[0]), '2026-12-31');
     }
 
-    equal(typeof Runalyze.Feature, 'undefined');
+    equal(typeof fixtureApp.Feature, 'undefined');
 
     click('#toggle-active-splits');
     equal(visible('#rest-lap'), false);
@@ -505,7 +505,7 @@ try {
     changeElements(uploadPage, element => { element.innerHTML = uploadMarkup; });
     initialize();
     initialize();
-    Runalyze.reinit();
+    fixtureApp.reinit();
     const beforeUpload = navigations.length;
     let input = await chooseFiles('first;file.fit', 'second & file.gpx');
     equal(uploads.length, 2);
@@ -569,7 +569,7 @@ try {
     const beforeBackup = navigations.length;
     initialize();
     initialize();
-    Runalyze.reinit();
+    fixtureApp.reinit();
     input = await chooseFiles('<b>bad</b>.txt');
     equal(uploads.length, 0);
     equal(errors().length, 1);
@@ -630,20 +630,20 @@ try {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
     const select = document.getElementById('tags');
-    Runalyze.reinit();
+    fixtureApp.reinit();
     for (let attempt = 0; !select.tomselect && attempt < 100; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 25));
     }
     const instance = select.tomselect;
     equal(Boolean(instance), true);
-    Runalyze.reinit();
+    fixtureApp.reinit();
     equal(select.tomselect, instance);
     equal(selectElements('.ts-wrapper').length, 1);
     instance.addItem('1');
     equal(readControlValue(select).join(','), '1');
     changeElements(selectElements('.ts-wrapper .remove'), element => element.click());
     select.remove();
-    Runalyze.reinit();
+    fixtureApp.reinit();
     equal(select.tomselect, undefined);
     equal(typeof window.L, 'undefined');
     document.getElementById('result').textContent = 'passed';
@@ -699,10 +699,10 @@ TOOLTIP_CHECKS = r"""
     };
     const box = item => item.getBoundingClientRect();
 
-    Runalyze.init();
+    fixtureApp.init();
     await document.fonts.ready;
-    Runalyze.reinit();
-    Runalyze.reinit();
+    fixtureApp.reinit();
+    fixtureApp.reinit();
 
     await hover('formatted');
     equal(texts(), 'Firstsecond<img src=x>');
@@ -737,7 +737,7 @@ TOOLTIP_CHECKS = r"""
     equal(texts(), 'A very long form label');
 
     await hover('left');
-    Runalyze.reinit();
+    fixtureApp.reinit();
     equal(texts(), '');
     equal(element('left').getAttribute('title'), 'Left');
     await hover('plain');
@@ -748,7 +748,7 @@ TOOLTIP_CHECKS = r"""
     hovered = document.body;
     await settle();
     equal(texts(), '');
-    Runalyze.reinit();
+    fixtureApp.reinit();
     equal(texts(), '');
 
     await hover('scroll-tip');
@@ -792,7 +792,7 @@ def run_page(browser, label, fixture, checks, *, styled=False):
         directory = Path(temp)
         page = directory / "index.html"
         (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
-        tags = "".join(f'<script type="module" src="/{path.lstrip("/")}"></script>' for path in scripts)
+        tags = "".join(application_script(f'/{path.lstrip("/")}') for path in scripts)
         if styled:
             tags += f'<link rel="stylesheet" href="/{stylesheet.lstrip("/")}">'
         page.write_text(
@@ -821,11 +821,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         await new Promise(resolve => setTimeout(resolve, 0));
         try {
             if (window.jQuery !== undefined || window.$ !== undefined) throw new Error('Retired jQuery runtime is still loaded');
-            assert(Runalyze.isReady(), 'Bootstrap not ready');
+            assert(fixtureApp.isReady(), 'Bootstrap not ready');
             assert(typeof window.Pace === 'undefined', 'Retired Pace library still loaded');
             await waitFor(() => document.querySelector('#file-upload input[type=file]'),
                 'Real upload input missing');
-            Runalyze.reinit();
+            fixtureApp.reinit();
             assert(document.querySelectorAll('#file-upload input[type=file]').length === 1,
                 'Duplicate upload input');
             const input = document.querySelector('#file-upload input[type=file]');
@@ -864,7 +864,7 @@ def run_http_upload(browser, prefix, backup=False):
     scripts = manifest["entryPoints"]["runtime-full"]["js"]
     assert scripts
     tags = "".join(
-        f'<script type="module" src="{prefix}/{path.lstrip("/")}"></script>'
+        application_script(f'{prefix}/{path.lstrip("/")}')
         for path in scripts
     )
     uploaded = []

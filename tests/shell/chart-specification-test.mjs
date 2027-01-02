@@ -914,18 +914,9 @@ function deferredRenderer() {
 }
 
 function lifecycleFixture(t) {
-    const hooks = new Map();
     const elements = [];
     const errors = [];
-    const listeners = new Map();
-    const globals = {
-        document: {
-            querySelectorAll: () => elements,
-            addEventListener: (name, listener) => listeners.set(name, listener)
-        },
-        Runalyze: { addLoadHook: (name, hook) => hooks.set(name, hook) },
-        jQuery: undefined
-    };
+    const globals = { document: { querySelectorAll: () => elements } };
     for (const [key, value] of Object.entries(globals)) {
         const original = Object.getOwnPropertyDescriptor(globalThis, key);
         Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
@@ -938,7 +929,7 @@ function lifecycleFixture(t) {
         });
     }
     t.mock.method(console, 'error', error => errors.push(error));
-    return { hooks, elements, errors, listeners };
+    return { elements, errors };
 }
 
 function lifecycleElement(attribute, data, errorMessage) {
@@ -959,20 +950,17 @@ function lifecycleElement(attribute, data, errorMessage) {
 }
 
 test('climb lifecycle defers its renderer, ignores removed elements and reports rejected imports', async t => {
-    const { hooks, elements, errors, listeners } = lifecycleFixture(t);
+    const { elements, errors } = lifecycleFixture(t);
     const imports = [];
     const rendered = [];
-    registerClimbScoreLifecycle({
+    const initialize = registerClimbScoreLifecycle({
         loadRenderer: () => {
             const pending = deferredRenderer();
             imports.push(pending);
             return pending.promise;
         }
     });
-    const initialize = hooks.get('init-climb-score');
     assert.equal(typeof initialize, 'function');
-    listeners.get('runalyze:before-load-hooks')();
-    assert.equal(hooks.get('init-climb-score'), initialize);
     assert.equal(imports.length, 0);
 
     const data = {
@@ -1015,7 +1003,7 @@ test('climb lifecycle defers its renderer, ignores removed elements and reports 
 });
 
 test('race lifecycle aborts a pending renderer after removal and handles import failures', async t => {
-    const { hooks, elements, errors, listeners } = lifecycleFixture(t);
+    const { elements, errors } = lifecycleFixture(t);
     const requests = [];
     const imports = [];
     const rendered = [];
@@ -1024,7 +1012,7 @@ test('race lifecycle aborts a pending renderer after removal and handles import 
         requests.push({ url, signal });
         return { ok: true, json: async () => [{ distance: 5 }] };
     });
-    registerRacePerformanceLifecycle({
+    const initialize = registerRacePerformanceLifecycle({
         loadRenderer: () => {
             const pending = deferredRenderer();
             imports.push(pending);
@@ -1032,10 +1020,7 @@ test('race lifecycle aborts a pending renderer after removal and handles import 
             return pending.promise;
         }
     });
-    const initialize = hooks.get('init-race-performance');
     assert.equal(typeof initialize, 'function');
-    listeners.get('runalyze:before-load-hooks')();
-    assert.equal(hooks.get('init-race-performance'), initialize);
     assert.equal(imports.length, 0);
     assert.equal(requests.length, 0);
 

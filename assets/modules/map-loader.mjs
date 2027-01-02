@@ -1,5 +1,5 @@
 export function registerMapLoader(browser = window) {
-    let initializeMaps;
+    let maps;
     let loading;
     let failed = false;
 
@@ -13,17 +13,16 @@ export function registerMapLoader(browser = window) {
     }
 
     function initialize() {
-        if (initializeMaps) {
-            initializeMaps();
+        if (maps) {
+            maps.initializeMaps();
         } else if (browser.document.querySelector('[data-runalyze-map]')) {
             if (failed) {
                 showError();
             } else if (!loading) {
                 loading = import('../runtime/maps.js').then(module => {
-                    const maps = module.createMaps(browser);
-                    browser.Runalyze.Maps = maps.runtime;
-                    initializeMaps = maps.initializeMaps;
-                    initializeMaps();
+                    const instance = module.createMaps(browser);
+                    instance.initializeMaps();
+                    maps = instance;
                 }).catch(error => {
                     failed = true;
                     showError();
@@ -33,8 +32,5 @@ export function registerMapLoader(browser = window) {
         }
     }
 
-    browser.Runalyze.addLoadHook('init-maps', initialize);
-    if (browser.Runalyze.isReady()) {
-        initialize();
-    }
+    return { initialize, getRuntime: () => maps?.runtime };
 }

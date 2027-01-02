@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from stylesheet_browser_fixture import run_dom_result_fixture
+from stylesheet_browser_fixture import application_script, run_dom_result_fixture
 
 from native_dom_fixture import DOM_HELPERS
 
@@ -709,7 +709,7 @@ def main():
     scripts = manifest["entryPoints"]["runtime-full"]["js"]
     assert scripts
     tags = "".join(
-        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        application_script((ROOT / "public" / path.lstrip("/")).as_uri())
         for path in scripts
     )
     module = (ROOT / "assets/modules/activity-form.mjs").as_uri()
@@ -755,7 +755,7 @@ def run_deferred(browser, tags, timezone):
         (directory / "build").symlink_to(ROOT / "public/build", target_is_directory=True)
         (directory / "source").symlink_to(ROOT / "assets/modules", target_is_directory=True)
         entries = json.loads((ROOT / "public/build/entrypoints.json").read_text())
-        tags = "".join(f'<script type="module" src="/{path.lstrip("/")}"></script>'
+        tags = "".join(application_script(f'/{path.lstrip("/")}')
                        for path in entries["entryPoints"]["runtime-full"]["js"])
         page.write_text(
             fixture + tags
@@ -769,19 +769,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
         equal(typeof window.__runalyzeQueueFlush, 'undefined');
         equal(typeof window.__runalyzeShimFlushed, 'undefined');
-        equal(typeof Runalyze.initializeActivityForm, 'undefined');
+        equal(typeof fixtureApp.initializeActivityForm, 'undefined');
         // The unmarked form loads its enhancement without bootstrapping the page.
-        equal(Runalyze.isReady(), false);
+        equal(fixtureApp.isReady(), false);
         for (let attempt = 0; !document.querySelector('#activity[data-activity-form-ready]') && attempt < 100; attempt++) {
             await new Promise(resolve => setTimeout(resolve, 25));
         }
-        equal(typeof Runalyze.ActivityForm, 'undefined');
+        equal(typeof fixtureApp.ActivityForm, 'undefined');
         equal(readControlValue(selectElements('#activity_pace')[0]), '5:00');
         equal(readControlValue(selectElements('#activity_kcal')[0]), '500');
 
         const configRequests = [];
         const originalConfigFetch = window.fetch;
-        equal(typeof Runalyze.toggleFieldset, 'undefined');
+        equal(typeof fixtureApp.toggleFieldset, 'undefined');
         window.fetch = function(url, options) {
             if (url === '/settings/activity-form/field-visibility') {
                 equal(options.method, 'POST');
@@ -817,7 +817,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             equal(weather.some(element => element.classList.contains('collapsed')), !weatherInitiallyCollapsed);
             equal(configRequests.join(','), String(weatherInitiallyCollapsed));
 
-            Runalyze.reinit();
+            fixtureApp.reinit();
             weatherButton.click();
             equal(document.activeElement === weatherButton, true);
             equal(weatherButton.getAttribute('aria-expanded'), String(!weatherInitiallyCollapsed));
@@ -865,7 +865,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         setControlValue(selectElements('#activity_kcal'), '123');
         document.querySelector('.add-split').click();
-        Runalyze.reinit();
+        fixtureApp.reinit();
         equal(readControlValue(selectElements('#activity_kcal')[0]), '123');
         equal(selectElements('.splits li').length, 1);
         document.querySelector('.add-split').click();
@@ -881,10 +881,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             'data-activity-form-continue-label': 'Save & continue'
         });
         changeElements(nextForm.flatMap(element => selectElements('#activity_s', element)), element => element.setAttribute('value', '1:00:00'));
-        let observedByHook = false;
-        Runalyze.addLoadHook('activity-fixture-check', () => {
-            observedByHook = readControlValue(selectElements('#activity_pace')[0]) === '6:00';
-        });
+        let observedAfterRefresh = false;
+        const refresh = fixtureApp.reinit;
+        fixtureApp.reinit = () => {
+            refresh();
+            observedAfterRefresh = readControlValue(selectElements('#activity_pace')[0]) === '6:00';
+        };
 
         const originalFixtureFetch = window.fetch;
         window.fetch = (url, options) => {
@@ -896,9 +898,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         let observedBySuccess = false;
         try {
             const {createFragmentLoader} = await import('/source/fragment-loader.mjs');
-            const loader = createFragmentLoader({browser: window, runalyze: Runalyze});
+            const loader = createFragmentLoader({browser: window, runalyze: fixtureApp});
             await loader.load([document.getElementById('activity-fixture')], 'fixture', null, {success: () => {
-                equal(observedByHook, true);
+                equal(observedAfterRefresh, true);
                 equal(readControlValue(selectElements('#activity_pace')[0]), '6:00');
                 equal(readControlValue(selectElements('#activity_kcal')[0]), '600');
                 equal((selectElements('#multi-editor-navigation tr.highlight')[0]?.getAttribute('data-activity') ?? undefined), '20');
@@ -909,13 +911,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         } finally {
             window.fetch = originalFixtureFetch;
         }
+        fixtureApp.reinit = refresh;
         equal(observedBySuccess, true);
 
         changeElements(selectElements('#activity'), element => element.remove());
-        Runalyze.reinit();
+        fixtureApp.reinit();
         changeElements(selectElements('#activity-fixture'), element => element.append(...fixtureContent(originalForm)));
-        Runalyze.reinit();
-        equal(typeof Runalyze.ActivityForm, 'undefined');
+        fixtureApp.reinit();
+        equal(typeof fixtureApp.ActivityForm, 'undefined');
         equal(readControlValue(selectElements('#activity_pace')[0]), '5:00');
         equal(readControlValue(selectElements('#activity_kcal')[0]), '500');
         const replacementEquipment = selectElements('#fieldset-equipment');
@@ -926,7 +929,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         changeElements(selectElements('#multi-editor-navigation, #activity-fixture'), element => element.remove());
         changeElements(selectElements('body'), element => element.append(...fixtureContent('<div id="container"></div>')));
-        Runalyze.init();
+        fixtureApp.init();
         const editor = placeElements(parseMarkup('<div id="multi-editor-form"></div>'), '#container', false);
         const mountNavigation = nav => {
             changeElements(selectElements('#multi-editor-navigation'), element => element.remove());
@@ -972,7 +975,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
         try {
             mountNavigation(makeNavigation());
-            Runalyze.reinit();
+            fixtureApp.reinit();
             await settleFragment();
             equal(requestedUrls.join(','), '/activity/10/edit');
             equal(selectElements('#container > #multi-editor-navigation').length, 1);
@@ -981,7 +984,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             equal(readControlValue(selectElements('#activity input[type=submit]')[0]), continueLabel);
             equal(selectElements('#ajax-prev, #ajax-next').length, 0);
 
-            Runalyze.reinit();
+            fixtureApp.reinit();
             await settleFragment();
             equal(requestedUrls.length, 1);
             selectElements('#multi-editor-navigation li[data-activity="20"] .multi-edit-open')[0].click();
@@ -1007,13 +1010,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             const emptyNavigation = makeNavigation();
             emptyNavigation[0].querySelector('ol').replaceChildren();
             mountNavigation(emptyNavigation);
-            Runalyze.reinit();
+            fixtureApp.reinit();
             await settleFragment();
             equal(requestedUrls.length, 3);
             equal(selectElements('#container > #multi-editor-navigation').length, 1);
             changeElements(selectElements('#multi-editor-navigation'), element => element.remove());
             mountNavigation(makeNavigation());
-            Runalyze.reinit();
+            fixtureApp.reinit();
             await settleFragment();
             equal(requestedUrls.length, 4);
             setControlValue(selectElements('#activity_kcal'), '123');
@@ -1031,7 +1034,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             changeElements(selectElements('#multi-editor-navigation'), element => element.remove());
             mountNavigation(makeNavigation());
-            Runalyze.reinit();
+            fixtureApp.reinit();
             await settleFragment();
             equal(requestedUrls.length, 5);
             setControlValue(selectElements('#activity_kcal'), '456');
@@ -1065,7 +1068,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             window.executedActivityResponses = [];
             changeElements(selectElements('#multi-editor-navigation'), element => element.remove());
             mountNavigation(makeNavigation());
-            Runalyze.reinit();
+            fixtureApp.reinit();
             selectElements('#multi-editor-navigation li[data-activity="20"] .multi-edit-open')[0].click();
             equal(pending.length, 2);
             const first = pending.shift();
@@ -1113,7 +1116,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const pageForm = parseMarkup('<div id="multi-editor-form"></div>');
             changeElements(selectElements('#container'), element => element.append(...fixtureContent(pageNavigation, pageForm)));
             try {
-                Runalyze.reinit();
+                fixtureApp.reinit();
                 equal(pageNavigation[0]?.['hidden'], false);
                 equal(pending.length, 1);
                 const initial = pending.shift();
@@ -1132,7 +1135,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 equal(pageNavigation.flatMap(element => selectElements('.multi-edit-position', element)).map(element => element.textContent).join(''), '2 / 2');
 
                 changeElements(pageForm, element => element.append(...fixtureContent('<div id="gps-results"><template data-runalyze-command="refresh-activity" data-runalyze-edit-url="/activity/20/edit"></template></div>')));
-                Runalyze.reinit();
+                fixtureApp.reinit();
                 equal(pending.length, 1);
                 equal(pending[0].url, '/activity/20/edit');
                 equal(pending[0].query, '?multi=1');
@@ -1143,7 +1146,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 pageNavigation.flatMap(element => selectElements('[data-activity="10"] .multi-edit-open', element))[0].click();
                 equal(pending.length, 1);
                 changeElements(pageForm, element => element.append(...fixtureContent('<div id="gps-results"><template data-runalyze-command="refresh-activity" data-runalyze-edit-url="/activity/20/edit"></template></div>')));
-                Runalyze.reinit();
+                fixtureApp.reinit();
                 equal(pending.length, 1);
                 await pending.shift().resolve();
                 equal((pageForm.flatMap(element => selectElements('#activity', element))[0]?.getAttribute('data-fixture-url') ?? undefined), '/activity/10/edit');
@@ -1210,7 +1213,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             equal(generalFieldset.some(element => element.classList.contains('collapsed')), true);
             equal(generalButton.getAttribute('aria-expanded'), 'false');
             equal(mapLayerRequests.length, 2);
-            equal(typeof Runalyze.Config, 'undefined');
+            equal(typeof fixtureApp.Config, 'undefined');
             shared = true;
             config.setLeafletLayer('MapboxOutdoor');
             config.setActivityFormLegend('SPORT', false);
