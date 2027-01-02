@@ -5,7 +5,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from stylesheet_browser_fixture import run_browser_fixture, run_dom_result_fixture
+from stylesheet_browser_fixture import application_script, run_browser_fixture, run_dom_result_fixture
 
 from native_dom_fixture import DOM_HELPERS
 
@@ -89,41 +89,27 @@ try {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
     const writes = [];
-    equal(typeof Runalyze.Overlay, 'undefined');
+    equal(typeof fixtureApp.Overlay, 'undefined');
     const { createFragmentLoader } = await import('/source/fragment-loader.mjs');
-    const nativeLoader = createFragmentLoader({browser: window, runalyze: Runalyze});
+    const nativeLoader = createFragmentLoader({browser: window, runalyze: fixtureApp});
     const load = (target, ...args) => { void nativeLoader.load(target, ...args); };
-    const lifecycle = [];
-    const beforeLoad = () => {
-        lifecycle.push('before-load');
-        Runalyze.addLoadHook('fixture-event-hook', () => lifecycle.push('event-hook'));
-    };
-    document.addEventListener('runalyze:before-load-hooks', beforeLoad);
-    Runalyze.addInitHook('fixture-init', () => lifecycle.push('init'));
-    Runalyze.addLoadHook('fixture-first', () => lifecycle.push('obsolete'));
-    Runalyze.addLoadHook('fixture-second', () => lifecycle.push('second'));
-    Runalyze.addLoadHook('fixture-first', () => lifecycle.push('first'));
-    equal(Runalyze.isReady(), false);
-    Runalyze.init();
-    equal(Runalyze.isReady(), true);
-    equal(typeof Runalyze.body, 'undefined');
-    equal(typeof Runalyze.hasContainer, 'undefined');
-    equal(typeof Runalyze.try, 'undefined');
-    Runalyze.reinit();
-    Runalyze.reinit();
-    document.removeEventListener('runalyze:before-load-hooks', beforeLoad);
-    equal(JSON.stringify(lifecycle), JSON.stringify([
-        'init', 'before-load', 'first', 'second', 'event-hook',
-        'before-load', 'first', 'second', 'event-hook',
-        'before-load', 'first', 'second', 'event-hook',
-    ]));
-
+    equal(typeof window.Runalyze, 'undefined');
+    equal(typeof fixtureApp.addInitHook, 'undefined');
+    equal(typeof fixtureApp.addLoadHook, 'undefined');
+    equal(fixtureApp.isReady(), false);
+    fixtureApp.init();
+    equal(fixtureApp.isReady(), true);
+    equal(typeof fixtureApp.body, 'undefined');
+    equal(typeof fixtureApp.hasContainer, 'undefined');
+    equal(typeof fixtureApp.try, 'undefined');
+    fixtureApp.reinit();
+    fixtureApp.reinit();
     const commands = [];
     const originals = [
-        [Runalyze, 'reloadDataBrowserAndTraining', 'combined'],
-        [Runalyze, 'reloadAllPlugins', 'plugins'],
-        [Runalyze, 'reloadContent', 'content'],
-        [Runalyze, 'reloadPage', 'page']
+        [fixtureApp, 'reloadDataBrowserAndTraining', 'combined'],
+        [fixtureApp, 'reloadAllPlugins', 'plugins'],
+        [fixtureApp, 'reloadContent', 'content'],
+        [fixtureApp, 'reloadPage', 'page']
     ].map(([owner, method, label]) => {
         const original = owner[method];
         owner[method] = (...args) => commands.push([label, ...args]);
@@ -138,20 +124,20 @@ try {
             '<template data-runalyze-command="reload-content"></template>' +
             '<template data-runalyze-command="reload-page"></template>' +
             '<template data-runalyze-command="unknown"></template>')));
-        Runalyze.reinit();
-        Runalyze.reinit();
+        fixtureApp.reinit();
+        fixtureApp.reinit();
         equal(JSON.stringify(commands), JSON.stringify([
             ['combined'], ['plugins'], ['plugins', 42],
             ['content'], ['page']
         ]));
         equal(selectElements('template[data-runalyze-command]').length, 0);
-        const record = Runalyze.reloadContent;
-        Runalyze.reloadContent = () => {
+        const record = fixtureApp.reloadContent;
+        fixtureApp.reloadContent = () => {
             record();
-            Runalyze.reinit();
+            fixtureApp.reinit();
         };
         changeElements(selectElements('#container'), element => element.append(...fixtureContent('<template data-runalyze-command="reload-content"></template>')));
-        Runalyze.reinit();
+        fixtureApp.reinit();
         equal(commands.filter(entry => entry[0] === 'content').length, 2);
     } finally {
         for (const [owner, method, original] of originals) {
@@ -161,13 +147,13 @@ try {
 
     equal(typeof window.L, 'undefined');
     const mapProbe = placeElements(parseMarkup('<div hidden data-runalyze-map="{}"></div>'), '#container', false);
-    Runalyze.reinit();
-    for (let attempt = 0; !window.Runalyze.Maps?.Routes && attempt < 100; attempt++) {
+    fixtureApp.reinit();
+    for (let attempt = 0; !window.fixtureApp.getMap()?.Routes && attempt < 100; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 25));
     }
     changeElements(mapProbe, element => element.remove());
-    equal(window.Runalyze.Maps.leaflet.version, '1.9.4');
-    const leaflet = window.Runalyze.Maps;
+    equal(window.fixtureApp.getMap().leaflet.version, '1.9.4');
+    const leaflet = window.fixtureApp.getMap();
     const L = leaflet.leaflet;
     equal(window.L, undefined);
     equal(window.RunalyzeLeaflet, undefined);
@@ -283,19 +269,19 @@ try {
             activeRoute: 0
         };
         changeElements(firstMap, element => element.setAttribute('data-runalyze-map', JSON.stringify(configuration)));
-        Runalyze.reinit();
+        fixtureApp.reinit();
         const declarative = leaflet.map();
         equal(declarative.getContainer(), firstMap[0]);
         equal(declarative.hasLayer(layers.Alternative), true);
         equal(declarative.scrollWheelZoom.enabled(), true);
         equal(leaflet.Routes.routeid, 0);
         leaflet.Routes.movePosMarker(0.5);
-        Runalyze.reinit();
+        fixtureApp.reinit();
         equal(leaflet.map(), declarative);
         const replacement = changeElements(changeElements(firstMap.map(element => element.cloneNode(true)), element => element.replaceChildren()), element => element.removeAttribute('tabindex'));
         changeElements(firstMap, element => element.replaceWith(...fixtureContent(replacement)));
         try {
-            Runalyze.reinit();
+            fixtureApp.reinit();
             equal(leaflet.map().getContainer(), replacement[0]);
             equal(leaflet.map() === declarative, false);
             equal(leaflet.Routes.routeid, 0);
@@ -324,7 +310,7 @@ try {
             return originalFitTo.apply(this, args);
         };
         try {
-            Runalyze.reinit();
+            fixtureApp.reinit();
             const network = leaflet.map();
             equal(network.getContainer(), secondMap[0]);
             equal(network.getBounds().contains(L.latLng(48.1, 8)), true);
@@ -347,7 +333,7 @@ try {
             equal(network.scrollWheelZoom.enabled(), false);
             equal(leaflet.Routes.routeid, 42);
             equal(routeFits, 0);
-            Runalyze.reinit();
+            fixtureApp.reinit();
             equal(leaflet.map(), network);
         } finally {
             leaflet.Routes.fitTo = originalFitTo;
@@ -363,8 +349,8 @@ try {
 
     const windowLink = placeElements(parseMarkup('<a class="window" href="#fixture-window">Open</a>'), '#container', false);
     const glossary = placeElements(parseMarkup('<a href="#fixture-glossary">Glossary</a>'), '#container', false);
-    Runalyze.reinit();
-    Runalyze.reinit();
+    fixtureApp.reinit();
+    fixtureApp.reinit();
     windowLink[0].click();
     equal(window.location.hash, '#fixture-window');
     glossary[0].click();
@@ -386,7 +372,7 @@ try {
     };
 
     for (const name of ['DataBrowser', 'Panels', 'Statistics', 'Training', 'Feature']) {
-        equal(typeof Runalyze[name], 'undefined');
+        equal(typeof fixtureApp[name], 'undefined');
     }
     const trainingLink = document.querySelector('a.training');
     const beforeModifiedClick = nativeRequests.length;
@@ -414,16 +400,16 @@ try {
     document.querySelector('#training_42 a.training').click();
     equal(nativeRequests.length, beforeReplacementLink + 1);
     await assertNative('statistics-inner', '/activity/42');
-    Runalyze.reinit();
+    fixtureApp.reinit();
     equal(selectElements('#training_42').some(element => element.classList.contains('highlight')), true);
     let refreshes = 0;
     changeElements(selectElements('#refreshDataBrowser'), element => element.addEventListener('click', event => { event.preventDefault(); refreshes++; }));
     changeElements(selectElements('#container'), element => element.append(...fixtureContent('<template data-runalyze-command="reload-data-browser"></template>')));
-    Runalyze.reinit();
+    fixtureApp.reinit();
     equal(refreshes, 1);
     let allowed = false;
     window.confirm = () => allowed;
-    equal(typeof Runalyze.Overlay, 'undefined');
+    equal(typeof fixtureApp.Overlay, 'undefined');
     const captureWrites = requests => {
         window.fetch = (url, options) => {
             if (options.method === 'GET') {
@@ -480,8 +466,8 @@ try {
     equal(refreshes, 2);
     changeElements(selectElements('#privacy'), element => element.replaceWith(...fixtureContent('<span id="privacy" class="link" data-action="privacy" data-activityid="43">Privacy</span>')));
     document.getElementById('privacy').click();
-    Runalyze.reinit();
-    Runalyze.reinit();
+    fixtureApp.reinit();
+    fixtureApp.reinit();
     equal(writes.length, 3);
     equal(writes.at(-1).url, '/subdir/activity/43/privacy');
     await writes.at(-1).resolve(null, 204);
@@ -582,12 +568,12 @@ try {
     equal(panelRequests.length, beforeBlocked);
     changeElements(selectElements('meta[name="runalyze-panel-write-token"]'), element => element.setAttribute('content', 'panel-token'));
     window.fetch = previousFetch;
-    Runalyze.reloadPlugin(1);
+    fixtureApp.reloadPlugin(1);
     await assertNative('panel-1', '/plugin/1');
-    Runalyze.reloadAllPlugins();
+    fixtureApp.reloadAllPlugins();
     await assertNative('panels', '/_internal/plugin/all-panels');
-    Runalyze.reinit();
-    Runalyze.reinit();
+    fixtureApp.reinit();
+    fixtureApp.reinit();
     const beforePluginReload = nativeRequests.length;
     document.querySelector('#panel-1 [data-runalyze-plugin-reload] i').click();
     equal(nativeRequests.length, beforePluginReload + 1);
@@ -601,30 +587,30 @@ try {
         changeElements(replacementReload, element => element.setAttribute('data-runalyze-plugin-reload', id))[0].click();
     }
     equal(nativeRequests.length, beforePluginReload + 2);
-    Runalyze.reloadPlugin(1);
+    fixtureApp.reloadPlugin(1);
     const stalePanel = nativeRequests.at(-1);
-    Runalyze.reloadPlugin(1);
+    fixtureApp.reloadPlugin(1);
     await nativeRequests.at(-1).resolve('<p>Current panel</p>');
     await stalePanel.rejectHttp(503, 'Obsolete panel error');
     equal(selectElements('#panel-1').map(element => element.textContent).join(''), 'Current panel');
     equal(selectElements('#panel-1').some(element => element.classList.contains('loading')), false);
-    Runalyze.reloadPlugin(1);
+    fixtureApp.reloadPlugin(1);
     const detachedPanel = nativeRequests.at(-1);
     const oldPanel = document.getElementById('panel-1');
-    Runalyze.reloadAllPlugins();
+    fixtureApp.reloadAllPlugins();
     await nativeRequests.at(-1).resolve('<div id="panel-1" class="panel">Replacement panel</div>');
     equal(oldPanel.isConnected, false);
     await detachedPanel.resolve('<p>Detached response</p>');
     equal(selectElements('#panel-1').map(element => element.textContent).join(''), 'Replacement panel');
     equal(oldPanel.textContent, 'Current panel');
     changeElements(selectElements('#statistics-inner'), element => element.replaceWith(...fixtureContent('<div id="statistics-inner"></div>')));
-    Runalyze.reinit();
-    Runalyze.reinit();
+    fixtureApp.reinit();
+    fixtureApp.reinit();
     openActivity('activity/42?tab=details');
     equal(selectElements('#training_42').some(element => element.classList.contains('highlight')), true);
     await assertNative('statistics-inner', '/activity/42?tab=details');
     changeElements(selectElements('#container'), element => element.append(...fixtureContent('<template data-runalyze-command="reload-training"></template>')));
-    Runalyze.reinit();
+    fixtureApp.reinit();
     await assertNative('statistics-inner', '/activity/42?tab=details');
     const statisticsTarget = selectElements('#statistics-inner');
     openActivity('activity/41');
@@ -645,8 +631,8 @@ try {
     await detachedRequest.resolve('<p>Detached response</p>');
     equal(statisticsTarget.map(element => element.textContent).join(''), 'Latest fragment');
     changeElements(selectElements('#statistics-inner'), element => element.append(...fixtureContent('<div id="shared-row"><a id="shared-training" class="training" rel="43" href="shared/43" data-runalyze-training-url="shared/43">Shared run</a><a id="close-overlay-training" class="training" rel="42">Run</a></div>')));
-    Runalyze.reinit();
-    Runalyze.reinit();
+    fixtureApp.reinit();
+    fixtureApp.reinit();
     const beforeNewTab = nativeRequests.length;
     changeElements(selectElements('#shared-row'), element => element.click());
     equal(nativeRequests.length, beforeNewTab);
@@ -656,14 +642,14 @@ try {
     await assertNative('statistics-inner', '/activity/42');
     changeElements(selectElements('#statistics-inner, #refreshDataBrowser'), element => element.remove());
     const beforeMissing = nativeRequests.length;
-    Runalyze.reloadDataBrowserAndTraining();
+    fixtureApp.reloadDataBrowserAndTraining();
     equal(nativeRequests.length, beforeMissing);
 
-    const originalInit = Runalyze.init;
+    const originalInit = fixtureApp.init;
     const originalFetch = fixtureFetch;
     const dashboardRequests = [];
     let dashboardInits = 0;
-    Runalyze.init = () => {
+    fixtureApp.init = () => {
         dashboardInits++;
         equal(selectElements('#reloaded-fragment').length, 1);
     };
@@ -672,7 +658,7 @@ try {
     changeElements(selectElements('#container'), element => element.append(...fixtureContent('<div id="statistics-inner"></div>')));
     openActivity('activity/42');
     await dashboardRequests.at(-1).resolve(null, 204);
-    Runalyze.reloadContent();
+    fixtureApp.reloadContent();
     equal(dashboardRequests.at(-1).url, '/dashboard?id=42&start=100&end=200');
     equal(selectElements('#container').some(element => element.classList.contains('loading')), true);
     window.dashboardScriptExecuted = false;
@@ -690,16 +676,16 @@ try {
     equal(selectElements('#outside-fragment').length, 0);
     equal(selectElements('#container').some(element => element.classList.contains('loading')), false);
 
-    Runalyze.reloadContent();
+    fixtureApp.reloadContent();
     const staleDashboard = dashboardRequests.at(-1);
     changeElements(selectElements('#container'), element => element.append(...fixtureContent('<div id="statistics-inner"></div>')));
     openActivity('shared/43');
     await dashboardRequests.at(-1).resolve(null, 204);
-    Runalyze.reloadContent();
+    fixtureApp.reloadContent();
     equal(dashboardRequests.at(-1).url, '/dashboard?start=100&end=200');
     document.getElementById('container').dataset.runalyzeContentUrl = '/activities';
     changeElements(selectElements('#refreshDataBrowser'), element => element.setAttribute('href', '/activities/list?page=3'));
-    Runalyze.reloadContent();
+    fixtureApp.reloadContent();
     equal(dashboardRequests.at(-1).url, '/activities?page=3');
     delete document.getElementById('container').dataset.runalyzeContentUrl;
     changeElements(selectElements('#refreshDataBrowser'), element => element.setAttribute('href', 'databrowser?start=100&end=200'));
@@ -711,20 +697,20 @@ try {
     equal(selectElements('#container .error').length, 1);
     equal(dashboardInits, 1);
 
-    Runalyze.reloadContent();
+    fixtureApp.reloadContent();
     const detachedDashboard = dashboardRequests.at(-1);
     changeElements(selectElements('#container'), element => element.remove());
     await detachedDashboard.resolve('<div id="container"><p>Detached dashboard</p></div>');
     equal(dashboardInits, 1);
     const beforeMissingDashboard = dashboardRequests.length;
-    Runalyze.reloadContent();
+    fixtureApp.reloadContent();
     equal(dashboardRequests.length, beforeMissingDashboard);
-    Runalyze.init = originalInit;
+    fixtureApp.init = originalInit;
 
     const target = placeElements(parseMarkup('<div id="transport-fixture">'), 'body', false);
     const transportCalls = [];
-    const originalReinit = Runalyze.reinit;
-    Runalyze.reinit = () => transportCalls.push('reinit:' + target.map(element => element.textContent).join(''));
+    const originalReinit = fixtureApp.reinit;
+    fixtureApp.reinit = () => transportCalls.push('reinit:' + target.map(element => element.textContent).join(''));
     const success = () => transportCalls.push('complete:' + target.map(element => element.textContent).join(''));
     const requestCount = dashboardRequests.length;
     load(target, '#');
@@ -855,7 +841,7 @@ try {
     equal(target.map(element => element.textContent).join(''), 'Current');
     equal(target.some(element => element.classList.contains('loading')), false);
     changeElements(target, element => element.remove());
-    Runalyze.reinit = originalReinit;
+    fixtureApp.reinit = originalReinit;
     window.fetch = originalFetch;
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
@@ -876,7 +862,7 @@ VISIBILITY_CHECKS = (DOM_HELPERS + r"""
     const requests = [];
     const originalFetch = window.fetch;
     try {
-        Runalyze.init();
+        fixtureApp.init();
         captureFragmentRequests(requests);
         openActivity('activity/41');
         const obsolete = requests.at(-1);
@@ -921,24 +907,26 @@ try {
     const requests = [];
     const calls = [];
     const { createFragmentLoader } = await import('/source/fragment-loader.mjs');
-    const nativeLoader = createFragmentLoader({browser: window, runalyze: Runalyze});
+    const nativeLoader = createFragmentLoader({browser: window, runalyze: fixtureApp});
     const load = (target, ...args) => { void nativeLoader.load(target, ...args); };
     const originalFetch = window.fetch;
-    const originalReload = Runalyze.reloadAllPlugins;
-    const originalTrainingReload = Runalyze.reloadDataBrowserAndTraining;
+    const originalReload = fixtureApp.reloadAllPlugins;
+    const originalTrainingReload = fixtureApp.reloadDataBrowserAndTraining;
     const marker = '<template data-runalyze-command="reload-plugins"></template>';
     const excluded = '<template data-runalyze-command="reload-data-browser-and-training"></template>';
     const complete = () => calls.push('complete');
     const resolve = (request, html) => request.resolve(html);
-    Runalyze.init();
-    Runalyze.addInitHook('fixture-response-init', () => calls.push('init'));
-    Runalyze.addLoadHook('fixture-response-load', () => calls.push('load'));
+    fixtureApp.init();
+    const init = fixtureApp.init;
+    const refresh = fixtureApp.reinit;
+    fixtureApp.init = () => { calls.push('init'); init(); };
+    fixtureApp.reinit = () => { calls.push('load'); refresh(); };
     captureFragmentRequests(requests);
-    Runalyze.reloadAllPlugins = () => {
+    fixtureApp.reloadAllPlugins = () => {
         equal(document.querySelectorAll('template[data-runalyze-command="reload-plugins"]').length, 0);
         calls.push('command');
     };
-    Runalyze.reloadDataBrowserAndTraining = () => calls.push('excluded');
+    fixtureApp.reloadDataBrowserAndTraining = () => calls.push('excluded');
     try {
         const target = placeElements(parseMarkup('<div id="response-fixture">'), '#container', false);
 
@@ -947,7 +935,7 @@ try {
         await resolve(requests.at(-1), '<p>Saved</p>' + marker);
         equal(target.map(element => element.textContent).join(''), 'Saved');
         equal(calls.join(','), 'load,command,complete');
-        Runalyze.reinit();
+        fixtureApp.reinit();
         equal(calls.join(','), 'load,command,complete,load');
 
         calls.length = 0;
@@ -995,8 +983,8 @@ try {
 
         const beforeInvalid = requests.length;
         changeElements(target, element => { element.innerHTML = rangeMarker('invalid'); });
-        Runalyze.reinit();
-        Runalyze.reinit();
+        fixtureApp.reinit();
+        fixtureApp.reinit();
         equal(requests.length, beforeInvalid);
         equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
         changeElements(rangeLinks, element => element.remove());
@@ -1004,13 +992,13 @@ try {
         calls.length = 0;
         changeElements(target, element => { element.innerHTML = '<template data-runalyze-command="refresh-activity" data-runalyze-edit-url="/activity/42/edit"></template>'; });
         const beforeOutside = requests.length;
-        Runalyze.reinit();
+        fixtureApp.reinit();
         equal(requests.length, beforeOutside);
         equal(target.flatMap(element => selectElements('template', element)).length, 0);
         calls.length = 0;
-        Runalyze.reloadContent();
+        fixtureApp.reloadContent();
         const oldDashboard = requests.at(-1);
-        Runalyze.reloadContent();
+        fixtureApp.reloadContent();
         await resolve(oldDashboard, '<div id="container">' + marker + excluded + '</div>');
         equal(calls.length, 0);
         await resolve(requests.at(-1), '<div id="container"><p id="reloaded-dashboard">Reloaded</p>' + marker +
@@ -1018,13 +1006,13 @@ try {
         equal(selectElements('#reloaded-dashboard').map(element => element.textContent).join(''), 'Reloaded');
         equal(calls.join(','), 'init,load,command');
         equal(selectElements('#container').some(element => element.classList.contains('loading')), false);
-        Runalyze.reinit();
+        fixtureApp.reinit();
         equal(calls.join(','), 'init,load,command,load');
         equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
     } finally {
         window.fetch = originalFetch;
-        Runalyze.reloadAllPlugins = originalReload;
-        Runalyze.reloadDataBrowserAndTraining = originalTrainingReload;
+        fixtureApp.reloadAllPlugins = originalReload;
+        fixtureApp.reloadDataBrowserAndTraining = originalTrainingReload;
     }
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
@@ -1037,7 +1025,7 @@ def run(browser, *, visibility=False, response_commands=False):
     entries = json.loads((ROOT / "public/build/entrypoints.json").read_text())["entryPoints"]
     scripts = entries["runtime-full"]["js"]
     assert scripts
-    tags = "".join(f'<script type="module" src="/{path.lstrip("/")}"></script>' for path in scripts)
+    tags = "".join(application_script(f'/{path.lstrip("/")}') for path in scripts)
     styles = "".join(f'<link rel="stylesheet" href="/{path.lstrip("/")}">' for path in entries["ui"]["css"]) if visibility else ""
     checks = VISIBILITY_CHECKS if visibility else RESPONSE_CHECKS if response_commands else CHECKS
     label = "Native fragment visibility" if visibility else "Response commands" if response_commands else "Vite dashboard"
@@ -1059,7 +1047,7 @@ def run_bootstrap(browser, standalone):
     scripts = manifest["entryPoints"]["runtime-full"]["js"]
     assert scripts
     tags = "".join(
-        f'<script type="module" src="{(ROOT / "public" / path.lstrip("/")).as_uri()}"></script>'
+        application_script((ROOT / "public" / path.lstrip("/")).as_uri())
         for path in scripts
     )
     markup = '<div id="standalone-content">Content</div>' if standalone else '<div id="container">Dashboard</div>'
@@ -1091,7 +1079,7 @@ if (typeof window.Runalyze !== 'undefined' || typeof window.jQuery !== 'undefine
 }
 function runtimeDependencies() {
     if (window.jQuery !== undefined || window.$ !== undefined) throw new Error('Retired jQuery runtime is still loaded');
-    const runalyze = window.Runalyze;
+    const runalyze = window.fixtureApp;
     if (runalyze.Tablesorter !== undefined
         || window.L !== undefined || window.RunalyzeLeaflet !== undefined || runalyze.ActivityForm !== undefined) {
         throw new Error('Unexpected shared vendor runtime or version');
@@ -1115,19 +1103,15 @@ function runtimeDependencies() {
         throw new Error('Retired Feature adapter is still installed');
     }
 
-    return { Runalyze: runalyze };
+    return { fixtureApp: runalyze };
 }
 
 document.addEventListener('DOMContentLoaded', () => {
     const dependencies = runtimeDependencies();
-    let inits = 0;
-    let loads = 0;
-    Runalyze.addInitHook('fixture-bootstrap', () => { inits++; });
-    Runalyze.addLoadHook('fixture-bootstrap', () => { loads++; });
     setTimeout(checkBootstrap, 0);
     function checkBootstrap() {
         try {
-            if (!Runalyze.isReady() || inits !== 1 || loads !== 1 ||
+            if (!fixtureApp.isReady() ||
                 document.body.classList.contains('overlay') ||
                 document.querySelectorAll('#ajax-outer').length !== 0 ||
                 document.querySelectorAll('#overlay').length !== 0 ||
@@ -1141,8 +1125,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!document.body.dispatchEvent(touch) || touch.defaultPrevented) {
                 throw new Error('Touch-feedback listener cancelled the event');
             }
-            Runalyze.reinit();
-            if (inits !== 1 || loads !== 2 || touchFeedbackRegistrations !== 1) {
+            fixtureApp.reinit();
+            if (touchFeedbackRegistrations !== 1) {
                 throw new Error('Reinitialization repeated the bootstrap');
             }
             const current = runtimeDependencies();
@@ -1177,7 +1161,7 @@ def run_vite_runtime(browser, prefix):
     entry = manifest["entryPoints"]["runtime-full"]
     assert entry["js"] and not entry["css"], entry
     tags = "".join(
-        f'<script type="module" src="{prefix}/{path.lstrip("/")}"></script>'
+        application_script(f'{prefix}/{path.lstrip("/")}')
         for path in entry["js"]
     )
     with tempfile.TemporaryDirectory() as temp:
@@ -1214,7 +1198,7 @@ window.addEventListener('unhandledrejection', event => finish({error: String(eve
 document.addEventListener('DOMContentLoaded', async () => {
     try {
         if (window.jQuery !== undefined || window.$ !== undefined) throw new Error('Retired jQuery runtime is still loaded');
-        const runtime = window.Runalyze;
+        const runtime = window.fixtureApp;
         equal(runtime.isReady(), false, 'No automatic bootstrap on unmarked page');
         for (const name of ['Common', 'Formatter', 'Options', 'Config', 'ActivityForm', 'Panels', 'DataBrowser', 'Statistics', 'Training', 'Feature']) {
             equal(typeof runtime[name], 'undefined', 'Retired adapter ' + name);
@@ -1238,12 +1222,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         let initCount = 0;
         let loadCount = 0;
-        runtime.addInitHook('fixture-init', () => initCount++);
-        runtime.addLoadHook('fixture-load', () => loadCount++);
+        const init = runtime.init;
+        const refresh = runtime.reinit;
+        runtime.init = () => { initCount++; init(); };
+        runtime.reinit = () => { loadCount++; refresh(); };
         runtime.init();
         equal(runtime.isReady(), true, 'Runtime initialized');
-        equal(initCount, 1, 'Initial hook count');
-        equal(loadCount, 1, 'Initial load hook count');
+        equal(initCount, 1, 'Initial call count');
+        equal(loadCount, 1, 'Initial load call count');
         const link = document.createElement('a');
         link.className = 'ajax';
         link.setAttribute('href', 'fragment.html #replacement');
@@ -1255,9 +1241,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         equal(selectElements('#target #replacement').map(element => element.textContent).join(''), 'Loaded with native Vite runtime', 'AJAX content');
         equal(selectElements('#target').some(element => element.classList.contains('loading')), false, 'Loading state cleared');
-        equal(initCount, 1, 'AJAX does not repeat init hooks');
-        equal(loadCount, 2, 'AJAX runs load hooks');
-        equal(window.Runalyze, runtime, 'Runtime identity after AJAX');
+        equal(initCount, 1, 'AJAX does not repeat initialization');
+        equal(loadCount, 2, 'AJAX refreshes the page controls');
+        equal(window.fixtureApp, runtime, 'Runtime identity after AJAX');
         equal(typeof window.jQuery, 'undefined', 'Retired jQuery stays absent');
         equal(typeof window.$, 'undefined', 'Retired alias stays absent');
         equal(typeof window.Geohash, 'undefined', 'Retired Geohash library is absent after AJAX');
@@ -1269,12 +1255,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         mapProbe.dataset.runalyzeMap = '{}';
         document.body.append(mapProbe);
         runtime.reinit();
-        for (let attempt = 0; !window.Runalyze.Maps?.Routes && attempt < 100; attempt++) {
+        for (let attempt = 0; !window.fixtureApp.getMap()?.Routes && attempt < 100; attempt++) {
             await new Promise(resolve => setTimeout(resolve, 25));
         }
-        equal(window.Runalyze.Maps.leaflet.version, '1.9.4', 'Leaflet version');
-        equal(typeof window.Runalyze.Maps.Routes.addRoute, 'function', 'Route API');
-        equal(typeof window.Runalyze.Maps.getNewLayers, 'function', 'Layer API');
+        equal(window.fixtureApp.getMap().leaflet.version, '1.9.4', 'Leaflet version');
+        equal(typeof window.fixtureApp.getMap().Routes.addRoute, 'function', 'Route API');
+        equal(typeof window.fixtureApp.getMap().getNewLayers, 'function', 'Layer API');
         mapProbe.remove();
         runtime.reinit();
         await finish({passed: true});
@@ -1302,7 +1288,7 @@ def run_admin_menu(browser):
     manifest = json.loads((public / "build/entrypoints.json").read_text(encoding="utf-8"))
     entries = manifest["entryPoints"]
     assets = "".join(f'<link rel="stylesheet" href="/runalyze/{path.lstrip("/")}">' for path in entries["ui"]["css"])
-    assets += "".join(f'<script type="module" src="/runalyze/{path.lstrip("/")}"></script>' for path in entries["runtime-full"]["js"])
+    assets += "".join(application_script(f'/runalyze/{path.lstrip("/")}') for path in entries["runtime-full"]["js"])
     shell = (
         '<!doctype html><meta charset="utf-8"><base href="/runalyze/">'
         + assets
@@ -1321,7 +1307,7 @@ async function until(check) {
 const report = result => fetch('/result', {method: 'POST', body: JSON.stringify(result)});
 document.addEventListener('DOMContentLoaded', async () => {
     try {
-        await until(() => window.Runalyze?.isReady());
+        await until(() => window.fixtureApp?.isReady());
         const headline = document.getElementById('headline');
         if (location.pathname.endsWith('/admin.html')) {
             if (headline.closest('#ajax') || document.body.classList.contains('overlay')) {

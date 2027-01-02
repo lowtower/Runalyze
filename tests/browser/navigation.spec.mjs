@@ -610,14 +610,15 @@ test('notification reads use native requests and wait for confirmation', async (
 
 test('a former window link opens the VO2max analysis as a normal page', async ({ page }) => {
     await page.setViewportSize(phone);
-    await page.evaluate(() => {
+    await page.locator('script[type="module"][src*="runtime-full"]').first().evaluate(async script => {
+        const { application } = await import(script.src);
         const link = document.createElement('a');
         link.className = 'window';
         link.dataset.size = 'big';
         link.href = '/tools/vo2max-analysis';
         link.textContent = 'Former analysis window';
         document.querySelector('#container').prepend(link);
-        Runalyze.reinit();
+        application.reinit();
     });
     const destination = page.waitForRequest(request => new URL(request.url()).pathname === '/tools/vo2max-analysis');
     await page.getByRole('link', { name: 'Former analysis window' }).click();
@@ -757,7 +758,10 @@ test('a dashboard reload uses Fetch without changing the page URL', async ({ pag
     const container = page.locator('#container');
     const old = await container.locator(':scope > *').first().elementHandle();
     const request = page.waitForRequest(request => request.resourceType() === 'fetch' && new URL(request.url()).pathname === '/dashboard');
-    await page.evaluate(() => { void window.Runalyze.reloadContent(); });
+    await page.locator('script[type="module"][src*="runtime-full"]').first().evaluate(async script => {
+        const { application } = await import(script.src);
+        void application.reloadContent();
+    });
     expect((await request).headers()['x-requested-with']).toBe('XMLHttpRequest');
     await expect.poll(() => old.evaluate(element => element.isConnected)).toBe(false);
     await expect(container).not.toHaveClass(/loading/);

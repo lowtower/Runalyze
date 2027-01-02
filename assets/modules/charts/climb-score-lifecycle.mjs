@@ -66,24 +66,14 @@ export function createClimbScoreInitializer({ root = document, render, onError =
 }
 
 export function registerClimbScoreLifecycle({ loadRenderer = () => import('../../js/views/climb-score-view.js') } = {}) {
-    let runtime;
-    const register = () => {
-        const runalyze = globalThis.Runalyze;
-        if (typeof runalyze?.addLoadHook !== 'function' || runtime === runalyze) {
-            return;
-        }
-        runtime = runalyze;
-        const initialize = createClimbScoreInitializer({
-            render: async (stream, units, errorMessage, element) => {
-                const { renderClimbScore } = await loadRenderer();
-                if (element.isConnected) {
-                    renderClimbScore(stream, units, errorMessage, element);
-                }
+    const initialize = createClimbScoreInitializer({
+        render: async (stream, units, errorMessage, element) => {
+            const { renderClimbScore } = await loadRenderer();
+            if (element.isConnected) {
+                renderClimbScore(stream, units, errorMessage, element);
             }
-        });
-        runalyze.addLoadHook('init-climb-score', initialize);
-        initialize();
-    };
-    document.addEventListener('runalyze:before-load-hooks', register);
-    register();
+        }
+    });
+    initialize();
+    return initialize;
 }

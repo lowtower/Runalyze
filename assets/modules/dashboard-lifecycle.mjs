@@ -16,9 +16,6 @@ export function registerDashboardLifecycle({ browser, runalyze, fragmentLoader }
     });
 
     panels.init();
-    runalyze.addInitHook('init-databrowser', () => dataBrowser.init(training));
-    runalyze.addLoadHook('init-statistics', statistics.synchronizeSelection);
-    runalyze.addLoadHook('init-training-links', training.initLinks);
 
     document.addEventListener('click', event => {
         if (event.defaultPrevented) {

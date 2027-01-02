@@ -111,8 +111,8 @@ try {
 
 D3_CHECKS = r"""
 try {
-    await Promise.all(APP_ENTRYPOINTS.map(path => import(path)));
-    Runalyze.init();
+    const [{ application }] = await Promise.all(APP_ENTRYPOINTS.map(path => import(path)));
+    application.init();
     assert(window.jQuery === undefined && window.$ === undefined, 'Retired jQuery runtime still loaded');
     const marker = await fetch('before-chart.txt');
     assert(marker.ok, 'Fixture marker request failed');
@@ -136,8 +136,8 @@ try {
         error_message: 'Error'
     }));
     document.body.append(climb);
-    Runalyze.reinit();
-    Runalyze.reinit();
+    application.reinit();
+    application.reinit();
     await waitFor(() => climb.querySelector('#hill-score-elevation-plot svg'), 'Climb Score did not mount');
     const row = climb.querySelector('#climb-list > li');
     assert(row?.querySelector('[data-climb-value=start]').textContent === '0.08 mi', 'Climb distance changed');
@@ -164,8 +164,8 @@ try {
         noDataMessage: 'No races', errorMessage: 'Error'
     }));
     document.body.append(race);
-    Runalyze.reinit();
-    Runalyze.reinit();
+    application.reinit();
+    application.reinit();
     const plot = race.querySelector('[data-runalyze-race-plot]');
     await waitFor(() => plot.querySelectorAll('.race circle').length === 4, 'Race Performance did not mount');
     assert(!plot.classList.contains('loading'), 'Race loading state was not cleared');
@@ -188,12 +188,11 @@ try {
             'Invalid local clip reference');
     }
 
-    Runalyze.reinit();
+    application.reinit();
     assert(climb.querySelectorAll('#hill-score-elevation-plot svg').length === 1, 'Duplicate climb plot');
     assert(plot.querySelectorAll('svg').length === 1, 'Duplicate race plot');
     assert(typeof window.d3 === 'undefined', 'Global D3 reintroduced');
-    assert(typeof Runalyze.ClimbScoreView === 'undefined', 'Global Climb Score renderer reintroduced');
-    assert(typeof Runalyze.RacePerformanceChartView === 'undefined', 'Global Race Performance renderer reintroduced');
+    assert(typeof window.Runalyze === 'undefined', 'Global application reintroduced');
     await report({ passed: true });
 } catch (error) {
     await report({ error: describeError(error), runtimeErrors });

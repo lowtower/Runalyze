@@ -38,7 +38,7 @@ test('shows the dashboard and an activity', async ({ page }) => {
 
     await expect(page.locator('body')).toHaveCSS('font-size', '16px');
 
-    await page.waitForFunction(() => window.Runalyze?.isReady());
+    await waitForApplication(page);
     await page.locator('#data-browser tr.training').getByText(editedRunTitle, { exact: true }).click();
     await expect(page.locator('#statistics-inner h1')).toBeVisible();
 });
