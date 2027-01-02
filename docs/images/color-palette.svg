@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 820" width="1240" height="820" role="img" aria-label="Color palette of the light and the dark theme" font-family="Archivo, Helvetica Neue, Arial, sans-serif">
+<g transform="translate(0 0)"><rect width="620" height="820" fill="#f3f6fd"/>
+<rect x="20" y="70" width="580" height="730" rx="16" fill="#ffffff" stroke="#d3dcef"/>
+<text x="24" y="46" font-size="24" font-weight="700" fill="#0b1538">Light theme (runalyze)</text>
+<text x="40" y="102" font-size="15" font-weight="700" fill="#0b1538">Surfaces and lines</text>
+<rect x="40.0" y="114" width="126.0" height="56" rx="10" fill="#f3f6fd" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="40.0" y="187" font-size="12" font-weight="600" fill="#0b1538">base-200 (page)</text>
+<text x="40.0" y="202" font-size="12" fill="#4c5877">#F3F6FD</text>
+<rect x="178.0" y="114" width="126.0" height="56" rx="10" fill="#ffffff" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="178.0" y="187" font-size="12" font-weight="600" fill="#0b1538">base-100 (card)</text>
+<text x="178.0" y="202" font-size="12" fill="#4c5877">#FFFFFF</text>
+<rect x="316.0" y="114" width="126.0" height="56" rx="10" fill="#d3dcef" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="316.0" y="187" font-size="12" font-weight="600" fill="#0b1538">base-300 (line)</text>
+<text x="316.0" y="202" font-size="12" fill="#4c5877">#D3DCEF</text>
+<rect x="454.0" y="114" width="126.0" height="56" rx="10" fill="#6f7da3" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="454.0" y="187" font-size="12" font-weight="600" fill="#0b1538">outline</text>
+<text x="454.0" y="202" font-size="12" fill="#4c5877">#6F7DA3</text>
+<text x="40" y="246" font-size="15" font-weight="700" fill="#0b1538">Actions</text>
+<rect x="40.0" y="258" width="126.0" height="56" rx="10" fill="#10277f" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="103.0" y="291.0" font-size="15" font-weight="600" text-anchor="middle" fill="#ffffff">Text</text>
+<text x="40.0" y="331" font-size="12" font-weight="600" fill="#0b1538">primary</text>
+<text x="40.0" y="346" font-size="12" fill="#4c5877">#10277F</text>
+<rect x="178.0" y="258" width="126.0" height="56" rx="10" fill="#ff7a59" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="241.0" y="291.0" font-size="15" font-weight="600" text-anchor="middle" fill="#06102f">Text</text>
+<text x="178.0" y="331" font-size="12" font-weight="600" fill="#0b1538">secondary</text>
+<text x="178.0" y="346" font-size="12" fill="#4c5877">#FF7A59</text>
+<rect x="316.0" y="258" width="126.0" height="56" rx="10" fill="#06717a" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="379.0" y="291.0" font-size="15" font-weight="600" text-anchor="middle" fill="#ffffff">Text</text>
+<text x="316.0" y="331" font-size="12" font-weight="600" fill="#0b1538">accent</text>
+<text x="316.0" y="346" font-size="12" fill="#4c5877">#06717A</text>
+<rect x="454.0" y="258" width="126.0" height="56" rx="10" fill="#10277f" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="517.0" y="291.0" font-size="15" font-weight="600" text-anchor="middle" fill="#c2d4fd">Text</text>
+<text x="454.0" y="331" font-size="12" font-weight="600" fill="#0b1538">neutral</text>
+<text x="454.0" y="346" font-size="12" fill="#4c5877">#10277F</text>
+<text x="40" y="390" font-size="15" font-weight="700" fill="#0b1538">Text</text>
+<rect x="40.0" y="402" width="264.0" height="56" rx="10" fill="#0b1538" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="40.0" y="475" font-size="12" font-weight="600" fill="#0b1538">base-content</text>
+<text x="40.0" y="490" font-size="12" fill="#4c5877">#0B1538</text>
+<rect x="316.0" y="402" width="264.0" height="56" rx="10" fill="#4c5877" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="316.0" y="475" font-size="12" font-weight="600" fill="#0b1538">muted</text>
+<text x="316.0" y="490" font-size="12" fill="#4c5877">#4C5877</text>
+<text x="40" y="534" font-size="15" font-weight="700" fill="#0b1538">Status</text>
+<rect x="40.0" y="546" width="126.0" height="56" rx="10" fill="#057743" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="103.0" y="579.0" font-size="15" font-weight="600" text-anchor="middle" fill="#ffffff">Text</text>
+<text x="40.0" y="619" font-size="12" font-weight="600" fill="#0b1538">success</text>
+<text x="40.0" y="634" font-size="12" fill="#4c5877">#057743</text>
+<rect x="178.0" y="546" width="126.0" height="56" rx="10" fill="#865900" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="241.0" y="579.0" font-size="15" font-weight="600" text-anchor="middle" fill="#ffffff">Text</text>
+<text x="178.0" y="619" font-size="12" font-weight="600" fill="#0b1538">warning</text>
+<text x="178.0" y="634" font-size="12" fill="#4c5877">#865900</text>
+<rect x="316.0" y="546" width="126.0" height="56" rx="10" fill="#b3123a" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="379.0" y="579.0" font-size="15" font-weight="600" text-anchor="middle" fill="#ffffff">Text</text>
+<text x="316.0" y="619" font-size="12" font-weight="600" fill="#0b1538">error</text>
+<text x="316.0" y="634" font-size="12" fill="#4c5877">#B3123A</text>
+<rect x="454.0" y="546" width="126.0" height="56" rx="10" fill="#2247d1" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="517.0" y="579.0" font-size="15" font-weight="600" text-anchor="middle" fill="#ffffff">Text</text>
+<text x="454.0" y="619" font-size="12" font-weight="600" fill="#0b1538">info</text>
+<text x="454.0" y="634" font-size="12" fill="#4c5877">#2247D1</text>
+<text x="40" y="678" font-size="15" font-weight="700" fill="#0b1538">Charts and zones</text>
+<rect x="40.0" y="690" width="49.333333333333336" height="56" rx="10" fill="#2247d1" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="40.0" y="763" font-size="12" font-weight="600" fill="#0b1538">chart-1</text>
+<text x="40.0" y="778" font-size="12" fill="#4c5877">#2247D1</text>
+<rect x="101.33333333333334" y="690" width="49.333333333333336" height="56" rx="10" fill="#e0552f" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="101.33333333333334" y="763" font-size="12" font-weight="600" fill="#0b1538">chart-2</text>
+<text x="101.33333333333334" y="778" font-size="12" fill="#4c5877">#E0552F</text>
+<rect x="162.66666666666669" y="690" width="49.333333333333336" height="56" rx="10" fill="#0695a6" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="162.66666666666669" y="763" font-size="12" font-weight="600" fill="#0b1538">chart-3</text>
+<text x="162.66666666666669" y="778" font-size="12" fill="#4c5877">#0695A6</text>
+<rect x="224.0" y="690" width="49.333333333333336" height="56" rx="10" fill="#813faa" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="224.0" y="763" font-size="12" font-weight="600" fill="#0b1538">chart-4</text>
+<text x="224.0" y="778" font-size="12" fill="#4c5877">#813FAA</text>
+<rect x="285.33333333333337" y="690" width="49.333333333333336" height="56" rx="10" fill="#c2d4fd" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="285.33333333333337" y="763" font-size="12" font-weight="600" fill="#0b1538">zone-1</text>
+<text x="285.33333333333337" y="778" font-size="12" fill="#4c5877">#C2D4FD</text>
+<rect x="346.6666666666667" y="690" width="49.333333333333336" height="56" rx="10" fill="#99b8fd" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="346.6666666666667" y="763" font-size="12" font-weight="600" fill="#0b1538">zone-2</text>
+<text x="346.6666666666667" y="778" font-size="12" fill="#4c5877">#99B8FD</text>
+<rect x="408.0" y="690" width="49.333333333333336" height="56" rx="10" fill="#6e96fb" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="408.0" y="763" font-size="12" font-weight="600" fill="#0b1538">zone-3</text>
+<text x="408.0" y="778" font-size="12" fill="#4c5877">#6E96FB</text>
+<rect x="469.33333333333337" y="690" width="49.333333333333336" height="56" rx="10" fill="#2247d1" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="469.33333333333337" y="763" font-size="12" font-weight="600" fill="#0b1538">zone-4</text>
+<text x="469.33333333333337" y="778" font-size="12" fill="#4c5877">#2247D1</text>
+<rect x="530.6666666666667" y="690" width="49.333333333333336" height="56" rx="10" fill="#10277f" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="530.6666666666667" y="763" font-size="12" font-weight="600" fill="#0b1538">zone-5</text>
+<text x="530.6666666666667" y="778" font-size="12" fill="#4c5877">#10277F</text>
+</g>
+<g transform="translate(620 0)"><rect width="620" height="820" fill="#080f2a"/>
+<rect x="20" y="70" width="580" height="730" rx="16" fill="#0f1a42" stroke="#26366f"/>
+<text x="24" y="46" font-size="24" font-weight="700" fill="#eef3ff">Dark theme (runalyze-dark)</text>
+<text x="40" y="102" font-size="15" font-weight="700" fill="#eef3ff">Surfaces and lines</text>
+<rect x="40.0" y="114" width="126.0" height="56" rx="10" fill="#080f2a" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="40.0" y="187" font-size="12" font-weight="600" fill="#eef3ff">base-200 (page)</text>
+<text x="40.0" y="202" font-size="12" fill="#aebbdf">#080F2A</text>
+<rect x="178.0" y="114" width="126.0" height="56" rx="10" fill="#0f1a42" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="178.0" y="187" font-size="12" font-weight="600" fill="#eef3ff">base-100 (card)</text>
+<text x="178.0" y="202" font-size="12" fill="#aebbdf">#0F1A42</text>
+<rect x="316.0" y="114" width="126.0" height="56" rx="10" fill="#26366f" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="316.0" y="187" font-size="12" font-weight="600" fill="#eef3ff">base-300 (line)</text>
+<text x="316.0" y="202" font-size="12" fill="#aebbdf">#26366F</text>
+<rect x="454.0" y="114" width="126.0" height="56" rx="10" fill="#6f7da3" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="454.0" y="187" font-size="12" font-weight="600" fill="#eef3ff">outline</text>
+<text x="454.0" y="202" font-size="12" fill="#aebbdf">#6F7DA3</text>
+<text x="40" y="246" font-size="15" font-weight="700" fill="#eef3ff">Actions</text>
+<rect x="40.0" y="258" width="126.0" height="56" rx="10" fill="#99b8fd" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="103.0" y="291.0" font-size="15" font-weight="600" text-anchor="middle" fill="#06102f">Text</text>
+<text x="40.0" y="331" font-size="12" font-weight="600" fill="#eef3ff">primary</text>
+<text x="40.0" y="346" font-size="12" fill="#aebbdf">#99B8FD</text>
+<rect x="178.0" y="258" width="126.0" height="56" rx="10" fill="#ff8a6c" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="241.0" y="291.0" font-size="15" font-weight="600" text-anchor="middle" fill="#06102f">Text</text>
+<text x="178.0" y="331" font-size="12" font-weight="600" fill="#eef3ff">secondary</text>
+<text x="178.0" y="346" font-size="12" fill="#aebbdf">#FF8A6C</text>
+<rect x="316.0" y="258" width="126.0" height="56" rx="10" fill="#3bcddc" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="379.0" y="291.0" font-size="15" font-weight="600" text-anchor="middle" fill="#06102f">Text</text>
+<text x="316.0" y="331" font-size="12" font-weight="600" fill="#eef3ff">accent</text>
+<text x="316.0" y="346" font-size="12" fill="#aebbdf">#3BCDDC</text>
+<rect x="454.0" y="258" width="126.0" height="56" rx="10" fill="#0b1538" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="517.0" y="291.0" font-size="15" font-weight="600" text-anchor="middle" fill="#c2d4fd">Text</text>
+<text x="454.0" y="331" font-size="12" font-weight="600" fill="#eef3ff">neutral</text>
+<text x="454.0" y="346" font-size="12" fill="#aebbdf">#0B1538</text>
+<text x="40" y="390" font-size="15" font-weight="700" fill="#eef3ff">Text</text>
+<rect x="40.0" y="402" width="264.0" height="56" rx="10" fill="#eef3ff" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="40.0" y="475" font-size="12" font-weight="600" fill="#eef3ff">base-content</text>
+<text x="40.0" y="490" font-size="12" fill="#aebbdf">#EEF3FF</text>
+<rect x="316.0" y="402" width="264.0" height="56" rx="10" fill="#aebbdf" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="316.0" y="475" font-size="12" font-weight="600" fill="#eef3ff">muted</text>
+<text x="316.0" y="490" font-size="12" fill="#aebbdf">#AEBBDF</text>
+<text x="40" y="534" font-size="15" font-weight="700" fill="#eef3ff">Status</text>
+<rect x="40.0" y="546" width="126.0" height="56" rx="10" fill="#41d686" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="103.0" y="579.0" font-size="15" font-weight="600" text-anchor="middle" fill="#06102f">Text</text>
+<text x="40.0" y="619" font-size="12" font-weight="600" fill="#eef3ff">success</text>
+<text x="40.0" y="634" font-size="12" fill="#aebbdf">#41D686</text>
+<rect x="178.0" y="546" width="126.0" height="56" rx="10" fill="#ffbd59" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="241.0" y="579.0" font-size="15" font-weight="600" text-anchor="middle" fill="#06102f">Text</text>
+<text x="178.0" y="619" font-size="12" font-weight="600" fill="#eef3ff">warning</text>
+<text x="178.0" y="634" font-size="12" fill="#aebbdf">#FFBD59</text>
+<rect x="316.0" y="546" width="126.0" height="56" rx="10" fill="#ff8f9e" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="379.0" y="579.0" font-size="15" font-weight="600" text-anchor="middle" fill="#06102f">Text</text>
+<text x="316.0" y="619" font-size="12" font-weight="600" fill="#eef3ff">error</text>
+<text x="316.0" y="634" font-size="12" fill="#aebbdf">#FF8F9E</text>
+<rect x="454.0" y="546" width="126.0" height="56" rx="10" fill="#6e96fb" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="517.0" y="579.0" font-size="15" font-weight="600" text-anchor="middle" fill="#06102f">Text</text>
+<text x="454.0" y="619" font-size="12" font-weight="600" fill="#eef3ff">info</text>
+<text x="454.0" y="634" font-size="12" fill="#aebbdf">#6E96FB</text>
+<text x="40" y="678" font-size="15" font-weight="700" fill="#eef3ff">Charts and zones</text>
+<rect x="40.0" y="690" width="49.333333333333336" height="56" rx="10" fill="#5b82f5" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="40.0" y="763" font-size="12" font-weight="600" fill="#eef3ff">chart-1</text>
+<text x="40.0" y="778" font-size="12" fill="#aebbdf">#5B82F5</text>
+<rect x="101.33333333333334" y="690" width="49.333333333333336" height="56" rx="10" fill="#e8663f" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="101.33333333333334" y="763" font-size="12" font-weight="600" fill="#eef3ff">chart-2</text>
+<text x="101.33333333333334" y="778" font-size="12" fill="#aebbdf">#E8663F</text>
+<rect x="162.66666666666669" y="690" width="49.333333333333336" height="56" rx="10" fill="#17b0be" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="162.66666666666669" y="763" font-size="12" font-weight="600" fill="#eef3ff">chart-3</text>
+<text x="162.66666666666669" y="778" font-size="12" fill="#aebbdf">#17B0BE</text>
+<rect x="224.0" y="690" width="49.333333333333336" height="56" rx="10" fill="#a655d0" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="224.0" y="763" font-size="12" font-weight="600" fill="#eef3ff">chart-4</text>
+<text x="224.0" y="778" font-size="12" fill="#aebbdf">#A655D0</text>
+<rect x="285.33333333333337" y="690" width="49.333333333333336" height="56" rx="10" fill="#1f3fb8" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="285.33333333333337" y="763" font-size="12" font-weight="600" fill="#eef3ff">zone-1</text>
+<text x="285.33333333333337" y="778" font-size="12" fill="#aebbdf">#1F3FB8</text>
+<rect x="346.6666666666667" y="690" width="49.333333333333336" height="56" rx="10" fill="#3e6aee" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="346.6666666666667" y="763" font-size="12" font-weight="600" fill="#eef3ff">zone-2</text>
+<text x="346.6666666666667" y="778" font-size="12" fill="#aebbdf">#3E6AEE</text>
+<rect x="408.0" y="690" width="49.333333333333336" height="56" rx="10" fill="#6e96fb" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="408.0" y="763" font-size="12" font-weight="600" fill="#eef3ff">zone-3</text>
+<text x="408.0" y="778" font-size="12" fill="#aebbdf">#6E96FB</text>
+<rect x="469.33333333333337" y="690" width="49.333333333333336" height="56" rx="10" fill="#99b8fd" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="469.33333333333337" y="763" font-size="12" font-weight="600" fill="#eef3ff">zone-4</text>
+<text x="469.33333333333337" y="778" font-size="12" fill="#aebbdf">#99B8FD</text>
+<rect x="530.6666666666667" y="690" width="49.333333333333336" height="56" rx="10" fill="#e0eafe" stroke="#6f7da3" stroke-opacity="0.5"/>
+<text x="530.6666666666667" y="763" font-size="12" font-weight="600" fill="#eef3ff">zone-5</text>
+<text x="530.6666666666667" y="778" font-size="12" fill="#aebbdf">#E0EAFE</text>
+</g>
+</svg>
