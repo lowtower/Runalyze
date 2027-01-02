@@ -146,7 +146,7 @@ try {
     }
 
     equal(typeof window.L, 'undefined');
-    const mapProbe = placeElements(parseMarkup('<div hidden data-runalyze-map="{}"></div>'), '#container', false);
+    const mapProbe = placeElements(parseMarkup('<div id="map-probe" style="position:fixed;top:0;width:100px;height:100px" data-runalyze-map="{}"></div>'), '#container', false);
     fixtureApp.reinit();
     for (let attempt = 0; !window.fixtureApp.getMap()?.Routes && attempt < 100; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 25));
@@ -1248,7 +1248,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(typeof window.L, 'undefined', 'Map library was not requested without a map');
         equal(typeof runtime.ActivityForm, 'undefined', 'Editor was not requested without a form');
         const mapProbe = document.createElement('div');
-        mapProbe.hidden = true;
+        mapProbe.id = 'map-probe';
+        mapProbe.style.cssText = 'position:fixed;top:0;width:100px;height:100px';
         mapProbe.dataset.runalyzeMap = '{}';
         document.body.append(mapProbe);
         runtime.reinit();

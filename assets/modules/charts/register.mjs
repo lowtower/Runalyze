@@ -1,3 +1,4 @@
+import { loadNearViewport } from '../load-near-viewport.mjs';
 import { showChartError } from './error.mjs';
 import { registerAnalysisForms } from './analysis-form.mjs';
 import { registerRacePerformanceLifecycle } from './race-performance-lifecycle.mjs';
@@ -35,39 +36,11 @@ export function registerChartLifecycle(getLeaflet) {
         }
     });
 
-    const selector = '[data-runalyze-chart]';
-    let loading;
-    let failed = false;
+    loadNearViewport(window, 'data-runalyze-chart', async () => {
+        const { startChartLifecycle } = await import('./renderer.mjs');
+        startChartLifecycle(getLeaflet);
+    }, showChartError);
 
-    function showErrors() {
-        for (const element of document.querySelectorAll(selector)) {
-            showChartError(element);
-        }
-    }
-
-    const observer = new MutationObserver(loadWhenNeeded);
-    function loadWhenNeeded() {
-        if (!document.querySelector(selector)) {
-            return;
-        }
-
-        if (failed) {
-            showErrors();
-            return;
-        }
-
-        loading ??= import('./renderer.mjs').then(({ startChartLifecycle }) => {
-            startChartLifecycle(getLeaflet);
-            observer.disconnect();
-        }).catch(error => {
-            failed = true;
-            showErrors();
-            console.error(error);
-        });
-    }
-
-    observer.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-runalyze-chart'] });
-    loadWhenNeeded();
     return () => {
         climbs();
         races();
