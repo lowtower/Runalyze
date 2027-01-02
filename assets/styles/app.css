@@ -39,7 +39,6 @@
     --color-neutral: #10277f;
     --color-neutral-content: #c2d4fd;
     --color-neutral-emphasis: #ffffff;
-    --color-neutral-hover: color-mix(in srgb, var(--color-neutral-emphasis) 10%, transparent);
     --color-nav-active: #ffffff;
     --color-nav-active-content: #10277f;
     --color-info: #2247d1;
@@ -91,7 +90,6 @@
     --color-neutral: #0b1538;
     --color-neutral-content: #c2d4fd;
     --color-neutral-emphasis: #ffffff;
-    --color-neutral-hover: color-mix(in srgb, var(--color-neutral-emphasis) 10%, transparent);
     --color-nav-active: #99b8fd;
     --color-nav-active-content: #06102f;
     --color-info: #6e96fb;
@@ -130,7 +128,6 @@
     --color-nav-active: var(--color-nav-active);
     --color-nav-active-content: var(--color-nav-active-content);
     --color-neutral-emphasis: var(--color-neutral-emphasis);
-    --color-neutral-hover: var(--color-neutral-hover);
 }
 
 @theme {

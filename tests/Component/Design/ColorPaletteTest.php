@@ -145,6 +145,7 @@ final class ColorPaletteTest extends TestCase
             isset($colors[$name . '-content']) => $name . '-content',
             in_array($name, ['base-100', 'base-200', 'zebra'], true) => 'base-content',
             in_array($name, ['base-content', 'muted', 'outline'], true), str_starts_with($name, 'chart-') => 'base-100',
+            $name === 'neutral-emphasis' => 'neutral',
             default => null,
         };
     }
