@@ -12,11 +12,11 @@ use App\Component\Activity\Data\TrackSeries;
 use App\Component\Configuration\ActivityPlotSettings;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Component\Map\ActivityMapSettings;
+use App\Component\Running\RunningAgeGradeLookup;
 use App\Component\Sport\SportDetails;
 use DateTimeZone;
 use InvalidArgumentException;
 use LogicException;
-use Runalyze\AgeGrade\Lookup;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ActivityPresentationContext
@@ -49,7 +49,7 @@ class ActivityPresentationContext
         protected readonly ActivityPresentationSettings $settings,
         private readonly DateTimeZone $accountTimezone,
         protected readonly bool $isShared = false,
-        protected readonly ?Lookup $ageGradeLookup = null,
+        protected readonly ?RunningAgeGradeLookup $ageGradeLookup = null,
         protected readonly ?int $ageGradeReferenceYear = null
     ) {
         if ($this->dataProvider->accountId() !== $accountID) {
@@ -121,7 +121,7 @@ class ActivityPresentationContext
         return $this->accountTimezone;
     }
 
-    public function ageGradeLookup(): ?Lookup
+    public function ageGradeLookup(): ?RunningAgeGradeLookup
     {
         return $this->ageGradeLookup;
     }

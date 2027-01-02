@@ -20,11 +20,12 @@ use App\Component\Chart\Activity\TemperatureChartFactory;
 use App\Component\Chart\Activity\TrackChartData;
 use App\Component\Chart\Activity\TrackMetricChartFactory;
 use App\Component\Html\IconRenderer;
+use App\Component\Running\RunningAgeGradeLookup;
 use App\Component\Search\SearchLink;
 use App\Component\Sport\InternalSport;
 use App\Component\Unit\PaceUnit;
 use DateTime;
-use Runalyze\AgeGrade\Lookup;
+use Runalyze\AgeGrade\AgeGrade;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Markup;
 
@@ -361,12 +362,12 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
         $ageGradeItem = null;
         $officialDistance = $raceResult->officialDistance;
 
-        if ($lookup instanceof Lookup
-            && $this->Context->sport()->internalSport === InternalSport::Running
-            && $officialDistance >= $lookup->getMinimalDistance()
-            && $raceResult->officialTime >= 1
-        ) {
-            $ageGrade = $lookup->getAgeGrade($officialDistance, (int) $raceResult->officialTime, $this->Context->ageGradeYearsAgo());
+        $isTrack = $this->Context->activity()->isTrack();
+        $ageGrade = $lookup instanceof RunningAgeGradeLookup && $this->Context->sport()->internalSport === InternalSport::Running
+            ? $lookup->getAgeGrade($officialDistance, $raceResult->officialTime, $this->Context->ageGradeYearsAgo(), $isTrack)
+            : null;
+
+        if ($ageGrade instanceof AgeGrade && $lookup instanceof RunningAgeGradeLookup) {
             $standards = '';
             $ageStandard = $ageGrade->getAgeStandard();
             $openStandard = $ageGrade->getOpenStandard();
@@ -375,7 +376,7 @@ class SectionMiscellaneousRow extends TrainingViewSectionRowTabbedPlot
                 $standards
                     = $this->translator->trans('Age standard') . ': ' . Duration::format($ageStandard) . ', '
                     . $this->translator->trans('Open standard') . ': ' . Duration::format($openStandard) . '<br>'
-                    . '<small><em>' . sprintf($this->translator->trans('via tables by %s'), 'Alan Jones / WMA / USATF') . '</em></small>';
+                    . '<small><em>' . sprintf($this->translator->trans('via tables by %s'), $lookup->getSourceLabel($officialDistance, $isTrack)) . '</em></small>';
             }
 
             $ageGradeItem = [

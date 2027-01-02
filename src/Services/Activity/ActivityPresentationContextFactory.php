@@ -8,11 +8,11 @@ use App\Component\Activity\AccountActivityViewSettings;
 use App\Component\Activity\ActivityPresentationContext;
 use App\Component\Activity\ActivityPresentationNotFoundException;
 use App\Component\Activity\DbalActivityPresentationDataProvider;
+use App\Component\Running\RunningAgeGradeLookup;
 use App\Entity\Account;
 use App\Services\Configuration\ConfigurationManager;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
-use Runalyze\AgeGrade\Lookup;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -34,7 +34,7 @@ final readonly class ActivityPresentationContextFactory
         int $activityId,
         Account $account,
         bool $isShared = false,
-        ?Lookup $ageGradeLookup = null,
+        ?RunningAgeGradeLookup $ageGradeLookup = null,
         ?int $ageGradeReferenceYear = null
     ): ActivityPresentationContext {
         $accountId = $account->getId();

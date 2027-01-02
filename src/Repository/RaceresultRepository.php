@@ -22,7 +22,7 @@ use Doctrine\Persistence\ManagerRegistry;
  *     name: string, officialDistance: ?float, officialTime: float, officiallyMeasured: bool,
  *     placeTotal: ?int, placeGender: ?int, placeAgeclass: ?int,
  *     participantsTotal: ?int, participantsGender: ?int, participantsAgeclass: ?int,
- *     activityId: int, time: int, sportId: int,
+ *     activityId: int, time: int, sportId: int, isTrack: bool,
  *     vo2max: ?float, vo2maxByTime: ?float, vo2maxWithElevation: ?float
  * }
  */
@@ -232,7 +232,7 @@ class RaceresultRepository extends ServiceEntityRepository
             ->select('r.name, r.officialDistance, r.officialTime, r.officiallyMeasured')
             ->addSelect('r.placeTotal, r.placeGender, r.placeAgeclass')
             ->addSelect('r.participantsTotal, r.participantsGender, r.participantsAgeclass')
-            ->addSelect('a.id AS activityId, a.time, s.id AS sportId')
+            ->addSelect('a.id AS activityId, a.time, s.id AS sportId, a.isTrack')
             ->addSelect('a.vo2max, a.vo2maxByTime, a.vo2maxWithElevation')
             ->join('r.activity', 'a')
             ->join('a.sport', 's')
