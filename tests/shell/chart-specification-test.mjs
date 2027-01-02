@@ -9,7 +9,8 @@ import { bestResultAnnotationLayout } from '../../assets/modules/charts/race-per
 import { createD3Plot } from '../../assets/modules/charts/d3-plot.mjs';
 import { calculateClimbScore } from '../../assets/modules/charts/climb-score.mjs';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../assets/modules/charts/climb-profile.mjs';
-import { createClimbUnitSystem, convertClimbUnit, createClimbScoreInitializer, registerClimbScoreLifecycle } from '../../assets/modules/charts/climb-score-lifecycle.mjs';
+import { createClimbUnitSystem, convertClimbUnit } from '../../assets/modules/charts/climb-units.mjs';
+import { createClimbScoreInitializer, registerClimbScoreLifecycle } from '../../assets/modules/charts/climb-score-lifecycle.mjs';
 import { prepareRaceResults, prepareAgeStandards, filterRaceResults, bestRacePerDistance, closestRaceDistance } from '../../assets/modules/charts/race-performance-data.mjs';
 import { createRacePerformanceInitializer, registerRacePerformanceLifecycle } from '../../assets/modules/charts/race-performance-lifecycle.mjs';
 import { themeColor } from '../../assets/modules/charts/theme.mjs';
@@ -881,6 +882,7 @@ test('climb initializer mounts each declarative element once and handles newly i
     await initialize();
     assert.equal(calls.length, 2);
     assert.deepEqual(calls[0][0], { distance: [0, 1], time: [0, 60], elevation: [0.1, 0.2] });
+    assert.deepEqual(calls[0][1], data.units);
     assert.equal(calls[0][3], first);
     assert.equal(calls[1][3], second);
 });

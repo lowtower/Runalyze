@@ -19,7 +19,7 @@ export function registerApplicationLifecycle({ browser, fragmentLoader, dashboar
     const config = createConfig({ document, isSharedView: pageOptions.isSharedView });
     registerFieldsetControls(document, config.setActivityFormLegend);
     const feature = createFeature({ browser, fragmentLoader, training: dashboard.training });
-    const maps = registerMapLoader(browser);
+    const maps = registerMapLoader(browser, config);
     const charts = registerChartLifecycle(maps.getRuntime);
 
     function refresh() {

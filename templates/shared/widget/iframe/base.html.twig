@@ -1,11 +1,19 @@
 {% extends "shared/base.html.twig" %}
 
+{% block html_head_scripts %}
+    {% if route %}
+        {{ reprise_entry_script_tags('widget') }}
+    {% endif %}
+{% endblock %}
+
 {% block body_attributes %} id="shared-iframe"{% endblock %}
 
 {% import '_macro/leaflet.html.twig' as leaflet %}
 
 {% block body %}
-    {{ include('_include/js_init.html.twig', {sharedView: true}) }}
+    {% if route %}
+        {{ include('_include/js_init.html.twig', {sharedView: true, map_only: true}, with_context: false) }}
+    {% endif %}
 
     {# The map takes the height that the other content leaves. #}
     <main data-runalyze-activity-page class="@container flex min-h-dvh flex-col gap-2 p-2 text-[0.8125rem] leading-snug">
