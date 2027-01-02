@@ -449,6 +449,30 @@ test('retired table sorting stays absent after fragment replacement', async ({ p
     expect(requests).toEqual([]);
 });
 
+test('a shared widget loads only the map near the viewport and localizes fullscreen', async ({ page }) => {
+    const scripts = build.entryPoints.widget.js.map(path => `<script type="module" src="/${path}"></script>`).join('');
+    const requests = [];
+    page.on('request', request => {
+        if (request.resourceType() === 'script') requests.push(new URL(request.url()).pathname);
+    });
+    await page.route('https://*.openstreetmap.org/**', route => route.fulfill({ body: '' }));
+    await page.route('**/widget-fixture', route => route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html>${scripts}
+            <div hidden data-runalyze-options data-shared-view="true" data-texts='{"fullscreen":"Vollbild"}'></div>
+            <div style="height:300vh"></div>${mapMarkup}`
+    }));
+    await page.goto('/widget-fixture');
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(requests.some(path => path.includes('/maps-'))).toBe(false);
+    await page.locator('#route').scrollIntoViewIfNeeded();
+    const fullscreen = page.getByRole('button', { name: 'Vollbild' });
+    await fullscreen.click();
+    await expect(fullscreen).toHaveAttribute('aria-pressed', 'true');
+    expect(requests.filter(path => path.includes('/maps-'))).toHaveLength(1);
+    expect(requests.filter(path => /\/(runtime-full|renderer|activity-form|upload)-/.test(path))).toEqual([]);
+});
+
 test('the map loads and toggles fullscreen from the keyboard without jQuery', async ({ page }) => {
     await page.route('https://*.openstreetmap.org/**', route => route.fulfill({ body: '' }));
     await openFixture(page);
