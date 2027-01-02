@@ -1,3 +1,5 @@
+import { createAlert } from './alerts.mjs';
+
 const initialized = Symbol.for('runalyze.backupUpload');
 
 export function initializeBackupUploads({ browser }) {
@@ -16,11 +18,9 @@ export function initializeBackupUploads({ browser }) {
         const isCurrent = () => root.isConnected && root.closest('[data-runalyze-tool-page]') === nativePage;
         const clearErrors = () => root.querySelectorAll('.appended-by-uploader').forEach(error => error.remove());
         const appendError = (name, reason) => {
-            const paragraph = browser.document.createElement('p');
-            paragraph.className = 'error appended-by-uploader';
-            paragraph.setAttribute('role', 'alert');
-            paragraph.textContent = name + ': ' + (reason || uploadError);
-            root.append(paragraph);
+            const alert = createAlert(browser.document, 'error', name + ': ' + (reason || uploadError));
+            alert.classList.add('appended-by-uploader');
+            root.append(alert);
         };
 
         root[initialized] = true;

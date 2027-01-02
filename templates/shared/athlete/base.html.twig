@@ -14,7 +14,7 @@
 
     {% if not app.request.xmlHttpRequest %}
         <main class="mx-auto box-border flex w-full max-w-6xl min-w-0 flex-col gap-3 px-2 py-3">
-            <section id="public-tabs" class="min-w-0 rounded-box border border-base-300 bg-base-100 p-3 sm:p-5">
+            <section id="public-tabs" class="min-w-0 panel-surface p-3 sm:p-5">
                 <header class="flex items-center justify-between gap-3">
                     <h1 class="wrap-anywhere">{% trans with {'%username%': account.username} %}Activity data of %username%{% endtrans %}</h1>
                     <a class="d-btn d-btn-outline rounded-full" rel="alternate" type="application/rss+xml" href="{{ url('shared-athlete-feed', {username: account.username}) }}" aria-label="{% trans with {'%username%': account.username} %}Follow %username% via RSS-Feed{% endtrans %}">RSS</a>

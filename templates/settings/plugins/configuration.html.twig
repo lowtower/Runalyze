@@ -11,7 +11,7 @@
             <twig:Alert type="warning">{{ 'The plugin is deactivated.'|trans }}</twig:Alert>
         {% endif %}
 
-        <div class="rounded-box border border-base-300 bg-base-100 p-3">
+        <div class="panel-surface p-3">
             {% if config_data is defined %}
                 <form action="{{ path('plugin-config', {id: plugin_id}) }}" method="post">
                     <input type="hidden" name="edit" value="true">

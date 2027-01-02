@@ -1,7 +1,7 @@
 {% set latest = week.latestActivity %}
 {% set totals = week.totals %}
 {% set sports = week.totalsBySport %}
-<section aria-label="{{ 'Weekly summary'|trans }}" class="flex flex-col gap-2 rounded-box bg-neutral px-4 py-3 text-white">
+<section aria-label="{{ 'Weekly summary'|trans }}" class="flex flex-col gap-2 rounded-box bg-neutral px-4 py-3 text-neutral-emphasis">
     <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
         <p class="font-display text-4xl leading-none tabular-nums">{{ distance(totals.distance, decimals: 1).value }}<span class="text-lg"> {{ distance(0).unit }}</span></p>
         <dl class="flex flex-wrap gap-x-5 gap-y-2">
@@ -16,7 +16,7 @@
             <div class="ms-auto flex min-w-0 items-center gap-3 max-sm:hidden">
                 <div class="min-w-0">
                     <p class="text-xs text-neutral-content">{{ 'Latest activity'|trans }}, {{ latest.time|local_date('EEEMMMd') }}</p>
-                    <h2 class="wrap-anywhere"><a class="training inline-flex items-center gap-1.5 text-white no-underline hover:underline pointer-coarse:min-h-11" rel="{{ latest.id }}" href="{{ path('ActivityShow', {id: latest.id}) }}"><i class="{{ latest.sportIcon }}" aria-hidden="true"></i> {{ latest.title }} <i class="fa fa-chevron-right text-xs" aria-hidden="true"></i></a></h2>
+                    <h2 class="wrap-anywhere"><a class="training inline-flex items-center gap-1.5 text-neutral-emphasis no-underline hover:underline pointer-coarse:min-h-11" rel="{{ latest.id }}" href="{{ path('ActivityShow', {id: latest.id}) }}"><i class="{{ latest.sportIcon }}" aria-hidden="true"></i> {{ latest.title }} <i class="fa fa-chevron-right text-xs" aria-hidden="true"></i></a></h2>
                     <p class="text-xs tabular-nums">
                         {%- if latest.hasDistance %}{{ distance(latest.distance, decimals: 1) }}, {% endif %}{{ latest.duration|duration }}
                         {%- if latest.pace %}, {{ pace(latest.pace, latest.paceUnit) }}{% endif -%}
@@ -71,7 +71,7 @@
             {% set is_inside = week.goalPercentage >= 30 %}
             <div class="relative flex grow">
                 <twig:Progress:Bar color="inverted" value="{{ week.goalPercentage }}" class="h-5" aria-label="{{ '%percent% of the weekly goal'|trans({'%percent%': week.goalPercentage ~ '%'}) }}" />
-                <svg class="absolute inset-0 size-full"><text x="{{ min(week.goalPercentage, 100) }}%" y="50%" dx="{{ is_inside ? -8 : 6 }}" dominant-baseline="central" text-anchor="{{ is_inside ? 'end' : 'start' }}" class="{{ is_inside ? 'fill-neutral' : 'fill-white' }}">{{ distance(week.goalDistance, decimals: 1) }}</text></svg>
+                <svg class="absolute inset-0 size-full"><text x="{{ min(week.goalPercentage, 100) }}%" y="50%" dx="{{ is_inside ? -8 : 6 }}" dominant-baseline="central" text-anchor="{{ is_inside ? 'end' : 'start' }}" class="{{ is_inside ? 'fill-neutral' : 'fill-neutral-emphasis' }}">{{ distance(week.goalDistance, decimals: 1) }}</text></svg>
             </div>
             <span><i class="fa fa-flag-checkered" aria-hidden="true"></i> {{ distance(week.goal, decimals: 0) }}</span>
         </div>

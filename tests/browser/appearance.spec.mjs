@@ -53,6 +53,8 @@ for (const [theme, surface] of [['runalyze', '#fff'], ['runalyze-dark', '#0f1a42
             expect(contrast(surface, await colorOf(page, color)), `${color} on base-100`).toBeGreaterThanOrEqual(3);
         }
 
+        expect(contrast(await colorOf(page, 'chart-2'), await colorOf(page, 'secondary-content')),
+            'climb-category text on chart-2').toBeGreaterThanOrEqual(4.5);
         for (const [background, text] of readableColors) {
             expect(
                 contrast(await colorOf(page, background), await colorOf(page, text)),

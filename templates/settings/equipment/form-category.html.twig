@@ -4,7 +4,7 @@
 {% set back = {url: url('equipment-overview'), label: 'back to list'|trans} %}
 
 {% block settings_content %}
-    {{ form_start(form, {attr: {class: 'rounded-box border border-base-300 bg-base-100 p-3'}}) }}
+    {{ form_start(form, {attr: {class: 'panel-surface p-3'}}) }}
         {{ form_errors(form) }}
         <div class="grid grid-cols-1 gap-x-4 gap-y-2 @md:grid-cols-2">
             {{ form_row(form.name, {row_attr: {class: form.input is defined ? '' : '@md:col-span-2'}}) }}

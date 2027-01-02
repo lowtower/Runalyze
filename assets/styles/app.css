@@ -38,6 +38,7 @@
     --color-accent-content: #ffffff;
     --color-neutral: #10277f;
     --color-neutral-content: #c2d4fd;
+    --color-neutral-emphasis: #ffffff;
     --color-nav-active: #ffffff;
     --color-nav-active-content: #10277f;
     --color-info: #2247d1;
@@ -88,6 +89,7 @@
     --color-accent-content: #06102f;
     --color-neutral: #0b1538;
     --color-neutral-content: #c2d4fd;
+    --color-neutral-emphasis: #ffffff;
     --color-nav-active: #99b8fd;
     --color-nav-active-content: #06102f;
     --color-info: #6e96fb;
@@ -125,10 +127,15 @@
     --color-outline: var(--color-outline);
     --color-nav-active: var(--color-nav-active);
     --color-nav-active-content: var(--color-nav-active-content);
+    --color-neutral-emphasis: var(--color-neutral-emphasis);
 }
 
 @theme {
     --font-sans: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+}
+
+@utility panel-surface {
+    @apply rounded-box border border-base-300 bg-base-100;
 }
 
 @utility font-display {
@@ -165,7 +172,7 @@
     h3 { @apply font-semibold; }
 
     a:any-link {
-        color: var(--color-primary);
+        color: var(--color-link, var(--color-primary));
         text-decoration: underline;
     }
 
@@ -174,8 +181,23 @@
         print-color-adjust: exact;
     }
 
+    /* Neutral surfaces stay dark in both themes. */
+    :where(.bg-neutral) {
+        --color-focus: var(--color-neutral-emphasis);
+        --color-link: var(--color-neutral-emphasis);
+    }
+
+    :where(.bg-warning) {
+        --color-focus: var(--color-warning-content);
+    }
+
+    :where(.panel-surface, .bg-base-100, .bg-base-200, .bg-base-300) {
+        --color-focus: var(--color-primary);
+        --color-link: var(--color-primary);
+    }
+
     :focus-visible {
-        outline: 3px solid var(--color-secondary);
+        outline: 3px solid var(--color-focus, var(--color-primary));
         outline-offset: 2px;
     }
 }
@@ -344,6 +366,28 @@
 
     .ts-dropdown .create {
         color: inherit;
+    }
+
+    .ts-dropdown .optgroup-header {
+        background: var(--color-base-200);
+        color: var(--color-muted);
+    }
+
+    .ts-wrapper.plugin-remove_button .item .remove,
+    .ts-wrapper.plugin-remove_button .item.active .remove,
+    .ts-wrapper.plugin-remove_button.disabled .item .remove {
+        border-color: var(--color-outline);
+    }
+
+    .ts-wrapper.plugin-remove_button:not(.rtl) .item .remove,
+    .ts-wrapper.plugin-remove_button.rtl .item .remove,
+    .ts-wrapper.plugin-remove_button:not(.rtl) .item.active .remove,
+    .ts-wrapper.plugin-remove_button.rtl .item.active .remove {
+        border-inline-start-color: var(--color-outline);
+    }
+
+    .ts-wrapper.plugin-remove_button .item .remove:hover {
+        background: var(--color-base-300);
     }
 
     .ts-dropdown [data-selectable] .highlight {
@@ -601,11 +645,7 @@
     }
 
     .public-page legend {
-        @apply font-display text-xl;
-    }
-
-    .public-page legend {
-        @apply pb-3;
+        @apply font-display pb-3 text-xl;
     }
 
     .public-page :where(#terms-content, #privacy-content) {
@@ -622,14 +662,17 @@
         @apply underline underline-offset-2;
     }
 
-    p:is(.error, .warning, .info, .okay) {
-        @apply rounded-field border-s-4 bg-base-200 p-3;
+    .console-output {
+        /* ANSI foregrounds must remain readable on the always-dark console. */
+        --color-console-black: var(--color-neutral-content);
+        --color-console-red: color-mix(in srgb, var(--color-error) 50%, var(--color-neutral-emphasis));
+        --color-console-green: color-mix(in srgb, var(--color-success) 50%, var(--color-neutral-emphasis));
+        --color-console-yellow: color-mix(in srgb, var(--color-warning) 50%, var(--color-neutral-emphasis));
+        --color-console-blue: color-mix(in srgb, var(--color-info) 50%, var(--color-neutral-emphasis));
+        --color-console-magenta: color-mix(in srgb, var(--color-chart-4) 50%, var(--color-neutral-emphasis));
+        --color-console-cyan: color-mix(in srgb, var(--color-accent) 50%, var(--color-neutral-emphasis));
+        --color-console-white: var(--color-neutral-emphasis);
     }
-
-    p.error { @apply text-error; }
-    p.warning { @apply text-warning; }
-    p.info { @apply text-info; }
-    p.okay { @apply text-success; }
 
     .admin-area nav a {
         @apply inline-flex min-h-8 items-center rounded-full px-3 font-semibold text-base-content no-underline hover:bg-base-100 pointer-coarse:min-h-11;

@@ -4,7 +4,7 @@
 {% set back = {url: url('settings-tags'), label: 'back to list'|trans} %}
 
 {% block settings_content %}
-    {{ form_start(form, {attr: {class: 'rounded-box border border-base-300 bg-base-100 p-3'}}) }}
+    {{ form_start(form, {attr: {class: 'panel-surface p-3'}}) }}
         {{ form_errors(form) }}
         {{ form_row(form.tag) }}
         {{ form_rest(form) }}

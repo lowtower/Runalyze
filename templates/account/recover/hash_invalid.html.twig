@@ -1,7 +1,7 @@
 {% extends 'account/recover/base.html.twig' %}
 
 {% block form %}
-    <p class="error">
+    <twig:Alert type="error">
         {% trans %}Your password recovery link is not valid. Maybe the link has already expired.{% endtrans %}
-    </p>
+    </twig:Alert>
 {% endblock %}

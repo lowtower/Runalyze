@@ -13,7 +13,7 @@
         </twig:Alert>
     {% endif %}
 
-    {{ form_start(form, {attr: {novalidate: 'novalidate', id: 'database-cleanup', class: 'mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3'}, action: url('tools-cleanup')}) }}
+    {{ form_start(form, {attr: {novalidate: 'novalidate', id: 'database-cleanup', class: 'mt-1 panel-surface p-2 sm:px-3'}, action: url('tools-cleanup')}) }}
         {{ form_errors(form) }}
         <fieldset class="min-w-0">
             <legend class="text-[0.9375rem] font-semibold">{% trans %}General cleanup{% endtrans %}</legend>

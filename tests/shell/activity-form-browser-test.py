@@ -1101,9 +1101,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             selectElements('#multi-editor-navigation li[data-activity="20"] .multi-edit-open')[0].click();
             const staleSuccess = pending.shift();
             await pending.shift().reject();
-            equal(editor.flatMap(element => selectElements('.error', element)).map(element => element.textContent).join('').includes('Fixture failure'), true);
+            equal(editor.flatMap(element => selectElements('.d-alert-error', element)).map(element => element.textContent).join('').includes('Fixture failure'), true);
             await staleSuccess.resolve();
-            equal(editor.flatMap(element => selectElements('.error', element)).map(element => element.textContent).join('').includes('Fixture failure'), true);
+            equal(editor.flatMap(element => selectElements('.d-alert-error', element)).map(element => element.textContent).join('').includes('Fixture failure'), true);
 
             selectElements('#multi-editor-navigation li[data-activity="30"] .multi-edit-open')[0].click();
             const closingRequest = pending.shift();
@@ -1111,7 +1111,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             changeElements(selectElements('#multi-editor-navigation'), element => element.remove());
             await closingRequest.resolve();
             equal(window.executedActivityResponses.length, 0);
-            equal(editor.flatMap(element => selectElements('.error', element)).map(element => element.textContent).join('').includes('Fixture failure'), true);
+            equal(editor.flatMap(element => selectElements('.d-alert-error', element)).map(element => element.textContent).join('').includes('Fixture failure'), true);
             const pageNavigation = changeElements(makeNavigation(), element => element.setAttribute('id', 'multi-editor-navigation'));
             const pageForm = parseMarkup('<div id="multi-editor-form"></div>');
             changeElements(selectElements('#container'), element => element.append(...fixtureContent(pageNavigation, pageForm)));

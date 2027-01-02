@@ -264,7 +264,7 @@ export function buildChartOptions(specification, colorOf = color => color) {
                     lineStyle: { color: colorOf('base-content'), type: 'solid' }, data: lines }
             }),
             ...(areas.length === 0 ? {} : {
-                markArea: { silent: true, itemStyle: { color: 'rgba(255,255,255,0.2)' }, data: areas }
+                markArea: { silent: true, itemStyle: { color: colorOf('outline'), opacity: 0.15 }, data: areas }
             }),
             ...(annotations.length === 0 ? {} : {
                 markPoint: {

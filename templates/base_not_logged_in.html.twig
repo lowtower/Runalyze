@@ -12,7 +12,7 @@
                         <summary class="d-btn d-btn-outline rounded-full border-outline">
                             <i class="fa fa-globe" aria-hidden="true"></i> {% trans %}Language{% endtrans %}
                         </summary>
-                        <ul class="absolute end-0 z-10 mt-1 max-h-[60dvh] w-52 overflow-y-auto rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+                        <ul class="absolute end-0 z-10 mt-1 max-h-[60dvh] w-52 overflow-y-auto panel-surface p-2 shadow-lg">
                             {% for key, locale in locales %}
                                 <li><a href="{{ path(app.current_route, app.current_route_parameters|merge({_locale: key})) }}" lang="{{ key }}" hreflang="{{ key }}" class="flex min-h-11 items-center rounded-field px-3 hover:bg-base-200 aria-[current]:font-bold"{% if key == app.locale %} aria-current="true"{% endif %}>{{ locale.name }}</a></li>
                             {% endfor %}
@@ -25,7 +25,7 @@
 
     <main class="public-page mx-auto w-full max-w-5xl px-3 pb-6 wrap-anywhere">
         <div class="mx-auto flex {% block width %}max-w-xl{% endblock %} flex-col gap-5">
-            <section id="login-window" class="rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+            <section id="login-window" class="panel-surface p-4 sm:p-6">
                 {% block content %}{% endblock %}
             </section>
             {% if not app.request.xmlHttpRequest %}
