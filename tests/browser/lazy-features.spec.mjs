@@ -365,7 +365,7 @@ test('the lazy editor initializes only the current form without legacy adapters'
     expect(await previous.evaluate(element => element.hasAttribute('data-activity-form-ready'))).toBe(false);
     expect(requests).toHaveLength(1);
     expect(await page.evaluate(() => [
-        'ActivityForm', 'Common', 'Formatter', 'Config', 'Options', 'Overlay'
+        'ActivityForm', 'Common', 'Formatter', 'Config', 'Options', 'Overlay', 'Feature'
     ].filter(name => name in window.Runalyze))).toEqual([]);
     expect(await page.evaluate(() => typeof window.jQuery.fn.loadDiv)).toBe('undefined');
 });
