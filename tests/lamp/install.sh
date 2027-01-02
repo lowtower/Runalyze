@@ -295,7 +295,8 @@ expect 'the page after a failed migration' 503 "$(page --output /dev/null "$url/
 expect 'the access rights of the backup' '700 root' "$(stat --format='%a %U' "$saved")"
 expect 'the sessions in the backup' 0 "$(tar --list --file="$saved/files.tar.gz" | grep -c 'sess_' || true)"
 
-# "Restore", after losing the data.
+# "Restore", after losing the data and with the paused schedule of a newer revision.
+echo '# Schedule of a newer revision' >> /root/runalyze.cron
 mariadb runalyze --execute='DELETE FROM runalyze_training'
 rm "$backup"
 service apache2 stop
@@ -308,7 +309,8 @@ rm -r data
 tar --extract --gzip --preserve-permissions --file="$saved/files.tar.gz"
 console_steps
 sed -i '/^MAINTENANCE=true$/d' .env.local
-mv /root/runalyze.cron /etc/cron.d/runalyze
+cp deploy/lamp/crontab /etc/cron.d/runalyze
+rm /root/runalyze.cron
 service apache2 start
 console doctrine:migrations:up-to-date
 expect 'the number of restored activities' 2 "$(activities)"

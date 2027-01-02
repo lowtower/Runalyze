@@ -43,6 +43,9 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 - The weight chart shows the area up to the desired weight in the light theme, too.
 - Keyboard focus is clearly visible in both themes.
 - Messages of the installation and the update use the colors of the theme.
+- The steps to [restore a LAMP server](docs/lamp-installation.md#restore) install
+  the cron file of the restored revision. After a rollback of a completed update,
+  the newer cron file stayed and its nightly jobs failed.
 
 ### 2027-01-01
 
