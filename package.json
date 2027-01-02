@@ -29,7 +29,6 @@
     "d3-selection": "3.0.1",
     "d3-shape": "3.2.1",
     "echarts": "6.1.0",
-    "jquery": "4.1.0",
     "leaflet": "1.9.4",
     "ml-regression-polynomial": "4.0.0",
     "tom-select": "2.7.0"

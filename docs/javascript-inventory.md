@@ -36,7 +36,7 @@ The build configuration, Playwright and shell tests run separately.
 
 | Source | Dependencies and consumers |
 | --- | --- |
-| `assets/runtime-base.js` | Initializes the native runtime and request tracker. The jQuery import remains for existing browser test fixtures only; application modules no longer consume it. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses native details menus and a native dialog. Bootstrap JavaScript and Popper have been removed. The shared tooltip enhancement uses browser events and daisyUI theme colors. |
+| `assets/runtime-base.js` | Initializes the native runtime and request tracker. The jQuery import, runtime aliases and package have been removed. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses native details menus and a native dialog. Bootstrap JavaScript and Popper have been removed. The shared tooltip enhancement uses browser events and daisyUI theme colors. |
 | `assets/runtime-full.js` | Registers the feature and chart lifecycles directly and bootstraps marked pages after the document is ready. The legacy adapter directory and global Feature adapter are gone. |
 | `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Native DOM events handle select-all/none, activity type filters, date ranges, row ordering, checkbox visibility, and import row selection. Search pagination submits the existing form through the browser. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
@@ -644,3 +644,24 @@ Compared with develop `789130b4` using Node 22.23.5 (gzip 6, Brotli 5):
 | --- | ---: | ---: | ---: |
 | runtime-full (before) | 175048 | 58390 | 56120 |
 | runtime-full (after) | 174561 | 58239 | 55971 |
+
+## Remove jQuery from the runtime and tests
+
+The production runtime no longer imports or publishes jQuery. The remaining
+browser fixtures use native selectors, DOM events, properties and node
+operations. Shared fixture helpers only construct and mutate test DOM nodes.
+The original feature assertions remain, and the fixtures now check that both
+former globals are absent. Remove the dependency from the manifest and lock,
+rebuild the license inventory, and assert that neither the dependency nor its
+license or runtime adapter returns. No other dependency versions change.
+
+Compared with develop `91514f05` using Node 22.23.5 (gzip 6, Brotli 5):
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 174561 | 58239 | 55971 |
+| runtime-full (after) | 96032 | 31448 | 29646 |
+
+The initial runtime shrinks by 78,529 bytes (45.0%) raw, 26,791 bytes
+(46.0%) gzip and 26,325 bytes (47.0%) Brotli. No initial request is added;
+the registration entry and CSS remain byte-identical.

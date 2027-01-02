@@ -8,6 +8,8 @@ from email.parser import BytesParser
 
 from stylesheet_browser_fixture import run_browser_fixture, run_dom_result_fixture
 
+from native_dom_fixture import DOM_HELPERS
+
 ROOT = Path(__file__).resolve().parents[2]
 
 FIXTURE = """
@@ -55,42 +57,35 @@ FIXTURE = """
 <pre id="result">pending</pre>
 """
 
-CHECKS = """
+CHECKS = (DOM_HELPERS + r"""
 (async () => {
 const fixtureFetch = window.fetch;
 try {
-    const $ = window.jQuery;
-    $.fx.off = true;
+    if (window.jQuery !== undefined || window.$ !== undefined) throw new Error('Retired jQuery runtime is still loaded');
     const equal = (actual, expected) => {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
-    equal(typeof $.trim, 'undefined');
-    equal(typeof $.isArray, 'undefined');
-    equal(typeof $.isFunction, 'undefined');
     let reloads = 0;
     let allow = false;
     window.confirm = () => allow;
-    equal(typeof $.fn.loadDiv, 'undefined');
     Runalyze.reloadContent = () => { reloads++; };
     Runalyze.init();
     for (let attempt = 0; !document.getElementById('tags').tomselect && attempt < 100; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 25));
     }
-    $('<div id="multi-editor-form"></div>').appendTo('#container').html('<form id="activity" data-activity-form action="/save"><input name="name" value="run"><input type="submit"></form>');
+    changeElements(placeElements(parseMarkup('<div id="multi-editor-form"></div>'), '#container', false), element => { element.innerHTML = '<form id="activity" data-activity-form action="/save"><input name="name" value="run"><input type="submit"></form>'; });
     const initialize = () => Runalyze.reinit();
     initialize();
     initialize();
-    const visible = selector => $(selector).is(':visible');
+    const visible = selector => selectElements(selector).some(element => element.getClientRects().length > 0);
     initialize();
     equal(typeof Runalyze.Feature, 'undefined');
-
-    equal(typeof $.fn.fontIconPicker, 'undefined');
     const iconMarkup = '<label for="sport-icon">Icon</label>' +
         '<select id="sport-icon" name="sport[img]" data-runalyze-sport-icon required>' +
         '<option value="icons8-Running" selected>icons8-Running</option>' +
         '<option value="icons8-Swimming">icons8-Swimming</option>' +
         '<option value="icons8-Yoga" disabled>icons8-Yoga</option></select>';
-    const iconForm = $('<form id="sport-icons">').appendTo('#container').html(iconMarkup)[0];
+    const iconForm = changeElements(placeElements(parseMarkup('<form id="sport-icons">'), '#container', false), element => { element.innerHTML = iconMarkup; })[0];
     const select = iconForm.querySelector('select');
     let inputs = 0;
     let changes = 0;
@@ -149,48 +144,46 @@ try {
     equal(new FormData(iconForm).get('sport[img]'), 'icons8-Swimming');
     iconForm.remove();
 
-    const fieldsetFixture = $('<form id="general-fieldsets">').appendTo('#container').html(
-        '<fieldset id="general-a"><legend data-runalyze-fieldset-toggle="SPORT"><button type="button" aria-expanded="true"><span>Sport</span></button></legend><div>Fields</div></fieldset>' +
+    const fieldsetFixture = placeElements(parseMarkup('<form id="general-fieldsets">' + '<fieldset id="general-a"><legend data-runalyze-fieldset-toggle="SPORT"><button type="button" aria-expanded="true"><span>Sport</span></button></legend><div>Fields</div></fieldset>' +
         '<fieldset id="general-b" class="collapsed"><legend data-runalyze-fieldset-toggle="" data-runalyze-fieldset-exclusive><button type="button" aria-expanded="false">Other</button></legend></fieldset>' +
-        '<div id="general-unrelated">Unrelated</div>'
-    );
+        '<div id="general-unrelated">Unrelated</div></form>'), '#container');
     const originalFieldsetFetch = window.fetch;
-    const fieldsetMeta = $('<meta name="runalyze-field-visibility-url" content="/preferences"><meta name="runalyze-field-visibility-token" content="token">').appendTo('head');
+    const fieldsetMeta = placeElements(parseMarkup('<meta name="runalyze-field-visibility-url" content="/preferences"><meta name="runalyze-field-visibility-token" content="token">'), 'head', false);
     const fieldsetPreferences = [];
     let fieldsetSubmissions = 0;
-    fieldsetFixture.on('submit', event => { event.preventDefault(); fieldsetSubmissions++; });
+    changeElements(fieldsetFixture, element => element.addEventListener('submit', event => { event.preventDefault(); fieldsetSubmissions++; }));
     window.fetch = async (url, {body}) => {
         fieldsetPreferences.push([url, body.get('key'), body.get('value'), body.get('_token')]);
         return new Response(null, {status: 204});
     };
     try {
         const assertExpanded = (id, expanded) => {
-            equal($(id).hasClass('collapsed'), !expanded);
-            equal($(id + ' button').attr('aria-expanded'), String(expanded));
+            equal(selectElements(id).some(element => element.classList.contains('collapsed')), !expanded);
+            equal((selectElements(id + ' button')[0]?.getAttribute('aria-expanded') ?? undefined), String(expanded));
         };
         initialize();
         initialize();
-        $('#general-a button span')[0].click();
+        selectElements('#general-a button span')[0].click();
         assertExpanded('#general-a', false);
         equal(JSON.stringify(fieldsetPreferences), '[["/preferences","SPORT","false","token"]]');
-        $('#general-a button')[0].click();
+        selectElements('#general-a button')[0].click();
         assertExpanded('#general-a', true);
-        $('#general-b button')[0].click();
+        selectElements('#general-b button')[0].click();
         assertExpanded('#general-a', false);
         assertExpanded('#general-b', true);
-        $('#general-b button')[0].click();
+        selectElements('#general-b button')[0].click();
         assertExpanded('#general-b', true);
-        equal($('#general-unrelated').hasClass('collapsed'), false);
+        equal(selectElements('#general-unrelated').some(element => element.classList.contains('collapsed')), false);
         equal(fieldsetPreferences.length, 2);
         equal(fieldsetSubmissions, 0);
-        fieldsetFixture.html('<fieldset id="general-replaced"><legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true">Replacement</button></legend></fieldset>');
-        $('#general-replaced button')[0].click();
+        changeElements(fieldsetFixture, element => { element.innerHTML = '<fieldset id="general-replaced"><legend data-runalyze-fieldset-toggle=""><button type="button" aria-expanded="true">Replacement</button></legend></fieldset>'; });
+        selectElements('#general-replaced button')[0].click();
         assertExpanded('#general-replaced', false);
         equal(fieldsetPreferences.length, 2);
     } finally {
         window.fetch = originalFieldsetFetch;
-        fieldsetMeta.remove();
-        fieldsetFixture.remove();
+        changeElements(fieldsetMeta, element => element.remove());
+        changeElements(fieldsetFixture, element => element.remove());
     }
 
     const click = selector => document.querySelector(selector).click();
@@ -209,7 +202,7 @@ try {
     click('#import-nested');
     equal(importChanges, 1);
     equal(selected('#import-new'), false);
-    $('#import-duplicate input')[0].click();
+    selectElements('#import-duplicate input')[0].click();
     equal(selected('#import-duplicate'), true);
     click('#import-disabled > td:nth-child(2)');
     equal(selected('#import-disabled'), false);
@@ -222,9 +215,7 @@ try {
     click('#import-new > td:nth-child(2)');
     equal(selected('#import-new'), true);
     equal(importChanges, 2);
-    $('#multi-import-fixture table[data-runalyze-multi-import]').replaceWith(
-        '<table data-runalyze-multi-import><tbody><tr id="import-replacement"><td><input type="checkbox" checked></td><td>New</td></tr></tbody></table>'
-    );
+    changeElements(selectElements('#multi-import-fixture table[data-runalyze-multi-import]'), element => element.replaceWith(...fixtureContent('<table data-runalyze-multi-import><tbody><tr id="import-replacement"><td><input type="checkbox" checked></td><td>New</td></tr></tbody></table>')));
     initialize();
     equal(selected('#import-replacement'), true);
 
@@ -232,8 +223,8 @@ try {
     click('#privacy-active');
     equal(visible('#privacy-details'), true);
 
-    const rowOrder = () => $('#row-order li').map(function () { return this.id; }).get().join(',');
-    const rowPosition = id => $(id).find('[data-runalyze-row-position]').val();
+    const rowOrder = () => selectElements('#row-order li').map(element => element.id).join(',');
+    const rowPosition = id => readControlValue(selectElements(id).flatMap(element => selectElements('[data-runalyze-row-position]', element))[0]);
     click('#row-a [data-runalyze-row-move=up]');
     equal(rowOrder(), 'row-a,row-b');
     click('#row-a [data-runalyze-row-move=down]');
@@ -245,34 +236,32 @@ try {
     equal(rowOrder(), 'row-a,row-b');
     equal(rowPosition('#row-a'), '1');
     equal(rowPosition('#row-b'), '2');
-    equal($('#other-order input').val(), '1');
+    equal(readControlValue(selectElements('#other-order input')[0]), '1');
 
     for (const prefix of ['anova', 'trend_analysis']) {
-        $('#analysis-controls').html(
-            '<input id="' + prefix + '_dateFrom"><input id="' + prefix + '_dateTo">' +
+        changeElements(selectElements('#analysis-controls'), element => { element.innerHTML = '<input id="' + prefix + '_dateFrom"><input id="' + prefix + '_dateTo">' +
             '<select id="' + prefix + '_range" data-runalyze-range-from="#' + prefix + '_dateFrom" data-runalyze-range-to="#' + prefix + '_dateTo"><option value="2026-01-01/2026-12-31">Year</option></select>' +
             '<select multiple data-runalyze-multi-select id="' + prefix + '_sport" data-runalyze-type-target="#' + prefix + '_type"><option data-id="10" value="a" selected>Run</option><option data-id="20" value="b">Bike</option></select>' +
             '<select multiple data-runalyze-multi-select id="' + prefix + '_type"><option data-sportid="10" value="r" selected>Race</option><option data-sportid="20" value="b" selected>Tour</option></select>' +
-            '<button type="button" data-runalyze-select-all="' + prefix + '_type">All</button>'
-        );
+            '<button type="button" data-runalyze-select-all="' + prefix + '_type">All</button>'; });
         initialize();
-        const sport = $('#' + prefix + '_sport');
-        const type = $('#' + prefix + '_type');
-        equal(type.find('[value=b]').prop('disabled'), true);
-        equal(type.val().join(','), 'r');
-        sport.val(['b']);
+        const sport = selectElements('#' + prefix + '_sport');
+        const type = selectElements('#' + prefix + '_type');
+        equal(type.flatMap(element => selectElements('[value=b]', element))[0]?.['disabled'], true);
+        equal(readControlValue(type[0]).join(','), 'r');
+        setControlValue(sport, ['b']);
         change('#' + prefix + '_sport');
-        equal(type.find('[value=r]').prop('disabled'), true);
-        equal(type.find('[value=b]').prop('disabled'), false);
+        equal(type.flatMap(element => selectElements('[value=r]', element))[0]?.['disabled'], true);
+        equal(type.flatMap(element => selectElements('[value=b]', element))[0]?.['disabled'], false);
         equal(type[0].tomselect.options.r.disabled, true);
         equal(type[0].tomselect.options.b.disabled, false);
         equal(type[0].tomselect.items.length, 0);
         click('#analysis-controls [data-runalyze-select-all]');
-        equal(type.val().join(','), 'b');
-        equal(type.next('.ts-wrapper').find('.item').length, 1);
+        equal(readControlValue(type[0]).join(','), 'b');
+        equal(type.map(element => element.nextElementSibling).filter(element => element?.matches('.ts-wrapper')).flatMap(element => selectElements('.item', element)).length, 1);
         change('#' + prefix + '_range');
-        equal($('#' + prefix + '_dateFrom').val(), '2026-01-01');
-        equal($('#' + prefix + '_dateTo').val(), '2026-12-31');
+        equal(readControlValue(selectElements('#' + prefix + '_dateFrom')[0]), '2026-01-01');
+        equal(readControlValue(selectElements('#' + prefix + '_dateTo')[0]), '2026-12-31');
     }
 
     equal(typeof Runalyze.Feature, 'undefined');
@@ -283,7 +272,7 @@ try {
     initialize();
     click('#toggle-active-splits');
     equal(visible('#rest-lap'), true);
-    $('#toggle-active-splits').replaceWith('<input id="toggle-active-splits" type="checkbox" checked data-runalyze-visibility-target="#rounds-info-window tr.unimportant">');
+    changeElements(selectElements('#toggle-active-splits'), element => element.replaceWith(...fixtureContent('<input id="toggle-active-splits" type="checkbox" checked data-runalyze-visibility-target="#rounds-info-window tr.unimportant">')));
     initialize();
     click('#toggle-active-splits');
     equal(visible('#rest-lap'), false);
@@ -330,7 +319,7 @@ try {
     replacementLink.click();
     equal(nativeRequests.length, 1);
     await assertNative('statistics-inner', '/statistics', 'GET', '<p>Native navigation</p>');
-    equal($('#statistics-inner').text(), 'Native navigation');
+    equal(selectElements('#statistics-inner').map(element => element.textContent).join(''), 'Native navigation');
     click('#noop');
     equal(nativeRequests.length, 1);
     window.fetch = originalFetch;
@@ -358,14 +347,14 @@ try {
     let nativeChanges = 0;
     document.querySelector('#tags').addEventListener('change', () => nativeChanges++);
     click('[data-runalyze-select-all="tags"]');
-    equal($('#tags').val().join(','), '1,2');
+    equal(readControlValue(selectElements('#tags')[0]).join(','), '1,2');
     equal(document.querySelector('#tags option[value="3"]').selected, false);
     equal(nativeChanges, 1);
     click('[data-runalyze-select-none="tags"]');
-    equal($('#tags').val().length, 0);
+    equal(readControlValue(selectElements('#tags')[0]).length, 0);
     equal(nativeChanges, 2);
 
-    $('#activity').replaceWith('<form id="activity" data-activity-form action="/save" data-confirm="Save?"><input name="name" value="run"><input name="name" value="again"><input name="ignored" disabled value="no"><input name="check" type="checkbox" checked value="yes"><input name="check" type="checkbox" value="no"><textarea name="notes">one\\ntwo</textarea><input type="file" name="file"><input name="actual-button" type="submit" value="Save"></form>');
+    changeElements(selectElements('#activity'), element => element.replaceWith(...fixtureContent('<form id="activity" data-activity-form action="/save" data-confirm="Save?"><input name="name" value="run"><input name="name" value="again"><input name="ignored" disabled value="no"><input name="check" type="checkbox" checked value="yes"><input name="check" type="checkbox" value="no"><textarea name="notes">one\ntwo</textarea><input type="file" name="file"><input name="actual-button" type="submit" value="Save"></form>')));
     const submit = selector => {
         const event = new SubmitEvent('submit', { bubbles: true, cancelable: true });
         document.querySelector(selector).dispatchEvent(event);
@@ -379,25 +368,25 @@ try {
     allow = true;
     equal(submit('#activity'), true);
     equal(nativeRequests.length, beforeForm + 1);
-    equal(JSON.stringify([...nativeRequests.at(-1).options.body]), JSON.stringify([['name', 'run'], ['name', 'again'], ['check', 'yes'], ['notes', 'one\\r\\ntwo'], ['submit', 'submit']]));
+    equal(JSON.stringify([...nativeRequests.at(-1).options.body]), JSON.stringify([['name', 'run'], ['name', 'again'], ['check', 'yes'], ['notes', 'one\r\ntwo'], ['submit', 'submit']]));
     await assertNative('multi-editor-form', '/save', 'POST');
     equal(reloads, 0);
-    const confirmationForm = $('<form data-confirm="Delete?" id="native-confirm"><button>Delete</button></form>').appendTo('#container');
+    const confirmationForm = placeElements(parseMarkup('<form data-confirm="Delete?" id="native-confirm"><button>Delete</button></form>'), '#container', false);
     allow = false;
     equal(submit('#native-confirm'), true);
     allow = true;
     equal(submit('#native-confirm'), false);
-    confirmationForm.remove();
+    changeElements(confirmationForm, element => element.remove());
 
-    $('<button type="button" id="post-button" data-runalyze-post-url="/post?strategy=none" data-target="multi-editor-form" data-csrf-token="secret">Post</button>').appendTo('#container');
-    $('#post-button')[0].click();
+    placeElements(parseMarkup('<button type="button" id="post-button" data-runalyze-post-url="/post?strategy=none" data-target="multi-editor-form" data-csrf-token="secret">Post</button>'), '#container', false);
+    selectElements('#post-button')[0].click();
     equal(nativeRequests.length, beforeForm + 2);
     equal(nativeRequests.at(-1).options.body.get('_token'), 'secret');
     await assertNative('multi-editor-form', '/post?strategy=none', 'POST');
-    $('#post-button').removeAttr('data-csrf-token');
+    changeElements(selectElements('#post-button'), element => element.removeAttribute('data-csrf-token'));
     click('#post-button');
     equal(nativeRequests.length, beforeForm + 2);
-    $('#post-button').remove();
+    changeElements(selectElements('#post-button'), element => element.remove());
 
     const beforeNavigation = nativeRequests.length;
     allow = false;
@@ -408,28 +397,26 @@ try {
     initialize();
     click('#calendar-navigation');
     await assertNative('data-browser-inner', '/fixture/calendar', 'GET', '<p>Calendar</p>');
-    equal($('#data-browser-inner').text(), 'Calendar');
+    equal(selectElements('#data-browser-inner').map(element => element.textContent).join(''), 'Calendar');
     click('#public-navigation');
     await assertNative('publicList', '/fixture/public', 'GET', '<p>Public list</p>');
-    equal($('#publicList').text(), 'Public list');
+    equal(selectElements('#publicList').map(element => element.textContent).join(''), 'Public list');
     click('#noop');
     equal(nativeRequests.length, beforeNavigation + 2);
     equal(reloads, 0);
-    $('#multi-editor-form').remove();
-    const actionMeta = $(
-        '<meta name="runalyze-activity-privacy-url" content="/activity/0/privacy">' +
+    changeElements(selectElements('#multi-editor-form'), element => element.remove());
+    const actionMeta = placeElements(parseMarkup('<meta name="runalyze-activity-privacy-url" content="/activity/0/privacy">' +
         '<meta name="runalyze-activity-privacy-token" content="privacy-token">' +
         '<meta name="runalyze-activity-delete-url" content="/activity/0/delete">' +
-        '<meta name="runalyze-activity-delete-token" content="delete-token">'
-    ).appendTo('head');
+        '<meta name="runalyze-activity-delete-token" content="delete-token">'), 'head', false);
     const actions = [];
     window.fetch = async (url, options) => {
         actions.push([url, options.method, options.body.get('_token')]);
         return new Response(null, {status: 204});
     };
-    const nativeSearch = $('<div><form id="search" action="/search"><input type="submit"></form><div id="searchResult"><table><tbody><tr><td><div class="submenu"><span id="native-privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="native-delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div></div>').appendTo('body');
+    const nativeSearch = placeElements(parseMarkup('<div><form id="search" action="/search"><input type="submit"></form><div id="searchResult"><table><tbody><tr><td><div class="submenu"><span id="native-privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="native-delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div></div>'), 'body', false);
     let nativeSearchRefreshes = 0;
-    nativeSearch.find('form')[0].addEventListener('submit', event => {
+    nativeSearch.flatMap(element => selectElements('form', element))[0].addEventListener('submit', event => {
         event.preventDefault();
         nativeSearchRefreshes++;
     });
@@ -443,13 +430,13 @@ try {
     await new Promise(resolve => setTimeout(resolve, 0));
     equal(actions.length, 2);
     equal(JSON.stringify(actions[1]), '["/activity/42/delete","POST","delete-token"]');
-    actionMeta.remove();
+    changeElements(actionMeta, element => element.remove());
     equal(nativeSearchRefreshes, 2);
-    nativeSearch.remove();
+    changeElements(nativeSearch, element => element.remove());
 
-    const ordinaryTool = $('<form id="tool" action="/tool"><input type="submit"></form>').appendTo('#container');
+    const ordinaryTool = placeElements(parseMarkup('<form id="tool" action="/tool"><input type="submit"></form>'), '#container', false);
     equal(submit('#tool'), false);
-    ordinaryTool.remove();
+    changeElements(ordinaryTool, element => element.remove());
     window.fetch = originalFetch;
 
     const uploadMarkup = '<div id="upload-container" data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-csrf-token="activity-token" data-import-url="/fixture/import" data-upload-error="Upload failed"><label id="file-upload">Upload<input type="file" data-extensions=".fit,.gpx" multiple></label></div>';
@@ -500,8 +487,8 @@ try {
         uploads.splice(0).forEach((upload, index) => upload.respond(status, bodies[index]));
         await pause();
     };
-    const errors = () => $('#upload-container .error').toArray().map(error => error.textContent);
-    const loading = () => $('#upload-container').hasClass('loading');
+    const errors = () => selectElements('#upload-container .error').map(error => error.textContent);
+    const loading = () => selectElements('#upload-container').some(element => element.classList.contains('loading'));
 
     const navigations = [];
     const captureNavigation = event => {
@@ -514,8 +501,8 @@ try {
         navigations.push(url.pathname + url.search);
     };
     window.navigation.addEventListener('navigate', captureNavigation);
-    const uploadPage = $('<main id="main" data-runalyze-dashboard-url="/dashboard"></main>').appendTo('#container');
-    uploadPage.html(uploadMarkup);
+    const uploadPage = placeElements(parseMarkup('<main id="main" data-runalyze-dashboard-url="/dashboard"></main>'), '#container', false);
+    changeElements(uploadPage, element => { element.innerHTML = uploadMarkup; });
     initialize();
     initialize();
     Runalyze.reinit();
@@ -535,19 +522,19 @@ try {
     equal(navigations.at(-1), '/fixture/import?files=' + encodeURIComponent('first_-_file.fit;second & file.gpx'));
     equal(loading(), false);
 
-    uploadPage.html(uploadMarkup);
+    changeElements(uploadPage, element => { element.innerHTML = uploadMarkup; });
     initialize();
     const beforeRetry = navigations.length;
     input = await chooseFiles('<img src=x>.txt');
     equal(uploads.length, 0);
     equal(errors()[0].startsWith('<img src=x>.txt: '), true);
-    equal($('#upload-container .error img').length, 0);
+    equal(selectElements('#upload-container .error img').length, 0);
     equal(input.disabled, false);
     equal(loading(), false);
     await chooseFiles('failed.fit', 'ok.fit');
     await respond(200, {error: '<b>Rejected</b>'}, {success: true});
     equal(errors().slice(1).join('|'), 'failed.fit: <b>Rejected</b>|Upload failed');
-    equal($('#upload-container .error b').length, 0);
+    equal(selectElements('#upload-container .error b').length, 0);
     equal(navigations.length, beforeRetry);
     equal(input.disabled, false);
     await chooseFiles('broken.fit');
@@ -562,23 +549,23 @@ try {
     equal(navigations.at(-1), '/fixture/import?file=failed.fit');
     equal(errors().length, 0);
 
-    uploadPage.html(uploadMarkup);
+    changeElements(uploadPage, element => { element.innerHTML = uploadMarkup; });
     initialize();
     await chooseFiles('stale.fit');
-    uploadPage.html(uploadMarkup);
+    changeElements(uploadPage, element => { element.innerHTML = uploadMarkup; });
     await respond(200, {success: true});
     equal(navigations.length, beforeRetry + 1);
     equal(errors().length, 0);
 
     initialize();
     await chooseFiles('closed.fit');
-    uploadPage.empty();
+    changeElements(uploadPage, element => element.replaceChildren());
     await respond(200, {success: true});
     equal(navigations.length, beforeRetry + 1);
-    uploadPage.remove();
+    changeElements(uploadPage, element => element.remove());
 
     const backupMarkup = '<div id="upload-container" data-runalyze-backup-upload data-upload-endpoint="/fixture/backup/upload" data-csrf-token="backup-token" data-import-url="/fixture/backup/import" data-upload-error="Unbekannter Fehler."><label id="file-upload">Backup<input type="file" data-extensions=".gz"></label></div>';
-    const backupPage = $('<div data-runalyze-tool-page></div>').appendTo('#container').html(backupMarkup);
+    const backupPage = changeElements(placeElements(parseMarkup('<div data-runalyze-tool-page></div>'), '#container', false), element => { element.innerHTML = backupMarkup; });
     const beforeBackup = navigations.length;
     initialize();
     initialize();
@@ -587,7 +574,7 @@ try {
     equal(uploads.length, 0);
     equal(errors().length, 1);
     equal(errors()[0].startsWith('<b>bad</b>.txt: '), true);
-    equal($('#upload-container .error b').length, 0);
+    equal(selectElements('#upload-container .error b').length, 0);
     await chooseFiles('backup.json.gz');
     equal(errors().length, 0);
     equal(uploads.length, 1);
@@ -598,7 +585,7 @@ try {
     equal(input.disabled, true);
     await respond(200, {success: false, error: '<b>Rejected</b>'});
     equal(errors().join(), 'backup.json.gz: <b>Rejected</b>');
-    equal($('#upload-container .error b').length, 0);
+    equal(selectElements('#upload-container .error b').length, 0);
     equal(loading(), false);
     equal(input.disabled, false);
     await chooseFiles('backup.json.gz');
@@ -607,16 +594,16 @@ try {
     equal(navigations.length, beforeBackup);
 
     await chooseFiles('old.json.gz');
-    backupPage.html(backupMarkup);
+    changeElements(backupPage, element => { element.innerHTML = backupMarkup; });
     initialize();
     await respond(200, {success: true});
     equal(navigations.length, beforeBackup);
     equal(errors().length, 0);
     await chooseFiles('closed.json.gz');
-    backupPage.empty();
+    changeElements(backupPage, element => element.replaceChildren());
     await respond(200, {success: true});
     equal(navigations.length, beforeBackup);
-    backupPage.html(backupMarkup);
+    changeElements(backupPage, element => { element.innerHTML = backupMarkup; });
     initialize();
     const beforeSuccess = navigations.length;
     input = await chooseFiles('backup.json.gz');
@@ -632,18 +619,16 @@ try {
     document.getElementById('result').textContent = error.stack || String(error);
 }
 })();
-"""
+""")
 
 
-WIDGET_CHECKS = """
+WIDGET_CHECKS = (DOM_HELPERS + r"""
 (async () => {
 try {
-    const $ = window.jQuery;
+    if (window.jQuery !== undefined || window.$ !== undefined) throw new Error('Retired jQuery runtime is still loaded');
     const equal = (actual, expected) => {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
-    equal(window.$, $);
-    equal($.fn.jquery, '4.1.0');
     const select = document.getElementById('tags');
     Runalyze.reinit();
     for (let attempt = 0; !select.tomselect && attempt < 100; attempt++) {
@@ -653,22 +638,20 @@ try {
     equal(Boolean(instance), true);
     Runalyze.reinit();
     equal(select.tomselect, instance);
-    equal($('.ts-wrapper').length, 1);
+    equal(selectElements('.ts-wrapper').length, 1);
     instance.addItem('1');
-    equal($(select).val().join(','), '1');
-    $('.ts-wrapper .remove').trigger('click');
+    equal(readControlValue(select).join(','), '1');
+    changeElements(selectElements('.ts-wrapper .remove'), element => element.click());
     select.remove();
     Runalyze.reinit();
     equal(select.tomselect, undefined);
-
-    equal(window.jQuery, $);
     equal(typeof window.L, 'undefined');
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
 }
 })();
-"""
+""")
 
 
 TOOLTIP_FIXTURE = """
@@ -689,9 +672,9 @@ TOOLTIP_FIXTURE = """
 <pre id="result">pending</pre>
 """
 
-TOOLTIP_CHECKS = """
+TOOLTIP_CHECKS = r"""
 (async () => {
-    const $ = window.jQuery;
+    if (window.jQuery !== undefined || window.$ !== undefined) throw new Error('Retired jQuery runtime is still loaded');
     const equal = (actual, expected) => {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
@@ -834,11 +817,10 @@ const waitFor = async (condition, message) => {
     }
     throw new Error(message);
 };
-document.addEventListener('DOMContentLoaded', () => {
-    jQuery(async () => {
+document.addEventListener('DOMContentLoaded', async () => {
+        await new Promise(resolve => setTimeout(resolve, 0));
         try {
-            const $ = window.jQuery;
-            $.fx.off = true;
+            if (window.jQuery !== undefined || window.$ !== undefined) throw new Error('Retired jQuery runtime is still loaded');
             assert(Runalyze.isReady(), 'Bootstrap not ready');
             assert(typeof window.Pace === 'undefined', 'Retired Pace library still loaded');
             await waitFor(() => document.querySelector('#file-upload input[type=file]'),
@@ -863,7 +845,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     }));
                 }
             });
-            assert(typeof $.fn.loadDiv === 'undefined', 'Retired fragment adapter still loaded');
             const transfer = new DataTransfer();
             transfer.items.add(new File(['runalyze upload fixture'], filename,
                 {type: 'application/octet-stream'}));
@@ -874,7 +855,6 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
             await report({error: error.stack || String(error)});
         }
-    });
 });
 """
 

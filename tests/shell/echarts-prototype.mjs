@@ -777,7 +777,8 @@ async function checkRacePerformance() {
 
 try {
     equal(typeof window.RunalyzePlot, 'undefined');
-    equal(typeof window.jQuery.plot, 'undefined');
+    equal(typeof window.jQuery, 'undefined');
+    equal(typeof window.$, 'undefined');
     equal(typeof window.Runalyze.createFlot, 'undefined');
     equal(typeof window.d3, 'undefined');
     equal(typeof window.Runalyze.ClimbScoreView, 'undefined');
