@@ -718,6 +718,7 @@ TOOLTIP_CHECKS = """
     const box = item => item.getBoundingClientRect();
 
     Runalyze.init();
+    await document.fonts.ready;
     Runalyze.reinit();
     Runalyze.reinit();
 

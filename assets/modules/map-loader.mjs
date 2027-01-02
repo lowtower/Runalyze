@@ -5,7 +5,9 @@ export function registerMapLoader(browser = window) {
 
     function showError() {
         for (const container of browser.document.querySelectorAll('[data-runalyze-map]')) {
+            container.classList.remove('loading');
             container.style.height = 'auto';
+            container.setAttribute('role', 'alert');
             container.textContent = container.getAttribute('data-map-error') || 'There was a problem trying to show the map.';
         }
     }

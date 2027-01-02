@@ -37,14 +37,38 @@ export function registerChartLifecycle(getLeaflet) {
         }
     });
 
+    const selector = '[data-runalyze-chart]';
+    const reported = new WeakSet();
+    let loading;
+    let failed = false;
+
+    function showErrors() {
+        for (const element of document.querySelectorAll(selector)) {
+            if (reported.has(element)) {
+                continue;
+            }
+
+            reported.add(element);
+            element.classList.remove('loading');
+            element.style.height = 'auto';
+            element.setAttribute('role', 'alert');
+            element.removeAttribute('aria-label');
+            element.textContent = element.dataset.runalyzeChartError || 'There is an unknown problem with this plot.';
+        }
+    }
+
     const observer = new MutationObserver(loadWhenNeeded);
     function loadWhenNeeded() {
-        if (!document.querySelector('[data-runalyze-chart]')) {
+        if (!document.querySelector(selector)) {
             return;
         }
 
-        observer.disconnect();
-        import('./renderer.mjs').then(({ createChart }) => {
+        if (failed) {
+            showErrors();
+            return;
+        }
+
+        loading ??= import('./renderer.mjs').then(({ createChart }) => {
             const registry = createChartRegistry({
                 createChart,
                 connectControls: (element, chart, specification) => connectChartControls(element, chart, specification, { getLeaflet })
@@ -52,7 +76,12 @@ export function registerChartLifecycle(getLeaflet) {
             createChartLifecycle({ registry }).start();
             // A canvas does not follow the theme by itself.
             matchMedia('(prefers-color-scheme: dark)').addEventListener('change', registry.recolor);
-        }).catch(error => console.error(error));
+            observer.disconnect();
+        }).catch(error => {
+            failed = true;
+            showErrors();
+            console.error(error);
+        });
     }
 
     observer.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-runalyze-chart'] });

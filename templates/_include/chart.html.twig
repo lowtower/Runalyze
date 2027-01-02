@@ -11,6 +11,6 @@
         <span data-runalyze-chart-status hidden role="status">{{ 'There is an unknown problem with this plot.'|trans }}</span>
     </div>
     {% endif %}
-    <div id="{{ chart.id }}" class="runalyze-chart" data-runalyze-chart="{{ chart.specification|e('html_attr') }}" style="width:{{ chart_width }};max-width:100%;height:{{ chart.height }}px;"></div>
+    <div id="{{ chart.id }}" class="runalyze-chart" data-runalyze-chart="{{ chart.specification|e('html_attr') }}" data-runalyze-chart-error="{{ 'There is an unknown problem with this plot.'|trans }}" style="width:{{ chart_width }};max-width:100%;height:{{ chart.height }}px;"></div>
     <div class="runalyze-chart-summary" data-runalyze-chart-summary hidden role="status"></div>
 </div>
