@@ -85,6 +85,17 @@ final class ColorPaletteTest extends TestCase
         }
     }
 
+    public function testImageShowsTheDocumentedShadesOfBlue(): void
+    {
+        preg_match_all('/^\| (\d+) \| `(#[0-9A-F]{6})` \|/m', $this->read('docs/color-palette.md'), $documented);
+        preg_match_all('/fill="(#[0-9a-f]{6})"[^>]*>\n<text [^>]*>(\d+)<\/text>\n<text [^>]*>(#[0-9A-F]{6})<\/text>/', $this->read('docs/images/color-palette.svg'), $shown);
+
+        $this->assertNotEmpty($documented[1]);
+        $this->assertSame($documented[1], $shown[2]);
+        $this->assertSame($documented[2], $shown[3]);
+        $this->assertSame($documented[2], array_map(strtoupper(...), $shown[1]));
+    }
+
     /**
      * @return array<string, string>
      */
