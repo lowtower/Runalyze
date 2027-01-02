@@ -9,6 +9,7 @@ use App\Component\Activity\ElevationInfoPresenter;
 use App\Component\Activity\LapWindow;
 use App\Component\Activity\LapWindowOptions;
 use App\Component\Activity\Tool\BestSubSegmentsStatistics;
+use App\Component\Activity\Tool\ClimbScoreAnalysis;
 use App\Component\Activity\Tool\TimeSeriesStatistics;
 use App\Component\Activity\TrainingView\TrainingView;
 use App\Component\Activity\VO2maxCalculationDetailsDecorator;
@@ -17,7 +18,6 @@ use App\Component\Running\RunningAgeGradeLookup;
 use App\Component\Unit\PaceUnit;
 use App\Entity\Account;
 use App\Entity\Common\AccountRelatedEntityInterface;
-use App\Entity\Route as RouteEntity;
 use App\Entity\Trackdata;
 use App\Entity\Training;
 use App\Repository\TrackdataRepository;
@@ -344,8 +344,13 @@ class ViewController extends AbstractController
     #[Route(path: '/activity/{id}/climb-score', name: 'activity-tool-climb-score', requirements: [
         'id' => '\d+',
     ], methods: ['GET'])]
-    public function climbScoreAction(int $id, #[CurrentUser] ?Account $account = null): Response
-    {
+    public function climbScoreAction(
+        int $id,
+        ClimbScoreAnalysis $analysis,
+        StepwiseElevationProfileFixer $profileFixer,
+        #[CurrentUser]
+        ?Account $account = null
+    ): Response {
         $activity = $this->getTraining($id);
 
         if (! $activity instanceof Training) {
@@ -370,14 +375,14 @@ class ViewController extends AbstractController
         $elevations = $route?->getElevationsCorrected();
         $distances = $activity->getTrackdata()?->getDistance();
 
-        if ($route instanceof RouteEntity && $elevations !== null && $distances !== null) {
-            $route->setElevationsCorrected(
-                new StepwiseElevationProfileFixer()
-                    ->fixStepwiseElevations(array_slice($elevations, 0, count($distances)), $distances)
-            );
+        if ($elevations !== null && $distances !== null) {
+            $elevations = $profileFixer->fixStepwiseElevations(array_slice($elevations, 0, count($distances)), $distances);
         }
+        $elevations ??= $route?->getElevationsOriginal();
 
         return $this->render('activity/tool/climb_score.html.twig', [
+            'analysis' => $analysis->analyze($distances, $elevations),
+            'elevations' => $elevations,
             'context' => $activityContext,
             'decorator' => $activityContext->getDecorator(),
             'paceUnit' => $activity->getSport()

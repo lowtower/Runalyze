@@ -2,7 +2,7 @@ let nextPlotId = 0;
 
 export function createD3Plot(d3, plotData) {
     var data = plotData,
-        svg = [],
+        svg,
         id = [],
         height = 200,
         width = 690,
@@ -40,6 +40,12 @@ export function createD3Plot(d3, plotData) {
     self.width = function(px) {
         if (!arguments.length) return width;
         width = px - margin.left - margin.right;
+        if (!svg) return self;
+        const outer = svg.node().ownerSVGElement;
+        outer.setAttribute('width', px);
+        outer.viewBox.baseVal.width = px;
+        svg.selectAll('clipPath rect, .plot-area').attr('width', width);
+        self.xScale.range([0, width]);
         return self;
     };
 
@@ -133,7 +139,6 @@ export function createD3Plot(d3, plotData) {
     self.drawLine = function(d, c, interpolation) {
         d = d || data;
         c = c || "";
-        interpolation = interpolation || d3.curveBasis;
 
         return plot.plotArea.append("path")
             .datum(d)
