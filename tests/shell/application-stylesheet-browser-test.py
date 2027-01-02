@@ -128,7 +128,9 @@ function checkThemeColors(browser, page) {
         ['error','success','warning','info','secondary','accent']
             .map(color => '<span data-console-bg="' + color + '" style="background-color:var(--color-' + color + ');color:var(--color-' + color + '-content)">Text</span>').join('') +
         '<span data-console-bg="neutral" style="background-color:var(--color-neutral-content);color:var(--color-neutral)">Text</span>' +
-        '</div><div class="ts-wrapper plugin-remove_button multi"><div class="ts-control"><div class="item"><a class="remove">×</a></div></div></div>';
+        '</div><div class="bg-warning" id="theme-warning"><button id="on-warning">Exit</button></div>' +
+        '<div class="race-performance-chart scatterplot with-year-selection"><svg><g class="race"><circle class="current-year" r="3"/><circle class="clicked" r="3"/></g></svg></div>' +
+        '<div class="ts-wrapper plugin-remove_button multi"><div class="ts-control"><div class="item"><a class="remove">×</a></div></div></div>';
     page.body.append(fixture);
     const style = selector => browser.getComputedStyle(fixture.querySelector(selector));
     for (const theme of ['runalyze', 'runalyze-dark']) {
@@ -155,6 +157,10 @@ function checkThemeColors(browser, page) {
         equal(rgb(style('.climb-profile').fill), rgb(surface.getPropertyValue('--color-chart-1')), theme + ': selected climb color');
         fixture.querySelector('#theme-focus').focus();
         assert(contrast(style('#theme-focus').outlineColor, surface.backgroundColor) >= 3, theme + ': focus contrast');
+        fixture.querySelector('#on-warning').focus();
+        assert(contrast(style('#on-warning').outlineColor, style('#theme-warning').backgroundColor) >= 3, theme + ': focus contrast on warning');
+        equal(rgb(style('.race .clicked').fill), rgb(surface.getPropertyValue('--color-primary')), theme + ': selected race color');
+        assert(style('.race .clicked').fill !== style('.race .current-year').fill, theme + ': selected race must stand out');
         const neutral = style('#theme-console');
         assert(contrast(style('#on-neutral').color, neutral.backgroundColor) >= 4.5, theme + ': neutral link contrast');
         for (const color of ['black','red','green','yellow','blue','magenta','cyan','white']) {
