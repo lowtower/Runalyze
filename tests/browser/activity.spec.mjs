@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { editedRunTitle, expect, signIn, test, waitForApplication } from './support.mjs';
+import { editedRunTitle, expect, expectChartsToRender, signIn, test, waitForApplication } from './support.mjs';
 
 // WebKit reports an error if a page is left while it still loads the modules of its charts and maps.
 const waitForModules = (page) => page.waitForLoadState('networkidle');
@@ -80,6 +80,7 @@ test('all heart rate charts can be displayed and the plot selected again', async
     await all.press('Enter');
     await expect(all).toHaveAttribute('aria-current', 'true');
     await expect(group.locator(':scope > [data-runalyze-section-tab-panel]:visible')).toHaveCount(2);
+    await group.locator('[data-runalyze-chart]:visible').first().scrollIntoViewIfNeeded();
     await expect(group.locator('canvas').first()).toBeVisible();
 
     await section.getByRole('link', { name: 'Heartrate plot', exact: true }).press('Enter');
@@ -139,6 +140,7 @@ test.describe('a public activity', () => {
     test('is accessible and fits on a small phone', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 700 });
         await page.goto(publicUrl);
+        await page.locator('[data-runalyze-map]').scrollIntoViewIfNeeded();
         await expect(page.locator('.leaflet-container')).toBeVisible();
 
         const { violations } = await new AxeBuilder({ page }).exclude('.sf-toolbar').analyze();
@@ -171,8 +173,9 @@ test.describe('with a touchscreen', () => {
     test('a tap on a chart shows the values', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 800 });
         await showImportedRun(page);
-        const chart = page.locator('.runalyze-chart:has(canvas)').first();
+        const chart = page.locator('[data-runalyze-chart]:visible').first();
         await chart.scrollIntoViewIfNeeded();
+        await expect(chart.locator('canvas').first()).toBeVisible();
         const before = await chart.screenshot();
 
         await chart.tap();
@@ -185,7 +188,7 @@ test.describe('with a touchscreen', () => {
     test('a tap on the route shows distance and time', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 800 });
         await showImportedRun(page);
-        const map = page.locator('.leaflet-container');
+        const map = page.locator('[data-runalyze-map]');
         await map.scrollIntoViewIfNeeded();
         const besideTheLine = await page.locator('path.route-line').evaluate((line) => {
             const matrix = line.getScreenCTM();
@@ -210,6 +213,7 @@ test.describe('with a touchscreen', () => {
             window.matchMedia = (query) => query === '(pointer: coarse)' ? { matches: true } : matchMedia(query);
         });
         await showImportedRun(page);
+        await page.locator('[data-runalyze-map]').scrollIntoViewIfNeeded();
         const map = page.locator('.leaflet-container');
         const fullscreen = map.locator('.leaflet-control-zoom-full');
         await expect(map).not.toHaveClass(/leaflet-touch-drag/);
@@ -229,6 +233,7 @@ test('activity analyses open beside the dashboard panels on a phone', async ({ p
     await showImportedRun(page);
     const activityUrl = page.url();
     await waitForApplication(page);
+    await page.locator('article [data-runalyze-chart]:visible').first().scrollIntoViewIfNeeded();
     await expect(page.locator('article .runalyze-chart-frame canvas').first()).toBeVisible();
     for (const suffix of ['splits-info', 'vo2max-info', 'elevation-info', 'climb-score', 'time-series-info', 'sub-segments-info']) {
         await page.goto(`${activityUrl}/${suffix}`);
@@ -237,7 +242,7 @@ test('activity analyses open beside the dashboard panels on a phone', async ({ p
         await expect(page.locator('#panels > .panel').first(), suffix).toBeVisible();
         await expect(page.locator('#overlay'), suffix).toBeHidden();
         await expect(page.locator('#main .loading')).toHaveCount(0);
-        await expect(page.locator('#main [data-runalyze-chart]:visible').filter({ hasNot: page.locator('canvas') })).toHaveCount(0);
+        await expectChartsToRender(page.locator('#main'));
         expect(await page.evaluate(() => document.documentElement.scrollWidth), suffix).toBe(320);
         const { violations } = await new AxeBuilder({ page }).include('#main').analyze();
         expect(violations, suffix).toEqual([]);

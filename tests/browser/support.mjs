@@ -63,6 +63,14 @@ export const waitForApplication = async page => {
     await page.evaluate(async () => { await document.fonts.ready; });
 };
 
+export const expectChartsToRender = async root => {
+    const charts = root.locator('[data-runalyze-chart]:visible');
+    if (await charts.count()) {
+        await charts.first().scrollIntoViewIfNeeded();
+    }
+    await expect(charts.filter({ hasNot: root.page().locator('canvas') })).toHaveCount(0);
+};
+
 // Leaving a page while its multi-selects are still being created logs an error in Firefox.
 export const waitForForm = async page => {
     await waitForApplication(page);

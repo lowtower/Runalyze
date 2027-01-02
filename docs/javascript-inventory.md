@@ -39,10 +39,10 @@ The build configuration, Playwright and shell tests run separately.
 | `assets/runtime-base.js` | Initializes the native runtime and request tracker. The jQuery import, runtime aliases and package have been removed. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses native details menus and a native dialog. Bootstrap JavaScript and Popper have been removed. The shared tooltip enhancement uses browser events and daisyUI theme colors. |
 | `assets/runtime-full.js` | Registers the feature and chart lifecycles directly and bootstraps marked pages after the document is ready. The legacy adapter directory and global Feature adapter are gone. |
 | `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Native DOM events handle select-all/none, activity type filters, date ranges, row ordering, checkbox visibility, and import row selection. Search pagination submits the existing form through the browser. Race times use native integer arithmetic. |
-| `assets/runtime/maps.js` | Leaflet and the route and layer extensions. The map loader imports the module when a declarative map is present. |
+| `assets/runtime/maps.js` | Leaflet and the route and layer extensions. The map loader imports the module when a declarative map approaches the viewport. |
 | `templates/notifications.html.twig` | Native time elements show the account-localized timestamp. Notification polling uses the Page Visibility API; the list no longer needs a date-formatting library. |
 | `assets/modules/application-lifecycle.mjs` | Registers the dashboard, forms, editor, notifications, settings and charts. Sport zone controls and settings fieldsets use native DOM events; the sport-specific global adapter is removed. Password reveal and registration time zone detection only need browser APIs. |
-| `assets/modules/charts/` | Trend analysis imports polynomial regression only after a successful form response. The renderer imports ECharts. The two plot views share D3 array, axis, scale, color, selection and shape modules. |
+| `assets/modules/charts/` | Trend analysis imports polynomial regression only after a successful form response. The renderer imports ECharts when a chart approaches the viewport. The two plot views share D3 array, axis, scale, color, selection and shape modules. |
 
 The map loader creates the map runtime only after a map appears. Route and
 layer factories receive Leaflet and their dependencies as arguments. The
@@ -739,7 +739,7 @@ dynamic imports. The limits leave a small margin for build variation.
 
 | Entry | Current raw | Raw limit | Current gzip | gzip limit |
 | --- | ---: | ---: | ---: | ---: |
-| runtime-full | 54152 | 55000 | 17766 | 18500 |
+| runtime-full | 54590 | 55000 | 17916 | 18500 |
 | registration | 1101 | 1200 | 536 | 600 |
 
 If an entry grows beyond its limit, check the import graph and document the
@@ -756,3 +756,31 @@ continue for the remaining charts.
 Compared with develop `15bb8cd7`, the full entry grows by 369 raw bytes
 (119 gzip), the renderer by 97 raw bytes and the map chunk shrinks by 23
 raw bytes. The number of initial requests and the entry budgets are unchanged.
+
+## Load ECharts and Leaflet near the viewport
+
+Each module loads once, independently, when its first matching element
+intersects the viewport or the 300 px margin above or below it. A chart
+in a closed tab and a map far down the page can both stay unloaded.
+The loader tracks added fragments and attribute changes, and drops removed
+targets. Without IntersectionObserver it loads on the first matching element.
+
+After a successful import the existing chart and map lifecycles handle
+rendering, resizing and replacement. The threshold applies to the first
+download of each module, not to every canvas or tile. A failed import keeps
+the existing localized error for current and later elements until reload.
+
+Compared with develop `603fc0c8` using Node 22.23.5 (gzip 6):
+
+| Initial JavaScript | Before, raw | After, raw | Before, gzip | After, gzip |
+| --- | ---: | ---: | ---: | ---: |
+| Full entry alone | 54152 | 54590 | 17766 | 17916 |
+| Only chart hidden | 704691 | 54590 | 233426 | 17916 |
+| Only map hidden | 213203 | 54590 | 64248 | 17916 |
+| Both far below the viewport | 863742 | 54590 | 279908 | 17916 |
+
+These totals sum built chunks with an empty cache. Chromium and WebKit
+request checks cover tab selection, scrolling, replacement during an import,
+the preload margin and the fallback. Pages that need both features immediately
+still request three scripts. The full entry costs 438 additional raw bytes
+(150 gzip). Registration is unchanged.
