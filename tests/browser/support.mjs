@@ -4,12 +4,19 @@ export { expect };
 
 export const editedRunTitle = 'Edited run';
 
+const loadingScripts = new WeakMap();
+
 export const test = base.extend({
     page: async ({ page, baseURL }, use) => {
         // Map tiles come from other servers.
         await page.route((url) => url.origin !== new URL(baseURL).origin, (route) => route.fulfill({ body: '' }));
 
         const errors = [];
+        const scripts = new Set();
+        page.on('request', (request) => request.resourceType() === 'script' && scripts.add(request));
+        page.on('requestfinished', (request) => scripts.delete(request));
+        page.on('requestfailed', (request) => scripts.delete(request));
+        loadingScripts.set(page, scripts);
         page.on('pageerror', (error) => errors.push(error.message));
         // The debug toolbar asks again until Symfony has written the profile of a large page.
         const isToolbarRetry = (message) => message.location().url.includes('/_wdt/') && message.text().includes('404');
@@ -26,6 +33,8 @@ export const submitLogin = async (page, password) => {
     await page.goto('/en/login');
     const userField = page.getByLabel('Username');
     const passwordField = page.getByLabel('Password');
+    // WebKit can apply autofocus after the load event and move the password into the username field.
+    await expect(userField).toBeFocused();
     await userField.fill(username);
     await passwordField.fill(password);
     await passwordField.blur();
@@ -61,6 +70,8 @@ export const waitForApplication = async page => {
         return !panels || (getComputedStyle(panels).opacity === '1' && !panels.querySelector('template[data-runalyze-command="reload-plugins"]'));
     });
     await page.evaluate(async () => { await document.fonts.ready; });
+    // Leaving the page while a lazy module is still loading logs an error in WebKit.
+    await expect.poll(() => loadingScripts.get(page)?.size ?? 0).toBe(0);
 };
 
 export const expectChartsToRender = async root => {
