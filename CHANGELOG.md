@@ -24,10 +24,13 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Changed
 
+- The fourth color of the charts is a berry tone instead of purple, which is easier to tell apart from blue, also with red-green color blindness.
+- The column "HRV score" shows the number next to the colored marker.
 - Selected climbs and races are marked in blue, and the categories of climbs are larger and easier to read.
 
 #### Fixed
 
+- Arrows of VO2max values that do not count and locked delete buttons are easier to see in the light theme.
 - All routes of a day are visible in the week of the overview, in the dark theme, too.
 - The weight chart shows the area up to the desired weight in the light theme, too.
 - Keyboard focus is clearly visible in both themes.

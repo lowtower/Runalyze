@@ -196,9 +196,9 @@ class ActivityDataview
     {
         if ($this->Activity->fitHRVscore() > 0) {
             $share = round(min(100, $this->Activity->fitHRVscore() / 10));
-            $tooltip = TooltipRenderer::attributes($this->translator->trans('HRV score') . ': ' . round($this->Activity->fitHRVscore()));
+            $marker = '<i class="fa fa-fw fa-dot-circle" aria-hidden="true" style="color:color-mix(in oklab, var(--color-warning) ' . $share . '%, var(--color-success));"></i>';
 
-            return '<i class="fa fa-fw fa-dot-circle" style="color:color-mix(in oklab, var(--color-warning) ' . $share . '%, var(--color-success));" ' . $tooltip . '></i>';
+            return TooltipRenderer::wrap($marker . "\u{A0}" . $this->Activity->fitHRVscore(), $this->translator->trans('HRV score'));
         }
 
         return '';

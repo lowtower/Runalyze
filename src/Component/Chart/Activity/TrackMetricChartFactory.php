@@ -46,7 +46,7 @@ final readonly class TrackMetricChartFactory
         $thresholds = $cadence instanceof Running ? [
             [
                 'above' => 185,
-                'color' => ChartColor::Purple,
+                'color' => ChartColor::Berry,
             ],
             [
                 'above' => 173,
@@ -164,7 +164,7 @@ final readonly class TrackMetricChartFactory
                     'color' => ChartColor::Blue,
                 ],
             ],
-            thresholdFallback: ChartColor::Purple
+            thresholdFallback: ChartColor::Berry
         );
     }
 
@@ -217,7 +217,7 @@ final readonly class TrackMetricChartFactory
                     'color' => ChartColor::Blue,
                 ],
             ],
-            thresholdFallback: ChartColor::Purple
+            thresholdFallback: ChartColor::Berry
         );
     }
 
@@ -260,7 +260,7 @@ final readonly class TrackMetricChartFactory
                     'color' => ChartColor::Blue,
                 ],
             ],
-            thresholdFallback: ChartColor::Purple
+            thresholdFallback: ChartColor::Berry
         );
     }
 
@@ -378,7 +378,7 @@ final readonly class TrackMetricChartFactory
             'brpm',
             1,
             10,
-            ChartColor::Purple,
+            ChartColor::Berry,
             null,
             smooth: $smooth,
             extrema: true
