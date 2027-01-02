@@ -67,6 +67,24 @@ final class ColorPaletteTest extends TestCase
         }
     }
 
+    public function testShadesOfBlueListTheColorsThatUseThem(): void
+    {
+        preg_match_all('/^\| \d+ \| `(#[0-9A-F]{6})` \|([^|]*)\|([^|]*)\|$/m', $this->read('docs/color-palette.md'), $shades, PREG_SET_ORDER);
+
+        $this->assertNotEmpty($shades);
+
+        foreach ($shades as [, $value, $light, $dark]) {
+            foreach ([
+                'runalyze' => $light,
+                'runalyze-dark' => $dark,
+            ] as $theme => $documented) {
+                preg_match_all('/`([a-z0-9-]+)`/', $documented, $names);
+
+                $this->assertSame(array_keys($this->themeColors($theme), strtolower($value), true), $names[1], $value . ' in ' . $theme);
+            }
+        }
+    }
+
     /**
      * @return array<string, string>
      */
