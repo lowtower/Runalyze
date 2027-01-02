@@ -36,7 +36,7 @@ The contrast applies to the text on the color, or for text, borders and chart co
 | Text on it | `success-content` | `#FFFFFF` | | `#06102F` | |
 | Warning | `warning` | `#865900` | 6.1 : 1 | `#FFBD59` | 11.3 : 1 |
 | Text on it | `warning-content` | `#FFFFFF` | | `#06102F` | |
-| Error | `error` | `#B3123A` | 6.9 : 1 | `#FF8F9E` | 8.6 : 1 |
+| Error | `error` | `#B3123A` | 6.9 : 1 | `#FF5252` | 5.9 : 1 |
 | Text on it | `error-content` | `#FFFFFF` | | `#06102F` | |
 | Information | `info` | `#2247D1` | 7.3 : 1 | `#6E96FB` | 6.6 : 1 |
 | Text on it | `info-content` | `#FFFFFF` | | `#06102F` | |

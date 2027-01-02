@@ -25,6 +25,7 @@ use App\Component\Date\CalendarNames;
 use App\Component\Date\LocalTime;
 use App\Component\Html\StressColor;
 use App\Component\Html\TooltipRenderer;
+use App\Component\Html\TrafficLightColor;
 use App\Component\Unit\PaceUnit;
 use InvalidArgumentException;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -195,8 +196,7 @@ class ActivityDataview
     public function fitHRVscore(): string
     {
         if ($this->Activity->fitHRVscore() > 0) {
-            $share = round(min(100, $this->Activity->fitHRVscore() / 10));
-            $marker = '<i class="fa fa-fw fa-dot-circle" aria-hidden="true" style="color:color-mix(in oklab, var(--color-warning) ' . $share . '%, var(--color-success));"></i>';
+            $marker = '<i class="fa fa-fw fa-dot-circle" aria-hidden="true" style="color:' . TrafficLightColor::forValue($this->Activity->fitHRVscore() / 10) . ';"></i>';
 
             return TooltipRenderer::wrap($marker . "\u{A0}" . $this->Activity->fitHRVscore(), $this->translator->trans('HRV score'));
         }
