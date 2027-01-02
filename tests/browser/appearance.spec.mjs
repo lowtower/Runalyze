@@ -87,6 +87,7 @@ test('the charts change their colors with the device', async ({ page }) => {
     await waitForApplication(page);
     const frame = page.locator('article .runalyze-chart-frame').first();
     await frame.scrollIntoViewIfNeeded();
+    await frame.scrollIntoViewIfNeeded();
     const chart = frame.locator('canvas');
     await expect(chart).toBeVisible();
     const light = await chart.evaluate((canvas) => canvas.toDataURL());

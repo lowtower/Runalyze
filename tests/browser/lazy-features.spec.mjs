@@ -55,6 +55,90 @@ test('a tooltip stays beside its trigger when the web font finishes loading', as
     }
 });
 
+const chartAndMapChunks = /\/build\/(renderer|maps)-[^/]+\.js$/;
+const chartSpec = JSON.stringify({ xAxis: {}, yAxes: [{}], series: [{ name: 'Distance', data: [[1, 2]] }] });
+const chartMarkup = `<div style="height:240px" data-runalyze-chart='${chartSpec}'></div>`;
+const mapMarkup = '<div id="route" style="height:240px" data-runalyze-map="{}"></div>';
+
+function observeFeatureRequests(page) {
+    const requests = [];
+    page.on('request', request => {
+        const match = new URL(request.url()).pathname.match(chartAndMapChunks);
+        if (match) requests.push(match[1]);
+    });
+    return requests;
+}
+
+test('hidden panels load charts and maps independently when opened', async ({ page }) => {
+    const requests = observeFeatureRequests(page);
+    await openFixture(page, `<div data-runalyze-chart-group>
+        <button data-runalyze-chart-tab="plot">Plot</button>
+        <button data-runalyze-chart-tab="map">Map</button>
+        <div hidden data-runalyze-chart-panel="plot">${chartMarkup}</div>
+        <div hidden data-runalyze-chart-panel="map">${mapMarkup}</div>
+    </div>`);
+    await page.waitForLoadState('networkidle');
+    expect(requests).toEqual([]);
+
+    await page.getByRole('button', { name: 'Plot' }).press('Enter');
+    await expect(page.locator('canvas')).toBeVisible();
+    expect(requests).toEqual(['renderer']);
+    await page.getByRole('button', { name: 'Map' }).click();
+    await expect(page.locator('#route')).toHaveClass(/leaflet-container/);
+    await page.getByRole('button', { name: 'Plot' }).click();
+    await expect(page.locator('canvas')).toBeVisible();
+    expect(requests).toEqual(['renderer', 'maps']);
+});
+
+test('far-off fragments wait for scrolling and removed targets cannot start a download', async ({ page }) => {
+    const requests = observeFeatureRequests(page);
+    await page.setViewportSize({ width: 390, height: 700 });
+    await openFixture(page, '<div style="height:4000px"></div><section></section>');
+    await page.locator('section').evaluate((section, markup) => {
+        section.innerHTML = markup;
+        fixtureApp.reinit();
+    }, chartMarkup + mapMarkup);
+    await page.waitForLoadState('networkidle');
+    expect(requests).toEqual([]);
+    await page.locator('section').evaluate(section => {
+        section.querySelector('[data-runalyze-chart]').removeAttribute('data-runalyze-chart');
+        section.querySelector('#route').remove();
+        section.scrollIntoView();
+    });
+    await page.waitForFunction(() => window.scrollY > 0);
+    await page.locator('section > div').evaluate((element, spec) => {
+        element.dataset.runalyzeChart = spec;
+    }, chartSpec);
+    await expect(page.locator('canvas')).toBeVisible();
+    expect(requests).toEqual(['renderer']);
+    await page.evaluate(markup => {
+        window.scrollTo(0, 0);
+        document.querySelector('section').insertAdjacentHTML('beforeend', markup);
+        fixtureApp.reinit();
+    }, mapMarkup);
+    await expect(page.locator('#route')).not.toBeInViewport();
+    await page.locator('#route').scrollIntoViewIfNeeded();
+    await expect(page.locator('#route')).toHaveClass(/leaflet-container/);
+    expect(requests).toEqual(['renderer', 'maps']);
+});
+
+test('a chart and map just below the fold start loading before scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await openFixture(page, `<div style="height:820px"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr">${chartMarkup}${mapMarkup}</div>`);
+    await expect(page.locator('canvas')).toBeVisible();
+    await expect(page.locator('#route')).toHaveClass(/leaflet-container/);
+    await expect(page.locator('canvas')).not.toBeInViewport();
+    await expect(page.locator('#route')).not.toBeInViewport();
+});
+
+test('browsers without IntersectionObserver still initialize charts and maps', async ({ page }) => {
+    await page.addInitScript(() => { delete window.IntersectionObserver; });
+    await openFixture(page, chartMarkup + mapMarkup);
+    await expect(page.locator('canvas')).toBeVisible();
+    await expect(page.locator('#route')).toHaveClass(/leaflet-container/);
+});
+
 test('map and select modules are requested once, after their first fragment', async ({ page }) => {
     const requests = [];
     page.on('request', request => {
@@ -72,19 +156,22 @@ test('map and select modules are requested once, after their first fragment', as
     expect(requests).toEqual([]);
 
     await page.evaluate(() => {
-        document.querySelector('#main').innerHTML = '<div hidden data-runalyze-map="{}"></div><select multiple data-runalyze-multi-select><option value="1">One</option><option value="2">Two</option></select>';
+        document.querySelector('#main').innerHTML = '<div id="route" style="height:150px" data-runalyze-map="{}"></div><select multiple data-runalyze-multi-select><option value="1">One</option><option value="2">Two</option></select>';
         fixtureApp.reinit();
         fixtureApp.reinit();
     });
     await expect.poll(() => [...requests].sort()).toEqual(['maps', 'multi-select']);
     await page.evaluate(() => {
         window.removedSelect = document.querySelector('select');
-        document.querySelector('#main').innerHTML = '<div hidden data-runalyze-map="{}"></div><select multiple data-runalyze-multi-select><option value="1">One</option><option value="2">Two</option></select>';
+        window.removedMap = document.querySelector('#route');
+        document.querySelector('#main').innerHTML = '<div id="route" style="height:150px" data-runalyze-map="{}"></div><select multiple data-runalyze-multi-select><option value="1">One</option><option value="2">Two</option></select>';
         fixtureApp.reinit();
     });
     release();
     await page.waitForFunction(() => window.fixtureApp.getMap()?.Routes && document.querySelector('select').tomselect);
     expect(await page.evaluate(() => [typeof window.L, typeof window.RunalyzeLeaflet])).toEqual(['undefined', 'undefined']);
+    await expect(page.locator('#route')).toHaveClass(/leaflet-container/);
+    expect(await page.evaluate(() => window.removedMap.classList.contains('leaflet-container'))).toBe(false);
     await expect(page.locator('.ts-wrapper')).toHaveCount(1);
     expect(await page.evaluate(() => Boolean(window.removedSelect.tomselect))).toBe(false);
 
@@ -106,7 +193,7 @@ test('map and select modules are requested once, after their first fragment', as
 test('failed feature requests keep the native select and upload controls usable', async ({ page }) => {
     await page.route(url => featureChunks.test(url.pathname), route => route.abort());
     await openFixture(page, `
-        <div class="loading" data-runalyze-map="{}" data-map-error="Map unavailable"></div>
+        <div class="loading" style="height:150px" data-runalyze-map="{}" data-map-error="Map unavailable"></div>
         <label for="sports">Sports</label><select id="sports" multiple data-runalyze-multi-select><option value="1">One</option><option value="2">Two</option></select>
         <div data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-csrf-token="fixture" data-import-url="/fixture/import" data-upload-error="Upload unavailable"><input type="file" data-extensions=".fit"></div>
     `);

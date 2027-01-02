@@ -173,7 +173,8 @@ async function snapshot(prefix, width) {
 
 async function loadMapRuntime(browser) {
     const probe = browser.document.createElement('div');
-    probe.hidden = true;
+    probe.id = 'map-probe';
+    probe.style.cssText = 'position:fixed;top:0;width:100px;height:100px';
     probe.dataset.runalyzeMap = '{}';
     browser.document.body.append(probe);
     browser.fixtureApp.reinit();
