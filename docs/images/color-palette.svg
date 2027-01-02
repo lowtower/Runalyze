@@ -134,10 +134,10 @@
 <text x="241.0" y="579.0" font-size="15" font-weight="600" text-anchor="middle" fill="#06102f">Text</text>
 <text x="178.0" y="619" font-size="12" font-weight="600" fill="#eef3ff">warning</text>
 <text x="178.0" y="634" font-size="12" fill="#aebbdf">#FFBD59</text>
-<rect x="316.0" y="546" width="126.0" height="56" rx="10" fill="#ff8f9e" stroke="#6f7da3" stroke-opacity="0.5"/>
+<rect x="316.0" y="546" width="126.0" height="56" rx="10" fill="#ff5252" stroke="#6f7da3" stroke-opacity="0.5"/>
 <text x="379.0" y="579.0" font-size="15" font-weight="600" text-anchor="middle" fill="#06102f">Text</text>
 <text x="316.0" y="619" font-size="12" font-weight="600" fill="#eef3ff">error</text>
-<text x="316.0" y="634" font-size="12" fill="#aebbdf">#FF8F9E</text>
+<text x="316.0" y="634" font-size="12" fill="#aebbdf">#FF5252</text>
 <rect x="454.0" y="546" width="126.0" height="56" rx="10" fill="#6e96fb" stroke="#6f7da3" stroke-opacity="0.5"/>
 <text x="517.0" y="579.0" font-size="15" font-weight="600" text-anchor="middle" fill="#06102f">Text</text>
 <text x="454.0" y="619" font-size="12" font-weight="600" fill="#eef3ff">info</text>
