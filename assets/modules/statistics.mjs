@@ -3,49 +3,44 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
-export function createStatistics({ fragmentLoader, runalyze, document }) {
-    const self = {};
+export function createStatistics({ fragmentLoader, document }) {
     let currentUrl = '';
 
-    function synchronizeSelection() {
-        if (self.showsTraining()) {
-            runalyze.Training.removeHighlighting();
-            runalyze.Training.addHighlighting(self.currentId());
+    function currentId() {
+        return currentUrl.match(/^activity\/(\d+)(?:[?#]|$)/)?.[1] ?? '';
+    }
+
+    function highlight(id) {
+        for (const row of document.querySelectorAll('#data-browser tr.training')) {
+            row.classList.remove('highlight');
+        }
+        if (id) {
+            document.getElementById('training_' + id)?.classList.add('highlight');
         }
     }
 
-    self.init = synchronizeSelection;
+    function synchronizeSelection() {
+        const id = currentId();
+        if (id) {
+            highlight(id);
+        }
+    }
 
-    self.currentUrl = function () {
-        return currentUrl;
-    };
-
-    self.resetUrl = function () {
+    function clearSelection() {
         currentUrl = '';
-    };
+        highlight('');
+    }
 
-    self.showsTraining = function () {
-        return runalyze.Training.isUrl(currentUrl);
-    };
-
-    self.currentId = function () {
-        return self.showsTraining() ? currentUrl.split(/[?#]/, 1)[0].slice(runalyze.Training.url('').length) : '';
-    };
-
-    self.reload = function () {
-        self.load(currentUrl);
-    };
-
-    self.load = function (url) {
+    function load(url, id = null) {
         const content = document.getElementById('statistics-inner');
         if (!url || !content) {
             return;
         }
 
         currentUrl = url;
-        synchronizeSelection();
+        highlight(id ?? currentId());
         void fragmentLoader.load([content], url, null, {latestOnly: true});
-    };
+    }
 
-    return self;
+    return { currentId, clearSelection, synchronizeSelection, load, reload: () => load(currentUrl) };
 }

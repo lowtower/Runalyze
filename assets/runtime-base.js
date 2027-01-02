@@ -1,7 +1,6 @@
 import './runtime/jquery.js';
 import './modules/navigation.mjs';
 import './legacy/runalyze-core.js';
-import './legacy/common.js';
-import './legacy/formatter.js';
-import './legacy/options.js';
-import './legacy/config.js';
+import { initializeOptions, pageOptions } from './modules/options.mjs';
+
+initializeOptions(pageOptions, document);

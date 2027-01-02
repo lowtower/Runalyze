@@ -217,7 +217,8 @@ def check_production_lifecycle(browser, scenario, prefix):
     climb_renderer = emitted_chunk("climb-score-view")
     race_renderer = emitted_chunk("race-performance-chart-view")
     d3_shared = emitted_chunk("d3-plot")
-    lazy_chunks = {renderer, climb_renderer, race_renderer, d3_shared}
+    formatter = emitted_chunk("formatter")
+    lazy_chunks = {renderer, climb_renderer, race_renderer, d3_shared, formatter}
     eager_chunks = {prefix + "/" + path.lstrip("/") for path in entry["js"] + entry["preload"]}
     assert scripts and lazy_chunks.isdisjoint(eager_chunks), entry
     assert all((ROOT / "public" / path.lstrip("/")).is_file() for path in entry["dynamic"]), entry
@@ -313,12 +314,15 @@ def check_production_lifecycle(browser, scenario, prefix):
         assert not any(path.startswith("/build/") or path.startswith("/assets/") for path in requests), requests
     assert not any("scripts.min.js" in path for path in requests), requests
     if scenario == "echarts":
+        assert formatter not in requests, requests
         assert requests.count(renderer) == 1, requests
         assert requests.index(prefix + "/before-chart.txt") < requests.index(renderer), requests
         assert not any(Path(path).name.startswith(("d3-plot-", "climb-score-view-", "race-performance-chart-view-"))
                        for path in requests), requests
         print(f"Production Vite lazy chart checks passed ({prefix or '/'}).")
     else:
+        assert requests.count(formatter) == 1, requests
+        assert requests.index(prefix + "/before-chart.txt") < requests.index(formatter), requests
         assert requests.count(d3_shared) == 1, requests
         assert requests.count(climb_renderer) == requests.count(race_renderer) == 1, requests
         assert requests.count(prefix + "/races.json") == 1, requests

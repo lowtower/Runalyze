@@ -119,7 +119,7 @@ test('the week changes without reloading the page and stays selected', async ({ 
     await expect(heading).toHaveText(/^Week \d+$/);
     const week = await heading.textContent();
 
-    await page.evaluate(() => globalThis.Runalyze.DataBrowser.reload());
+    await page.locator('#refreshDataBrowser').evaluate(link => link.click());
     await page.waitForLoadState('networkidle');
     await expect(heading).toHaveText(week);
 
