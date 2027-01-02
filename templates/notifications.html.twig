@@ -28,7 +28,8 @@
                                     {{ message.text(translator) }}
                                 {% endif %}
                             </span>
-                            <relative-time class="shrink-0 text-xs text-muted" lang="{{ app.request.locale }}" tense="past" datetime="{{ notification.createdAt|date('c') }}">{{ notification.createdAt|date('Y-m-d H:i') }}</relative-time>
+                            {% set created_at = date(notification.createdAt, app.user.dateTimeZone) %}
+                            <time class="max-w-[45%] shrink-0 text-end text-xs text-muted" datetime="{{ created_at|date('c', false) }}">{{ created_at|local_date('yMMMdjm') }}</time>
                         </li>
                     {% endfor %}
                 </ul>
