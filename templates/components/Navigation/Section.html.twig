@@ -1,5 +1,5 @@
 {% props label %}
 <div {{ attributes.defaults({role: 'group', 'aria-label': label, class: 'flex flex-col'}) }}>
-    <p class="px-4 pt-2 pb-1 text-xs text-white pointer-fine:px-2" aria-hidden="true">{{ label }}</p>
+    <p class="px-4 pt-2 pb-1 text-xs text-neutral-emphasis pointer-fine:px-2" aria-hidden="true">{{ label }}</p>
     {% block content %}{% endblock %}
 </div>

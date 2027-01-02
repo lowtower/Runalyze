@@ -1,7 +1,7 @@
 {% extends 'account/recover/base.html.twig' %}
 
 {% block form %}
-    <p class="info">
+    <twig:Alert type="info">
         {% trans %}If the account exists and a new link can be issued, a password recovery email will be sent. The link is valid for 24 hours.{% endtrans %}
-    </p>
+    </twig:Alert>
 {% endblock %}

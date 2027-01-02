@@ -96,6 +96,77 @@ async function checkSvgMask(browser, element, prefix, pseudo = '::before') {
     return url.pathname;
 }
 
+
+function checkThemeColors(browser, page) {
+    const canvas = page.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    const rgb = color => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const luminance = color => rgb(color)
+        .map(value => value / 255)
+        .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
+        .reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
+    const contrast = (foreground, background) => {
+        const [low, high] = [luminance(foreground), luminance(background)].sort((a, b) => a - b);
+        return (high + .05) / (low + .05);
+    };
+    const fixture = page.createElement('div');
+    fixture.innerHTML = '<div id="theme-surface" class="panel-surface">' +
+        '<svg width="200" height="100" class="d3js"><path id="route-1" class="text-chart-1" stroke="currentColor"/>' +
+        '<path id="route-2" class="text-chart-2" stroke="currentColor"/><path id="route-3" class="text-chart-3" stroke="currentColor"/>' +
+        '<text class="c">5%</text><g class="climb-badge"><circle r="7"/><text>4</text></g></svg>' +
+        '<a href="#" id="theme-focus">Link</a></div>' +
+        '<div id="theme-direct" class="rounded-box border border-base-300 bg-base-100"></div>' +
+        '<div class="bg-neutral text-neutral-content console-output" id="theme-console"><a id="on-neutral" href="#">Link</a>' +
+        ['black','red','green','yellow','blue','magenta','cyan','white']
+            .map(color => '<span data-console-color="' + color + '" style="color:var(--color-console-' + color + ')">Text</span>' +
+                '<span data-console-bg="' + color + '" style="background-color:var(--color-console-bg-' + color + ')">Text</span>').join('') +
+        '</div><div class="ts-wrapper plugin-remove_button multi"><div class="ts-control"><div class="item"><a class="remove">×</a></div></div></div>';
+    page.body.append(fixture);
+    const style = selector => browser.getComputedStyle(fixture.querySelector(selector));
+    for (const theme of ['runalyze', 'runalyze-dark']) {
+        page.documentElement.dataset.theme = theme;
+        const surface = style('#theme-surface');
+        const direct = style('#theme-direct');
+        for (const property of ['backgroundColor', 'borderTopColor', 'borderTopWidth', 'borderRadius']) {
+            equal(surface[property], direct[property], 'Shared surface changed ' + property);
+        }
+        for (const id of ['#route-1', '#route-2', '#route-3']) {
+            assert(contrast(style(id).stroke, surface.backgroundColor) >= 3, theme + ': route contrast ' + id);
+        }
+        const label = style('.d3js text.c');
+        assert(contrast(label.fill, label.stroke) >= 4.5, theme + ': climb gradient label contrast');
+        assert(label.paintOrder.startsWith('stroke'), 'Climb gradient label needs a contrasting halo');
+        assert(contrast(style('.climb-badge text').fill, style('.climb-badge circle').fill) >= 4.5,
+            theme + ': climb category contrast');
+        fixture.querySelector('#theme-focus').focus();
+        assert(contrast(style('#theme-focus').outlineColor, surface.backgroundColor) >= 3, theme + ': focus contrast');
+        const neutral = style('#theme-console');
+        assert(contrast(style('#on-neutral').color, neutral.backgroundColor) >= 4.5, theme + ': neutral link contrast');
+        for (const color of ['black','red','green','yellow','blue','magenta','cyan','white']) {
+            assert(contrast(style('[data-console-color="' + color + '"]').color, neutral.backgroundColor) >= 4.5,
+                theme + ': console foreground ' + color);
+            const background = style('[data-console-bg="' + color + '"]');
+            assert(contrast(background.color, background.backgroundColor) >= 4.5, theme + ': console background ' + color);
+        }
+        for (const foreground of fixture.querySelectorAll('[data-console-color]')) {
+            for (const background of fixture.querySelectorAll('[data-console-bg]')) {
+                assert(contrast(browser.getComputedStyle(foreground).color, browser.getComputedStyle(background).backgroundColor) >= 4.5,
+                    theme + ': combined ANSI colors ' + foreground.dataset.consoleColor + '/' + background.dataset.consoleBg);
+            }
+        }
+        equal(style('.ts-wrapper .item .remove').borderInlineStartColor,
+            style('.ts-control').borderTopColor, theme + ': Tom Select remove button border');
+    }
+    fixture.remove();
+    page.documentElement.removeAttribute('data-theme');
+}
+
 async function snapshot(prefix, width) {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'display:block;border:0;height:1200px;width:' + width + 'px';
@@ -165,6 +236,7 @@ async function snapshot(prefix, width) {
                 rect: [rect.x, rect.y, rect.width, rect.height]
             };
         }
+        checkThemeColors(browser, page);
         return result;
     } finally {
         frame.remove();

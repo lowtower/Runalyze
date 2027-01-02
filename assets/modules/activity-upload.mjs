@@ -1,3 +1,5 @@
+import { createAlert } from './alerts.mjs';
+
 const initialized = Symbol.for('runalyze.activityUpload');
 
 export function initializeActivityUploads({ browser }) {
@@ -16,11 +18,9 @@ export function initializeActivityUploads({ browser }) {
         const isCurrent = () => root.isConnected && root.closest('#main[data-runalyze-dashboard-url]') === nativePage;
         const appendError = message => {
             if (isCurrent()) {
-                const paragraph = browser.document.createElement('p');
-                paragraph.className = 'error appended-by-uploader';
-                paragraph.setAttribute('role', 'alert');
-                paragraph.textContent = message;
-                root.append(paragraph);
+                const alert = createAlert(browser.document, 'error', message);
+                alert.classList.add('appended-by-uploader');
+                root.append(alert);
             }
         };
 

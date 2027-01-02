@@ -4,9 +4,9 @@
     <legend>{% trans %}Create a new account{% endtrans %}</legend>
 
     {% block registration_disabled_messages %}
-    <p class="error">
+    <twig:Alert type="error">
         {% trans %}Registrations are currently disabled.{% endtrans %}
-    </p>
+    </twig:Alert>
     {% endblock %}
 </fieldset>
 {% endblock %}

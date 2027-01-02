@@ -9,7 +9,7 @@
         {{ include('_include/flash_messages.html.twig') }}
 
         <div id="upload-container" data-runalyze-activity-upload
-             class="flex flex-col gap-1 [&_.error]:font-semibold [&_.error]:wrap-anywhere [&_.error]:text-error"
+             class="flex flex-col gap-1 [&_.d-alert-error]:font-semibold [&_.d-alert-error]:wrap-anywhere [&_.d-alert-error]:text-error"
              data-upload-endpoint="{{ url('internal-activity-upload') }}"
              data-csrf-token="{{ csrf_token('activity-upload') }}"
              data-import-url="{{ url('activity-upload') }}"

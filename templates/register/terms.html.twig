@@ -3,7 +3,7 @@
 {% block content %}
     <h1>{{ page_title|default(is_terms ? "Terms of use"|trans : "Privacy policy"|trans) }}</h1>
     {% if content is not empty and language != app.request.locale %}
-        <p class="info">{% trans with {'%language%': content_language_name} %}This document is shown in %language% because no translation is available for your language.{% endtrans %}</p>
+        <twig:Alert type="info">{% trans with {'%language%': content_language_name} %}This document is shown in %language% because no translation is available for your language.{% endtrans %}</twig:Alert>
     {% endif %}
     <div id="{{ is_terms ? 'terms-content' : 'privacy-content' }}" lang="{{ language }}">
         {% if content is empty %}

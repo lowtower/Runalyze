@@ -3,7 +3,7 @@
 {% block tool_title %}{% trans %}Database import{% endtrans %}{% endblock %}
 
 {% block tool_content %}
-    <div class="mt-1 flex flex-col items-start gap-2 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3">
+    <div class="mt-1 flex flex-col items-start gap-2 panel-surface p-2 sm:px-3">
         <p class="wrap-anywhere">{% trans %}Uploaded file{% endtrans %}: <strong>{{ file.filename }}</strong>{% if file.file %} ({{ file.size|filesize }}){% endif %}</p>
         <twig:Alert type="error">
             {% trans %}There is a problem with your file.{% endtrans %}

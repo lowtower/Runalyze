@@ -1,3 +1,4 @@
+import { createAlert } from './alerts.mjs';
 import { pageOptions } from './options.mjs';
 import { requestText } from './request.mjs';
 
@@ -36,10 +37,8 @@ export function replaceFragment(target, nodes) {
 }
 
 export function renderLoadError(target, error, message) {
-    const paragraph = target.ownerDocument.createElement('p');
-    paragraph.className = 'error';
-    paragraph.textContent = message + ': ' + (error.status ?? 0) + ' ' + (error.statusText || 'error');
-    target.replaceChildren(paragraph);
+    const alert = createAlert(target.ownerDocument, 'error', message + ': ' + (error.status ?? 0) + ' ' + (error.statusText || 'error'));
+    target.replaceChildren(alert);
 }
 
 export function createFragmentLoader({ browser, runalyze }) {

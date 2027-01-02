@@ -4,7 +4,7 @@
 {% set back = {url: category_id is null ? url('equipment-overview') : url('equipment-category-edit', {id: category_id}), label: 'back to list'|trans} %}
 
 {% block settings_content %}
-    {{ form_start(form, {attr: {class: 'rounded-box border border-base-300 bg-base-100 p-3'}}) }}
+    {{ form_start(form, {attr: {class: 'panel-surface p-3'}}) }}
         {{ form_errors(form) }}
         <div class="grid grid-cols-1 gap-x-4 gap-y-2 @md:grid-cols-2">
             {{ form_row(form.name) }}

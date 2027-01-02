@@ -1,9 +1,9 @@
 {% extends "account/delete/base.html.twig" %}
 
 {% block messages %}
-    <p class="error">
+    <twig:Alert type="error">
         {% trans %}The deletion did not work.{% endtrans %}
         <br />
         {% trans %}The link is wrong or has expired.{% endtrans %}
-    </p>
+    </twig:Alert>
 {% endblock %}

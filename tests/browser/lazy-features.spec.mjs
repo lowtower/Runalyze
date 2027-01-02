@@ -641,9 +641,19 @@ test('race distances adapt to the available width and year selection changes the
     const first = plot.getByRole('button', { name: /Race 0,/ });
     const second = plot.getByRole('button', { name: /Race 1,/ });
     await expect(first).toHaveCSS('fill-opacity', '1');
-    await expect(second).toHaveCSS('fill-opacity', '0.125');
+    await expect(first).toHaveClass(/current-year/);
+    await expect(second).not.toHaveClass(/current-year/);
+    await expect(second).toHaveCSS('fill-opacity', '1');
+    await expect(second).toHaveCSS('fill', 'rgb(111, 125, 163)');
+    await expect(second).toHaveCSS('r', '2.5px');
     await page.locator('[data-runalyze-race-year]').selectOption('all');
     await expect(second).toHaveCSS('fill-opacity', '1');
+    await expect(second).toHaveCSS('r', '3.5px');
+    for (const [theme, color] of [['runalyze', 'rgb(11, 21, 56)'], ['runalyze-dark', 'rgb(238, 243, 255)']]) {
+        await page.evaluate(name => document.documentElement.dataset.theme = name, theme);
+        await expect(plot.locator('.annotation-note-title')).toHaveCSS('fill', color);
+    }
+    await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
     await expect(plot.locator('circle[tabindex="0"]')).toHaveCount(1);
     await first.focus();
     await first.press('ArrowRight');
@@ -685,6 +695,17 @@ test.describe('climb profiles on touch screens', () => {
         await badge.tap();
         await expect(page.locator('details')).toHaveAttribute('open', '');
         await expect(page.locator('[data-climb-profile] svg')).toBeVisible();
+        const gradientLabel = page.locator('[data-climb-profile] svg text.c').first();
+        for (const [theme, foreground, background] of [
+            ['runalyze', 'rgb(11, 21, 56)', 'rgb(255, 255, 255)'],
+            ['runalyze-dark', 'rgb(238, 243, 255)', 'rgb(15, 26, 66)']
+        ]) {
+            await page.evaluate(name => document.documentElement.dataset.theme = name, theme);
+            await expect(gradientLabel).toHaveCSS('fill', foreground);
+            await expect(gradientLabel).toHaveCSS('stroke', background);
+            await expect(gradientLabel).toHaveCSS('paint-order', 'stroke');
+        }
+        await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
         await badge.tap();
         await expect(page.locator('[data-climb-profile]')).toBeHidden();
         await page.locator('summary').press('Enter');

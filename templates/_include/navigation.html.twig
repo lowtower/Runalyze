@@ -7,11 +7,11 @@
                 <svg viewBox="0 0 556.4 65.5" class="logo-{{ part }} col-start-1 row-start-1 w-full overflow-visible" aria-hidden="true"><use href="{{ logo }}#{{ part }}" /></svg>
             {% endfor %}
         </a>
-        <button type="button" hidden data-runalyze-navigation-close class="grid size-11 cursor-pointer place-items-center rounded-field hover:bg-white/10 xl:hidden">
+        <button type="button" hidden data-runalyze-navigation-close class="grid size-11 cursor-pointer place-items-center rounded-field hover:bg-neutral-hover xl:hidden">
             <i class="fa fa-times" aria-hidden="true"></i><span class="sr-only">{{ 'Close menu'|trans }}</span>
         </button>
         <noscript>
-            <a href="{{ app.request.uri }}#page" class="grid size-11 place-items-center rounded-field text-neutral-content no-underline hover:bg-white/10 xl:hidden">
+            <a href="{{ app.request.uri }}#page" class="grid size-11 place-items-center rounded-field text-neutral-content no-underline hover:bg-neutral-hover xl:hidden">
                 <i class="fa fa-times" aria-hidden="true"></i><span class="sr-only">{{ 'Close menu'|trans }}</span>
             </a>
         </noscript>

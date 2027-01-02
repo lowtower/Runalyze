@@ -235,7 +235,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->followRedirect();
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('class="error"', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('d-alert-error', (string) $this->Client->getResponse()->getContent());
     }
 
     public function testLoginCheckWithUnknownUsernameRedirectsBackToLoginWithError(): void
@@ -254,7 +254,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->followRedirect();
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('class="error"', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('d-alert-error', (string) $this->Client->getResponse()->getContent());
     }
 
     public function testLoginCheckWithDisabledAccountRedirectsBackToLoginWithError(): void
@@ -275,7 +275,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->followRedirect();
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('class="error"', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('d-alert-error', (string) $this->Client->getResponse()->getContent());
     }
 
     public function testLoginCheckWithoutCsrfTokenIsRejected(): void
@@ -290,7 +290,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->followRedirect();
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('class="error"', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('d-alert-error', (string) $this->Client->getResponse()->getContent());
     }
 
     public function testLoginCheckWithInvalidCsrfTokenIsRejected(): void
@@ -306,7 +306,7 @@ final class DefaultControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->followRedirect();
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertStringContainsString('class="error"', (string) $this->Client->getResponse()->getContent());
+        $this->assertStringContainsString('d-alert-error', (string) $this->Client->getResponse()->getContent());
     }
 
     public function testSuccessfulLoginWithRememberMeSetsAnAdditionalCookie(): void

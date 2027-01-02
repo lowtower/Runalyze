@@ -25,7 +25,7 @@
         {% block login_messages %}
             {% block login_messages_error %}
                 {% if error %}
-                    <p class="error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
+                    <twig:Alert type="error">{{ error.messageKey|trans(error.messageData, 'security') }}</twig:Alert>
                 {% endif %}
             {% endblock %}
         {% endblock %}

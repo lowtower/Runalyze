@@ -1,12 +1,12 @@
 {% extends "account/delete/base.html.twig" %}
 
 {% block messages %}
-    <p class="info">
+    <twig:Alert type="info">
         {% trans %}Your account has been deleted.{% endtrans %}
         <br />
         {% trans %}You cannot use Runalyze anymore.{% endtrans %}
-    </p>
+    </twig:Alert>
     {% if not files_removed %}
-        <p class="warning">{% trans %}Some of your files could not be removed. The administrator has to remove them.{% endtrans %}</p>
+        <twig:Alert type="warning">{% trans %}Some of your files could not be removed. The administrator has to remove them.{% endtrans %}</twig:Alert>
     {% endif %}
 {% endblock %}

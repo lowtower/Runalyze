@@ -31,7 +31,7 @@
 
         {{ form_start(form, {'attr': {
             'novalidate': 'novalidate',
-            'class': 'rounded-box border border-base-300 bg-base-100 px-3 pb-3 [&>fieldset:first-of-type]:border-t-0',
+            'class': 'panel-surface px-3 pb-3 [&>fieldset:first-of-type]:border-t-0',
             'id': 'activity',
             'data-activity-form': 'true',
             'data-activity-form-is-new': isNew ? 'true' : 'false',
@@ -53,7 +53,7 @@
             'data-activity-form-continue-label': isMulti ? 'Save and continue'|trans : ''
         }}) }}
 
-        <p data-activity-form-load-error hidden role="alert" class="error my-2">{{ 'Some activity form features could not be loaded. Save your changes before reloading the page.'|trans }}</p>
+        <twig:Alert type="error" data-activity-form-load-error hidden class="my-2">{{ 'Some activity form features could not be loaded. Save your changes before reloading the page.'|trans }}</twig:Alert>
 
         {{ form_errors(form) }}
 
