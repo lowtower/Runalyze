@@ -22,6 +22,13 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 ### 2027-01-02
 
+#### Security
+
+- The poster tool uses Pillow 13.1.0, which fixes
+  [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9).
+  **If you use the poster tool, run the commands in
+  [Posters](docs/lamp-installation.md#posters) again.**
+
 #### Changed
 
 - The fourth color of the charts is a berry tone instead of purple, which is easier to tell apart from blue, also with red-green color blindness.
