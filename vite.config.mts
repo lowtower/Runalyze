@@ -7,6 +7,7 @@ import Symfony from '@symfony/reprise/vite';
 
 // Count every statically imported chunk once per entry, including shared code.
 const initialJavaScriptBudgets = {
+    widget: { bytes: 4800, gzip: 2400 },
     registration: { bytes: 1200, gzip: 600 },
     'runtime-full': { bytes: 55000, gzip: 18500 },
 };
@@ -14,6 +15,7 @@ const initialJavaScriptBudgets = {
 export default defineConfig({
     input: {
         registration: './assets/registration.js',
+        widget: './assets/widget.js',
         'runtime-full': './assets/runtime-full.js',
         ui: './assets/styles/app.css',
     },

@@ -1,7 +1,8 @@
 {% if not app.request.xmlHttpRequest %}
-<div hidden data-runalyze-bootstrap data-runalyze-options
+{% set map_only = map_only|default(false) %}
+<div hidden{% if not map_only %} data-runalyze-bootstrap{% endif %} data-runalyze-options
      data-shared-view="{{ sharedView|default(false) ? 'true' : 'false' }}"
-     data-texts="{{ {
+     data-texts="{{ (map_only ? {fullscreen: 'Fullscreen'|trans} : {
          activityDeleted: 'Activity has been deleted.'|trans,
          addTag: 'Add a tag'|trans,
          fullscreen: 'Fullscreen'|trans,
@@ -9,7 +10,7 @@
          noResults: 'No results match'|trans,
          remove: 'Remove'|trans,
          selectOptions: 'Select some options'|trans
-     }|json_encode }}"
+     })|json_encode }}"
      {% if carto_api_key %}
      data-carto-api-key="{{ carto_api_key }}"
      {% endif %}
@@ -19,5 +20,7 @@
      {% if mapbox_api_key %}
      data-mapbox-api-key="{{ mapbox_api_key }}"
      {% endif %}></div>
-<twig:Progress:Request />
+{% if not map_only %}
+    <twig:Progress:Request />
+{% endif %}
 {% endif %}

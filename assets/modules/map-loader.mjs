@@ -7,11 +7,11 @@ function showMapError(container) {
     container.textContent = container.getAttribute('data-map-error') || 'There was a problem trying to show the map.';
 }
 
-export function registerMapLoader(browser = window) {
+export function registerMapLoader(browser = window, config) {
     let maps;
     loadNearViewport(browser, 'data-runalyze-map', async () => {
         const { createMaps } = await import('../runtime/maps.js');
-        const instance = createMaps(browser);
+        const instance = createMaps(browser, config);
         instance.initializeMaps();
         maps = instance;
     }, showMapError);

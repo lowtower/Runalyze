@@ -342,8 +342,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
             $crawler = $this->Client->request('GET', '/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
 
             $this->assertStatusCode(200, $this->Client);
-            $this->assertCount(1, $crawler->filter('[data-runalyze-options][data-runalyze-bootstrap]'));
-            $this->assertSame('true', $crawler->filter('[data-runalyze-options]')->attr('data-shared-view'));
+            $this->assertWidgetAssets($crawler, false);
             $this->assertCount(1, $crawler->filter('#shared-iframe #training-overview'));
             $this->assertSame('15.06.2010, 00:15', $crawler->filter('#shared-iframe header p')->text());
             $this->assertStringEndsWith(' mi', $crawler->filter('#training-overview dd')->first()->text());
@@ -366,6 +365,20 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         } finally {
             $db->rollBack();
         }
+    }
+
+    private function assertWidgetAssets(Crawler $page, bool $hasMap): void
+    {
+        $this->assertCount(0, $page->filter('[data-runalyze-bootstrap], [data-runalyze-request-progress]'));
+        if (! $hasMap) {
+            $this->assertCount(0, $page->filter('[data-runalyze-options], script[src], link[rel="modulepreload"]'));
+
+            return;
+        }
+
+        $this->assertCount(1, $page->filter('script[type="module"][src^="/build/widget-"]'));
+        $this->assertCount(1, $page->filter('script[src]'));
+        $this->assertCount(1, $page->filter('[data-runalyze-options][data-shared-view="true"]'));
     }
 
     #[DataProvider('iframeMapPrivacyModes')]
@@ -433,6 +446,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
                 $crawler->filter('#training-overview dt')->each(static fn (Crawler $label): string => $label->text())
             );
 
+            $this->assertWidgetAssets($crawler, $visible);
             $map = $crawler->filter('[data-runalyze-map]');
             $this->assertCount($visible ? 1 : 0, $map);
             $this->assertCount($visible ? 1 : 0, $crawler->filter('#training-map'));
@@ -453,6 +467,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
 
             $freshPage = $this->requestAsVisitor('/shared/' . $this->encodeActivityHash($this->idOf($activity)) . '?mode=iframe');
             $this->assertStringEndsWith(' mi', $freshPage->filter('#training-overview dd')->first()->text());
+            $this->assertWidgetAssets($freshPage, $visible);
             $freshMap = $freshPage->filter('[data-runalyze-map]');
             $this->assertCount($visible ? 1 : 0, $freshMap);
             $this->assertCount($visible ? 1 : 0, $freshPage->filter('#training-map'));
