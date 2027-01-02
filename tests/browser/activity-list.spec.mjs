@@ -3,7 +3,6 @@ import { expect, signIn, test, waitForApplication } from './support.mjs';
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
-    await page.waitForURL('**/dashboard');
 });
 
 test('the columns are chosen and ordered above the list', async ({ page }) => {

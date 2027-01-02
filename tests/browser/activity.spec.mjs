@@ -19,7 +19,6 @@ const showImportedRun = async (page) => {
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
-    await page.waitForURL('**/dashboard');
 });
 
 test('an activity is accessible', async ({ page }) => {

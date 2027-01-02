@@ -58,7 +58,6 @@ test('keyboard language selection keeps the recovery flow in the chosen locale',
 
 test('the dashboard reflows at tablet widths and half a desktop viewport', async ({ page }) => {
     await signIn(page);
-    await page.waitForURL('**/dashboard');
     const panels = page.locator('#panels');
     const quickNavigation = page.getByRole('navigation', { name: 'Quick navigation' });
 
@@ -84,7 +83,6 @@ test.describe('touch navigation', () => {
 
     test('the activity list can be refreshed without hover', async ({ page }) => {
         await signIn(page);
-        await page.waitForURL('**/dashboard');
         await page.goto('/activities');
         await waitForApplication(page);
         const refresh = page.locator('#refreshDataBrowser');
