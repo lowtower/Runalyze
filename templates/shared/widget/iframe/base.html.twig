@@ -12,7 +12,7 @@
 
 {% block body %}
     {% if route %}
-        {{ include('_include/js_init.html.twig', {sharedView: true, mapOnly: true}, with_context: false) }}
+        {{ include('_include/js_init.html.twig', {sharedView: true, map_only: true}, with_context: false) }}
     {% endif %}
 
     {# The map takes the height that the other content leaves. #}
