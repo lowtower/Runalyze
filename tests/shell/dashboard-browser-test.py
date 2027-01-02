@@ -91,7 +91,7 @@ try {
     equal(typeof Runalyze.Overlay, 'undefined');
     equal(typeof $.fn.loadDiv, 'undefined');
     const { createFragmentLoader } = await import('/source/fragment-loader.mjs');
-    const nativeLoader = createFragmentLoader({browser: window, runalyze: Runalyze, reveal: element => $(element).hide().fadeIn()});
+    const nativeLoader = createFragmentLoader({browser: window, runalyze: Runalyze});
     const load = (target, ...args) => { void nativeLoader.load(target.toArray(), ...args); };
     const lifecycle = [];
     const beforeLoad = () => {
@@ -880,6 +880,12 @@ ANIMATION_CHECKS = """
     };
     const requests = [];
     const originalFetch = window.fetch;
+    const originalFade = $.fn.fadeIn;
+    let fades = 0;
+    $.fn.fadeIn = function (...args) {
+        fades++;
+        return originalFade.apply(this, args);
+    };
     try {
         Runalyze.init();
         captureFragmentRequests(requests);
@@ -889,7 +895,9 @@ ANIMATION_CHECKS = """
         const current = requests.at(-1);
         equal($('#statistics-inner').hasClass('loading'), true);
         await current.resolve('<p>Current</p>');
-        await new Promise(resolve => $('#statistics-inner').promise().done(resolve));
+        equal(fades, 0);
+        equal(document.querySelector('#statistics-inner').style.opacity, '');
+        equal(document.querySelector('#statistics-inner').style.display, '');
         equal($('#statistics-inner').text(), 'Current');
         equal($('#statistics-inner').is(':visible'), true);
         equal(Number($('#statistics-inner').css('opacity')), 1);
@@ -905,11 +913,13 @@ ANIMATION_CHECKS = """
         equal($('#statistics-inner').text(), 'Replacement');
         equal(old.text(), 'Current');
         equal(document.querySelectorAll('#overlay, #ajax-outer, #ajax').length, 0);
+        equal(fades, 0);
         result.textContent = 'passed';
     } catch (error) {
         result.textContent = error.stack || String(error);
     } finally {
         window.fetch = originalFetch;
+        $.fn.fadeIn = originalFade;
     }
 })();
 """
@@ -926,7 +936,7 @@ try {
     const requests = [];
     const calls = [];
     const { createFragmentLoader } = await import('/source/fragment-loader.mjs');
-    const nativeLoader = createFragmentLoader({browser: window, runalyze: Runalyze, reveal: element => $(element).hide().fadeIn()});
+    const nativeLoader = createFragmentLoader({browser: window, runalyze: Runalyze});
     const load = (target, ...args) => { void nativeLoader.load(target.toArray(), ...args); };
     const originalFetch = window.fetch;
     const originalReload = Runalyze.reloadAllPlugins;
