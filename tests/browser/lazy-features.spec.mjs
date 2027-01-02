@@ -14,6 +14,46 @@ async function openFixture(page, markup = '') {
     await page.waitForFunction(() => window.Runalyze?.isReady());
 }
 
+test('a tooltip stays beside its trigger when the web font finishes loading', async ({ page }) => {
+    let release;
+    const delayed = new Promise(resolve => { release = resolve; });
+    const fonts = [];
+    await page.route(/\/build\/archivo-[^/]+\.woff2$/, async route => {
+        fonts.push(route.request().url());
+        await delayed;
+        await route.continue();
+    });
+    const styles = build.entryPoints.ui.css.map(path => `<link rel="stylesheet" href="/${path}">`).join('');
+    await page.route('**/tooltip-font-fixture', route => route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><meta charset="utf-8">${styles}<div id="container" style="padding: 100px 300px">
+            <span>WWWWWWWW</span>
+            <span data-runalyze-tooltip title="Formatted label">Formatted</span>
+            <span id="left" class="atLeft" data-runalyze-tooltip title="Left">Left</span>
+            </div>${scripts}`
+    }));
+    try {
+        await page.goto('/tooltip-font-fixture', { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => typeof window.Runalyze?.init === 'function');
+        await page.evaluate(() => {
+            Runalyze.init();
+            document.querySelector('#left').dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }));
+        });
+        await expect.poll(() => fonts.length).toBeGreaterThan(0);
+        await expect(page.getByRole('tooltip')).toHaveText('Left');
+        const gap = () => page.evaluate(() => document.querySelector('#left').getBoundingClientRect().left
+            - document.querySelector('[role=tooltip]').getBoundingClientRect().right);
+        await expect.poll(gap).toBeGreaterThanOrEqual(0);
+        release();
+        await page.evaluate(async () => { await document.fonts.ready; });
+        await expect.poll(gap).toBeGreaterThanOrEqual(0);
+        await expect.poll(gap).toBeLessThan(0.1);
+        await expect(page.getByRole('tooltip')).toHaveText('Left');
+    } finally {
+        release();
+    }
+});
+
 test('map and select modules are requested once, after their first fragment', async ({ page }) => {
     const requests = [];
     page.on('request', request => {
