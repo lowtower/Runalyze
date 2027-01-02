@@ -1,3 +1,4 @@
+import { pageOptions } from './options.mjs';
 import { postConfigurationPreference } from './config-preferences.mjs';
 import { setFieldsetExpanded } from './fieldset-controls.mjs';
 
@@ -71,6 +72,7 @@ export function initializeActivityForm({ document = globalThis.document, activit
 export function registerActivityFormLifecycle() {
     let preparedForm = null;
     let initializedForm = null;
+    let activityForm;
     let loading;
     let failed = false;
 
@@ -92,12 +94,14 @@ export function registerActivityFormLifecycle() {
             preparedForm = form;
         }
 
-        const activityForm = globalThis.Runalyze?.ActivityForm;
         if (!activityForm) {
             if (failed) {
                 showError(form);
             } else {
-                loading ??= import('../legacy/activity-form.js').then(initialize, error => {
+                loading ??= import('./activity-form.mjs').then(({ createActivityForm }) => {
+                    activityForm = createActivityForm();
+                    initialize();
+                }).catch(error => {
                     failed = true;
                     console.error(error);
                     initialize();
@@ -109,6 +113,7 @@ export function registerActivityFormLifecycle() {
         initializedForm = form;
         try {
             initializeEnhancements(form, activityForm);
+            form.dataset.activityFormReady = 'true';
         } catch (error) {
             showError(form);
             console.error(error);
@@ -129,11 +134,6 @@ export function registerActivityFieldsetControls(root = document) {
             return;
         }
 
-        const runalyze = globalThis.Runalyze;
-        if (typeof runalyze?.Options?.isSharedView !== 'function') {
-            return;
-        }
-
         event.preventDefault();
         legend.blur();
         const expanded = fieldset.classList.contains('collapsed');
@@ -148,7 +148,7 @@ export function registerActivityFieldsetControls(root = document) {
                 url: activityFormVisibilityUrl,
                 token: activityFormVisibilityToken,
                 data: { key, value: String(expanded) },
-                isSharedView: () => runalyze.Options.isSharedView()
+                isSharedView: pageOptions.isSharedView
             });
         }
     });

@@ -336,9 +336,7 @@ async function checkActivityMap(prefix) {
             }
         };
 
-        Runalyze.Options.setMapboxLayerAuth('fixture-key');
         const mapbox = runtime.getNewLayers().MapboxOutdoor;
-        Runalyze.Options.setMapboxLayerAuth('');
         mapbox.createTile = () => page.createElement('div');
         runtime.getNewLayers = () => ({OpenStreetMap: L.layerGroup()});
         Runalyze.init();
@@ -633,6 +631,7 @@ def run(browser):
                 '<!doctype html><meta charset="utf-8">'
                 + f'<link rel="stylesheet" href="{escape(href, quote=True)}">'
                 + tags
+                + '<div hidden data-runalyze-options data-mapbox-api-key="fixture-key"></div>'
                 + '<div class="panel" style="width:250px">'
                 + '<div class="panel-heading"><h1>Routes</h1><details id="marker-menu" data-runalyze-menu style="position:relative"><summary>Menu</summary>'
                 + '<ul data-runalyze-menu-content class="d-menu z-10 w-max rounded-box bg-base-100 shadow-lg">'

@@ -98,6 +98,7 @@ test('a failed activity editor module leaves native fields and continuation usab
         <div data-activity="10"><button class="multi-edit-open">First</button></div>
         <div data-activity="20"><button class="multi-edit-open">Second</button></div></div>${form(10)}`);
     await expect(page.getByRole('alert')).toHaveText('Activity editor unavailable');
+    await expect(page.locator('#activity')).not.toHaveAttribute('data-activity-form-ready', 'true');
     await expect(page.locator('#activity_next-multi-editor')).toHaveValue('20');
     await expect(page.getByRole('button', { name: 'Save and continue' })).toBeEnabled();
     await page.getByLabel('Title').fill('Still editable');
@@ -116,10 +117,12 @@ test('a failed activity editor module leaves native fields and continuation usab
         Runalyze.reinit();
     }, form(20));
     await expect(page.getByRole('alert')).toHaveText('Activity editor unavailable');
+    await expect(page.locator('#activity')).not.toHaveAttribute('data-activity-form-ready', 'true');
     await expect(page.locator('[data-activity="20"]')).toHaveClass(/highlight/);
     await expect(page.locator('#activity_next-multi-editor')).toHaveValue('');
     await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
     expect(requests).toHaveLength(1);
+    expect(await page.evaluate(() => typeof Runalyze.ActivityForm)).toBe('undefined');
 });
 
 test('a failed chart renderer shows an error on current and later charts until reload', async ({ page }) => {
@@ -285,4 +288,73 @@ test.describe('map controls on touch screens', () => {
         await button.tap();
         await expect(button).toHaveAttribute('aria-pressed', 'false');
     });
+});
+
+test('the lazy editor initializes only the current form without legacy adapters', async ({ page }) => {
+    const requests = [];
+    let release;
+    const delayed = new Promise(resolve => { release = resolve; });
+    await page.route(/\/build\/activity-form-[^/]+\.js$/, async route => {
+        requests.push(route.request().url());
+        await delayed;
+        await route.continue();
+    });
+    await openFixture(page);
+    expect(requests).toEqual([]);
+    const form = `
+        <form id="activity" data-activity-form>
+            <input type="hidden" name="distance-to-km-factor" value="1">
+            <input id="activity_s" value="50:00">
+            <input id="activity_distance" value="10">
+            <input id="activity_pace">
+        </form>`;
+    await page.evaluate(markup => {
+        document.querySelector('#main').innerHTML = markup;
+        Runalyze.reinit();
+    }, form);
+    await expect.poll(() => requests.length).toBe(1);
+    const previous = await page.locator('#activity').elementHandle();
+    await page.evaluate(markup => {
+        document.querySelector('#main').innerHTML = markup;
+        Runalyze.reinit();
+        Runalyze.reinit();
+    }, form);
+    release();
+    await expect(page.locator('#activity')).toHaveAttribute('data-activity-form-ready', 'true');
+    await expect(page.locator('#activity_pace')).toHaveValue('5:00');
+    expect(await previous.evaluate(element => element.hasAttribute('data-activity-form-ready'))).toBe(false);
+    expect(requests).toHaveLength(1);
+    expect(await page.evaluate(() => [
+        'ActivityForm', 'Common', 'Formatter', 'Config', 'Options', 'Overlay'
+    ].filter(name => name in window.Runalyze))).toEqual([]);
+    expect(await page.evaluate(() => typeof window.jQuery.fn.loadDiv)).toBe('undefined');
+});
+
+test('dashboard replacement keeps the selection and registers each action once', async ({ page }) => {
+    const requests = [];
+    await page.route('**/activity/42', route => {
+        requests.push(route.request().url());
+        return route.fulfill({ contentType: 'text/html', body: '<p>Run details</p>' });
+    });
+    const row = '<tr id="training_42" class="training"><td><a class="training" href="/activity/42" rel="42">Run</a></td></tr>';
+    await openFixture(page, `
+        <div id="data-browser"><table><tbody>${row}</tbody></table></div>
+        <div id="statistics-inner"></div>
+        <button data-runalyze-statistics-reload>Reload activity</button>
+    `);
+    await page.getByRole('link', { name: 'Run' }).press('Enter');
+    await expect(page.locator('#statistics-inner')).toHaveText('Run details');
+    await page.evaluate(row => {
+        document.querySelector('#data-browser tbody').innerHTML = row;
+        document.querySelector('#statistics-inner').replaceChildren();
+        Runalyze.init();
+        Runalyze.reinit();
+    }, row);
+    await expect(page.locator('#training_42')).toHaveClass(/highlight/);
+    await page.getByRole('button', { name: 'Reload activity' }).press('Space');
+    await expect(page.locator('#statistics-inner')).toHaveText('Run details');
+    expect(requests).toHaveLength(2);
+    expect(await page.evaluate(() => [
+        'Panels', 'DataBrowser', 'Statistics', 'Training'
+    ].filter(name => name in window.Runalyze))).toEqual([]);
 });

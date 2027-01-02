@@ -511,6 +511,9 @@ class JsonImporter
             if (isset($row['main_equipmenttypeid'])) {
                 $row['main_equipmenttypeid'] = null;
             }
+        } elseif ($tableName === 'runalyze_route' && array_key_exists('tiles', $row)) {
+            // Backups from before Version20270102000000 contain tiles of another size. The database cleanup calculates them again.
+            $row['tiles'] = null;
         } elseif ($tableName === 'runalyze_type') {
             $row['sportid'] = $this->correctID('runalyze_sport', $this->reference($row, 'sportid'));
         } elseif ($tableName === 'runalyze_trackdata') {

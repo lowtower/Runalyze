@@ -1,4 +1,5 @@
-export function executeResponseCommands({ runalyze, document, fragmentLoader }) {
+import { pageOptions } from './options.mjs';
+export function executeResponseCommands({ runalyze, dashboard, document, fragmentLoader }) {
     const rangeChanges = [];
 
     for (const element of document.querySelectorAll('template[data-runalyze-command]')) {
@@ -13,10 +14,10 @@ export function executeResponseCommands({ runalyze, document, fragmentLoader }) 
 
         switch (runalyzeCommand) {
             case 'reload-data-browser':
-                runalyze.DataBrowser.reload();
+                dashboard.dataBrowser.reload();
                 break;
             case 'reload-training':
-                runalyze.Training.reload();
+                dashboard.training.reload();
                 break;
             case 'reload-data-browser-and-training':
                 runalyze.reloadDataBrowserAndTraining();
@@ -38,7 +39,7 @@ export function executeResponseCommands({ runalyze, document, fragmentLoader }) 
                 const multiEditor = source?.closest('#multi-editor-form');
                 if (multiEditor) {
                     // A correction from the previous activity must not interrupt a new selection.
-                    if (!multiEditor.classList.contains(runalyze.Options.loadingClass()) && source.closest('#gps-results')) {
+                    if (!multiEditor.classList.contains(pageOptions.loadingClass()) && source.closest('#gps-results')) {
                         void fragmentLoader.load([multiEditor], runalyzeEditUrl + '?multi=1', null, {latestOnly: true});
                     }
                 } else if (source?.closest('#main[data-runalyze-dashboard-url]') && source.closest('#gps-results')) {

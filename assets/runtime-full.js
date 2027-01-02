@@ -1,10 +1,6 @@
 // Complete application runtime entry.
 import './runtime-base.js';
 import { fragmentLoader } from './legacy/runalyze-core.js';
-import './legacy/panels.js';
-import './legacy/databrowser.js';
-import './legacy/statistics.js';
-import './legacy/training.js';
 import './legacy/feature.js';
 import './runtime-maps-and-vendors.js';
 import { registerApplicationLifecycle } from './modules/application-lifecycle.mjs';

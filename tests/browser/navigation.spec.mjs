@@ -700,8 +700,15 @@ test('fragment Fetch retains the latest response, form fields and shared progres
     const target = page.locator('#statistics-inner');
     const progress = page.locator('[data-runalyze-request-progress]');
     await page.evaluate(() => {
-        window.Runalyze.Statistics.load('fragment-fixture/old');
-        window.Runalyze.Statistics.load('fragment-fixture/current .selected');
+        const link = document.createElement('a');
+        link.className = 'training';
+        link.rel = '42';
+        document.body.append(link);
+        for (const url of ['fragment-fixture/old', 'fragment-fixture/current .selected']) {
+            link.dataset.runalyzeTrainingUrl = url;
+            link.click();
+        }
+        link.remove();
         window.jQuery.get('fragment-fixture/legacy');
     });
     await expect.poll(() => pending.size).toBe(3);
