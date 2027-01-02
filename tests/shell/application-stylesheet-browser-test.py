@@ -117,15 +117,17 @@ function checkThemeColors(browser, page) {
     };
     const fixture = page.createElement('div');
     fixture.innerHTML = '<div id="theme-surface" class="panel-surface">' +
-        '<svg width="200" height="100" class="d3js"><path id="route-1" class="text-chart-1" stroke="currentColor"/>' +
-        '<path id="route-2" class="text-chart-2" stroke="currentColor"/><path id="route-3" class="text-chart-3" stroke="currentColor"/>' +
+        '<svg width="200" height="100" class="d3js"><path id="route-1" class="text-primary" stroke="currentColor"/>' +
+        '<path id="route-2" class="text-outline" stroke="currentColor"/><path id="route-3" class="text-info" stroke="currentColor"/>' +
         '<text class="c">5%</text><path class="area climb-gradient"/><g class="climb clicked"><path class="climb-profile"/><g class="climb-badge"><circle r="9"/><text>4</text></g></g></svg>' +
         '<a href="#" id="theme-focus">Link</a></div>' +
         '<div id="theme-direct" class="rounded-box border border-base-300 bg-base-100"></div>' +
         '<div class="bg-neutral text-neutral-content console-output" id="theme-console"><a id="on-neutral" href="#">Link</a>' +
         ['black','red','green','yellow','blue','magenta','cyan','white']
-            .map(color => '<span data-console-color="' + color + '" style="color:var(--color-console-' + color + ')">Text</span>' +
-                '<span data-console-bg="' + color + '" style="background-color:var(--color-console-bg-' + color + ')">Text</span>').join('') +
+            .map(color => '<span data-console-color="' + color + '" style="color:var(--color-console-' + color + ')">Text</span>').join('') +
+        ['error','success','warning','info','secondary','accent']
+            .map(color => '<span data-console-bg="' + color + '" style="background-color:var(--color-' + color + ');color:var(--color-' + color + '-content)">Text</span>').join('') +
+        '<span data-console-bg="neutral" style="background-color:var(--color-neutral-content);color:var(--color-neutral)">Text</span>' +
         '</div><div class="ts-wrapper plugin-remove_button multi"><div class="ts-control"><div class="item"><a class="remove">×</a></div></div></div>';
     page.body.append(fixture);
     const style = selector => browser.getComputedStyle(fixture.querySelector(selector));
@@ -149,8 +151,8 @@ function checkThemeColors(browser, page) {
             theme + ': climb category must be legible at small chart sizes');
         equal(rgb(badge.fill), rgb(surface.getPropertyValue('--color-primary')), theme + ': climb category background');
         equal(rgb(category.fill), rgb(surface.getPropertyValue('--color-primary-content')), theme + ': climb category text');
-        equal(style('.climb-gradient').fill, style('#route-1').stroke, theme + ': climb gradient color');
-        equal(style('.climb-profile').fill, style('#route-1').stroke, theme + ': selected climb color');
+        equal(rgb(style('.climb-gradient').fill), rgb(surface.getPropertyValue('--color-chart-1')), theme + ': climb gradient color');
+        equal(rgb(style('.climb-profile').fill), rgb(surface.getPropertyValue('--color-chart-1')), theme + ': selected climb color');
         fixture.querySelector('#theme-focus').focus();
         assert(contrast(style('#theme-focus').outlineColor, surface.backgroundColor) >= 3, theme + ': focus contrast');
         const neutral = style('#theme-console');
@@ -158,14 +160,10 @@ function checkThemeColors(browser, page) {
         for (const color of ['black','red','green','yellow','blue','magenta','cyan','white']) {
             assert(contrast(style('[data-console-color="' + color + '"]').color, neutral.backgroundColor) >= 4.5,
                 theme + ': console foreground ' + color);
-            const background = style('[data-console-bg="' + color + '"]');
-            assert(contrast(background.color, background.backgroundColor) >= 4.5, theme + ': console background ' + color);
         }
-        for (const foreground of fixture.querySelectorAll('[data-console-color]')) {
-            for (const background of fixture.querySelectorAll('[data-console-bg]')) {
-                assert(contrast(browser.getComputedStyle(foreground).color, browser.getComputedStyle(background).backgroundColor) >= 4.5,
-                    theme + ': combined ANSI colors ' + foreground.dataset.consoleColor + '/' + background.dataset.consoleBg);
-            }
+        for (const message of fixture.querySelectorAll('[data-console-bg]')) {
+            const {color, backgroundColor} = browser.getComputedStyle(message);
+            assert(contrast(color, backgroundColor) >= 4.5, theme + ': console background ' + message.dataset.consoleBg);
         }
         equal(style('.ts-wrapper .item .remove').borderInlineStartColor,
             style('.ts-control').borderTopColor, theme + ': Tom Select remove button border');

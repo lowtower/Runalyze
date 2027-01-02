@@ -131,9 +131,6 @@
     --color-nav-active-content: var(--color-nav-active-content);
     --color-neutral-emphasis: var(--color-neutral-emphasis);
     --color-neutral-hover: var(--color-neutral-hover);
-    --color-chart-1: var(--color-chart-1);
-    --color-chart-2: var(--color-chart-2);
-    --color-chart-3: var(--color-chart-3);
 }
 
 @theme {
@@ -667,21 +664,13 @@
     .console-output {
         /* ANSI foregrounds must remain readable on the always-dark console. */
         --color-console-black: var(--color-neutral-content);
-        --color-console-red: color-mix(in srgb, var(--color-error) 35%, var(--color-neutral-emphasis));
-        --color-console-green: color-mix(in srgb, var(--color-success) 35%, var(--color-neutral-emphasis));
-        --color-console-yellow: color-mix(in srgb, var(--color-warning) 35%, var(--color-neutral-emphasis));
-        --color-console-blue: color-mix(in srgb, var(--color-info) 35%, var(--color-neutral-emphasis));
-        --color-console-magenta: color-mix(in srgb, var(--color-chart-4) 35%, var(--color-neutral-emphasis));
-        --color-console-cyan: color-mix(in srgb, var(--color-accent) 35%, var(--color-neutral-emphasis));
+        --color-console-red: color-mix(in srgb, var(--color-error) 50%, var(--color-neutral-emphasis));
+        --color-console-green: color-mix(in srgb, var(--color-success) 50%, var(--color-neutral-emphasis));
+        --color-console-yellow: color-mix(in srgb, var(--color-warning) 50%, var(--color-neutral-emphasis));
+        --color-console-blue: color-mix(in srgb, var(--color-info) 50%, var(--color-neutral-emphasis));
+        --color-console-magenta: color-mix(in srgb, var(--color-chart-4) 50%, var(--color-neutral-emphasis));
+        --color-console-cyan: color-mix(in srgb, var(--color-accent) 50%, var(--color-neutral-emphasis));
         --color-console-white: var(--color-neutral-emphasis);
-        --color-console-bg-black: var(--color-neutral);
-        --color-console-bg-red: color-mix(in srgb, var(--color-console-red) 12%, var(--color-neutral));
-        --color-console-bg-green: color-mix(in srgb, var(--color-console-green) 12%, var(--color-neutral));
-        --color-console-bg-yellow: color-mix(in srgb, var(--color-console-yellow) 12%, var(--color-neutral));
-        --color-console-bg-blue: color-mix(in srgb, var(--color-console-blue) 12%, var(--color-neutral));
-        --color-console-bg-magenta: color-mix(in srgb, var(--color-console-magenta) 12%, var(--color-neutral));
-        --color-console-bg-cyan: color-mix(in srgb, var(--color-console-cyan) 12%, var(--color-neutral));
-        --color-console-bg-white: color-mix(in srgb, var(--color-console-white) 12%, var(--color-neutral));
     }
 
     .admin-area nav a {

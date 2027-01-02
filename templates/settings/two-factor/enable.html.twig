@@ -4,7 +4,7 @@
 {% set back = {url: path('settings-account'), label: 'Account settings'|trans} %}
 
 {% block settings_content %}
-    <div class="flex flex-col gap-2 rounded-box border border-base-300 bg-base-100 px-3 pb-3 pt-3">
+    <div class="flex flex-col gap-2 panel-surface px-3 pb-3 pt-3">
         <p>{{ 'After enabling it, you need your password and a code from an authenticator app to log in.'|trans }}</p>
         <twig:Alert type="warning">{{ 'Upload scripts can then no longer use your password. They need an API token.'|trans }} <a class="text-inherit" href="{{ path('settings-api-tokens') }}">{{ 'API tokens'|trans }}</a></twig:Alert>
 

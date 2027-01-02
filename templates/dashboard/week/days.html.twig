@@ -1,6 +1,6 @@
 {# The whole area of an activity is its link. The only activity of a day uses the whole day, several ones share it.
    Routes of the same area share a sketch, then a line in the color of the route marks each activity. #}
-{% set route_colors = ['text-chart-1', 'text-chart-2', 'text-chart-3'] %}
+{% set route_colors = ['text-primary', 'text-outline', 'text-info'] %}
 {% macro route(paths, colors) %}
     <svg viewBox="-2 -2 104 104" class="h-11 w-full sm:h-20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         {%- for path in paths %}<path d="{{ path }}" class="{{ cycle(colors, loop.index0) }}" vector-effect="non-scaling-stroke" />{% endfor -%}
@@ -20,7 +20,7 @@
                     {% set activity = day.activities[index] %}
                     <a class="training flex min-h-7 flex-col items-center gap-1 text-base-content no-underline outline-none after:absolute after:inset-0 after:rounded-field hover:after:bg-primary/10 focus-visible:after:outline-2 focus-visible:after:outline-primary sm:items-start sm:pointer-coarse:min-h-11{{ day.activities|length > 1 ? ' relative -mx-0.5 last:grow px-0.5 not-first-of-type:border-t not-first-of-type:border-base-300 not-first-of-type:pt-1.5 last:-mb-1.5 last:pb-1.5 sm:-mx-2 sm:px-2 sm:last:-mb-2 sm:last:pb-2' }}" rel="{{ activity.id }}" href="{{ path('ActivityShow', {id: activity.id}) }}">
                         <span class="sr-only">{{ activity.title }}, {{ activity.sportName }}:</span>
-                        {% if path and not is_shared %}{{ _self.route([path], ['text-chart-1']) }}{% endif %}
+                        {% if path and not is_shared %}{{ _self.route([path], ['text-info']) }}{% endif %}
                         <span class="flex flex-col items-center sm:flex-row sm:gap-1">
                             {% if is_shared %}<span class="h-1 w-6 rounded-full bg-current sm:h-8 sm:w-1 {{ cycle(route_colors, loop.index0) }}" aria-hidden="true"></span>{% endif %}
                             <i class="{{ activity.sportIcon }} sm:text-xl" aria-hidden="true"></i>
