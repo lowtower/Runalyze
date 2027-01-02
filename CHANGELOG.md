@@ -25,7 +25,8 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 #### Changed
 
 - The fourth color of the charts is a berry tone instead of purple, which is easier to tell apart from blue, also with red-green color blindness.
-- The column "HRV score" shows the number next to the colored marker.
+- The column "HRV score" shows the number next to the colored marker, which goes from green over yellow to red.
+- Errors and delete buttons are red instead of pink in the dark theme.
 - Selected climbs and races are marked in blue, and the categories of climbs are larger and easier to read.
 
 #### Fixed
