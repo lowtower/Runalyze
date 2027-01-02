@@ -1,10 +1,12 @@
+import { clearChartError, reportChartError } from './error.mjs';
+
 const selector = '[data-runalyze-chart]';
 
 export function createChartLifecycle({
     registry,
     root = document,
     MutationObserverClass = globalThis.MutationObserver,
-    onError = error => console.error(error)
+    onError = reportChartError
 }) {
     const mounted = new Map();
 
@@ -14,6 +16,7 @@ export function createChartLifecycle({
         for (const element of mounted.keys()) {
             if (!root.contains(element) || !element.hasAttribute('data-runalyze-chart')) {
                 registry.remove(element);
+                clearChartError(element);
                 mounted.delete(element);
             }
         }
@@ -25,12 +28,13 @@ export function createChartLifecycle({
             }
 
             registry.remove(element);
+            clearChartError(element);
             mounted.set(element, serialized);
 
             try {
                 registry.mount(element, JSON.parse(serialized));
             } catch (error) {
-                onError(error);
+                onError(error, element);
             }
         }
     }
@@ -68,6 +72,9 @@ export function createChartLifecycle({
     function stop() {
         observer.disconnect();
         registry.clear();
+        for (const element of mounted.keys()) {
+            clearChartError(element);
+        }
         mounted.clear();
     }
 

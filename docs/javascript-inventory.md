@@ -739,8 +739,20 @@ dynamic imports. The limits leave a small margin for build variation.
 
 | Entry | Current raw | Raw limit | Current gzip | gzip limit |
 | --- | ---: | ---: | ---: | ---: |
-| runtime-full | 53783 | 55000 | 17647 | 18500 |
+| runtime-full | 54152 | 55000 | 17766 | 18500 |
 | registration | 1101 | 1200 | 536 | 600 |
 
 If an entry grows beyond its limit, check the import graph and document the
 page impact before changing the limit in `vite.config.mts`.
+
+## Map durations and chart error recovery
+
+Route tooltips use the shared duration formatter so elapsed hours continue
+past midnight. Chart import, parsing and rendering failures use the localized
+message on the affected chart. A corrected specification restores the original
+height and accessible attributes before rendering. Resize and theme updates
+continue for the remaining charts.
+
+Compared with develop `15bb8cd7`, the full entry grows by 369 raw bytes
+(119 gzip), the renderer by 97 raw bytes and the map chunk shrinks by 23
+raw bytes. The number of initial requests and the entry budgets are unchanged.
