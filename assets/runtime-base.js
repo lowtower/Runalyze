@@ -1,4 +1,3 @@
-import './runtime/jquery.js';
 import './modules/navigation.mjs';
 import { createRunalyze } from './modules/runalyze-core.mjs';
 import { registerRequestProgress } from './modules/request-progress.mjs';

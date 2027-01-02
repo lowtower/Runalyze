@@ -271,7 +271,7 @@ test('calculated laps can be sorted on a phone without JavaScript', async ({ pag
     await page.goto(url);
     await waitForApplication(page);
     await expect(page.locator('#rounds-info-window')).toBeVisible();
-    expect(await page.evaluate(() => [typeof jQuery.tablesorter, typeof jQuery.trim, typeof Runalyze.Tablesorter])).toEqual(['undefined', 'undefined', 'undefined']);
+    expect(await page.evaluate(() => [typeof window.jQuery, typeof window.$, typeof Runalyze.Tablesorter])).toEqual(['undefined', 'undefined', 'undefined']);
     expect(await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /\/build\/table-sorting-[^/]+\.js$/.test(entry.name)).length)).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 

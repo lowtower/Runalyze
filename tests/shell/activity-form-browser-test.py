@@ -8,6 +8,8 @@ from pathlib import Path
 
 from stylesheet_browser_fixture import run_dom_result_fixture
 
+from native_dom_fixture import DOM_HELPERS
+
 ROOT = Path(__file__).resolve().parents[2]
 
 FIXTURE = """
@@ -80,9 +82,9 @@ FIXTURE = """
 <pre id="result">pending</pre>
 """
 
-SCRIPT = """
+SCRIPT = (DOM_HELPERS + r"""
 try {
-    const $ = window.jQuery;
+    if (window.jQuery !== undefined || window.$ !== undefined) throw new Error('Retired jQuery runtime is still loaded');
     const equal = (actual, expected) => {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
@@ -107,25 +109,19 @@ try {
     };
     const activityForm = createActivityForm();
     equal(Object.keys(activityForm).sort().join(','), 'init,setOptions');
-    const activityFormTemplate = $('#activity').clone();
+    const activityFormTemplate = selectElements('#activity').map(element => element.cloneNode(true));
     const initialize = () => initializeActivityForm({ document, activityForm });
-    $('#activity_temperature').val('  ');
+    setControlValue(selectElements('#activity_temperature'), '  ');
     equal([...new FormData(document.getElementById('activity')).keys()].some(name => name.includes('__name__')), false);
-    const originalAlias = window.$;
-    try {
-        window.jQuery = undefined;
-        window.$ = undefined;
-        initialize();
-    } finally {
-        window.jQuery = $;
-        window.$ = originalAlias;
-    }
-    equal($('#activity_temperature').val(), '');
-    equal($('.weatherdata-none-text').prop('hidden'), false);
-    equal($('#activity_pace').val(), '5:00');
-    equal($('#pace-unit').text(), 'min/km');
-    equal($('#activity_kcal').val(), '500');
-    equal($('#activity_kcalSource').val(), 'estimated');
+    equal(typeof window.jQuery, 'undefined');
+    equal(typeof window.$, 'undefined');
+    initialize();
+    equal(readControlValue(selectElements('#activity_temperature')[0]), '');
+    equal(selectElements('.weatherdata-none-text')[0]?.['hidden'], false);
+    equal(readControlValue(selectElements('#activity_pace')[0]), '5:00');
+    equal(selectElements('#pace-unit').map(element => element.textContent).join(''), 'min/km');
+    equal(readControlValue(selectElements('#activity_kcal')[0]), '500');
+    equal(readControlValue(selectElements('#activity_kcalSource')[0]), 'estimated');
     equal(document.getElementById('activity_type').value, '11');
     equal(document.querySelector('option[value="21"]').disabled, true);
     equal(document.getElementById('run-equipment-wrapper').hidden, false);
@@ -141,18 +137,18 @@ try {
     originalCalories.replaceWith(replacementCalories);
     replacementCalories.value = '510';
     change(replacementCalories);
-    equal($('#activity_kcalSource').val(), 'manual');
-    change($('#activity_s').val('1:00:00')[0]);
-    equal($('#activity_pace').val(), '6:00');
+    equal(readControlValue(selectElements('#activity_kcalSource')[0]), 'manual');
+    change(setControlValue(selectElements('#activity_s'), '1:00:00')[0]);
+    equal(readControlValue(selectElements('#activity_pace')[0]), '6:00');
     const externalDuration = document.createElement('input');
     externalDuration.id = 'activity_s';
     externalDuration.value = '3:00:00';
     document.body.append(externalDuration);
     change(externalDuration);
-    equal($('#activity_pace').val(), '6:00');
+    equal(readControlValue(selectElements('#activity_pace')[0]), '6:00');
     externalDuration.remove();
-    equal($('#activity_kcal').val(), '600');
-    equal($('#activity_kcalSource').val(), 'estimated');
+    equal(readControlValue(selectElements('#activity_kcal')[0]), '600');
+    equal(readControlValue(selectElements('#activity_kcalSource')[0]), 'estimated');
     const sport = document.getElementById('activity_sport');
     const bike = new Option('Biking', '2');
     Object.assign(bike.dataset, {energy: '400', internal: '2', equipmentTypes: '[2]', speed: '6',
@@ -181,19 +177,19 @@ try {
     equal(document.getElementById('activity_is_public').checked, false);
     const bikeEquipment = document.getElementById('activity_equipment_2');
     bikeEquipment.value = '2';
-    change($('#activity_time_date').val('2025-02-14')[0]);
+    change(setControlValue(selectElements('#activity_time_date'), '2025-02-14')[0]);
     equal(bikeEquipment.options[1].disabled, true);
     equal(bikeEquipment.value, '');
-    change($('#activity_time_date').val('2025-02-13')[0]);
+    change(setControlValue(selectElements('#activity_time_date'), '2025-02-13')[0]);
     equal(bikeEquipment.options[1].disabled, false);
     equal(bikeEquipment.value, '');
-    equal($('#activity_pace').val(), '10.0');
-    equal($('#pace-unit').text(), 'km/h');
-    equal($('#activity_kcal').val(), '400');
+    equal(readControlValue(selectElements('#activity_pace')[0]), '10.0');
+    equal(selectElements('#pace-unit').map(element => element.textContent).join(''), 'km/h');
+    equal(readControlValue(selectElements('#activity_kcal')[0]), '400');
     sport.value = '1';
     change(sport);
-    equal($('#activity_pace').val(), '6:00');
-    equal($('#activity_kcal').val(), '600');
+    equal(readControlValue(selectElements('#activity_pace')[0]), '6:00');
+    equal(readControlValue(selectElements('#activity_kcal')[0]), '600');
     equal(document.getElementById('activity_is_public').checked, true);
     equal(document.getElementById('activity_type').value, '11');
     activityForm.setOptions({isNew: false});
@@ -206,91 +202,91 @@ try {
     activityForm.setOptions({isNew: true});
     sport.value = '1';
     change(sport);
-    change($('#activity_pulseAvg').val('150')[0]);
-    equal($('#activity_kcal').val(), '600');
+    change(setControlValue(selectElements('#activity_pulseAvg'), '150')[0]);
+    equal(readControlValue(selectElements('#activity_kcal')[0]), '600');
     activityForm.setOptions({heartRateEnergyModel: {offset: -500, slope: 9}});
-    change($('#activity_pulseAvg')[0]);
-    equal($('#activity_kcal').val(), '850');
-    change($('#activity_pulseAvg').val('50')[0]);
-    equal($('#activity_kcal').val(), '600');
-    change($('#activity_pulseAvg').val('')[0]);
-    equal($('#activity_kcal').val(), '600');
+    change(selectElements('#activity_pulseAvg')[0]);
+    equal(readControlValue(selectElements('#activity_kcal')[0]), '850');
+    change(setControlValue(selectElements('#activity_pulseAvg'), '50')[0]);
+    equal(readControlValue(selectElements('#activity_kcal')[0]), '600');
+    change(setControlValue(selectElements('#activity_pulseAvg'), '')[0]);
+    equal(readControlValue(selectElements('#activity_kcal')[0]), '600');
     activityForm.setOptions({heartRateEnergyModel: null});
-    change($('#activity_is_race').prop('checked', true)[0]);
-    equal($('.only-race').css('display'), 'block');
-    change($('#activity_is_race').prop('checked', false)[0]);
-    equal($('.only-race').css('display'), 'none');
+    change(changeElements(selectElements('#activity_is_race'), element => { element['checked'] = true; })[0]);
+    equal(getComputedStyle(selectElements('.only-race')[0]).getPropertyValue('display'), 'block');
+    change(changeElements(selectElements('#activity_is_race'), element => { element['checked'] = false; })[0]);
+    equal(getComputedStyle(selectElements('.only-race')[0]).getPropertyValue('display'), 'none');
     const datedEquipment = document.createElement('div');
     datedEquipment.className = 'depends-on-date';
     datedEquipment.innerHTML = '<label><input type="checkbox" data-start="2025-02-14" checked>Equipment</label>';
     document.getElementById('fieldset-equipment').append(datedEquipment);
     const availableEquipment = datedEquipment.querySelector('input');
-    change($('#activity_time_date').val('2025-02-13')[0]);
+    change(setControlValue(selectElements('#activity_time_date'), '2025-02-13')[0]);
     equal(availableEquipment.disabled, true);
     equal(availableEquipment.checked, false);
-    change($('#activity_time_date').val('2025-02-14')[0]);
+    change(setControlValue(selectElements('#activity_time_date'), '2025-02-14')[0]);
     equal(availableEquipment.disabled, false);
     equal(availableEquipment.checked, false);
     datedEquipment.remove();
-    change($('#activity_time_date').val('2025-02-13')[0]);
+    change(setControlValue(selectElements('#activity_time_date'), '2025-02-13')[0]);
     equal(document.querySelectorAll('template.split-prototype').length, 1);
     document.querySelector('.add-split').click();
-    const firstSplit = $('.splits li:first');
-    firstSplit.find('.split-distance input').val('2.50');
-    firstSplit.find('.split-duration input').val('12:34');
-    firstSplit.find('.split-intensity select').val('R');
+    const firstSplit = selectElements('.splits li:first-child');
+    setControlValue(firstSplit.flatMap(element => selectElements('.split-distance input', element)), '2.50');
+    setControlValue(firstSplit.flatMap(element => selectElements('.split-duration input', element)), '12:34');
+    setControlValue(firstSplit.flatMap(element => selectElements('.split-intensity select', element)), 'R');
     document.querySelector('.add-split').click();
-    const secondSplit = $('.splits li:last');
-    equal($('.splits li').length, 2);
+    const secondSplit = selectElements('.splits li:last-child');
+    equal(selectElements('.splits li').length, 2);
     equal(firstSplit[0] === secondSplit[0], false);
-    equal(firstSplit.find('.split-distance input').val(), '2.50');
-    equal(firstSplit.find('.split-duration input').val(), '12:34');
-    equal(firstSplit.find('.split-intensity select').val(), 'R');
-    equal(secondSplit.find('.split-distance input').val(), '1.00');
-    equal(secondSplit.find('.split-duration input').val(), '6:00');
-    equal(secondSplit.find('.split-intensity select').val(), '');
-    equal(secondSplit.find('.split-distance label').attr('for'), secondSplit.find('.split-distance input').attr('id'));
-    firstSplit.find('.split-copy')[0].click();
-    const copiedSplit = $('.splits li').eq(1);
-    equal($('.splits li').length, 3);
-    equal(copiedSplit.find('.split-distance input').val(), '2.50');
-    equal(copiedSplit.find('.split-duration input').val(), '12:34');
-    equal(copiedSplit.find('.split-intensity select').val(), 'R');
+    equal(readControlValue(firstSplit.flatMap(element => selectElements('.split-distance input', element))[0]), '2.50');
+    equal(readControlValue(firstSplit.flatMap(element => selectElements('.split-duration input', element))[0]), '12:34');
+    equal(readControlValue(firstSplit.flatMap(element => selectElements('.split-intensity select', element))[0]), 'R');
+    equal(readControlValue(secondSplit.flatMap(element => selectElements('.split-distance input', element))[0]), '1.00');
+    equal(readControlValue(secondSplit.flatMap(element => selectElements('.split-duration input', element))[0]), '6:00');
+    equal(readControlValue(secondSplit.flatMap(element => selectElements('.split-intensity select', element))[0]), '');
+    equal((secondSplit.flatMap(element => selectElements('.split-distance label', element))[0]?.getAttribute('for') ?? undefined), (secondSplit.flatMap(element => selectElements('.split-distance input', element))[0]?.getAttribute('id') ?? undefined));
+    firstSplit.flatMap(element => selectElements('.split-copy', element))[0].click();
+    const copiedSplit = [selectElements('.splits li').at(1)];
+    equal(selectElements('.splits li').length, 3);
+    equal(readControlValue(copiedSplit.flatMap(element => selectElements('.split-distance input', element))[0]), '2.50');
+    equal(readControlValue(copiedSplit.flatMap(element => selectElements('.split-duration input', element))[0]), '12:34');
+    equal(readControlValue(copiedSplit.flatMap(element => selectElements('.split-intensity select', element))[0]), 'R');
     const lapIds = [...document.querySelectorAll('.splits input, .splits select')].map(control => control.id);
     equal(new Set(lapIds).size, lapIds.length);
     for (const label of document.querySelectorAll('.splits label[for]')) {
         equal(label.closest('li').querySelector('.split-distance input').id, label.htmlFor);
     }
-    copiedSplit.find('.split-distance input').val('2.46');
+    setControlValue(copiedSplit.flatMap(element => selectElements('.split-distance input', element)), '2.46');
     document.querySelector('.round-splits').click();
-    equal(copiedSplit.find('.split-distance input').val(), '2.50');
+    equal(readControlValue(copiedSplit.flatMap(element => selectElements('.split-distance input', element))[0]), '2.50');
     document.querySelector('.alternate-splits-active').click();
-    equal($('.splits .split-intensity select').map((_, select) => select.value).get().join(','), ',R,');
+    equal(selectElements('.splits .split-intensity select').map((select, _) => select.value).join(','), ',R,');
     document.querySelector('.alternate-splits-rest').click();
-    equal($('.splits .split-intensity select').map((_, select) => select.value).get().join(','), 'R,,R');
+    equal(selectElements('.splits .split-intensity select').map((select, _) => select.value).join(','), 'R,,R');
     document.querySelector('.rest-splits').click();
-    equal($('.splits .split-intensity select').map((_, select) => select.value).get().join(','), 'R,R,R');
+    equal(selectElements('.splits .split-intensity select').map((select, _) => select.value).join(','), 'R,R,R');
     document.querySelector('.active-splits').click();
-    equal($('.splits .split-intensity select').map((_, select) => select.value).get().join(','), ',,');
-    firstSplit.find('.split-remove')[0].click();
-    copiedSplit.find('.split-remove')[0].click();
-    equal($('.splits li').length, 1);
-    equal($('.splits li:first')[0] === secondSplit[0], true);
-    equal(secondSplit.find('.split-distance input').attr('name'), 'activity[splits][0][distance]');
-    equal(secondSplit.find('.split-duration input').attr('name'), 'activity[splits][0][duration]');
-    equal(secondSplit.find('.split-intensity select').attr('name'), 'activity[splits][0][intensity]');
-    $('.split-copy')[0].click();
-    equal($('.splits li').length, 2);
-    equal($('.splits li:last .split-distance input').attr('name'), 'activity[splits][1][distance]');
+    equal(selectElements('.splits .split-intensity select').map((select, _) => select.value).join(','), ',,');
+    firstSplit.flatMap(element => selectElements('.split-remove', element))[0].click();
+    copiedSplit.flatMap(element => selectElements('.split-remove', element))[0].click();
+    equal(selectElements('.splits li').length, 1);
+    equal(selectElements('.splits li:first-child')[0] === secondSplit[0], true);
+    equal((secondSplit.flatMap(element => selectElements('.split-distance input', element))[0]?.getAttribute('name') ?? undefined), 'activity[splits][0][distance]');
+    equal((secondSplit.flatMap(element => selectElements('.split-duration input', element))[0]?.getAttribute('name') ?? undefined), 'activity[splits][0][duration]');
+    equal((secondSplit.flatMap(element => selectElements('.split-intensity select', element))[0]?.getAttribute('name') ?? undefined), 'activity[splits][0][intensity]');
+    selectElements('.split-copy')[0].click();
+    equal(selectElements('.splits li').length, 2);
+    equal((selectElements('.splits li:last-child .split-distance input')[0]?.getAttribute('name') ?? undefined), 'activity[splits][1][distance]');
     document.querySelector('.sum-splits').click();
-    equal($('#activity_distance').val(), '2.00');
-    equal($('#activity_s').val(), '00:12:00');
-    equal($('#activity_pace').val(), '6:00');
-    $('.splits li:first .split-remove')[0].click();
-    equal($('.splits li').length, 1);
-    equal($('.splits li:first .split-distance input').attr('name'), 'activity[splits][0][distance]');
+    equal(readControlValue(selectElements('#activity_distance')[0]), '2.00');
+    equal(readControlValue(selectElements('#activity_s')[0]), '00:12:00');
+    equal(readControlValue(selectElements('#activity_pace')[0]), '6:00');
+    selectElements('.splits li:first-child .split-remove')[0].click();
+    equal(selectElements('.splits li').length, 1);
+    equal((selectElements('.splits li:first-child .split-distance input')[0]?.getAttribute('name') ?? undefined), 'activity[splits][0][distance]');
     equal(new FormData(document.getElementById('activity')).get('activity[splits][0][intensity]'), '');
-    $('#activity_s').val('1:02:59');
+    setControlValue(selectElements('#activity_s'), '1:02:59');
     const globalsBeforeWeather = Object.fromEntries(['elements', 'min', 'i', 'tt'].map(
         name => [name, Object.prototype.hasOwnProperty.call(window, name)]
     ));
@@ -302,59 +298,59 @@ try {
     for (const name of ['elements', 'min', 'i', 'tt']) {
         equal(Object.prototype.hasOwnProperty.call(window, name), globalsBeforeWeather[name]);
     }
-    equal($('.weatherdata-diagnostics li').text(), 'Dark Sky: keine Daten verfügbar');
-    const noWeatherMessage = $('.weatherdata-none-text p em')[0];
+    equal(selectElements('.weatherdata-diagnostics li').map(element => element.textContent).join(''), 'Dark Sky: keine Daten verfügbar');
+    const noWeatherMessage = selectElements('.weatherdata-none-text p em')[0];
     const checkPlaceholder = () => {
-        equal($('.weatherdata-none-text p em')[0] === noWeatherMessage, true);
-        equal($(noWeatherMessage).text(), 'No weather data present');
+        equal(selectElements('.weatherdata-none-text p em')[0] === noWeatherMessage, true);
+        equal(noWeatherMessage.textContent, 'No weather data present');
     };
     checkPlaceholder();
     response = {empty: true, sources: [{source: 'openweathermap', reason: 'rate_limited'}]};
     document.querySelector('.weatherdata-button-load').click();
     await flush();
-    equal($('.weatherdata-diagnostics li').length, 1);
-    equal($('.weatherdata-diagnostics li').text(), 'OpenWeatherMap: Abfragelimit überschritten');
+    equal(selectElements('.weatherdata-diagnostics li').length, 1);
+    equal(selectElements('.weatherdata-diagnostics li').map(element => element.textContent).join(''), 'OpenWeatherMap: Abfragelimit überschritten');
     checkPlaceholder();
 
     for (const emptyResponse of [{empty: true}, {empty: true, sources: []}]) {
         response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
         document.querySelector('.weatherdata-button-load').click();
         await flush();
-        equal($('.weatherdata-diagnostics li').length, 1);
+        equal(selectElements('.weatherdata-diagnostics li').length, 1);
         response = emptyResponse;
         document.querySelector('.weatherdata-button-load').click();
         await flush();
-        equal($('.weatherdata-diagnostics').length, 0);
-        equal($('.weatherdata-none-text').prop('hidden'), false);
+        equal(selectElements('.weatherdata-diagnostics').length, 0);
+        equal(selectElements('.weatherdata-none-text')[0]?.['hidden'], false);
         checkPlaceholder();
     }
 
     response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
     document.querySelector('.weatherdata-button-load').click();
     await flush();
-    equal($('.weatherdata-diagnostics li').length, 1);
+    equal(selectElements('.weatherdata-diagnostics li').length, 1);
     networkFailure = true;
     document.querySelector('.weatherdata-button-load').click();
     await flush();
-    equal($('.weatherdata-diagnostics').length, 0);
-    equal($('.weatherdata-none-text').prop('hidden'), false);
+    equal(selectElements('.weatherdata-diagnostics').length, 0);
+    equal(selectElements('.weatherdata-none-text')[0]?.['hidden'], false);
     checkPlaceholder();
     networkFailure = false;
 
     document.querySelector('.weatherdata-button-load').click();
     await flush();
-    equal($('.weatherdata-diagnostics li').length, 1);
+    equal(selectElements('.weatherdata-diagnostics li').length, 1);
     document.querySelector('.weatherdata-button-remove').click();
-    equal($('.weatherdata-diagnostics').length, 0);
-    equal($('.weatherdata-none-text').prop('hidden'), false);
+    equal(selectElements('.weatherdata-diagnostics').length, 0);
+    equal(selectElements('.weatherdata-none-text')[0]?.['hidden'], false);
     checkPlaceholder();
 
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     equal(timezone, window.expectedTimezone);
     const checkMidpoint = async (date, time, duration, expected) => {
-        $('#activity_time_date').val(date);
-        $('#activity_time_time').val(time);
-        $('#activity_s').val(duration);
+        setControlValue(selectElements('#activity_time_date'), date);
+        setControlValue(selectElements('#activity_time_time'), time);
+        setControlValue(selectElements('#activity_s'), duration);
         document.querySelector('.weatherdata-button-load').click();
         await flush();
         equal(request, '_internal/service/weather?date=' + expected);
@@ -395,8 +391,8 @@ try {
 
     const formatDate = date => date.getFullYear() + '-' + (date.getMonth() + 1) +
         '-' + date.getDate() + 'T' + date.getHours() + ':' + date.getMinutes();
-    $('#activity_time_date').val('invalid');
-    $('#activity_s').val('4:00:00');
+    setControlValue(selectElements('#activity_time_date'), 'invalid');
+    setControlValue(selectElements('#activity_s'), '4:00:00');
     const before = formatDate(new Date());
     document.querySelector('.weatherdata-button-load').click();
     await flush();
@@ -408,19 +404,19 @@ try {
     response = {empty: true, sources: [{source: markup, reason: markup}]};
     document.querySelector('.weatherdata-button-load').click();
     await flush();
-    equal($('.weatherdata-diagnostics li').text(), markup + ': ' + markup);
-    equal($('.weatherdata-diagnostics strong').text(), markup);
-    equal($('[data-weather-test]').length, 0);
+    equal(selectElements('.weatherdata-diagnostics li').map(element => element.textContent).join(''), markup + ': ' + markup);
+    equal(selectElements('.weatherdata-diagnostics strong').map(element => element.textContent).join(''), markup);
+    equal(selectElements('[data-weather-test]').length, 0);
 
     response = {empty: false, weatherid: 1, temperature: 18, source: {id: 2, name: markup},
         location: {name: markup}};
     document.querySelector('.weatherdata-button-load').click();
     await flush();
-    equal($('.weatherdata-source').text(), 'Source of weather data: internal database (' + markup + ')');
-    equal($('[data-weather-test]').length, 0);
-    equal($('#activity_temperature').val(), '18');
-    equal($('.weatherdata-source').prop('hidden'), false);
-    equal($('.weatherdata-diagnostics').length, 0);
+    equal(selectElements('.weatherdata-source').map(element => element.textContent).join(''), 'Source of weather data: internal database (' + markup + ')');
+    equal(selectElements('[data-weather-test]').length, 0);
+    equal(readControlValue(selectElements('#activity_temperature')[0]), '18');
+    equal(selectElements('.weatherdata-source')[0]?.['hidden'], false);
+    equal(selectElements('.weatherdata-diagnostics').length, 0);
     checkPlaceholder();
     const temperatureField = document.getElementById('activity_temperature');
     temperatureField.dataset.isFahrenheit = '1';
@@ -449,7 +445,7 @@ try {
         response.location = location;
         document.querySelector('.weatherdata-button-load').click();
         await flush();
-        equal($('.weatherdata-source').text(), 'Source of weather data: internal database' + (expected ? ' (' + expected + ')' : ''));
+        equal(selectElements('.weatherdata-source').map(element => element.textContent).join(''), 'Source of weather data: internal database' + (expected ? ' (' + expected + ')' : ''));
     }
 
     // The response provides only an ID to select the server-rendered credit.
@@ -461,33 +457,33 @@ try {
         [5, 'Open-Meteo (CC BY 4.0)', 'https://open-meteo.com/'],
         [255, '', null],
         [null, '', null],
-        ['5\"><img data-weather-test>', '', null]
+        ['5"><img data-weather-test>', '', null]
     ]) {
         response.source = {id, name: markup};
         response.location = {};
         document.querySelector('.weatherdata-button-load').click();
         await flush();
-        equal($('.weatherdata-source').text(), label ? 'Source of weather data: ' + label : '');
-        equal($('.weatherdata-source a').length, url ? 1 : 0);
-        if (url) equal($('.weatherdata-source a').attr('href'), url);
-        equal($('[data-weather-test]').length, 0);
+        equal(selectElements('.weatherdata-source').map(element => element.textContent).join(''), label ? 'Source of weather data: ' + label : '');
+        equal(selectElements('.weatherdata-source a').length, url ? 1 : 0);
+        if (url) equal((selectElements('.weatherdata-source a')[0]?.getAttribute('href') ?? undefined), url);
+        equal(selectElements('[data-weather-test]').length, 0);
     }
 
     activityForm.setOptions({loadWeather: true});
     response = {empty: true, sources: [{source: 'darksky', reason: 'no_data'}]};
     for (const fail of [false, true]) {
         networkFailure = fail;
-        change($('#activity_time_date')[0]);
+        change(selectElements('#activity_time_date')[0]);
         await flush();
-        equal($('.weatherdata-source').prop('hidden'), false);
-        equal($('#activity_temperature').val(), '18');
-        equal($('.weatherdata-loading-text').prop('hidden'), true);
+        equal(selectElements('.weatherdata-source')[0]?.['hidden'], false);
+        equal(readControlValue(selectElements('#activity_temperature')[0]), '18');
+        equal(selectElements('.weatherdata-loading-text')[0]?.['hidden'], true);
     }
     document.querySelector('.weatherdata-button-load').click();
     await flush();
-    equal($('.weatherdata-source').prop('hidden'), true);
-    equal($('.weatherdata-button-edit').prop('hidden'), false);
-    equal($('.weatherdata-diagnostics').length, 0);
+    equal(selectElements('.weatherdata-source')[0]?.['hidden'], true);
+    equal(selectElements('.weatherdata-button-edit')[0]?.['hidden'], false);
+    equal(selectElements('.weatherdata-diagnostics').length, 0);
     checkPlaceholder();
     const checkDeferred = (resolve, reject) => ({
         async resolve(data) { resolve(jsonResponse(data)); await flush(); },
@@ -504,11 +500,11 @@ try {
         routeNameRequest = checkDeferred(resolve, reject);
     });
     const checkRouteName = (name, notes, status) => {
-        equal($('#activity_routename').val(), name);
-        equal($('#activity_notes').val(), notes);
-        equal($('.route-name-status').text(), status);
-        equal($('.route-name-load').prop('disabled'), status === 'Searching');
-        equal($('#activity_notes').prop('readonly'), status === 'Searching');
+        equal(readControlValue(selectElements('#activity_routename')[0]), name);
+        equal(readControlValue(selectElements('#activity_notes')[0]), notes);
+        equal(selectElements('.route-name-status').map(element => element.textContent).join(''), status);
+        equal(selectElements('.route-name-load')[0]?.['disabled'], status === 'Searching');
+        equal(selectElements('#activity_notes')[0]?.['readOnly'], status === 'Searching');
     };
     const routeButton = document.querySelector('.route-name-load');
     routeButton.replaceWith(routeButton.cloneNode(true));
@@ -543,11 +539,11 @@ try {
         empty: false, weatherid: 1, temperature, source: {id, name: markup}
     });
     const checkWeather = (temperature, name) => {
-        equal($('#activity_temperature').val(), String(temperature));
-        equal($('.weatherdata-source').text(), 'Source of weather data: ' + name);
-        equal($('.weatherdata-source').prop('hidden'), false);
-        equal($('.weatherdata-loading-text').prop('hidden'), true);
-        equal($('.weatherdata-diagnostics').length, 0);
+        equal(readControlValue(selectElements('#activity_temperature')[0]), String(temperature));
+        equal(selectElements('.weatherdata-source').map(element => element.textContent).join(''), 'Source of weather data: ' + name);
+        equal(selectElements('.weatherdata-source')[0]?.['hidden'], false);
+        equal(selectElements('.weatherdata-loading-text')[0]?.['hidden'], true);
+        equal(selectElements('.weatherdata-diagnostics').length, 0);
     };
 
     let older = loadWeather();
@@ -559,8 +555,8 @@ try {
     older = loadWeather();
     newer = loadWeather();
     await older.reject();
-    equal($('.weatherdata-loading-text').prop('hidden'), false);
-    equal($('.weatherdata-none-text').prop('hidden'), true);
+    equal(selectElements('.weatherdata-loading-text')[0]?.['hidden'], false);
+    equal(selectElements('.weatherdata-none-text')[0]?.['hidden'], true);
     await newer.resolve(weatherResponse(22, 4));
     checkWeather(22, 'Meteostat (CC BY 4.0)');
 
@@ -580,19 +576,19 @@ try {
     newer = loadWeather();
     await newer.reject();
     await older.resolve(weatherResponse(10, 5));
-    equal($('.weatherdata-source').prop('hidden'), true);
-    equal($('.weatherdata-none-text').prop('hidden'), false);
-    equal($('.weatherdata-loading-text').prop('hidden'), true);
-    equal($('#activity_temperature').val(), '24');
+    equal(selectElements('.weatherdata-source')[0]?.['hidden'], true);
+    equal(selectElements('.weatherdata-none-text')[0]?.['hidden'], false);
+    equal(selectElements('.weatherdata-loading-text')[0]?.['hidden'], true);
+    equal(readControlValue(selectElements('#activity_temperature')[0]), '24');
 
     const checkRemovedWeather = () => {
-        equal($('#activity_temperature').val(), '');
-        equal($('#activity_weatherSource').val(), '');
-        equal($('.weatherdata-source').text(), '');
-        equal($('.weatherdata-source').prop('hidden'), true);
-        equal($('.weatherdata-none-text').prop('hidden'), false);
-        equal($('.weatherdata-loading-text').prop('hidden'), true);
-        equal($('.weatherdata-diagnostics').length, 0);
+        equal(readControlValue(selectElements('#activity_temperature')[0]), '');
+        equal(readControlValue(selectElements('#activity_weatherSource')[0]), '');
+        equal(selectElements('.weatherdata-source').map(element => element.textContent).join(''), '');
+        equal(selectElements('.weatherdata-source')[0]?.['hidden'], true);
+        equal(selectElements('.weatherdata-none-text')[0]?.['hidden'], false);
+        equal(selectElements('.weatherdata-loading-text')[0]?.['hidden'], true);
+        equal(selectElements('.weatherdata-diagnostics').length, 0);
         checkPlaceholder();
     };
     for (const complete of [
@@ -612,8 +608,8 @@ try {
     document.querySelector('.weatherdata-button-remove').click();
     newer = loadWeather();
     await older.resolve(weatherResponse(13, 4));
-    equal($('.weatherdata-loading-text').prop('hidden'), false);
-    equal($('#activity_temperature').val(), '');
+    equal(selectElements('.weatherdata-loading-text')[0]?.['hidden'], false);
+    equal(readControlValue(selectElements('#activity_temperature')[0]), '');
     await newer.resolve(weatherResponse(26, 5));
     checkWeather(26, 'Open-Meteo (CC BY 4.0)');
 
@@ -623,87 +619,87 @@ try {
         entry => entry.reject()
     ]) {
         const outstanding = loadWeather();
-        const replacementForm = activityFormTemplate.clone();
-        replacementForm.find('#activity_temperature').val('33');
-        replacementForm.find('#activity_weatherSource').val('1');
-        $('#activity').replaceWith(replacementForm);
+        const replacementForm = activityFormTemplate.map(element => element.cloneNode(true));
+        setControlValue(replacementForm.flatMap(element => selectElements('#activity_temperature', element)), '33');
+        setControlValue(replacementForm.flatMap(element => selectElements('#activity_weatherSource', element)), '1');
+        changeElements(selectElements('#activity'), element => element.replaceWith(...fixtureContent(replacementForm)));
         activityForm.init(replacementForm[0], {isNew: false, loadWeather: false});
         equal(pending.length, 0);
         checkWeather(33, '© OpenWeather (ODbL)');
         await complete(outstanding);
         checkWeather(33, '© OpenWeather (ODbL)');
-        equal($('#activity_weatherSource').val(), '1');
-        equal($('.weatherdata-none-text').prop('hidden'), true);
+        equal(readControlValue(selectElements('#activity_weatherSource')[0]), '1');
+        equal(selectElements('.weatherdata-none-text')[0]?.['hidden'], true);
     }
     await loadWeather().resolve(weatherResponse(34, 5));
     checkWeather(34, 'Open-Meteo (CC BY 4.0)');
     for (const [id, label] of [[2, 'internal database'], [3, 'Powered by Dark Sky'],
         [4, 'Meteostat (CC BY 4.0)'], [5, 'Open-Meteo (CC BY 4.0)']]) {
-        const replacementForm = activityFormTemplate.clone();
-        replacementForm.find('#activity_temperature').val('35');
-        replacementForm.find('#activity_weatherSource').val(String(id));
-        $('#activity').replaceWith(replacementForm);
+        const replacementForm = activityFormTemplate.map(element => element.cloneNode(true));
+        setControlValue(replacementForm.flatMap(element => selectElements('#activity_temperature', element)), '35');
+        setControlValue(replacementForm.flatMap(element => selectElements('#activity_weatherSource', element)), String(id));
+        changeElements(selectElements('#activity'), element => element.replaceWith(...fixtureContent(replacementForm)));
         activityForm.init(replacementForm[0], {isNew: false, loadWeather: false});
         checkWeather(35, label);
     }
-    const currentForm = $('#activity');
+    const currentForm = selectElements('#activity');
     activityForm.init(currentForm[0], {isNew: false, loadWeather: true});
     activityForm.init(currentForm[0], {isNew: false, loadWeather: true});
     equal(pending.length, 0);
-    change(currentForm.find('#activity_time_date').val('2025-02-14')[0]);
+    change(setControlValue(currentForm.flatMap(element => selectElements('#activity_time_date', element)), '2025-02-14')[0]);
     equal(pending.length, 1);
     await pending.shift().resolve(weatherResponse(36, 5));
     checkWeather(36, 'Open-Meteo (CC BY 4.0)');
 
 
-    $('body').append('<table id="multi-editor-navigation"><tbody>' +
+    changeElements(selectElements('body'), element => element.append(...fixtureContent('<table id="multi-editor-navigation"><tbody>' +
         '<tr class="link highlight" data-activity="10"></tr>' +
         '<tr class="link edited" data-activity="20"></tr>' +
-        '<tr class="link" data-activity="30"></tr></tbody></table>');
-    const navigation = $('#multi-editor-navigation');
-    const multiForm = activityFormTemplate.clone();
+        '<tr class="link" data-activity="30"></tr></tbody></table>')));
+    const navigation = selectElements('#multi-editor-navigation');
+    const multiForm = activityFormTemplate.map(element => element.cloneNode(true));
     const continueLabel = 'Save & "continue"';
-    multiForm.attr({
+    setAttributes(multiForm, {
         'data-activity-form-is-new': 'false',
         'data-activity-form-calculate-calories': 'false',
         'data-activity-form-load-weather': 'false',
         'data-activity-form-multi-id': '20',
         'data-activity-form-continue-label': continueLabel
     });
-    multiForm.find('#activity_kcal').val('123');
-    $('#activity').replaceWith(multiForm);
+    setControlValue(multiForm.flatMap(element => selectElements('#activity_kcal', element)), '123');
+    changeElements(selectElements('#activity'), element => element.replaceWith(...fixtureContent(multiForm)));
     initialize();
-    equal(navigation.find('tr[data-activity="10"]').hasClass('edited'), true);
-    equal(navigation.find('tr.highlight').attr('data-activity'), '20');
-    equal(navigation.find('tr.highlight').hasClass('edited'), false);
-    equal(multiForm.find('#activity_next-multi-editor').val(), '30');
-    equal(multiForm.find('input[type=submit]').val(), continueLabel);
-    change(multiForm.find('#activity_s').val('1:00:00')[0]);
-    equal(multiForm.find('#activity_kcal').val(), '123');
+    equal(navigation.flatMap(element => selectElements('tr[data-activity="10"]', element)).some(element => element.classList.contains('edited')), true);
+    equal((navigation.flatMap(element => selectElements('tr.highlight', element))[0]?.getAttribute('data-activity') ?? undefined), '20');
+    equal(navigation.flatMap(element => selectElements('tr.highlight', element)).some(element => element.classList.contains('edited')), false);
+    equal(readControlValue(multiForm.flatMap(element => selectElements('#activity_next-multi-editor', element))[0]), '30');
+    equal(readControlValue(multiForm.flatMap(element => selectElements('input[type=submit]', element))[0]), continueLabel);
+    change(setControlValue(multiForm.flatMap(element => selectElements('#activity_s', element)), '1:00:00')[0]);
+    equal(readControlValue(multiForm.flatMap(element => selectElements('#activity_kcal', element))[0]), '123');
     equal(pending.length, 0);
 
-    const lastForm = activityFormTemplate.clone().attr({
+    const lastForm = setAttributes(activityFormTemplate.map(element => element.cloneNode(true)), {
         'data-activity-form-is-new': 'false',
         'data-activity-form-multi-id': '30',
         'data-activity-form-continue-label': continueLabel
     });
-    $('#activity').replaceWith(lastForm);
+    changeElements(selectElements('#activity'), element => element.replaceWith(...fixtureContent(lastForm)));
     initialize();
-    equal(navigation.find('tr.highlight').attr('data-activity'), '30');
-    equal(lastForm.find('#activity_next-multi-editor').val(), '');
-    equal(lastForm.find('input[type=submit]').val(), 'Save');
+    equal((navigation.flatMap(element => selectElements('tr.highlight', element))[0]?.getAttribute('data-activity') ?? undefined), '30');
+    equal(readControlValue(lastForm.flatMap(element => selectElements('#activity_next-multi-editor', element))[0]), '');
+    equal(readControlValue(lastForm.flatMap(element => selectElements('input[type=submit]', element))[0]), 'Save');
 
-    const normalForm = activityFormTemplate.clone();
-    $('#activity').replaceWith(normalForm);
+    const normalForm = activityFormTemplate.map(element => element.cloneNode(true));
+    changeElements(selectElements('#activity'), element => element.replaceWith(...fixtureContent(normalForm)));
     initialize();
-    equal(navigation.find('tr.highlight').attr('data-activity'), '30');
-    equal(normalForm.find('input[type=submit]').val(), 'Save');
+    equal((navigation.flatMap(element => selectElements('tr.highlight', element))[0]?.getAttribute('data-activity') ?? undefined), '30');
+    equal(readControlValue(normalForm.flatMap(element => selectElements('input[type=submit]', element))[0]), 'Save');
 
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
 }
-"""
+""")
 
 
 def main():
@@ -763,11 +759,11 @@ def run_deferred(browser, tags, timezone):
                        for path in entries["entryPoints"]["runtime-full"]["js"])
         page.write_text(
             fixture + tags
-            + """<script>
+            + (r"""<script>""" + DOM_HELPERS + r"""
 const originalForm = document.getElementById('activity').outerHTML;
 document.addEventListener('DOMContentLoaded', async () => {
     try {
-        const $ = window.jQuery;
+        if (window.jQuery !== undefined || window.$ !== undefined) throw new Error('Retired jQuery runtime is still loaded');
         const equal = (actual, expected) => {
             if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
         };
@@ -780,8 +776,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             await new Promise(resolve => setTimeout(resolve, 25));
         }
         equal(typeof Runalyze.ActivityForm, 'undefined');
-        equal($('#activity_pace').val(), '5:00');
-        equal($('#activity_kcal').val(), '500');
+        equal(readControlValue(selectElements('#activity_pace')[0]), '5:00');
+        equal(readControlValue(selectElements('#activity_kcal')[0]), '500');
 
         const configRequests = [];
         const originalConfigFetch = window.fetch;
@@ -799,94 +795,95 @@ document.addEventListener('DOMContentLoaded', async () => {
             return originalConfigFetch.apply(this, arguments);
         };
         try {
-            const weather = $('#fieldset-weather');
-            const equipment = $('#fieldset-equipment');
-            const weatherInitiallyCollapsed = weather.hasClass('collapsed');
-            const weatherButton = weather.find('legend button')[0];
+            const weather = selectElements('#fieldset-weather');
+            const equipment = selectElements('#fieldset-equipment');
+            const weatherInitiallyCollapsed = weather.some(element => element.classList.contains('collapsed'));
+            const weatherButton = weather.flatMap(element => selectElements('legend button', element))[0];
             equal(weatherButton.type, 'button');
             equal(weatherButton.getAttribute('aria-controls'), 'fieldset-weather');
             equal(weatherButton.getAttribute('aria-expanded'), String(!weatherInitiallyCollapsed));
             let submissions = 0;
-            $('#activity').on('submit.disclosure-test', event => {
+            const onDisclosureSubmit = event => {
                 event.preventDefault();
                 submissions++;
-            });
-            equal($('#activity').is(':visible'), true);
+            };
+            document.getElementById('activity').addEventListener('submit', onDisclosureSubmit);
+            equal(selectElements('#activity').some(element => element.getClientRects().length > 0), true);
             weatherButton.focus();
             equal(document.activeElement === weatherButton, true);
-            weather.find('legend span')[0].click();
+            weather.flatMap(element => selectElements('legend span', element))[0].click();
             equal(document.activeElement === weatherButton, true);
             equal(weatherButton.getAttribute('aria-expanded'), String(weatherInitiallyCollapsed));
-            equal(weather.hasClass('collapsed'), !weatherInitiallyCollapsed);
+            equal(weather.some(element => element.classList.contains('collapsed')), !weatherInitiallyCollapsed);
             equal(configRequests.join(','), String(weatherInitiallyCollapsed));
 
             Runalyze.reinit();
             weatherButton.click();
             equal(document.activeElement === weatherButton, true);
             equal(weatherButton.getAttribute('aria-expanded'), String(!weatherInitiallyCollapsed));
-            equal(weather.hasClass('collapsed'), weatherInitiallyCollapsed);
+            equal(weather.some(element => element.classList.contains('collapsed')), weatherInitiallyCollapsed);
             equal(configRequests.length, 2);
             equal(configRequests[1], String(!weatherInitiallyCollapsed));
 
-            const form = $('#activity')[0];
+            const form = selectElements('#activity')[0];
             const token = form.dataset.activityFormVisibilityToken;
             delete form.dataset.activityFormVisibilityToken;
             weatherButton.click();
-            equal(weather.hasClass('collapsed'), !weatherInitiallyCollapsed);
+            equal(weather.some(element => element.classList.contains('collapsed')), !weatherInitiallyCollapsed);
             equal(configRequests.length, 2);
             weatherButton.click();
-            equal(weather.hasClass('collapsed'), weatherInitiallyCollapsed);
+            equal(weather.some(element => element.classList.contains('collapsed')), weatherInitiallyCollapsed);
             equal(configRequests.length, 2);
             form.dataset.activityFormVisibilityToken = token;
 
             const url = form.dataset.activityFormVisibilityUrl;
             delete form.dataset.activityFormVisibilityUrl;
             weatherButton.click();
-            equal(weather.hasClass('collapsed'), !weatherInitiallyCollapsed);
+            equal(weather.some(element => element.classList.contains('collapsed')), !weatherInitiallyCollapsed);
             equal(configRequests.length, 2);
             weatherButton.click();
-            equal(weather.hasClass('collapsed'), weatherInitiallyCollapsed);
+            equal(weather.some(element => element.classList.contains('collapsed')), weatherInitiallyCollapsed);
             equal(configRequests.length, 2);
             form.dataset.activityFormVisibilityUrl = url;
 
-            const equipmentInitiallyCollapsed = equipment.hasClass('collapsed');
-            equipment.find('legend button')[0].click();
-            equal(equipment.find('legend button').attr('aria-expanded'), String(equipmentInitiallyCollapsed));
-            equal(equipment.hasClass('collapsed'), !equipmentInitiallyCollapsed);
+            const equipmentInitiallyCollapsed = equipment.some(element => element.classList.contains('collapsed'));
+            equipment.flatMap(element => selectElements('legend button', element))[0].click();
+            equal((equipment.flatMap(element => selectElements('legend button', element))[0]?.getAttribute('aria-expanded') ?? undefined), String(equipmentInitiallyCollapsed));
+            equal(equipment.some(element => element.classList.contains('collapsed')), !equipmentInitiallyCollapsed);
             equal(submissions, 0);
-            $('#activity').off('submit.disclosure-test');
+            document.getElementById('activity').removeEventListener('submit', onDisclosureSubmit);
             equal(configRequests.length, 2);
 
-            $('body').append('<fieldset id="unrelated-fieldset"><legend data-activity-fieldset-toggle="WEATHER">Unrelated</legend></fieldset>');
-            $('#unrelated-fieldset legend')[0].click();
-            equal($('#unrelated-fieldset').hasClass('collapsed'), false);
+            changeElements(selectElements('body'), element => element.append(...fixtureContent('<fieldset id="unrelated-fieldset"><legend data-activity-fieldset-toggle="WEATHER">Unrelated</legend></fieldset>')));
+            selectElements('#unrelated-fieldset legend')[0].click();
+            equal(selectElements('#unrelated-fieldset').some(element => element.classList.contains('collapsed')), false);
             equal(configRequests.length, 2);
-            $('#unrelated-fieldset').remove();
+            changeElements(selectElements('#unrelated-fieldset'), element => element.remove());
         } finally {
             window.fetch = originalConfigFetch;
         }
 
-        $('#activity_kcal').val('123');
+        setControlValue(selectElements('#activity_kcal'), '123');
         document.querySelector('.add-split').click();
         Runalyze.reinit();
-        equal($('#activity_kcal').val(), '123');
-        equal($('.splits li').length, 1);
+        equal(readControlValue(selectElements('#activity_kcal')[0]), '123');
+        equal(selectElements('.splits li').length, 1);
         document.querySelector('.add-split').click();
-        equal($('.splits li').length, 2);
+        equal(selectElements('.splits li').length, 2);
 
-        $('body').append('<table id="multi-editor-navigation"><tbody>' +
+        changeElements(selectElements('body'), element => element.append(...fixtureContent('<table id="multi-editor-navigation"><tbody>' +
             '<tr class="link highlight" data-activity="10"></tr>' +
             '<tr class="link edited" data-activity="20"></tr>' +
-            '<tr class="link" data-activity="30"></tr></tbody></table>');
-        const nextForm = $(originalForm).attr({
+            '<tr class="link" data-activity="30"></tr></tbody></table>')));
+        const nextForm = setAttributes(parseMarkup(originalForm), {
             'data-activity-form-is-new': 'false',
             'data-activity-form-multi-id': '20',
             'data-activity-form-continue-label': 'Save & continue'
         });
-        nextForm.find('#activity_s').attr('value', '1:00:00');
+        changeElements(nextForm.flatMap(element => selectElements('#activity_s', element)), element => element.setAttribute('value', '1:00:00'));
         let observedByHook = false;
         Runalyze.addLoadHook('activity-fixture-check', () => {
-            observedByHook = $('#activity_pace').val() === '6:00';
+            observedByHook = readControlValue(selectElements('#activity_pace')[0]) === '6:00';
         });
 
         const originalFixtureFetch = window.fetch;
@@ -902,11 +899,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             const loader = createFragmentLoader({browser: window, runalyze: Runalyze});
             await loader.load([document.getElementById('activity-fixture')], 'fixture', null, {success: () => {
                 equal(observedByHook, true);
-                equal($('#activity_pace').val(), '6:00');
-                equal($('#activity_kcal').val(), '600');
-                equal($('#multi-editor-navigation tr.highlight').attr('data-activity'), '20');
-                equal($('#activity_next-multi-editor').val(), '30');
-                equal($('#activity input[type=submit]').val(), 'Save & continue');
+                equal(readControlValue(selectElements('#activity_pace')[0]), '6:00');
+                equal(readControlValue(selectElements('#activity_kcal')[0]), '600');
+                equal((selectElements('#multi-editor-navigation tr.highlight')[0]?.getAttribute('data-activity') ?? undefined), '20');
+                equal(readControlValue(selectElements('#activity_next-multi-editor')[0]), '30');
+                equal(readControlValue(selectElements('#activity input[type=submit]')[0]), 'Save & continue');
                 observedBySuccess = true;
             }});
         } finally {
@@ -914,46 +911,52 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         equal(observedBySuccess, true);
 
-        $('#activity').remove();
+        changeElements(selectElements('#activity'), element => element.remove());
         Runalyze.reinit();
-        $('#activity-fixture').append(originalForm);
+        changeElements(selectElements('#activity-fixture'), element => element.append(...fixtureContent(originalForm)));
         Runalyze.reinit();
         equal(typeof Runalyze.ActivityForm, 'undefined');
-        equal($('#activity_pace').val(), '5:00');
-        equal($('#activity_kcal').val(), '500');
-        const replacementEquipment = $('#fieldset-equipment');
-        const replacementInitiallyCollapsed = replacementEquipment.hasClass('collapsed');
-        replacementEquipment.find('legend button')[0].click();
-        equal(replacementEquipment.hasClass('collapsed'), !replacementInitiallyCollapsed);
-        equal(replacementEquipment.find('legend button').attr('aria-expanded'), String(replacementInitiallyCollapsed));
+        equal(readControlValue(selectElements('#activity_pace')[0]), '5:00');
+        equal(readControlValue(selectElements('#activity_kcal')[0]), '500');
+        const replacementEquipment = selectElements('#fieldset-equipment');
+        const replacementInitiallyCollapsed = replacementEquipment.some(element => element.classList.contains('collapsed'));
+        replacementEquipment.flatMap(element => selectElements('legend button', element))[0].click();
+        equal(replacementEquipment.some(element => element.classList.contains('collapsed')), !replacementInitiallyCollapsed);
+        equal((replacementEquipment.flatMap(element => selectElements('legend button', element))[0]?.getAttribute('aria-expanded') ?? undefined), String(replacementInitiallyCollapsed));
 
-        $('#multi-editor-navigation, #activity-fixture').remove();
-        $('body').append('<div id="container"></div>');
+        changeElements(selectElements('#multi-editor-navigation, #activity-fixture'), element => element.remove());
+        changeElements(selectElements('body'), element => element.append(...fixtureContent('<div id="container"></div>')));
         Runalyze.init();
-        const editor = $('<div id="multi-editor-form"></div>').appendTo('#container');
+        const editor = placeElements(parseMarkup('<div id="multi-editor-form"></div>'), '#container', false);
         const mountNavigation = nav => {
-            $('#multi-editor-navigation').remove();
-            editor.empty();
-            $('#container').prepend(nav);
+            changeElements(selectElements('#multi-editor-navigation'), element => element.remove());
+            changeElements(editor, element => element.replaceChildren());
+            changeElements(selectElements('#container'), element => element.prepend(...fixtureContent(nav)));
         };
         const continueLabel = 'Save & "continue"';
         const makeNavigation = () => {
-            const nav = $('<div id="multi-editor-navigation" data-multi-editor="true" hidden>')
-                .attr('data-multi-editor-continue-label', continueLabel);
-            const details = $('<details open><summary><span class="multi-edit-position"></span></summary></details>').appendTo(nav);
-            const list = $('<ol>').appendTo(details);
+            const nav = document.createElement('div');
+            nav.id = 'multi-editor-navigation';
+            nav.hidden = true;
+            nav.dataset.multiEditor = 'true';
+            nav.dataset.multiEditorContinueLabel = continueLabel;
+            nav.innerHTML = '<details open><summary><span class="multi-edit-position"></span></summary><ol></ol></details>';
+            const list = nav.querySelector('ol');
             for (const id of [10, 20, 30]) {
-                $('<li>').addClass(id === 10 ? 'highlight' : '')
-                    .attr({'data-activity': id, 'data-edit-url': '/activity/' + id + '/edit'})
-                    .append('<button type="button" class="multi-edit-open">Open</button><button type="button" class="multi-edit-remove-link">Remove</button>')
-                    .appendTo(list);
+                const row = document.createElement('li');
+                row.classList.toggle('highlight', id === 10);
+                row.dataset.activity = id;
+                row.dataset.editUrl = '/activity/' + id + '/edit';
+                row.innerHTML = '<button type="button" class="multi-edit-open">Open</button>'
+                    + '<button type="button" class="multi-edit-remove-link">Remove</button>';
+                list.append(row);
             }
-            return nav;
+            return [nav];
         };
         const requestedUrls = [];
         const originalFetch = window.fetch;
         const settleFragment = () => new Promise(resolve => setTimeout(resolve, 0));
-        const responseFor = url => $(originalForm).attr({
+        const responseFor = url => setAttributes(parseMarkup(originalForm), {
             'data-activity-form-is-new': 'false',
             'data-fixture-url': url
         })[0].outerHTML;
@@ -972,70 +975,72 @@ document.addEventListener('DOMContentLoaded', async () => {
             Runalyze.reinit();
             await settleFragment();
             equal(requestedUrls.join(','), '/activity/10/edit');
-            equal($('#container > #multi-editor-navigation').length, 1);
-            equal($('#multi-editor-navigation').prop('hidden'), false);
-            equal($('#activity_next-multi-editor').val(), '20');
-            equal($('#activity input[type=submit]').val(), continueLabel);
-            equal($('#ajax-prev, #ajax-next').length, 0);
+            equal(selectElements('#container > #multi-editor-navigation').length, 1);
+            equal(selectElements('#multi-editor-navigation')[0]?.['hidden'], false);
+            equal(readControlValue(selectElements('#activity_next-multi-editor')[0]), '20');
+            equal(readControlValue(selectElements('#activity input[type=submit]')[0]), continueLabel);
+            equal(selectElements('#ajax-prev, #ajax-next').length, 0);
 
             Runalyze.reinit();
             await settleFragment();
             equal(requestedUrls.length, 1);
-            $('#multi-editor-navigation li[data-activity="20"] .multi-edit-open')[0].click();
+            selectElements('#multi-editor-navigation li[data-activity="20"] .multi-edit-open')[0].click();
             await settleFragment();
             equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit');
-            equal($('#multi-editor-navigation li[data-activity="10"]').hasClass('edited'), true);
-            equal($('#multi-editor-navigation li.highlight').attr('data-activity'), '20');
-            equal($('#multi-editor-navigation [aria-current]').closest('li').attr('data-activity'), '20');
-            equal($('.multi-edit-position').text(), '2 / 3');
-            equal($('#activity_next-multi-editor').val(), '30');
+            equal(selectElements('#multi-editor-navigation li[data-activity="10"]').some(element => element.classList.contains('edited')), true);
+            equal((selectElements('#multi-editor-navigation li.highlight')[0]?.getAttribute('data-activity') ?? undefined), '20');
+            equal((selectElements('#multi-editor-navigation [aria-current]').map(element => element.closest('li')).filter(Boolean)[0]?.getAttribute('data-activity') ?? undefined), '20');
+            equal(selectElements('.multi-edit-position').map(element => element.textContent).join(''), '2 / 3');
+            equal(readControlValue(selectElements('#activity_next-multi-editor')[0]), '30');
 
-            $('#multi-editor-navigation li[data-activity="10"] .multi-edit-remove-link')[0].click();
+            selectElements('#multi-editor-navigation li[data-activity="10"] .multi-edit-remove-link')[0].click();
             equal(requestedUrls.length, 2);
-            equal($('#multi-editor-navigation li[data-activity="10"]').length, 0);
-            $('#multi-editor-navigation li[data-activity="30"] .multi-edit-open')[0].click();
+            equal(selectElements('#multi-editor-navigation li[data-activity="10"]').length, 0);
+            selectElements('#multi-editor-navigation li[data-activity="30"] .multi-edit-open')[0].click();
             await settleFragment();
             equal(requestedUrls.join(','), '/activity/10/edit,/activity/20/edit,/activity/30/edit');
-            equal($('#activity_next-multi-editor').val(), '');
-            equal($('#activity input[type=submit]').val(), 'Save');
-            equal($('#ajax-prev, #ajax-next').length, 0);
+            equal(readControlValue(selectElements('#activity_next-multi-editor')[0]), '');
+            equal(readControlValue(selectElements('#activity input[type=submit]')[0]), 'Save');
+            equal(selectElements('#ajax-prev, #ajax-next').length, 0);
 
-            $('#multi-editor-navigation').remove();
-            mountNavigation(makeNavigation().find('ol').empty().end());
+            changeElements(selectElements('#multi-editor-navigation'), element => element.remove());
+            const emptyNavigation = makeNavigation();
+            emptyNavigation[0].querySelector('ol').replaceChildren();
+            mountNavigation(emptyNavigation);
             Runalyze.reinit();
             await settleFragment();
             equal(requestedUrls.length, 3);
-            equal($('#container > #multi-editor-navigation').length, 1);
-            $('#multi-editor-navigation').remove();
+            equal(selectElements('#container > #multi-editor-navigation').length, 1);
+            changeElements(selectElements('#multi-editor-navigation'), element => element.remove());
             mountNavigation(makeNavigation());
             Runalyze.reinit();
             await settleFragment();
             equal(requestedUrls.length, 4);
-            $('#activity_kcal').val('123');
-            $('#multi-editor-navigation li[data-activity="20"] .multi-edit-remove-link')[0].click();
+            setControlValue(selectElements('#activity_kcal'), '123');
+            selectElements('#multi-editor-navigation li[data-activity="20"] .multi-edit-remove-link')[0].click();
             equal(requestedUrls.length, 4);
-            equal($('#activity_next-multi-editor').val(), '30');
-            equal($('#activity input[type=submit]').val(), continueLabel);
-            equal($('#activity_kcal').val(), '123');
+            equal(readControlValue(selectElements('#activity_next-multi-editor')[0]), '30');
+            equal(readControlValue(selectElements('#activity input[type=submit]')[0]), continueLabel);
+            equal(readControlValue(selectElements('#activity_kcal')[0]), '123');
 
-            $('#multi-editor-navigation li[data-activity="30"] .multi-edit-remove-link')[0].click();
+            selectElements('#multi-editor-navigation li[data-activity="30"] .multi-edit-remove-link')[0].click();
             equal(requestedUrls.length, 4);
-            equal($('#activity_next-multi-editor').val(), '');
-            equal($('#activity input[type=submit]').val(), 'Save');
-            equal($('#activity_kcal').val(), '123');
+            equal(readControlValue(selectElements('#activity_next-multi-editor')[0]), '');
+            equal(readControlValue(selectElements('#activity input[type=submit]')[0]), 'Save');
+            equal(readControlValue(selectElements('#activity_kcal')[0]), '123');
 
-            $('#multi-editor-navigation').remove();
+            changeElements(selectElements('#multi-editor-navigation'), element => element.remove());
             mountNavigation(makeNavigation());
             Runalyze.reinit();
             await settleFragment();
             equal(requestedUrls.length, 5);
-            $('#activity_kcal').val('456');
-            $('#multi-editor-navigation li[data-activity="10"] .multi-edit-remove-link')[0].click();
+            setControlValue(selectElements('#activity_kcal'), '456');
+            selectElements('#multi-editor-navigation li[data-activity="10"] .multi-edit-remove-link')[0].click();
             equal(requestedUrls.length, 5);
-            equal($('#multi-editor-navigation li.highlight').length, 0);
-            equal($('#activity_next-multi-editor').val(), '');
-            equal($('#activity input[type=submit]').val(), 'Save');
-            equal($('#activity_kcal').val(), '456');
+            equal(selectElements('#multi-editor-navigation li.highlight').length, 0);
+            equal(readControlValue(selectElements('#activity_next-multi-editor')[0]), '');
+            equal(readControlValue(selectElements('#activity input[type=submit]')[0]), 'Save');
+            equal(readControlValue(selectElements('#activity_kcal')[0]), '456');
 
             const pending = [];
             window.fetch = function(url, options) {
@@ -1058,96 +1063,93 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }));
             };
             window.executedActivityResponses = [];
-            $('#multi-editor-navigation').remove();
+            changeElements(selectElements('#multi-editor-navigation'), element => element.remove());
             mountNavigation(makeNavigation());
             Runalyze.reinit();
-            $('#multi-editor-navigation li[data-activity="20"] .multi-edit-open')[0].click();
+            selectElements('#multi-editor-navigation li[data-activity="20"] .multi-edit-open')[0].click();
             equal(pending.length, 2);
             const first = pending.shift();
             const second = pending.shift();
             equal(first.url, '/activity/10/edit');
             equal(second.url, '/activity/20/edit');
             await second.resolve();
-            const currentForm = $('#activity')[0];
-            equal($('#activity').attr('data-fixture-url'), second.url);
-            equal($('#multi-editor-navigation li.highlight').attr('data-activity'), '20');
-            equal($('#activity_next-multi-editor').val(), '30');
+            const currentForm = selectElements('#activity')[0];
+            equal((selectElements('#activity')[0]?.getAttribute('data-fixture-url') ?? undefined), second.url);
+            equal((selectElements('#multi-editor-navigation li.highlight')[0]?.getAttribute('data-activity') ?? undefined), '20');
+            equal(readControlValue(selectElements('#activity_next-multi-editor')[0]), '30');
             await first.resolve();
-            equal($('#activity')[0] === currentForm, true);
+            equal(selectElements('#activity')[0] === currentForm, true);
             equal(window.executedActivityResponses.length, 0);
-            equal(editor.find('script').length, 0);
-            equal($('#multi-editor-navigation li.highlight').attr('data-activity'), '20');
+            equal(editor.flatMap(element => selectElements('script', element)).length, 0);
+            equal((selectElements('#multi-editor-navigation li.highlight')[0]?.getAttribute('data-activity') ?? undefined), '20');
 
-            $('#multi-editor-navigation li[data-activity="10"] .multi-edit-open')[0].click();
-            $('#multi-editor-navigation li[data-activity="30"] .multi-edit-open')[0].click();
+            selectElements('#multi-editor-navigation li[data-activity="10"] .multi-edit-open')[0].click();
+            selectElements('#multi-editor-navigation li[data-activity="30"] .multi-edit-open')[0].click();
             await pending.shift().reject();
-            equal($('#activity')[0] === currentForm, true);
-            equal(editor.hasClass('loading'), true);
+            equal(selectElements('#activity')[0] === currentForm, true);
+            equal(editor.some(element => element.classList.contains('loading')), true);
             await pending.shift().resolve();
-            equal($('#activity').attr('data-fixture-url'), '/activity/30/edit');
-            equal(editor.find('script').length, 0);
+            equal((selectElements('#activity')[0]?.getAttribute('data-fixture-url') ?? undefined), '/activity/30/edit');
+            equal(editor.flatMap(element => selectElements('script', element)).length, 0);
             equal(window.executedActivityResponses.length, 0);
-            equal(editor.hasClass('loading'), false);
+            equal(editor.some(element => element.classList.contains('loading')), false);
 
-            $('#multi-editor-navigation li[data-activity="10"] .multi-edit-open')[0].click();
-            $('#multi-editor-navigation li[data-activity="20"] .multi-edit-open')[0].click();
+            selectElements('#multi-editor-navigation li[data-activity="10"] .multi-edit-open')[0].click();
+            selectElements('#multi-editor-navigation li[data-activity="20"] .multi-edit-open')[0].click();
             const staleSuccess = pending.shift();
             await pending.shift().reject();
-            equal(editor.find('.error').text().includes('Fixture failure'), true);
+            equal(editor.flatMap(element => selectElements('.error', element)).map(element => element.textContent).join('').includes('Fixture failure'), true);
             await staleSuccess.resolve();
-            equal(editor.find('.error').text().includes('Fixture failure'), true);
+            equal(editor.flatMap(element => selectElements('.error', element)).map(element => element.textContent).join('').includes('Fixture failure'), true);
 
-            $('#multi-editor-navigation li[data-activity="30"] .multi-edit-open')[0].click();
+            selectElements('#multi-editor-navigation li[data-activity="30"] .multi-edit-open')[0].click();
             const closingRequest = pending.shift();
-            editor.remove();
-            $('#multi-editor-navigation').remove();
+            changeElements(editor, element => element.remove());
+            changeElements(selectElements('#multi-editor-navigation'), element => element.remove());
             await closingRequest.resolve();
             equal(window.executedActivityResponses.length, 0);
-            equal(editor.find('.error').text().includes('Fixture failure'), true);
-
-
-            equal(typeof $.fn.loadDiv, 'undefined');
-            const pageNavigation = makeNavigation().attr('id', 'multi-editor-navigation');
-            const pageForm = $('<div id="multi-editor-form"></div>');
-            $('#container').append(pageNavigation, pageForm);
+            equal(editor.flatMap(element => selectElements('.error', element)).map(element => element.textContent).join('').includes('Fixture failure'), true);
+            const pageNavigation = changeElements(makeNavigation(), element => element.setAttribute('id', 'multi-editor-navigation'));
+            const pageForm = parseMarkup('<div id="multi-editor-form"></div>');
+            changeElements(selectElements('#container'), element => element.append(...fixtureContent(pageNavigation, pageForm)));
             try {
                 Runalyze.reinit();
-                equal(pageNavigation.prop('hidden'), false);
+                equal(pageNavigation[0]?.['hidden'], false);
                 equal(pending.length, 1);
                 const initial = pending.shift();
-                pageNavigation.find('[data-activity="20"] .multi-edit-open')[0].click();
+                pageNavigation.flatMap(element => selectElements('[data-activity="20"] .multi-edit-open', element))[0].click();
                 const selected = pending.shift();
                 equal(selected.url, '/activity/20/edit');
                 equal(selected.query, '?multi=1');
                 await selected.resolve();
                 await initial.resolve();
-                equal(pageForm.find('#activity').attr('data-fixture-url'), selected.url);
-                equal(pageNavigation.find('.highlight').attr('data-activity'), '20');
-                equal(pageForm.find('#activity_next-multi-editor').val(), '30');
-                pageNavigation.find('[data-activity="30"] .multi-edit-remove-link')[0].click();
+                equal((pageForm.flatMap(element => selectElements('#activity', element))[0]?.getAttribute('data-fixture-url') ?? undefined), selected.url);
+                equal((pageNavigation.flatMap(element => selectElements('.highlight', element))[0]?.getAttribute('data-activity') ?? undefined), '20');
+                equal(readControlValue(pageForm.flatMap(element => selectElements('#activity_next-multi-editor', element))[0]), '30');
+                pageNavigation.flatMap(element => selectElements('[data-activity="30"] .multi-edit-remove-link', element))[0].click();
                 equal(pending.length, 0);
-                equal(pageForm.find('#activity_next-multi-editor').val(), '');
-                equal(pageNavigation.find('.multi-edit-position').text(), '2 / 2');
+                equal(readControlValue(pageForm.flatMap(element => selectElements('#activity_next-multi-editor', element))[0]), '');
+                equal(pageNavigation.flatMap(element => selectElements('.multi-edit-position', element)).map(element => element.textContent).join(''), '2 / 2');
 
-                pageForm.append('<div id="gps-results"><template data-runalyze-command="refresh-activity" data-runalyze-edit-url="/activity/20/edit"></template></div>');
+                changeElements(pageForm, element => element.append(...fixtureContent('<div id="gps-results"><template data-runalyze-command="refresh-activity" data-runalyze-edit-url="/activity/20/edit"></template></div>')));
                 Runalyze.reinit();
                 equal(pending.length, 1);
                 equal(pending[0].url, '/activity/20/edit');
                 equal(pending[0].query, '?multi=1');
                 await pending.shift().resolve();
-                equal(pageForm.find('#activity').attr('data-fixture-url'), '/activity/20/edit');
-                equal(pageForm.find('template[data-runalyze-command]').length, 0);
-                equal(pageForm.hasClass('loading'), false);
-                pageNavigation.find('[data-activity="10"] .multi-edit-open')[0].click();
+                equal((pageForm.flatMap(element => selectElements('#activity', element))[0]?.getAttribute('data-fixture-url') ?? undefined), '/activity/20/edit');
+                equal(pageForm.flatMap(element => selectElements('template[data-runalyze-command]', element)).length, 0);
+                equal(pageForm.some(element => element.classList.contains('loading')), false);
+                pageNavigation.flatMap(element => selectElements('[data-activity="10"] .multi-edit-open', element))[0].click();
                 equal(pending.length, 1);
-                pageForm.append('<div id="gps-results"><template data-runalyze-command="refresh-activity" data-runalyze-edit-url="/activity/20/edit"></template></div>');
+                changeElements(pageForm, element => element.append(...fixtureContent('<div id="gps-results"><template data-runalyze-command="refresh-activity" data-runalyze-edit-url="/activity/20/edit"></template></div>')));
                 Runalyze.reinit();
                 equal(pending.length, 1);
                 await pending.shift().resolve();
-                equal(pageForm.find('#activity').attr('data-fixture-url'), '/activity/10/edit');
+                equal((pageForm.flatMap(element => selectElements('#activity', element))[0]?.getAttribute('data-fixture-url') ?? undefined), '/activity/10/edit');
             } finally {
-                pageNavigation.remove();
-                pageForm.remove();
+                changeElements(pageNavigation, element => element.remove());
+                changeElements(pageForm, element => element.remove());
             }
         } finally {
             window.fetch = originalFetch;
@@ -1169,11 +1171,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             config.setLeafletLayer('OpenStreetMap (de)');
             equal(mapLayerRequests.length, 0);
 
-            $('head').append('<meta name="runalyze-map-layer-url" content="/subdir/settings/activity-view/map-layer">');
+            changeElements(selectElements('head'), element => element.append(...fixtureContent('<meta name="runalyze-map-layer-url" content="/subdir/settings/activity-view/map-layer">')));
             config.setLeafletLayer('OpenStreetMap (de)');
             equal(mapLayerRequests.length, 0);
 
-            $('head').append('<meta name="runalyze-map-layer-token" content="fixture-map-token">');
+            changeElements(selectElements('head'), element => element.append(...fixtureContent('<meta name="runalyze-map-layer-token" content="fixture-map-token">')));
             config.setLeafletLayer('OpenStreetMap (de)');
             equal(mapLayerRequests.length, 1);
             equal(mapLayerRequests[0].url, '/subdir/settings/activity-view/map-layer');
@@ -1181,20 +1183,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             equal(mapLayerRequests[0].data.value, 'OpenStreetMap (de)');
             equal(mapLayerRequests[0].data._token, 'fixture-map-token');
 
-            const generalFieldset = $('<fieldset id="general-fieldset"><legend data-runalyze-fieldset-toggle="SPORT"><button type="button" aria-expanded="true" aria-controls="general-fieldset">General</button></legend></fieldset>').appendTo('body');
-            const generalLegend = generalFieldset.find('legend')[0];
+            const generalFieldset = placeElements(parseMarkup('<fieldset id="general-fieldset"><legend data-runalyze-fieldset-toggle="SPORT"><button type="button" aria-expanded="true" aria-controls="general-fieldset">General</button></legend></fieldset>'), 'body', false);
+            const generalLegend = generalFieldset.flatMap(element => selectElements('legend', element))[0];
             const generalButton = generalLegend.querySelector('button');
             generalLegend.dataset.runalyzeFieldsetToggle = 'SPORT';
             generalButton.click();
-            equal(generalFieldset.hasClass('collapsed'), true);
+            equal(generalFieldset.some(element => element.classList.contains('collapsed')), true);
             equal(generalButton.getAttribute('aria-expanded'), 'false');
             equal(mapLayerRequests.length, 1);
 
-            $('head').append('<meta name="runalyze-field-visibility-url" content="/subdir/settings/activity-form/field-visibility">');
-            $('head').append('<meta name="runalyze-field-visibility-token" content="fixture-field-token">');
+            changeElements(selectElements('head'), element => element.append(...fixtureContent('<meta name="runalyze-field-visibility-url" content="/subdir/settings/activity-form/field-visibility">')));
+            changeElements(selectElements('head'), element => element.append(...fixtureContent('<meta name="runalyze-field-visibility-token" content="fixture-field-token">')));
             generalLegend.dataset.runalyzeFieldsetToggle = 'SPORT';
             generalButton.click();
-            equal(generalFieldset.hasClass('collapsed'), false);
+            equal(generalFieldset.some(element => element.classList.contains('collapsed')), false);
             equal(generalButton.getAttribute('aria-expanded'), 'true');
             equal(mapLayerRequests.length, 2);
             equal(mapLayerRequests[1].url, '/subdir/settings/activity-form/field-visibility');
@@ -1205,7 +1207,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             generalLegend.dataset.runalyzeFieldsetToggle = '';
             generalButton.click();
-            equal(generalFieldset.hasClass('collapsed'), true);
+            equal(generalFieldset.some(element => element.classList.contains('collapsed')), true);
             equal(generalButton.getAttribute('aria-expanded'), 'false');
             equal(mapLayerRequests.length, 2);
             equal(typeof Runalyze.Config, 'undefined');
@@ -1213,7 +1215,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             config.setLeafletLayer('MapboxOutdoor');
             config.setActivityFormLegend('SPORT', false);
             equal(mapLayerRequests.length, 2);
-            generalFieldset.remove();
+            changeElements(generalFieldset, element => element.remove());
         } finally {
             window.fetch = originalPreferencesFetch;
         }
@@ -1222,7 +1224,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('result').textContent = error.stack || String(error);
     }
 });
-</script>""",
+</script>"""),
             encoding="utf-8",
         )
         run_dom_result_fixture(browser, directory, timezone + " Vite lifecycle", env={**os.environ, "TZ": timezone})

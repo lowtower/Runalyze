@@ -426,7 +426,7 @@ test('weather uses native requests and shares progress with fragment requests', 
     await expect(page.locator('.weatherdata-loading-text')).toBeHidden();
     await expect(page.locator('[data-runalyze-request-progress]')).toBeHidden();
     holdWeather = true;
-    await page.evaluate(() => { delete window.jQuery; delete window.$; });
+    expect(await page.evaluate(() => [typeof window.jQuery, typeof window.$])).toEqual(['undefined', 'undefined']);
 
     const progress = page.getByRole('progressbar', {name: 'Loading', exact: true});
     const loadWeather = page.getByRole('button', {name: 'Load weather data'});
@@ -610,7 +610,7 @@ test('the native multi editor saves and continues with the next activity', async
     const list = page.locator('#multi-editor-navigation');
     const form = page.locator('#multi-editor-form #activity');
     await expect(form).toBeVisible();
-    expect(await page.evaluate(() => typeof window.jQuery.fn.loadDiv)).toBe('undefined');
+    expect(await page.evaluate(() => typeof window.jQuery)).toBe('undefined');
     const first = list.locator('[data-activity]').first();
     const firstId = await first.getAttribute('data-activity');
     const second = list.locator('[data-activity]').nth(1);
