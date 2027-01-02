@@ -15,13 +15,17 @@ This page is about updates of version 5.0. To move from v4.3 to 5.0, follow [Upg
 
 If a migration fails, keep `MAINTENANCE=true` and [restore the backup](Backup-and-Restore.md#restore) together with the previous revision of the code.
 
+## Updating to the state of 2027-01-02 or later
+
+- `Version20270102000000` empties the column `tiles` of the routes, because the tiles are smaller now. Run *Calculate missing tiles* in the database cleanup once, and after importing a backup.
+
 ## Updating to the state of 2027-01-01 or later
 
 - `Version20270101140000` deletes the CSS styles of the dataset settings. They cannot be restored without a backup.
 - `Version20270101150000` adds the table `best_effort`. Run *Calculate missing best efforts* in the database cleanup once to fill it for existing activities. Backups do not contain this table, so run it after importing a backup too.
 - `Version20270101170000` empties the table `best_effort`, because the times for the critical speed are new. Run *Calculate missing best efforts* again if you already did.
 - `Version20270101190000` adds the table `heart_rate_distribution` and the columns `first_threshold` and `second_threshold` of the sports. Run *Calculate missing heart rate distributions* in the database cleanup once, and after importing a backup.
-- `Version20270101200000` adds the column `tiles` to the routes. Run *Calculate missing tiles* in the database cleanup once, and after importing an older backup.
+- `Version20270101200000` adds the column `tiles` to the routes. Run *Calculate missing tiles* in the database cleanup once after all migrations.
 
 ## Updating to the state of 2026-12-31 or later
 
