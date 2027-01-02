@@ -14,6 +14,7 @@ use App\Component\Chart\ChartDefinition;
 use App\Component\Configuration\Parameter\DistanceUnitSystem;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Component\Date\LocalTime;
+use App\Component\Running\RunningAgeGradeLookup;
 use App\Component\Unit\PaceUnit;
 use App\Entity\Account;
 use App\Entity\Plugin;
@@ -26,7 +27,7 @@ use App\Repository\RaceresultRepository;
 use App\Repository\SportRepository;
 use App\Services\Activity\AgeGradeLookup;
 use App\Services\Configuration\ConfigurationManager;
-use Runalyze\AgeGrade\Lookup;
+use Runalyze\AgeGrade\AgeGrade;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -134,7 +135,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         $ageGrade = $isRunning ? $this->ageGradeLookup->getLookup($account, $currentYear) : null;
         $paceUnit = $sport?->getSpeedUnit() ?? PaceUnit::KilometerPerHour;
         $paceFormatter = new PaceFormatter($paceUnit);
-        if ($sort === RaceStatisticsSorting::Grade && ! $ageGrade instanceof Lookup) {
+        if ($sort === RaceStatisticsSorting::Grade && ! $ageGrade instanceof RunningAgeGradeLookup) {
             $sort = RaceStatisticsSorting::DefaultOrder;
         }
 
@@ -200,7 +201,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             'plots' => $plots,
             'activePlot' => $activePlot,
             'isRunning' => $isRunning,
-            'hasAgeGrade' => $ageGrade instanceof Lookup,
+            'hasAgeGrade' => $ageGrade instanceof RunningAgeGradeLookup,
             'weather' => $weather,
         ];
     }
@@ -213,7 +214,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         array $race,
         RunalyzeConfigurationList $configuration,
         PaceFormatter $paceFormatter,
-        ?Lookup $ageGrade,
+        ?RunningAgeGradeLookup $ageGrade,
         int $currentYear,
         bool $fun,
         RaceStatisticsSorting $sort,
@@ -226,10 +227,7 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
         $condition = WeatherCondition::fromId($race['weatherid']);
         $temperature = new Temperature($this->translator, $race['temperature'], $general->getTemperatureUnit());
 
-        $grade = null;
-        if ($ageGrade instanceof Lookup && $race['officialDistance'] !== null && $race['officialDistance'] >= $ageGrade->getMinimalDistance() && $race['officialTime'] >= 1) {
-            $grade = $ageGrade->getAgeGrade($race['officialDistance'], (int) $race['officialTime'], $currentYear - (int) gmdate('Y', $race['time']));
-        }
+        $grade = $ageGrade?->getAgeGrade($race['officialDistance'], $race['officialTime'], $currentYear - (int) gmdate('Y', $race['time']), $race['isTrack']);
 
         $ageStandard = $grade?->getAgeStandard();
         $openStandard = $grade?->getOpenStandard();
@@ -258,10 +256,10 @@ final readonly class RaceStatisticsPresenter implements StatisticsInterface, Sta
             'ageGroup' => RaceResultDataview::placement($this->translator, $race['placeAgeclass'], $race['participantsAgeclass'], $this->translator->trans('of %u in your age group')),
             'gender' => RaceResultDataview::placement($this->translator, $race['placeGender'], $race['participantsGender'], $this->translator->trans('of %u men/women')),
             'fun' => $fun,
-            'grade' => $grade === null ? '-' : number_format(100 * $grade->getPerformance(), 2) . ' %',
-            'gradeTooltip' => $ageStandard === null || $openStandard === null ? '' : $this->translator->trans('Age standard') . ': ' . Duration::format($ageStandard) . ', '
+            'grade' => $grade instanceof AgeGrade ? number_format(100 * $grade->getPerformance(), 2) . ' %' : '-',
+            'gradeTooltip' => ! $ageGrade instanceof RunningAgeGradeLookup || $ageStandard === null || $openStandard === null ? '' : $this->translator->trans('Age standard') . ': ' . Duration::format($ageStandard) . ', '
                 . $this->translator->trans('Open standard') . ': ' . Duration::format($openStandard) . ' '
-                . sprintf($this->translator->trans('via tables by %s'), 'Alan Jones / WMA / USATF'),
+                . sprintf($this->translator->trans('via tables by %s'), $ageGrade->getSourceLabel($race['officialDistance'], $race['isTrack'])),
         ];
     }
 

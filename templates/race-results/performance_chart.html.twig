@@ -37,8 +37,14 @@
                 </div>
                 <div id="races-plot" class="race-performance-chart scatterplot loading min-h-[27.5rem]" data-runalyze-race-plot></div>
                 <p class="p-1.5 text-xs text-muted">
-                    {% trans %}Age standards and personal bests are only considered for the following official distances{% endtrans %}:
+                    {{ 'Personal bests'|trans }}:
                     {{ mainDistances|map(km => km <= 3 ? (km * 1000) ~ ' m' : km|number_format(1, '.') ~ ' km')|join(', ') }}.
+                    <br>
+                    {% for source, distances in ageStandardDistances %}
+                        {{ 'Age standard'|trans }} ({{ source }}):
+                        {{ distances|map(km => km <= 3 ? (km * 1000) ~ ' m' : km|number_format(1, '.') ~ ' km')|join(', ') }}.
+                        <br>
+                    {% endfor %}
                     {% trans %}Effective VO2max values are only available for distances of at least one kilometer.{% endtrans %}
                 </p>
             </twig:Section>

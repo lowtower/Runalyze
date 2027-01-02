@@ -48,17 +48,28 @@ installs license files in the packages under `vendor/`. The application's
 About page lists the production packages from the lockfile. A missing license
 in the lockfile is not an assertion that the package is unlicensed.
 
-These six packages are declared in custom Composer repositories with MIT license
+These six packages are declared in custom Composer repositories with license
 metadata. The license files at the locked revisions provide the evidence:
 
 | Package | Locked version | License evidence |
 | --- | --- | --- |
-| runalyze/age-grade | v2.2.0 | [MIT](https://github.com/lowtower/Runalyze_age-grade/blob/e1ae8f3e9ad928e3c7a8518a8b6a8c6d5d3cffe8/LICENSE) |
+| runalyze/age-grade | 2025.1.0 | [MIT](https://github.com/lowtower/Runalyze_age-grade/blob/222a8a0388220c6b0ec7a0ebf4d1022151b8cee7/LICENSE), [CC0-1.0 road data](https://github.com/lowtower/Runalyze_age-grade/blob/222a8a0388220c6b0ec7a0ebf4d1022151b8cee7/data/LICENSE-CC0.md), [CC BY 4.0 legacy track data](https://github.com/lowtower/Runalyze_age-grade/blob/222a8a0388220c6b0ec7a0ebf4d1022151b8cee7/data/LICENSE-LEGACY-TRACK.md) |
 | runalyze/common | v4.4.0 | [MIT](https://github.com/lowtower/Runalyze_common/blob/9db21ecd5efe45def4669b2149a7fe058a954da5/LICENSE) |
 | runalyze/devices | v0.5.31 | [MIT](https://github.com/lowtower/Runalyze_devices/blob/84733e5461d80a96fd50bc895bb50121d783ef1e/LICENSE) |
 | runalyze/glossary | dev-main | [MIT](https://github.com/lowtower/Runalyze_glossary/blob/9e7bd966405ef630e12d7368ef9ff07d41c6587d/LICENSE.md) |
 | runalyze/gpxtrackposter | dev-runalyze | [MIT](https://github.com/lowtower/GpxTrackPoster/blob/289d51e5fe3daccf2f65a3c2f0ba8a6f49b96930/LICENSE) |
 | runalyze/translations | dev-main | [MIT](https://github.com/lowtower/Runalyze_translations/blob/3d43a3f2bce201d811ad943d014f58a2b31f76ee/LICENSE) |
+
+The local Composer version 2025.1.0 pins the 2025 road tables and separate
+legacy short-distance reference tables. Road standards cover one mile to
+200 km. Track comparisons from 60 m to 3 km use the retained
+`v2.2.0` references, including the historic short-distance approximation.
+This reference is also used for races shorter than the road range. Longer
+track results can be compared with the explicitly identified road data.
+Official distances stored to two decimal places are matched to the exact
+table distance. Results outside both ranges retain their race data without
+an age grade. The 2023 WMA data is not included because redistribution
+terms have not been established.
 
 ## Frontend packages
 

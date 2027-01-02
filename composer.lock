@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5929c8d74f3e41ddb1bfa53702de4708",
+    "content-hash": "fcd47eb0ab0b2e060ccadc1c0ea8afb4",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -2489,15 +2489,15 @@
         },
         {
             "name": "runalyze/age-grade",
-            "version": "v2.2.0",
+            "version": "2025.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/lowtower/Runalyze_age-grade.git",
-                "reference": "e1ae8f3e9ad928e3c7a8518a8b6a8c6d5d3cffe8"
+                "reference": "222a8a0388220c6b0ec7a0ebf4d1022151b8cee7"
             },
             "type": "library",
             "license": [
-                "MIT"
+                "MIT AND CC0-1.0 AND CC-BY-4.0"
             ]
         },
         {

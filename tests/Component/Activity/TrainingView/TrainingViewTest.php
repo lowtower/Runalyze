@@ -23,6 +23,7 @@ use App\Component\Configuration\Parameter\TemperatureUnit;
 use App\Component\Configuration\Parameter\WeekStart;
 use App\Component\Configuration\RunalyzeConfigurationList;
 use App\Component\Date\LocalTime;
+use App\Component\Running\RunningAgeGradeLookup;
 use App\Component\Sport\InternalSport;
 use App\Component\Unit\PaceUnit;
 use App\Entity\Account;
@@ -35,9 +36,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
 use ReflectionProperty;
-use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\FemaleTable;
+use Runalyze\AgeGrade\Table\FemaleTrackTable;
 use Runalyze\AgeGrade\Table\MaleTable;
+use Runalyze\AgeGrade\Table\MaleTrackTable;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
@@ -121,8 +123,8 @@ final class TrainingViewTest extends KernelTestCase
         $this->assertSame(175, $second->maximalHR);
         $this->assertSame(65, $second->restingHR);
         $this->assertSame(45.0, $secondSettings->currentVO2maxShape());
-        $this->assertEquals(new Lookup(new MaleTable(), 35), $ageGradeLookup->getLookup($firstAccount, 2025));
-        $this->assertEquals(new Lookup(new FemaleTable(), 40), $ageGradeLookup->getLookup($secondAccount, 2025));
+        $this->assertEquals(new RunningAgeGradeLookup(new MaleTable(), new MaleTrackTable(), 35), $ageGradeLookup->getLookup($firstAccount, 2025));
+        $this->assertEquals(new RunningAgeGradeLookup(new FemaleTable(), new FemaleTrackTable(), 40), $ageGradeLookup->getLookup($secondAccount, 2025));
     }
 
     public function testThatTheActivityViewProvidesTitleToolbarNavigationAndSections(): void
