@@ -1,4 +1,4 @@
-import { formatChartValue } from './specification.mjs';
+import { formatChartValue } from './format-value.mjs';
 
 export function summarizeChartRange(specification, first, last, selected = {}) {
     if (!Number.isFinite(first) || !Number.isFinite(last)) {

@@ -5,6 +5,12 @@ import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import Symfony from '@symfony/reprise/vite';
 
+// Count every statically imported chunk once per entry, including shared code.
+const initialJavaScriptBudgets = {
+    registration: { bytes: 1200, gzip: 600 },
+    'runtime-full': { bytes: 55000, gzip: 18500 },
+};
+
 export default defineConfig({
     input: {
         registration: './assets/registration.js',
@@ -43,12 +49,13 @@ export default defineConfig({
             writeBundle(_options, bundle) {
                 const names = (files: string[]) => files.map(file => bundle[file]?.name ?? file).join(', ');
                 const sizes = [];
+                const measurements = new Map<string, { bytes: number; gzip: number }>();
                 for (const chunk of Object.values(bundle)) {
                     if (chunk.type !== 'chunk') {
                         continue;
                     }
                     const bytes = Buffer.from(chunk.code);
-                    sizes.push({
+                    const size = {
                         chunk: chunk.name,
                         entry: chunk.isEntry,
                         bytes: bytes.length,
@@ -58,10 +65,40 @@ export default defineConfig({
                         }).length,
                         imports: names(chunk.imports),
                         dynamic: names(chunk.dynamicImports),
-                    });
+                    };
+                    measurements.set(chunk.fileName, size);
+                    sizes.push(size);
                 }
                 console.log('JavaScript sizes in bytes (gzip 6, Brotli 5)');
                 console.table(sizes);
+
+                for (const [name, budget] of Object.entries(initialJavaScriptBudgets)) {
+                    const entry = Object.values(bundle).find(chunk =>
+                        chunk.type === 'chunk' && chunk.isEntry && chunk.name === name
+                    );
+                    if (!entry) {
+                        this.error('Missing JavaScript entry: ' + name);
+                    }
+                    const files = new Set([entry.fileName]);
+                    let bytes = 0;
+                    let gzip = 0;
+                    for (const file of files) {
+                        const chunk = bundle[file];
+                        const size = measurements.get(file);
+                        if (!size || chunk?.type !== 'chunk') {
+                            this.error('Cannot measure initial JavaScript: ' + file);
+                        }
+                        bytes += size.bytes;
+                        gzip += size.gzip;
+                        for (const dependency of chunk.imports) {
+                            files.add(dependency);
+                        }
+                    }
+                    if (bytes > budget.bytes || gzip > budget.gzip) {
+                        this.error(`Initial JavaScript budget exceeded for ${name}: `
+                            + `${bytes}/${budget.bytes} bytes, ${gzip}/${budget.gzip} gzip bytes`);
+                    }
+                }
             },
         },
         {

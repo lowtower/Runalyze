@@ -1,4 +1,4 @@
-import { formatChartValue } from './specification.mjs';
+import { formatChartValue } from './format-value.mjs';
 
 export function convertClimbUnit(value, descriptor) {
     if (!Number.isFinite(value) || !Number.isFinite(descriptor.multiplier) || descriptor.multiplier <= 0) {

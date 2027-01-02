@@ -1,5 +1,5 @@
 import { distanceAtTime, summarizeChartRange } from './activity-data.mjs';
-import { formatChartValue } from './specification.mjs';
+import { formatChartValue } from './format-value.mjs';
 
 export function connectRangeSelection(element, chart, specification, frame, events) {
     const button = frame.querySelector('[data-runalyze-chart-action="selection"]');
