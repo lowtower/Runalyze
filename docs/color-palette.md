@@ -50,6 +50,21 @@ The contrast applies to the text on the color, or for text, borders and chart co
 | Zone 4 | `zone-4` | `#2247D1` | | `#99B8FD` | |
 | Zone 5 | `zone-5` | `#10277F` | | `#E0EAFE` | |
 
+## Shades of blue
+
+Most blues come from one scale. The gaps in the numbers are shades of the first draft that no theme uses. The remaining blues, such as surfaces, lines and text, are only in the table above.
+
+| Shade | Value | Light theme | Dark theme |
+| ---: | --- | --- | --- |
+| 100 | `#E0EAFE` | | `zone-5` |
+| 200 | `#C2D4FD` | `neutral-content`, `zone-1` | `neutral-content` |
+| 300 | `#99B8FD` | `zone-2` | `primary`, `nav-active`, `zone-4` |
+| 400 | `#6E96FB` | `zone-3` | `info`, `zone-3` |
+| 500 | `#3E6AEE` | | `zone-2` |
+| 600 | `#2247D1` | `info`, `chart-1`, `zone-4` | |
+| 800 | `#10277F` | `primary`, `neutral`, `nav-active-content`, `zone-5` | |
+| 950 | `#06102F` | `secondary-content` | `primary-content`, `secondary-content`, `accent-content`, `nav-active-content`, `info-content`, `success-content`, `warning-content`, `error-content` |
+
 ## Rules
 
 - Use the names of the theme, never fixed values: `bg-primary`, `text-muted` or `border-outline` in templates, `var(--color-primary)` in stylesheets and `ChartColor` in PHP.
@@ -63,6 +78,6 @@ The contrast applies to the text on the color, or for text, borders and chart co
 ## Changing a color
 
 1. Change the value in both themes in `assets/styles/app.css`.
-2. Change it in the table above, including the contrast, and in [`images/color-palette.svg`](images/color-palette.svg).
+2. Change it in the tables above, including the contrast, and in [`images/color-palette.svg`](images/color-palette.svg).
 3. Run `vendor/bin/phpunit tests/Component/Design/ColorPaletteTest.php`. It names every value that differs and every contrast that is too low.
 4. Run `npm run build` and check the page `/_ui` in both themes, see [Frontend build](frontend-build.md).
