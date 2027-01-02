@@ -145,6 +145,7 @@ export function buildChartOptions(specification, colorOf = color => color) {
         throw new TypeError('A chart requires an untransformed x-axis, y-axes and series');
     }
 
+    const areaStyle = (color = 'outline', opacity = 0.15) => ({ color: colorOf(color), opacity });
     const names = new Set();
     const legendSeries = series.filter(item => item.auxiliary !== true);
     const useActivityTooltip = typeof xAxis.tooltipLabel === 'string'
@@ -169,7 +170,7 @@ export function buildChartOptions(specification, colorOf = color => color) {
         const areas = [];
         if (target !== null) {
             lines.push({ yAxis: target });
-            areas.push([{ yAxis: 0 }, { yAxis: target }]);
+            areas.push([{ yAxis: 0, itemStyle: areaStyle() }, { yAxis: target }]);
         }
         for (const marking of item.markings ?? []) {
             if (!['x', 'y'].includes(marking.axis)) {
@@ -186,10 +187,7 @@ export function buildChartOptions(specification, colorOf = color => color) {
                 lines.push({ [key]: from, lineStyle: { color: colorOf(marking.color ?? 'base-content') } });
             } else {
                 areas.push([
-                    { [key]: Math.min(from, to), itemStyle: {
-                        color: colorOf(marking.color ?? 'outline'),
-                        opacity: marking.opacity ?? 0.15
-                    } },
+                    { [key]: Math.min(from, to), itemStyle: areaStyle(marking.color, marking.opacity) },
                     { [key]: Math.max(from, to) }
                 ]);
             }
@@ -264,7 +262,7 @@ export function buildChartOptions(specification, colorOf = color => color) {
                     lineStyle: { color: colorOf('base-content'), type: 'solid' }, data: lines }
             }),
             ...(areas.length === 0 ? {} : {
-                markArea: { silent: true, itemStyle: { color: 'rgba(255,255,255,0.2)' }, data: areas }
+                markArea: { silent: true, data: areas }
             }),
             ...(annotations.length === 0 ? {} : {
                 markPoint: {
