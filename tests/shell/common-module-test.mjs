@@ -13,7 +13,6 @@ import { createMapLifecycle, prepareRoute } from '../../assets/modules/map-lifec
 import { createPanels } from '../../assets/modules/panels.mjs';
 import { createStatistics } from '../../assets/modules/statistics.mjs';
 import { createDataBrowser } from '../../assets/modules/databrowser.mjs';
-import { createHookRegistry } from '../../assets/modules/hook-registry.mjs';
 import { registerPageBootstrap } from '../../assets/modules/page-bootstrap.mjs';
 import { createReloadOrchestrator } from '../../assets/modules/reload-orchestrator.mjs';
 import { redirectToLogin } from '../../assets/modules/login-redirect.mjs';
@@ -140,54 +139,6 @@ test('standalone Formatter imports Common', () => {
     formatter.formatValue = () => 'custom';
     assert.equal(formatter.formatKilometer(2), 'custom');
     assert.equal(independent.formatKilometer(2), '2.00 km');
-});
-
-test('hook registry preserves keyed ordering, replacement and independent instances', () => {
-    const registry = createHookRegistry();
-    const other = createHookRegistry();
-    const calls = [];
-    registry.add('first', () => calls.push('obsolete'));
-    registry.add('second', () => calls.push('second'));
-    registry.add('first', () => calls.push('first'));
-    registry.add('10', () => calls.push('10'));
-    registry.add('2', () => calls.push('2'));
-    other.add('first', () => calls.push('other'));
-    registry.run();
-    other.run();
-    assert.deepEqual(calls, ['2', '10', 'first', 'second', 'other']);
-});
-
-test('hook registry defers new keys but runs replacements in the current pass', () => {
-    const registry = createHookRegistry();
-    const calls = [];
-    registry.add('first', () => {
-        calls.push('first');
-        registry.add('second', () => calls.push('replacement'));
-        registry.add('third', () => calls.push('third'));
-    });
-    registry.add('second', () => calls.push('obsolete'));
-    registry.run();
-    assert.deepEqual(calls, ['first', 'replacement']);
-    registry.run();
-    assert.deepEqual(calls, ['first', 'replacement', 'first', 'replacement', 'third']);
-});
-
-test('hook registry treats reserved property names as ordinary keys', () => {
-    const registry = createHookRegistry();
-    const calls = [];
-    for (const key of ['__proto__', 'constructor', 'length']) {
-        registry.add(key, () => calls.push(key));
-    }
-    registry.run();
-    assert.deepEqual(calls, ['__proto__', 'constructor', 'length']);
-});
-
-test('hook failures propagate and stop the current pass', () => {
-    const registry = createHookRegistry();
-    const failure = new Error('hook failure');
-    registry.add('first', () => { throw failure; });
-    registry.add('second', () => assert.fail('Subsequent hook must not execute'));
-    assert.throws(() => registry.run(), error => error === failure);
 });
 
 test('reload orchestration delegates to the selected plugin or all plugins in order', () => {
@@ -775,24 +726,27 @@ test('native write requests distinguish confirmed success from login navigation'
 });
 
 function bootstrapFixture(readyState, marked = true) {
+    const marker = marked ? { dataset: {} } : null;
     const document = Object.assign(new EventTarget(), {
         readyState,
         defaultView: new EventTarget(),
-        querySelector: () => marked ? {} : null
+        querySelector: () => marker
     });
     let count = 0;
     const runalyze = {
         isReady: () => count > 0,
         init: () => count++
     };
-    return { document, runalyze, count: () => count };
+    return { document, marker, runalyze, count: () => count };
 }
 
 test('page bootstrap waits for deferred scripts and initializes the marked page once', () => {
     const fixture = bootstrapFixture('interactive');
     registerPageBootstrap(fixture);
     assert.equal(fixture.count(), 0);
+    assert.equal(fixture.marker.dataset.runalyzeReady, undefined);
     fixture.document.dispatchEvent(new Event('DOMContentLoaded'));
+    assert.equal(fixture.marker.dataset.runalyzeReady, 'true');
     assert.equal(fixture.count(), 1);
     fixture.document.defaultView.dispatchEvent(new Event('load'));
     assert.equal(fixture.count(), 1);

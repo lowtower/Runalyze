@@ -59,24 +59,14 @@ export function createRacePerformanceInitializer({ root = document, render, requ
 }
 
 export function registerRacePerformanceLifecycle({ loadRenderer = () => import('../../js/views/race-performance-chart-view.js') } = {}) {
-    let runtime;
-    const register = () => {
-        const runalyze = globalThis.Runalyze;
-        if (typeof runalyze?.addLoadHook !== 'function' || runtime === runalyze) {
-            return;
-        }
-        runtime = runalyze;
-        const initialize = createRacePerformanceInitializer({
-            render: async (element, races, options, signal) => {
-                const { renderRacePerformance } = await loadRenderer();
-                if (element.isConnected && !signal.aborted) {
-                    renderRacePerformance(element, races, options);
-                }
+    const initialize = createRacePerformanceInitializer({
+        render: async (element, races, options, signal) => {
+            const { renderRacePerformance } = await loadRenderer();
+            if (element.isConnected && !signal.aborted) {
+                renderRacePerformance(element, races, options);
             }
-        });
-        runalyze.addLoadHook('init-race-performance', initialize);
-        initialize();
-    };
-    document.addEventListener('runalyze:before-load-hooks', register);
-    register();
+        }
+    });
+    initialize();
+    return initialize;
 }

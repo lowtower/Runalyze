@@ -1,12 +1,6 @@
 import './modules/navigation.mjs';
-import { createRunalyze } from './modules/runalyze-core.mjs';
 import { registerRequestProgress } from './modules/request-progress.mjs';
 import { initializeOptions, pageOptions } from './modules/options.mjs';
-
-export const { runalyze, fragmentLoader, training } = createRunalyze({
-    browser: window
-});
-window.Runalyze = runalyze;
 
 initializeOptions(pageOptions, document);
 

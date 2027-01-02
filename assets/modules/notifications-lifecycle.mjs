@@ -15,7 +15,7 @@ export function registerNotificationsLifecycle() {
         schedule: (callback, delay) => window.setTimeout(callback, delay)
     });
 
-    const initialize = () => {
+    return () => {
         if (!document.querySelector('#new-notifications-menu[data-notifications-since]')) {
             return;
         }
@@ -23,10 +23,4 @@ export function registerNotificationsLifecycle() {
         notifications.init();
         notifications.bindToList(document.querySelector('#full-notifications-list[data-notifications-list]'));
     };
-
-    document.addEventListener('runalyze:before-load-hooks', initialize);
-
-    if (globalThis.Runalyze.isReady()) {
-        initialize();
-    }
 }
