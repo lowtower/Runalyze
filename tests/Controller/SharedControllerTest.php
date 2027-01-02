@@ -757,6 +757,7 @@ final class SharedControllerTest extends AbstractFixturesAwareWebTestCase
         $chart = $crawler->filter('[data-runalyze-chart]');
         $this->assertCount(1, $chart);
         $this->assertSame($period . 'KM' . $year . '_' . $sport, $chart->attr('id'));
+        $this->assertNotEmpty($chart->attr('data-runalyze-chart-error'));
         $spec = json_decode((string) $chart->attr('data-runalyze-chart'), true, flags: JSON_THROW_ON_ERROR);
         $this->assertSame('category', $spec['xAxis']['type']);
         $this->assertSame('bar', $spec['series'][0]['type']);

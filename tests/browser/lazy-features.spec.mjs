@@ -14,6 +14,46 @@ async function openFixture(page, markup = '') {
     await page.waitForFunction(() => window.Runalyze?.isReady());
 }
 
+test('a tooltip stays beside its trigger when the web font finishes loading', async ({ page }) => {
+    let release;
+    const delayed = new Promise(resolve => { release = resolve; });
+    const fonts = [];
+    await page.route(/\/build\/archivo-[^/]+\.woff2$/, async route => {
+        fonts.push(route.request().url());
+        await delayed;
+        await route.continue();
+    });
+    const styles = build.entryPoints.ui.css.map(path => `<link rel="stylesheet" href="/${path}">`).join('');
+    await page.route('**/tooltip-font-fixture', route => route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><meta charset="utf-8">${styles}<div id="container" style="padding: 100px 300px">
+            <span>WWWWWWWW</span>
+            <span data-runalyze-tooltip title="Formatted label">Formatted</span>
+            <span id="left" class="atLeft" data-runalyze-tooltip title="Left">Left</span>
+            </div>${scripts}`
+    }));
+    try {
+        await page.goto('/tooltip-font-fixture', { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => typeof window.Runalyze?.init === 'function');
+        await page.evaluate(() => {
+            Runalyze.init();
+            document.querySelector('#left').dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }));
+        });
+        await expect.poll(() => fonts.length).toBeGreaterThan(0);
+        await expect(page.getByRole('tooltip')).toHaveText('Left');
+        const gap = () => page.evaluate(() => document.querySelector('#left').getBoundingClientRect().left
+            - document.querySelector('[role=tooltip]').getBoundingClientRect().right);
+        await expect.poll(gap).toBeGreaterThanOrEqual(0);
+        release();
+        await page.evaluate(async () => { await document.fonts.ready; });
+        await expect.poll(gap).toBeGreaterThanOrEqual(0);
+        await expect.poll(gap).toBeLessThan(0.1);
+        await expect(page.getByRole('tooltip')).toHaveText('Left');
+    } finally {
+        release();
+    }
+});
+
 test('map and select modules are requested once, after their first fragment', async ({ page }) => {
     const requests = [];
     page.on('request', request => {
@@ -65,11 +105,12 @@ test('map and select modules are requested once, after their first fragment', as
 test('failed feature requests keep the native select and upload controls usable', async ({ page }) => {
     await page.route(url => featureChunks.test(url.pathname), route => route.abort());
     await openFixture(page, `
-        <div data-runalyze-map="{}" data-map-error="Map unavailable"></div>
+        <div class="loading" data-runalyze-map="{}" data-map-error="Map unavailable"></div>
         <label for="sports">Sports</label><select id="sports" multiple data-runalyze-multi-select><option value="1">One</option><option value="2">Two</option></select>
         <div data-runalyze-activity-upload data-upload-endpoint="/fixture/upload" data-csrf-token="fixture" data-import-url="/fixture/import" data-upload-error="Upload unavailable"><input type="file" data-extensions=".fit"></div>
     `);
-    await expect(page.getByText('Map unavailable')).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveText('Map unavailable');
+    await expect(page.locator('[data-runalyze-map]')).not.toHaveClass(/loading/);
     await page.getByLabel('Sports').selectOption(['2']);
     await expect(page.getByLabel('Sports')).toHaveValues(['2']);
     await expect(page.locator('.ts-wrapper')).toHaveCount(0);
@@ -79,6 +120,76 @@ test('failed feature requests keep the native select and upload controls usable'
     await expect(page.getByText('Upload unavailable')).toBeVisible();
     await expect(upload).toBeEnabled();
     await expect(page.locator('[data-runalyze-activity-upload]')).not.toHaveClass(/loading/);
+});
+
+test('a failed activity editor module leaves native fields and continuation usable on replacement', async ({ page }) => {
+    const requests = [];
+    await page.route(/\/build\/activity-form-[^/]+\.js$/, route => {
+        requests.push(route.request().url());
+        return route.abort();
+    });
+    const form = id => `<form id="activity" data-activity-form data-activity-form-multi-id="${id}"
+        data-activity-form-save-label="Save" data-activity-form-continue-label="Save and continue">
+        <p data-activity-form-load-error hidden role="alert">Activity editor unavailable</p>
+        <label for="title">Title</label><input id="title" name="title">
+        <input type="hidden" id="activity_next-multi-editor" name="next">
+        <input type="submit" value="Save"></form>`;
+    await openFixture(page, `<div id="multi-editor-navigation"><span class="multi-edit-position"></span>
+        <div data-activity="10"><button class="multi-edit-open">First</button></div>
+        <div data-activity="20"><button class="multi-edit-open">Second</button></div></div>${form(10)}`);
+    await expect(page.getByRole('alert')).toHaveText('Activity editor unavailable');
+    await expect(page.locator('#activity')).not.toHaveAttribute('data-activity-form-ready', 'true');
+    await expect(page.locator('#activity_next-multi-editor')).toHaveValue('20');
+    await expect(page.getByRole('button', { name: 'Save and continue' })).toBeEnabled();
+    await page.getByLabel('Title').fill('Still editable');
+    await page.evaluate(() => {
+        document.querySelector('#activity').addEventListener('submit', event => {
+            event.preventDefault();
+            window.submittedTitle = new FormData(event.target).get('title');
+        });
+    });
+    await page.getByRole('button', { name: 'Save and continue' }).click();
+    expect(await page.evaluate(() => window.submittedTitle)).toBe('Still editable');
+
+    await page.evaluate(markup => {
+        document.querySelector('#activity').outerHTML = markup;
+        Runalyze.reinit();
+        Runalyze.reinit();
+    }, form(20));
+    await expect(page.getByRole('alert')).toHaveText('Activity editor unavailable');
+    await expect(page.locator('#activity')).not.toHaveAttribute('data-activity-form-ready', 'true');
+    await expect(page.locator('[data-activity="20"]')).toHaveClass(/highlight/);
+    await expect(page.locator('#activity_next-multi-editor')).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
+    expect(requests).toHaveLength(1);
+    expect(await page.evaluate(() => typeof Runalyze.ActivityForm)).toBe('undefined');
+});
+
+test('a failed chart renderer shows an error on current and later charts until reload', async ({ page }) => {
+    const requests = [];
+    let fail = true;
+    await page.route(/\/build\/renderer-[^/]+\.js$/, route => {
+        requests.push(route.request().url());
+        return fail ? route.abort() : route.continue();
+    });
+    const specification = { xAxis: {}, yAxes: [{}], series: [{ name: 'Distance', data: [[1, 2], [2, 4]] }] };
+    const chart = `<div role="img" aria-label="Chart" class="loading" data-runalyze-chart='${JSON.stringify(specification)}' data-runalyze-chart-error="Chart unavailable" style="height:300px"></div>`;
+    await openFixture(page, chart);
+    await expect(page.getByRole('alert')).toHaveText('Chart unavailable');
+    await expect(page.locator('[data-runalyze-chart]')).not.toHaveClass(/loading/);
+
+    await page.evaluate(markup => {
+        document.querySelector('#main').innerHTML = markup + markup;
+    }, chart);
+    await expect(page.getByRole('alert')).toHaveText(['Chart unavailable', 'Chart unavailable']);
+    await expect(page.locator('[data-runalyze-chart].loading')).toHaveCount(0);
+    expect(requests).toHaveLength(1);
+
+    fail = false;
+    await page.reload();
+    await expect(page.locator('[data-runalyze-chart] canvas').first()).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(requests).toHaveLength(2);
 });
 
 const trendChunk = /\/build\/trend-[^/]+\.js$/;

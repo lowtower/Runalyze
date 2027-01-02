@@ -136,6 +136,7 @@ final class CreateControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStatusCode(200, $this->Client);
         $this->assertStringContainsString('id="activity"', $this->responseContent());
         $this->assertStringContainsString('data-activity-form="true"', $this->responseContent());
+        $this->assertCount(1, $this->Client->getCrawler()->filter('#activity [data-activity-form-load-error][hidden][role="alert"]'));
         $this->assertStringNotContainsString('Runalyze.initializeActivityForm()', $this->responseContent());
     }
 

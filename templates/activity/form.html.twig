@@ -53,6 +53,8 @@
             'data-activity-form-continue-label': isMulti ? 'Save and continue'|trans : ''
         }}) }}
 
+        <p data-activity-form-load-error hidden role="alert" class="error my-2">{{ 'Some activity form features could not be loaded. Save your changes before reloading the page.'|trans }}</p>
+
         {{ form_errors(form) }}
 
         <input type="hidden" name="distance-to-km-factor" value="{{ unitSystem().distanceUnit.toBaseUnit(1) }}">

@@ -104,6 +104,9 @@ function createTooltips(document) {
         position();
         if (active) {
             observer.observe(document.body, { childList: true, subtree: true });
+            if (document.fonts.status === 'loading') {
+                document.fonts.ready.then(position);
+            }
         }
     }
 

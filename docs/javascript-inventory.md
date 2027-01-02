@@ -601,3 +601,7 @@ once per page. They no longer appear on `window.Runalyze`. The statistics
 module owns the current activity selection and restores the highlight when
 a fragment replaces the calendar. Search results use the same activity
 actions as the dashboard.
+
+## Dynamic import failures
+
+The activity form prepares multi-editor navigation and continuation before loading its optional editor module. If the editor module fails, the current and subsequent forms show a warning; native fields and form submission remain available. Tom Select still falls back to native selects. Maps and charts display localized errors and clear their loading state, including charts inserted after a renderer failure. Analysis, race performance, climb score and upload failures keep their existing local feedback. A new document load can request the modules again; automatic reloads or cache-busting retries risk losing unsaved input or mixing incompatible assets after deployment.
