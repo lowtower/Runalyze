@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, signIn, test, waitForApplication } from './support.mjs';
+import { expect, requestFixtureFragment, signIn, test, waitForApplication } from './support.mjs';
 
 const phone = { width: 320, height: 640 };
 const navigation = (page) => page.locator('#navigation');
@@ -649,10 +649,10 @@ test('native notification polling handles an expired session', async ({ page }) 
     await expect(page.getByText('Session expired')).toBeVisible();
 });
 
-test('request progress follows concurrent requests and ignores background polling', async ({ page }) => {
+test('request progress follows concurrent native requests and ignores background polling', async ({ page }) => {
+    await page.evaluate(() => { delete window.jQuery; delete window.$; });
     const progress = page.locator('[data-runalyze-request-progress]');
     await expect(progress).toHaveCount(1);
-    await page.waitForFunction(() => window.jQuery.active === 0);
     await expect(progress).toBeHidden();
     expect(await progress.getAttribute('value')).toBeNull();
 
@@ -660,39 +660,41 @@ test('request progress follows concurrent requests and ignores background pollin
     await page.route('**/progress-fixture/*', route => {
         pending.set(new URL(route.request().url()).pathname.split('/').pop(), route);
     });
-    await page.evaluate(() => {
-        window.progressRequests = [
-            window.jQuery.get('progress-fixture/success'),
-            window.jQuery.getJSON('progress-fixture/failure').fail((_xhr, status) => { window.progressFailureStatus = status; }),
-            window.jQuery.get('progress-fixture/cancel')
-        ];
-    });
+    for (const name of ['first', 'second', 'third']) {
+        await requestFixtureFragment(page, 'progress-fixture/' + name, 'progress-' + name);
+    }
     await expect.poll(() => pending.size).toBe(3);
     const indicator = page.getByRole('progressbar', { name: 'Loading', exact: true });
     await expect(indicator).toBeVisible();
 
-    await pending.get('success').fulfill({ body: 'OK' });
-    await page.waitForFunction(() => window.progressRequests[0].readyState === 4);
-    await expect(indicator).toBeVisible();
-    await page.evaluate(() => { window.progressRequests[2].abort(); });
-    await expect(indicator).toBeVisible();
-    await pending.get('cancel').abort().catch(() => {});
-    await pending.get('failure').fulfill({ body: 'Not JSON' });
-    await page.waitForFunction(() => window.progressFailureStatus === 'parsererror');
+    for (const name of ['first', 'second']) {
+        expect(pending.get(name).request().resourceType()).toBe('fetch');
+        await pending.get(name).fulfill({ body: '<p>' + name + '</p>' });
+        await expect(page.locator('#progress-' + name)).toHaveText(name);
+        await expect(indicator).toBeVisible();
+    }
+    await pending.get('third').fulfill({ body: '<p>third</p>' });
+    await expect(page.locator('#progress-third')).toHaveText('third');
     await expect(progress).toBeHidden();
+    expect(await page.evaluate(() => [typeof window.jQuery, typeof window.$])).toEqual(['undefined', 'undefined']);
 
     let poll;
-    await page.route('**/_internal/notifications?progress_fixture=1', route => { poll = route; });
-    await page.evaluate(() => { window.jQuery.get('_internal/notifications?progress_fixture=1'); });
+    await page.route('**/_internal/notifications?last_request=*', route => {
+        if (poll) return route.fulfill({ json: [] });
+        poll = route;
+    });
+    await page.goto('/dashboard');
+    await waitForApplication(page);
     await expect.poll(() => Boolean(poll)).toBe(true);
+    expect(poll.request().resourceType()).toBe('fetch');
     await page.waitForTimeout(300);
     await expect(progress).toBeHidden();
     await poll.fulfill({ json: [] });
-    await page.waitForFunction(() => window.jQuery.active === 0);
     await expect(progress).toBeHidden();
 });
 
 test('fragment Fetch retains the latest response, form fields and shared progress', async ({ page }) => {
+    await page.evaluate(() => { delete window.jQuery; delete window.$; });
     const pending = new Map();
     await page.route('**/fragment-fixture/*', route => {
         pending.set(new URL(route.request().url()).pathname.split('/').pop(), route);
@@ -709,14 +711,13 @@ test('fragment Fetch retains the latest response, form fields and shared progres
             link.click();
         }
         link.remove();
-        window.jQuery.get('fragment-fixture/legacy');
     });
+    await requestFixtureFragment(page, 'fragment-fixture/parallel', 'parallel-fragment');
     await expect.poll(() => pending.size).toBe(3);
-    for (const name of ['old', 'current']) {
+    for (const name of ['old', 'current', 'parallel']) {
         expect(pending.get(name).request().resourceType()).toBe('fetch');
         expect(pending.get(name).request().headers()['x-requested-with']).toBe('XMLHttpRequest');
     }
-    expect(pending.get('legacy').request().resourceType()).toBe('xhr');
     await expect(progress).toBeVisible();
     await pending.get('current').fulfill({contentType: 'text/html', body: '<p class="selected">Current</p><p>Excluded</p><script>window.fragmentScriptExecuted = true</script>'});
     await expect(target).toHaveText('Current');
@@ -724,7 +725,8 @@ test('fragment Fetch retains the latest response, form fields and shared progres
     await expect(progress).toBeVisible();
     await pending.get('old').fulfill({contentType: 'text/html', body: '<p>Stale</p>'});
     await expect(progress).toBeVisible();
-    await pending.get('legacy').fulfill({body: 'Done'});
+    await pending.get('parallel').fulfill({body: '<p>Done</p>'});
+    await expect(page.locator('#parallel-fragment')).toHaveText('Done');
     await expect(progress).toBeHidden();
     await expect(target).toHaveText('Current');
     expect(await page.evaluate(() => window.fragmentScriptExecuted)).toBeUndefined();

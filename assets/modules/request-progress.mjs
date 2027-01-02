@@ -55,7 +55,7 @@ export function beginTrackedRequest(document, url) {
     return trackers.get(document)?.() ?? noop;
 }
 
-export function registerRequestProgress({ $, document }) {
+export function registerRequestProgress({ document }) {
     const indicator = document.querySelector('[data-runalyze-request-progress]');
     if (!indicator || trackers.has(document)) {
         return;
@@ -67,13 +67,4 @@ export function registerRequestProgress({ $, document }) {
         cancel: id => document.defaultView.clearTimeout(id)
     });
     trackers.set(document, begin);
-
-    const pending = new WeakMap();
-
-    $(document).on('ajaxSend.requestProgress', (_event, xhr, settings) => {
-        pending.set(xhr, beginTrackedRequest(document, settings.url));
-    }).on('ajaxComplete.requestProgress', (_event, xhr) => {
-        pending.get(xhr)?.();
-        pending.delete(xhr);
-    });
 }

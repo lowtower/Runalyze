@@ -25,11 +25,3 @@ export function redirectToLogin(browser, path) {
     browser.location.assign(url.href);
     return true;
 }
-
-export function registerLoginRedirect({ $, browser }) {
-    // The final login response after a firewall redirect can also reach
-    // JSON requests and fragment loaders that discard the response body.
-    $(browser.document).on('ajaxComplete.runalyzeLoginRedirect', (_event, xhr) => {
-        redirectToLogin(browser, xhr.getResponseHeader('X-Runalyze-Login-Url'));
-    });
-}

@@ -9,9 +9,9 @@ import { createReloadOrchestrator } from './reload-orchestrator.mjs';
 import { executeResponseCommands } from './response-commands.mjs';
 import { createFragmentLoader } from './fragment-loader.mjs';
 
-export function createRunalyze({ $, browser }) {
+export function createRunalyze({ browser }) {
     const self = {};
-    const fragmentLoader = createFragmentLoader({ browser, runalyze: self, reveal: target => $(target).hide().fadeIn() });
+    const fragmentLoader = createFragmentLoader({ browser, runalyze: self });
 
     const initHooks = createHookRegistry();
     const loadHooks = createHookRegistry();
@@ -52,7 +52,7 @@ export function createRunalyze({ $, browser }) {
     };
 
     const dashboard = registerDashboardLifecycle({ browser, runalyze: self, fragmentLoader });
-    Object.assign(self, createReloadOrchestrator({ $, runalyze: self, browser, dashboard }));
+    Object.assign(self, createReloadOrchestrator({ runalyze: self, browser, dashboard }));
 
     return { runalyze: self, fragmentLoader, training: dashboard.training };
 }

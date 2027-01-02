@@ -42,7 +42,7 @@ export function renderLoadError(target, error, message) {
     target.replaceChildren(paragraph);
 }
 
-export function createFragmentLoader({ browser, runalyze, reveal }) {
+export function createFragmentLoader({ browser, runalyze }) {
     const loadTokens = new WeakMap();
 
     function invalidate(target) {
@@ -97,7 +97,6 @@ export function createFragmentLoader({ browser, runalyze, reveal }) {
                 return;
             }
             target.classList.remove(pageOptions.loadingClass());
-            reveal(target);
             settings?.success?.();
         }
     }

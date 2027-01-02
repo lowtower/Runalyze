@@ -899,7 +899,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         let observedBySuccess = false;
         try {
             const {createFragmentLoader} = await import('/source/fragment-loader.mjs');
-            const loader = createFragmentLoader({browser: window, runalyze: Runalyze, reveal: element => $(element).hide().fadeIn()});
+            const loader = createFragmentLoader({browser: window, runalyze: Runalyze});
             await loader.load([document.getElementById('activity-fixture')], 'fixture', null, {success: () => {
                 equal(observedByHook, true);
                 equal($('#activity_pace').val(), '6:00');
