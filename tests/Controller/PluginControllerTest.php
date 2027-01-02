@@ -2000,7 +2000,7 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->Client->xmlHttpRequest('GET', $url);
         $this->assertStatusCode(200, $this->Client);
-        $this->assertSame('There are no settings.', $page->filter('.rounded-box p')->text());
+        $this->assertSame('There are no settings.', $page->filter('.panel-surface p')->text());
 
         $page = $this->Client->xmlHttpRequest('POST', $url . '&active=0', $token);
         $this->assertStatusCode(200, $this->Client);

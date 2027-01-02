@@ -125,7 +125,7 @@ final class AdminTermsControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertCount(0, $page->filter('#privacy-content script'));
         $page = $visitor->request('GET', '/fr/privacy');
         $this->assertSame('en', $page->filter('#privacy-content')->attr('lang'));
-        $this->assertStringContainsString('This document is shown in English', $page->filter('p.info')->text());
+        $this->assertStringContainsString('This document is shown in English', $page->filter('.d-alert-info')->text());
         $this->assertStringContainsString('English privacy policy.', $page->filter('#privacy-content')->text());
         $page = $visitor->request('GET', '/de/terms');
         $this->assertStringContainsString('Deutsche Bedingungen.', $page->filter('#terms-content')->text());

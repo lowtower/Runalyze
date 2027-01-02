@@ -690,11 +690,11 @@ try {
     delete document.getElementById('container').dataset.runalyzeContentUrl;
     changeElements(selectElements('#refreshDataBrowser'), element => element.setAttribute('href', 'databrowser?start=100&end=200'));
     await dashboardRequests.at(-1).rejectHttp(503, '<b>Unavailable</b>');
-    equal(selectElements('#container .error').map(element => element.textContent).join(''), 'There was an error: 503 <b>Unavailable</b>');
-    equal(selectElements('#container .error b').length, 0);
+    equal(selectElements('#container .d-alert-error').map(element => element.textContent).join(''), 'There was an error: 503 <b>Unavailable</b>');
+    equal(selectElements('#container .d-alert-error b').length, 0);
     equal(selectElements('#container').some(element => element.classList.contains('loading')), false);
     await staleDashboard.resolve('<div id="container"><p>Stale dashboard</p></div>');
-    equal(selectElements('#container .error').length, 1);
+    equal(selectElements('#container .d-alert-error').length, 1);
     equal(dashboardInits, 1);
 
     fixtureApp.reloadContent();
@@ -759,7 +759,7 @@ try {
 
     load(target, '/fixture/unguarded-error', null, {success});
     await dashboardRequests.at(-1).rejectHttp(502, '<b>Bad Gateway</b>');
-    equal(target.flatMap(element => selectElements('.error', element)).map(element => element.textContent).join(''), 'There was an error: 502 <b>Bad Gateway</b>');
+    equal(target.flatMap(element => selectElements('.d-alert-error', element)).map(element => element.textContent).join(''), 'There was an error: 502 <b>Bad Gateway</b>');
     equal(target.flatMap(element => selectElements('b', element)).length, 0);
     equal(transportCalls.at(-2), 'reinit:There was an error: 502 <b>Bad Gateway</b>');
     equal(transportCalls.at(-1), 'complete:There was an error: 502 <b>Bad Gateway</b>');
@@ -813,14 +813,14 @@ try {
 
     load(target, '/fixture/error', null, {latestOnly: true, success});
     await dashboardRequests.at(-1).rejectHttp(500, '<b>Failure</b>');
-    equal(target.flatMap(element => selectElements('.error', element)).map(element => element.textContent).join(''), 'There was an error: 500 <b>Failure</b>');
+    equal(target.flatMap(element => selectElements('.d-alert-error', element)).map(element => element.textContent).join(''), 'There was an error: 500 <b>Failure</b>');
     equal(target.flatMap(element => selectElements('b', element)).length, 0);
     equal(target.some(element => element.classList.contains('loading')), false);
     equal(transportCalls.at(-1), 'complete:There was an error: 500 <b>Failure</b>');
 
     load(target, '/fixture/network', null, {latestOnly: true, success});
     await dashboardRequests.at(-1).rejectNetwork();
-    equal(target.flatMap(element => selectElements('.error', element)).map(element => element.textContent).join(''), 'There was an error: 0 error');
+    equal(target.flatMap(element => selectElements('.d-alert-error', element)).map(element => element.textContent).join(''), 'There was an error: 0 error');
     equal(target.some(element => element.classList.contains('loading')), false);
     equal(transportCalls.at(-1), 'complete:There was an error: 0 error');
 

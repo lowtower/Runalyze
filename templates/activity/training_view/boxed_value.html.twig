@@ -15,7 +15,7 @@
         <span>{{ info }}</span>
         {%- if glossary %}<a class="-my-1 inline-flex size-6 items-center justify-center no-underline {{ secondary }}" href="glossary/{{ glossary }}"><i class="fa fa-question-circle" aria-hidden="true"></i><span class="sr-only">{{ 'Glossary'|trans }}: {{ info }}</span></a>{% endif -%}
     </dt>
-    <dd class="wrap-anywhere tabular-nums {{ full_width ? 'font-semibold' : 'font-display text-base leading-tight' }}{{ inverted ? ' [&_i]:text-white' }}">
+    <dd class="wrap-anywhere tabular-nums {{ full_width ? 'font-semibold' : 'font-display text-base leading-tight' }}{{ inverted ? ' [&_i]:text-neutral-emphasis' }}">
         {%- if value is iterable -%}
             {%- for entry in value -%}
                 {%- if entry.url %}<a class="inline-flex items-center pointer-coarse:min-h-6" href="{{ entry.url }}">{{ entry.text }}</a>{% else %}{{ entry.text }}{% endif -%}

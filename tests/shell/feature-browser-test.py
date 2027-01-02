@@ -487,7 +487,7 @@ try {
         uploads.splice(0).forEach((upload, index) => upload.respond(status, bodies[index]));
         await pause();
     };
-    const errors = () => selectElements('#upload-container .error').map(error => error.textContent);
+    const errors = () => selectElements('#upload-container .d-alert-error').map(error => error.textContent);
     const loading = () => selectElements('#upload-container').some(element => element.classList.contains('loading'));
 
     const navigations = [];
@@ -528,13 +528,13 @@ try {
     input = await chooseFiles('<img src=x>.txt');
     equal(uploads.length, 0);
     equal(errors()[0].startsWith('<img src=x>.txt: '), true);
-    equal(selectElements('#upload-container .error img').length, 0);
+    equal(selectElements('#upload-container .d-alert-error img').length, 0);
     equal(input.disabled, false);
     equal(loading(), false);
     await chooseFiles('failed.fit', 'ok.fit');
     await respond(200, {error: '<b>Rejected</b>'}, {success: true});
     equal(errors().slice(1).join('|'), 'failed.fit: <b>Rejected</b>|Upload failed');
-    equal(selectElements('#upload-container .error b').length, 0);
+    equal(selectElements('#upload-container .d-alert-error b').length, 0);
     equal(navigations.length, beforeRetry);
     equal(input.disabled, false);
     await chooseFiles('broken.fit');
@@ -574,7 +574,7 @@ try {
     equal(uploads.length, 0);
     equal(errors().length, 1);
     equal(errors()[0].startsWith('<b>bad</b>.txt: '), true);
-    equal(selectElements('#upload-container .error b').length, 0);
+    equal(selectElements('#upload-container .d-alert-error b').length, 0);
     await chooseFiles('backup.json.gz');
     equal(errors().length, 0);
     equal(uploads.length, 1);
@@ -585,7 +585,7 @@ try {
     equal(input.disabled, true);
     await respond(200, {success: false, error: '<b>Rejected</b>'});
     equal(errors().join(), 'backup.json.gz: <b>Rejected</b>');
-    equal(selectElements('#upload-container .error b').length, 0);
+    equal(selectElements('#upload-container .d-alert-error b').length, 0);
     equal(loading(), false);
     equal(input.disabled, false);
     await chooseFiles('backup.json.gz');

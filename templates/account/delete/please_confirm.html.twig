@@ -1,11 +1,11 @@
 {% extends "account/delete/base.html.twig" %}
 
 {% block messages %}
-    <p class="warning">
+    <twig:Alert type="warning">
         {% trans with {'%username%': username} %}Do you really want to delete your account, %username%?{% endtrans %}
         <br />
         {% trans %}The deletion cannot be undone!{% endtrans %}
-    </p>
+    </twig:Alert>
     {{ form_start(form) }}
         {{ form_errors(form) }}
         <p class="c">

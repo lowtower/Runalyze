@@ -7,7 +7,7 @@
         {{ 'Filter'|trans }}{% if count %} ({{ count }}){% endif %}
         <i class="fa fa-chevron-down text-xs text-muted group-open:rotate-180" aria-hidden="true"></i>
     </summary>
-    <form method="get" action="{{ path('activities') }}" class="@container absolute end-0 top-full flex max-h-[60vh] w-3xl max-w-full flex-col gap-2 rounded-box border border-base-300 bg-base-100 p-3 text-[0.8125rem] shadow-lg sm:max-h-[75vh]">
+    <form method="get" action="{{ path('activities') }}" class="@container absolute end-0 top-full flex max-h-[60vh] w-3xl max-w-full flex-col gap-2 panel-surface p-3 text-[0.8125rem] shadow-lg sm:max-h-[75vh]">
         <div class="min-h-0 overflow-y-auto">
             <div class="{{ grid }} pb-2">
                 {% for field in form.filterFields %}{{ include('search/field.html.twig', {field}, with_context: false) }}{% endfor %}

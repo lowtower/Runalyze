@@ -104,6 +104,12 @@
     }
 
     text.c {
+        /* Labels remain readable over every gradient opacity. */
+        fill: var(--color-base-content);
+        stroke: var(--color-base-100);
+        stroke-width: 3px;
+        stroke-linejoin: round;
+        paint-order: stroke;
         text-anchor: middle;
         font-size: 10px;
         font-family: inherit;
@@ -165,7 +171,7 @@
     }
 
     circle:hover {
-        fill: var(--color-chart-2);
+        fill: var(--color-primary);
     }
 }
 
@@ -192,19 +198,20 @@
 
 .d3js .climb-badge {
     circle {
-        fill: var(--color-chart-2);
+        fill: var(--color-primary);
     }
     text {
-        fill: var(--color-base-100);
+        fill: var(--color-primary-content);
         dominant-baseline: central;
         text-anchor: middle;
-        font-size: 10px;
+        font-size: 12px;
+        font-weight: 700;
         font-family: inherit;
     }
 }
 
 .d3js .climb-gradient {
-    fill: var(--color-chart-2);
+    fill: var(--color-chart-1);
 }
 .d3js .climb-gradient-line {
     fill: none;
@@ -233,7 +240,7 @@
     &.hover,
     &.clicked {
         .climb-profile {
-            fill: var(--color-chart-2);
+            fill: var(--color-chart-1);
             fill-opacity: .35;
         }
 
@@ -261,16 +268,21 @@
     }
 
     .other-races circle {
-        fill-opacity: .35;
+        fill-opacity: .8;
+        r: 2.8px;
     }
     .age-standards circle {
         fill: var(--color-outline);
     }
     &.with-year-selection .race circle {
-        fill-opacity: .125;
+        fill: var(--color-outline);
+        fill-opacity: 1;
+        r: 2.5px;
     }
     &.with-year-selection .race circle.current-year {
+        fill: var(--color-chart-1);
         fill-opacity: 1;
+        r: 3.5px;
     }
 
     circle:focus-visible {
@@ -282,22 +294,21 @@
     circle:hover,
     &.with-year-selection .race circle.clicked,
     &.with-year-selection .race circle:hover {
-        fill: var(--color-chart-2);
+        fill: var(--color-primary);
         fill-opacity: 1;
-        stroke: var(--color-chart-2);
+        stroke: var(--color-primary);
         stroke-opacity: .5;
         stroke-width: 7;
     }
 
     path.pb-main-distances {
         stroke: var(--color-chart-1);
-        stroke-opacity: .5;
         fill: none;
     }
 
     path.age-standards {
         stroke: var(--color-outline);
-        stroke-opacity: .5;
+        stroke-dasharray: 4 3;
         fill: none;
     }
 }

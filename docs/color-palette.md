@@ -6,7 +6,7 @@ The interface has a light and a dark theme, the daisyUI themes `runalyze` and `r
 
 ## Colors
 
-The contrast applies to the text on the color, or for text, borders and chart colors to the color on a card.
+The contrast applies to the text on the color, or for text, borders and chart colors to the color on a card, and for `neutral-emphasis` to the color on `neutral`.
 
 | Role | Theme name | Light | Contrast | Dark | Contrast |
 | --- | --- | --- | ---: | --- | ---: |
@@ -25,6 +25,7 @@ The contrast applies to the text on the color, or for text, borders and chart co
 | Text on it | `accent-content` | `#FFFFFF` | | `#06102F` | |
 | Navigation, summaries | `neutral` | `#10277F` | 8.7 : 1 | `#0B1538` | 12.0 : 1 |
 | Text on it | `neutral-content` | `#C2D4FD` | | `#C2D4FD` | |
+| Emphasized text, links and focus on it | `neutral-emphasis` | `#FFFFFF` | 13.0 : 1 | `#FFFFFF` | 17.8 : 1 |
 | Current page in the navigation | `nav-active` | `#FFFFFF` | 13.0 : 1 | `#99B8FD` | 9.5 : 1 |
 | Text on it | `nav-active-content` | `#10277F` | | `#06102F` | |
 | **Text** | | | | | |
@@ -72,7 +73,8 @@ Most blues come from one scale. The gaps in the numbers are shades of the first 
 - Text needs a contrast of at least 4.5 : 1. Borders of controls and chart series need 3 : 1.
 - Use as few colors as possible. Coral (`secondary`) marks only what should stand out at once, such as the upload or the current month.
 - Status colors stand only for a status. Add an icon, a sign or a text, because not everybody can tell the colors apart.
-- Separate areas with `base-200` and `base-300`. `outline` is for borders of controls, which have to be visible.
+- Separate areas with `base-200` and `base-300`. `outline` is for borders of controls, which have to be visible, and for lines that step back in sketches and charts.
+- Mark what is selected or hovered in a chart in blue, not in coral or orange.
 - Use `chart-1` to `chart-4` for series in this order where no meaning is given, and `zone-1` to `zone-5` for levels of intensity from low to high. The zones have no contrast of their own, so label them.
 
 ## Changing a color
