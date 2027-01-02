@@ -104,7 +104,7 @@ final readonly class RechenspieleShapePlotRenderer
         ];
         $series[] = [
             'name' => $this->translator->trans('Marathon shape'),
-            'color' => ChartColor::Purple,
+            'color' => ChartColor::Berry,
             'data' => $this->points($marathonShape),
             'axis' => 3,
         ];

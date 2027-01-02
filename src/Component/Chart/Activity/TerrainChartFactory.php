@@ -222,7 +222,7 @@ final readonly class TerrainChartFactory
             ],
             'series' => [
                 'name' => $this->translator->trans('Gradient'),
-                'color' => ChartColor::Purple,
+                'color' => ChartColor::Berry,
                 'smooth' => $smooth,
                 'data' => $this->trackData->points($collector),
             ],

@@ -421,6 +421,27 @@ final class ActivityDataviewTest extends TestCase
         $this->assertSame('60.00', $other->vo2max());
     }
 
+    #[TestWith([250, 25])]
+    #[TestWith([1500, 100])]
+    public function testHrvScoreShowsItsValueNextToTheColoredMarker(int $score, int $share): void
+    {
+        $view = $this->context([
+            ActivityDetails::FIT_HRV_ANALYSIS => $score,
+        ], [])->dataview();
+
+        $this->assertSame(
+            '<span data-runalyze-tooltip title="HRV score"><i class="fa fa-fw fa-dot-circle" aria-hidden="true" style="color:color-mix(in oklab, var(--color-warning) ' . $share . '%, var(--color-success));"></i>' . "\u{A0}" . $score . '</span>',
+            $view->fitHRVscore()
+        );
+    }
+
+    public function testHrvScoreIsEmptyWithoutAValue(): void
+    {
+        $this->assertSame('', $this->context([
+            'id' => 42,
+        ], [])->dataview()->fitHRVscore());
+    }
+
     public function testTrainingBenefitAndFeelingOfTheDevice(): void
     {
         $view = $this->context([

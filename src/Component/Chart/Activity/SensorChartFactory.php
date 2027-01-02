@@ -172,7 +172,7 @@ final readonly class SensorChartFactory
             'channels' => [[
                 'key' => TrackSeries::PERFORMANCE_CONDITION,
                 'name' => $this->translator->trans('Performance condition'),
-                'color' => ChartColor::Purple,
+                'color' => ChartColor::Berry,
                 'average' => true,
             ]],
         ]]);
@@ -223,7 +223,7 @@ final readonly class SensorChartFactory
                     [
                         'key' => TrackSeries::THB_1,
                         'name' => $this->translator->trans('THb') . ' (2)',
-                        'color' => ChartColor::Purple,
+                        'color' => ChartColor::Berry,
                         'factor' => 0.01,
                         'filterZero' => true,
                     ],
