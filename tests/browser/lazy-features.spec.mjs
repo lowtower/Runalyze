@@ -192,6 +192,34 @@ test('the first chart fragment loads the renderer once and later charts reuse it
     expect(requests).toHaveLength(1);
 });
 
+test('invalid charts report localized errors and recover independently when corrected', async ({ page }) => {
+    const valid = JSON.stringify({ xAxis: {}, yAxes: [{}], series: [{ name: 'Distance', data: [[1, 2]] }] });
+    await openFixture(page, `
+        <div id="broken" class="loading" role="img" aria-label="Distance" style="height:240px"
+             data-runalyze-chart="{" data-runalyze-chart-error="Diagramm nicht verfügbar"></div>
+        <div id="invalid" style="height:190px" data-runalyze-chart="{}" data-runalyze-chart-error="Graphique indisponible"></div>
+        <div id="healthy" style="height:200px" data-runalyze-chart='${valid}'></div>`);
+
+    await expect(page.locator('#healthy canvas')).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveText(['Diagramm nicht verfügbar', 'Graphique indisponible']);
+    const broken = page.locator('#broken');
+    await expect(broken).not.toHaveClass(/loading/);
+    await expect(broken).not.toHaveAttribute('aria-label');
+    await broken.evaluate((element, data) => { element.dataset.runalyzeChart = data; }, valid);
+    await expect(broken.locator('canvas')).toBeVisible();
+    await expect(broken).toHaveCSS('height', '240px');
+    await expect(broken).toHaveRole('img');
+    await expect(broken).toHaveAccessibleName('Distance');
+    await expect(page.getByRole('alert')).toHaveText('Graphique indisponible');
+
+    const invalid = page.locator('#invalid');
+    await invalid.evaluate(element => element.removeAttribute('data-runalyze-chart'));
+    await expect(invalid).toBeEmpty();
+    await expect(invalid).not.toHaveAttribute('role');
+    await expect(invalid).toHaveCSS('height', '190px');
+    await expect(page.locator('canvas')).toHaveCount(2);
+});
+
 test('a failed chart renderer shows an error on current and later charts until reload', async ({ page }) => {
     const requests = [];
     let fail = true;

@@ -1,3 +1,5 @@
+import { secondsToString } from './common.mjs';
+
 function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, character => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -12,7 +14,7 @@ function formatterFor(descriptor) {
             }
             return value => (value * descriptor.multiplier).toFixed(2) + '&nbsp;' + escapeHtml(descriptor.unit);
         case 'elapsed-time':
-            return value => new Date(value * 1000).toISOString().slice(11, 19);
+            return value => secondsToString(value, false);
         default:
             throw new Error('Unknown route formatter');
     }
