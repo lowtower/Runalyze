@@ -36,7 +36,7 @@ The build configuration, Playwright and shell tests run separately.
 
 | Source | Dependencies and consumers |
 | --- | --- |
-| `assets/runtime-base.js` | jQuery and compatibility helpers. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses native details menus and a native dialog. Bootstrap JavaScript and Popper have been removed. The shared tooltip enhancement uses browser events and daisyUI theme colors. |
+| `assets/runtime-base.js` | Initializes the native runtime and request tracker. The jQuery import remains for existing browser test fixtures only; application modules no longer consume it. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses native details menus and a native dialog. Bootstrap JavaScript and Popper have been removed. The shared tooltip enhancement uses browser events and daisyUI theme colors. |
 | `assets/runtime-full.js` | Registers the feature and chart lifecycles directly and bootstraps marked pages after the document is ready. The legacy adapter directory and global Feature adapter are gone. |
 | `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Native DOM events handle select-all/none, activity type filters, date ranges, row ordering, checkbox visibility, and import row selection. Search pagination submits the existing form through the browser. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
@@ -622,3 +622,25 @@ Compared with develop `1a846c6e` using Node 22.23.5 (gzip 6, Brotli 5):
 | --- | ---: | ---: | ---: |
 | runtime-full (before) | 175079 | 57950 | 56081 |
 | runtime-full (after) | 175048 | 58390 | 56120 |
+
+## Native fragment visibility and request progress
+
+Fragment replacement and dashboard reload remove the loading class to show
+the new content immediately. No additional fade or display mutation is needed.
+The spinner and request indicator still show pending work. The native request
+helper owns the foreground progress counter, including response body reading,
+failure and cancellation. The same-origin login redirect validator remains in
+use by the request helper and notifications. No jQuery AJAX event bridge
+is needed. Browser fixtures exercise real native fragment requests in
+parallel with JSON requests; notification polling remains excluded.
+
+There are no remaining jQuery consumers in the application modules. The
+runtime import, package, notice and DOM helper use in browser test fixtures
+remain until the separate package removal.
+
+Compared with develop `789130b4` using Node 22.23.5 (gzip 6, Brotli 5):
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 175048 | 58390 | 56120 |
+| runtime-full (after) | 174561 | 58239 | 55971 |

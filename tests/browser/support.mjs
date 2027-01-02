@@ -33,7 +33,7 @@ export const signIn = async (page, password = process.env.RUNALYZE_PASSWORD) => 
 export const waitForApplication = async page => {
     await page.waitForFunction(() => window.Runalyze?.isReady());
     await page.locator('#panels.loading').waitFor({ state: 'detached' });
-    // The panel loader removes its loading class before the fade-in finishes.
+    // Wait until the panel response commands have completed.
     await page.waitForFunction(() => {
         const panels = document.querySelector('#panels');
         return !panels || (getComputedStyle(panels).opacity === '1' && !panels.querySelector('template[data-runalyze-command="reload-plugins"]'));
@@ -46,3 +46,16 @@ export const waitForForm = async page => {
     await waitForApplication(page);
     await expect(page.locator('select[data-runalyze-multi-select]:not(.tomselected)')).toHaveCount(0);
 };
+
+export const requestFixtureFragment = (page, url, target) => page.evaluate(({ url, target }) => {
+    const container = document.createElement('div');
+    container.id = target;
+    document.body.append(container);
+    const link = document.createElement('a');
+    link.className = 'ajax';
+    link.setAttribute('href', url);
+    link.dataset.target = target;
+    document.body.append(link);
+    link.click();
+    link.remove();
+}, { url, target });
