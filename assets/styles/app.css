@@ -436,6 +436,11 @@
         grid-template-columns: minmax(0, 1fr) 20.75rem;
     }
 
+    /* Inline activity feedback occupies its own row below the page header. */
+    #page:has(> [data-runalyze-activity-feedback]:not(:empty)) > .page-columns > #main {
+        margin-top: 0;
+    }
+
     /* Loading the panels sets their display in the attribute "style". */
     [data-panels-collapsed] > #panels {
         display: none !important;
