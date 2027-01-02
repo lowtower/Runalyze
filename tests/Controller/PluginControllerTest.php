@@ -1636,6 +1636,47 @@ final class PluginControllerTest extends AbstractFixturesAwareWebTestCase
     }
 
     #[\PHPUnit\Framework\Attributes\Group('plugin')]
+    public function testRaceStatisticsUseSeparateTrackAndRoadStandards(): void
+    {
+        $entityManager = $this->getEntityManager();
+        $account = $this->findExisting(Account::class, $this->idOf($this->Account));
+        $account->setGender(Gender::Male)->setBirthyear(2000);
+        $running = $this->findSportOf($account, InternalSport::Running);
+        $id = $this->idOf($this->findPluginOf($account, 'RunalyzePluginStat_Wettkampf'));
+        foreach ([
+            [0.1, 12.75, 'Sprint', true],
+            [1.61, 400.0, 'Mile', false],
+            [3.0, 600.0, 'Track 3000', true],
+            [201.0, 90000.0, 'Ultramarathon', false],
+        ] as [$km, $seconds, $name, $isTrack]) {
+            $activity = new Training()->setAccount($account)->setSport($running)->setTime(strtotime('2025-01-03 UTC'))
+                ->setDistance($km)->setS($seconds)->setIsTrack($isTrack);
+            $entityManager->persist($activity);
+            $entityManager->persist(new Raceresult()->fillFromActivity($activity)->setName($name));
+        }
+
+        $entityManager->flush();
+        $this->loginClient($this->Client, $account, 'default');
+        $page = $this->Client->request('GET', '/plugin/' . $id . '?view=all&sport=' . $running->getId());
+        $this->assertStatusCode(200, $this->Client);
+        $grades = [];
+        foreach ($page->filter('#all-competitions-table tbody tr') as $row) {
+            $row = new Crawler($row);
+            $grades[$row->filter('a.training')->text()] = $row->filter('.race-grade');
+        }
+        $this->assertSame(number_format(100 * 9.58 / 12.75, 2) . ' %', $grades['Sprint']->text());
+        $trackSource = $grades['Sprint']->attr('title');
+        $this->assertIsString($trackSource);
+        $this->assertStringContainsString('Runalyze v2.2.0 / WMA', $trackSource);
+        $this->assertSame('56.75 %', $grades['Mile']->text());
+        $roadSource = $grades['Mile']->attr('title');
+        $this->assertIsString($roadSource);
+        $this->assertStringContainsString('Alan Jones / USATF (2025)', $roadSource);
+        $this->assertSame(number_format(100 * 440.67 / 600.0, 2) . ' %', $grades['Track 3000']->text());
+        $this->assertSame('', $grades['Ultramarathon']->text());
+    }
+
+    #[\PHPUnit\Framework\Attributes\Group('plugin')]
     public function testRaceStatisticsSortBothViewsByRawValuesAndPreserveFilters(): void
     {
         $entityManager = $this->getEntityManager();

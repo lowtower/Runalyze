@@ -13,6 +13,7 @@ use App\Component\Activity\Tool\TimeSeriesStatistics;
 use App\Component\Activity\TrainingView\TrainingView;
 use App\Component\Activity\VO2maxCalculationDetailsDecorator;
 use App\Component\Chart\Activity\TerrainChartFactory;
+use App\Component\Running\RunningAgeGradeLookup;
 use App\Component\Unit\PaceUnit;
 use App\Entity\Account;
 use App\Entity\Common\AccountRelatedEntityInterface;
@@ -29,7 +30,6 @@ use App\Services\Activity\SharedActivityUrlGenerator;
 use App\Services\Configuration\ConfigurationManager;
 use App\Services\ElevationCorrection\StepwiseElevationProfileFixer;
 use InvalidArgumentException;
-use Runalyze\AgeGrade\Lookup;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -56,7 +56,7 @@ class ViewController extends AbstractController
     /**
      * @throws NotFoundHttpException
      */
-    private function getPresentationContext(int $id, Account $account, bool $isShared = false, ?Lookup $ageGradeLookup = null, ?int $ageGradeReferenceYear = null): ActivityPresentationContext
+    private function getPresentationContext(int $id, Account $account, bool $isShared = false, ?RunningAgeGradeLookup $ageGradeLookup = null, ?int $ageGradeReferenceYear = null): ActivityPresentationContext
     {
         try {
             return $this->activityPresentationContextFactory->create($id, $account, $isShared, ageGradeLookup: $ageGradeLookup, ageGradeReferenceYear: $ageGradeReferenceYear);

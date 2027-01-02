@@ -14,11 +14,14 @@ use App\Tests\DataFixtures\AbstractFixturesAwareWebTestCase;
 use DateTime;
 use Runalyze\AgeGrade\Lookup;
 use Runalyze\AgeGrade\Table\MaleTable;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 #[\PHPUnit\Framework\Attributes\Group('requiresKernel')]
 #[\PHPUnit\Framework\Attributes\Group('requiresClient')]
 final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
 {
+    use ClockSensitiveTrait;
+
     protected Account $Account;
 
     protected function setUp(): void
@@ -240,6 +243,41 @@ final class RaceResultsControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertCount(1, $data);
         $this->assertFalse($data[0]['is_fun']);
+    }
+
+    public function testRoadAndTrackResultsUseTheirOwnReferences(): void
+    {
+        $this->Account->setBirthyear(null);
+        $this->persistRaceResult(time(), 1.61, 400.0, name: 'Road mile');
+        $track = $this->persistRaceResult(time(), 0.1, 12.75, name: 'Sprint')->getActivity();
+        $this->assertInstanceOf(Training::class, $track);
+        $track->setIsTrack(true);
+        $track3k = $this->persistRaceResult(time(), 3.0, 600.0, name: 'Track 3000')->getActivity();
+        $this->assertInstanceOf(Training::class, $track3k);
+        $track3k->setIsTrack(true);
+        $this->persistRaceResult(time(), 201.0, 90000.0, name: 'Ultramarathon');
+        $this->getEntityManager()->flush();
+
+        $races = array_column($this->requestRaceResults($this->Account), null, 'name');
+        $this->assertEqualsWithDelta(227.0 / 400.0, $races['Road mile']['age_grade'], 1e-12);
+        $this->assertSame('Alan Jones / USATF (2025)', $races['Road mile']['age_grade_source']);
+        $this->assertEqualsWithDelta(9.58 / 12.75, $races['Sprint']['age_grade'], 1e-12);
+        $this->assertSame('Runalyze v2.2.0 / WMA', $races['Sprint']['age_grade_source']);
+        $this->assertEqualsWithDelta(440.67 / 600.0, $races['Track 3000']['age_grade'], 1e-12);
+        $this->assertSame('Runalyze v2.2.0 / WMA', $races['Track 3000']['age_grade_source']);
+        $this->assertNull($races['Ultramarathon']['age_grade']);
+        $this->assertNull($races['Ultramarathon']['age_grade_source']);
+    }
+
+    public function testAgeAtRaceUsesTheCalendarYearWhenOnlyBirthYearIsKnown(): void
+    {
+        self::mockTime('2027-01-02 12:00:00 UTC');
+        $this->Account->setGender(Gender::Male)->setBirthyear(1970);
+        $this->persistRaceResult(strtotime('2026-12-30 12:00 UTC'), 10.0, 3600.0);
+
+        $data = $this->requestRaceResults($this->Account);
+        $this->assertCount(1, $data);
+        $this->assertEqualsWithDelta(new MaleTable()->getAgeStandard(56, 10.0) / 3600.0, $data[0]['age_grade'], 1e-12);
     }
 
     public function testRacesWithoutTimeOrDistanceHaveNoAgeGrade(): void

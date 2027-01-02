@@ -113,10 +113,21 @@ class RaceResultController extends AbstractController
         $ageGradeLookup = $this->ageGradeLookup
             ->getLookup() ?: $this->ageGradeLookup
             ->getDefaultLookup();
-        $distances = [0.06, 0.1, 0.2, 0.4, 0.8, 1.0, 1.5, 3.0, 5.0, 10.0, 21.1, 42.2, 50.0];
+        $distances = [0.06, 0.1, 0.2, 0.4, 0.8, 1.0, 1.5, 1.61, 3.0, 5.0, 10.0, 21.1, 42.2, 50.0];
         $distanceTicks = [0.06, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 5.0, 10.0, 21.1, 42.2];
         $ageStandardTimes = array_map($ageGradeLookup->getAgeStandard(...), $distances);
-        $ageStandardVO2max = array_map($danielsGilbertFormula->estimateFromRaceResult(...), $distances, $ageStandardTimes);
+        $ageStandardVO2max = array_map(
+            static fn (float $km, ?float $seconds): ?float => $seconds === null ? null : $danielsGilbertFormula->estimateFromRaceResult($km, $seconds),
+            $distances,
+            $ageStandardTimes
+        );
+        $ageStandardDistances = [];
+        foreach ($distances as $distance) {
+            $source = $ageGradeLookup->getSourceLabel($distance);
+            if ($source !== null) {
+                $ageStandardDistances[$source][] = $distance;
+            }
+        }
         $startTime = $configurationManager->getList($account)->getData()->getStartTime();
         $startYear = (int) gmdate('Y', $startTime);
         $currentYear = (int) AccountLocalDate::fromInstant($account, $clock->now())->format('Y');
@@ -131,6 +142,7 @@ class RaceResultController extends AbstractController
             'years' => $years,
             'mainDistanceTicks' => $distanceTicks,
             'ageStandardTimes' => $ageStandardTimes,
+            'ageStandardDistances' => $ageStandardDistances,
             'ageStandardVO2max' => $ageStandardVO2max,
         ]);
     }

@@ -372,6 +372,14 @@ final class RaceResultControllerTest extends AbstractFixturesAwareWebTestCase
             ],
             json_decode((string) $crawler->filter('[data-runalyze-race-performance]')->attr('data-runalyze-race-performance'), true, flags: JSON_THROW_ON_ERROR)['labels']
         );
+        $data = json_decode((string) $crawler->filter('[data-runalyze-race-performance]')->attr('data-runalyze-race-performance'), true, flags: JSON_THROW_ON_ERROR);
+        $times = array_combine(array_map(static fn (float $km): string => (string) $km, $data['mainDistances']), $data['ageStandardTimes']);
+        $this->assertEqualsWithDelta(205.8, $times['1.5'], 1e-10);
+        $this->assertEqualsWithDelta(227.0, $times['1.61'], 1e-10);
+        $this->assertEqualsWithDelta(1584.0, $times[10], 1e-10);
+        $chart = $crawler->filter('[data-runalyze-race-performance]')->text();
+        $this->assertStringContainsString('Runalyze v2.2.0 / WMA', $chart);
+        $this->assertStringContainsString('Alan Jones / USATF (2025)', $chart);
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-plot]'));
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-pb]'));
         $this->assertCount(1, $crawler->filter('[data-runalyze-race-standard]'));
