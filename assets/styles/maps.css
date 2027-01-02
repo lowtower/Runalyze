@@ -134,6 +134,9 @@ path.leaflet-interactive:focus {
 .leaflet-tooltip-top::before {
     border-top-color: var(--color-base-100);
 }
+.leaflet-tooltip-bottom::before {
+    border-bottom-color: var(--color-base-100);
+}
 .leaflet-tooltip-left::before {
     border-left-color: var(--color-base-100);
 }

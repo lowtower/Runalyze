@@ -182,6 +182,7 @@ test('maps body-value target markings and calendar labels', () => {
     });
     assert.equal(options.series[0].markLine.data[0].yAxis, 75);
     assert.deepEqual(options.series[0].markArea.data, [[{ yAxis: 0 }, { yAxis: 75 }]]);
+    assert.deepEqual(options.series[0].markArea.itemStyle, { color: 'outline', opacity: 0.15 });
     assert.equal(options.xAxis.axisLabel.formatter(0), '01/70');
     assert.equal(options.yAxis[0].minInterval, 2);
     assert.equal(options.yAxis[1].alignTicks, true);

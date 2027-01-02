@@ -18,9 +18,9 @@
         {% if app.request.xmlHttpRequest %}<template data-runalyze-command="reload-content"></template>{% endif %}
     {% endif %}
 
-    <form action="{{ url('tools-backup-json-upload') }}" method="post" enctype="multipart/form-data" class="mt-1 rounded-box border border-base-300 bg-base-100 p-2 sm:px-3">
+    <form action="{{ url('tools-backup-json-upload') }}" method="post" enctype="multipart/form-data" class="mt-1 panel-surface p-2 sm:px-3">
         <div id="backup-import">
-            <div id="upload-container" class="[&.loading]:opacity-50 [&_.error]:mt-1 [&_.error]:font-semibold [&_.error]:text-error"
+            <div id="upload-container" class="[&.loading]:opacity-50 [&_.d-alert-error]:mt-1 [&_.d-alert-error]:font-semibold [&_.d-alert-error]:text-error"
                  data-runalyze-backup-upload
                  data-upload-endpoint="{{ url('tools-backup-json-upload') }}"
                  data-csrf-token="{{ csrf_token('backup-upload') }}"

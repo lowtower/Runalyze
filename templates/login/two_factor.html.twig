@@ -5,7 +5,7 @@
         <fieldset>
             <legend>{% trans %}Two-factor authentication{% endtrans %}</legend>
 
-            <p class="info">{% trans %}Enter the code from your authenticator app or one of your recovery codes.{% endtrans %}</p>
+            <twig:Alert type="info">{% trans %}Enter the code from your authenticator app or one of your recovery codes.{% endtrans %}</twig:Alert>
 
             <div class="flex min-w-0 flex-col gap-1">
                 <label for="auth-code">{% trans %}Code{% endtrans %}</label>
@@ -16,9 +16,9 @@
         </fieldset>
 
         {% if authenticationError == 'code_invalid' %}
-            <p class="error" role="alert">{% trans %}This code is not valid or has already been used.{% endtrans %}</p>
+            <twig:Alert type="error">{% trans %}This code is not valid or has already been used.{% endtrans %}</twig:Alert>
         {% elseif authenticationError %}
-            <p class="error" role="alert">{{ authenticationError|trans(authenticationErrorData, 'security') }}</p>
+            <twig:Alert type="error">{{ authenticationError|trans(authenticationErrorData, 'security') }}</twig:Alert>
         {% endif %}
 
         <div class="flex flex-col gap-3 text-center">

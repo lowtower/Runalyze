@@ -106,7 +106,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         ]);
         $crawler = $this->Client->followRedirect();
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(1, $crawler->filter('p.error'));
+        $this->assertCount(1, $crawler->filter('.d-alert-error'));
 
         $this->Client->submitForm('Confirm', [
             '_password' => self::ADMIN_PASSWORD,
@@ -198,7 +198,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $this->assertStringContainsString('Failed background jobs', $system->filter('.system-health')->text());
         $this->assertStringContainsString('Pending database migrations', $system->filter('.system-health')->text());
         $this->assertStringContainsString('Directories without write access', $system->filter('.system-health')->text());
-        $this->assertCount(1, $system->filter('p.warning:contains("Every host name is accepted")'));
+        $this->assertCount(1, $system->filter('.d-alert-warning:contains("Every host name is accepted")'));
     }
 
     #[TestWith([0, 0])]
@@ -222,7 +222,7 @@ final class AdminControllerTest extends AbstractFixturesAwareWebTestCase
         $system = $this->Client->request('GET', '/admin/system');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount($expectedWarnings, $system->filter('p.warning:contains("The database is not up to date.")'));
+        $this->assertCount($expectedWarnings, $system->filter('.d-alert-warning:contains("The database is not up to date.")'));
         $this->assertSame((string) $pending, trim($system->filter('.system-health dd')->eq(3)->text()));
     }
 

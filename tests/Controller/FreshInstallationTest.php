@@ -55,7 +55,7 @@ final class FreshInstallationTest extends WebTestCase
             $client->request('GET', '/en/register');
 
             self::assertResponseIsSuccessful();
-            self::assertSelectorTextContains('p.error', 'Registrations are currently disabled.');
+            self::assertSelectorTextContains('.d-alert-error', 'Registrations are currently disabled.');
             self::assertSelectorNotExists('input[type="submit"][name="submit"]');
         } finally {
             unlink($setupSecretFile);

@@ -5,9 +5,9 @@
     {{ form_errors(form) }}
     {{ form_row(form.username) }}
 
-    <p class="info">
+    <twig:Alert type="info">
         {% trans %}A link for changing your password will be sent via email.{% endtrans %}
-    </p>
+    </twig:Alert>
 
     <div class="c">
         <input class="d-btn d-btn-primary w-full rounded-full" type="submit" value="{% trans %}Send link{% endtrans %}" name="submit">

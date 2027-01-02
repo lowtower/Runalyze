@@ -1,3 +1,4 @@
+import { createAlert } from './alerts.mjs';
 /*
  * Training
  *
@@ -132,11 +133,7 @@ export function createTraining({ browser, statistics, reloadDataBrowser, reloadC
             (document.getElementById('page') || document.body).prepend(feedback);
         }
 
-        const alert = document.createElement('div');
-        alert.className = 'd-alert d-alert-soft text-[1em] ' + (error ? 'd-alert-error' : 'd-alert-success');
-        alert.setAttribute('role', error ? 'alert' : 'status');
-        alert.textContent = message;
-        feedback.replaceChildren(alert);
+        feedback.replaceChildren(createAlert(document, error ? 'error' : 'success', message));
     }
 
     function submitDeletion(request) {

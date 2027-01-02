@@ -1,5 +1,5 @@
 {% props icon, active = false %}
-{% set color = active ? 'bg-nav-active text-nav-active-content' : 'text-neutral-content hover:bg-white/10' %}
+{% set color = active ? 'bg-nav-active text-nav-active-content' : 'text-neutral-content hover:bg-neutral-hover' %}
 <a {{ attributes.defaults({
     'aria-current': active ? 'page' : null,
     class: 'flex min-h-11 items-center gap-3 pointer-fine:min-h-9 pointer-fine:in-[details]:min-h-8 rounded-field px-4 font-semibold no-underline ' ~ color,

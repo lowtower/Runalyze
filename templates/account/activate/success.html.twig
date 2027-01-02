@@ -1,7 +1,7 @@
 {% extends "account/activate/base.html.twig" %}
 
 {% block messages %}
-    <p class="info">
+    <twig:Alert type="info">
         {% if username|default(null) %}
         {% trans with {'%username%': username} %}Hi %username%{% endtrans %}<br />
         {% endif %}
@@ -12,5 +12,5 @@
         {% endif %}
         <br />
         {% trans %}You can now use Runalyze.{% endtrans %}
-    </p>
+    </twig:Alert>
 {% endblock %}

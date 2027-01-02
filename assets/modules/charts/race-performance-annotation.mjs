@@ -46,7 +46,7 @@ export function drawBestResultAnnotation(parent, { x, y, width, title, label }) 
     });
     append(connector, 'circle', { class: 'connector-dot', cx: 0, cy: 0, r: 3, fill: color });
     const note = append(annotation, 'g', {
-        class: 'annotation-note', fill: color, 'font-size': 11,
+        class: 'annotation-note', fill: 'var(--color-base-content)', 'font-size': 11,
         'text-anchor': layout.anchor
     });
     append(note, 'text', {

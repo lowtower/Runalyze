@@ -1,7 +1,7 @@
 {# Only one group with the same name is open at a time. #}
 {% props label, icon %}
 <details {{ attributes.defaults({name: 'navigation'}) }}>
-    <summary class="flex min-h-11 cursor-pointer pointer-fine:min-h-9 pointer-fine:in-[details_details]:min-h-8 list-none items-center gap-3 rounded-field px-4 font-semibold hover:bg-white/10 [&::-webkit-details-marker]:hidden">
+    <summary class="flex min-h-11 cursor-pointer pointer-fine:min-h-9 pointer-fine:in-[details_details]:min-h-8 list-none items-center gap-3 rounded-field px-4 font-semibold hover:bg-neutral-hover [&::-webkit-details-marker]:hidden">
         <i class="fa fa-fw fa-{{ icon }} shrink-0" aria-hidden="true"></i>
         <span class="navigation-label min-w-0 grow truncate">{{ label }}</span>
         <i class="fa fa-chevron-down text-xs [[open]>summary>&]:rotate-180" aria-hidden="true"></i>

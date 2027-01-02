@@ -104,6 +104,12 @@
     }
 
     text.c {
+        /* Labels remain readable over every gradient opacity. */
+        fill: var(--color-base-content);
+        stroke: var(--color-base-100);
+        stroke-width: 3px;
+        stroke-linejoin: round;
+        paint-order: stroke;
         text-anchor: middle;
         font-size: 10px;
         font-family: inherit;
@@ -195,7 +201,7 @@
         fill: var(--color-chart-2);
     }
     text {
-        fill: var(--color-base-100);
+        fill: var(--color-secondary-content);
         dominant-baseline: central;
         text-anchor: middle;
         font-size: 10px;
@@ -261,16 +267,21 @@
     }
 
     .other-races circle {
-        fill-opacity: .35;
+        fill-opacity: .8;
+        r: 2.8px;
     }
     .age-standards circle {
         fill: var(--color-outline);
     }
     &.with-year-selection .race circle {
-        fill-opacity: .125;
+        fill: var(--color-outline);
+        fill-opacity: 1;
+        r: 2.5px;
     }
     &.with-year-selection .race circle.current-year {
+        fill: var(--color-chart-1);
         fill-opacity: 1;
+        r: 3.5px;
     }
 
     circle:focus-visible {
@@ -291,13 +302,12 @@
 
     path.pb-main-distances {
         stroke: var(--color-chart-1);
-        stroke-opacity: .5;
         fill: none;
     }
 
     path.age-standards {
         stroke: var(--color-outline);
-        stroke-opacity: .5;
+        stroke-dasharray: 4 3;
         fill: none;
     }
 }

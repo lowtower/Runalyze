@@ -159,10 +159,10 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->clock->sleep(1);
         $page = $this->Client->request('GET', '/en/account/delete/' . $hash);
-        $this->assertStringContainsString('The link is wrong or has expired.', $page->filter('p.error')->text());
+        $this->assertStringContainsString('The link is wrong or has expired.', $page->filter('.d-alert-error')->text());
 
         $page = $this->Client->submit($form);
-        $this->assertStringContainsString('The link is wrong or has expired.', $page->filter('p.error')->text());
+        $this->assertStringContainsString('The link is wrong or has expired.', $page->filter('.d-alert-error')->text());
         $this->assertInstanceOf(Account::class, $this->findFresh(Account::class, $accountId));
     }
 
@@ -226,7 +226,7 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
         $this->Client->submitForm('Delete account');
 
         $this->assertStatusCode(200, $this->Client);
-        $this->assertCount(0, $this->Client->getCrawler()->filter('p.warning'));
+        $this->assertCount(0, $this->Client->getCrawler()->filter('.d-alert-warning'));
         foreach ($own as $file) {
             $this->assertFileDoesNotExist($this->dataDirectory . '/' . $file);
         }
@@ -256,8 +256,8 @@ final class AccountControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $page = $this->Client->getCrawler();
-        $this->assertStringContainsString('Your account has been deleted.', $page->filter('p.info')->text());
-        $this->assertStringContainsString('Some of your files could not be removed.', $page->filter('p.warning')->text());
+        $this->assertStringContainsString('Your account has been deleted.', $page->filter('.d-alert-info')->text());
+        $this->assertStringContainsString('Some of your files could not be removed.', $page->filter('.d-alert-warning')->text());
         $this->assertStringNotContainsString('/secret/path', $page->html());
         $this->assertNull($this->findFresh(Account::class, $id));
         $this->assertNull(self::getContainer()->get('security.token_storage')->getToken());

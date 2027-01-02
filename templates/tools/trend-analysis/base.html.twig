@@ -5,7 +5,7 @@
 {% block tool_content %}
     {{ include('tools/analysis_form.html.twig', {form_id: 'trend-analysis-form', form_attribute: 'data-runalyze-trend'}) }}
 
-    <div id="trend-analysis-plot" role="status" class="mt-2 rounded-box border border-base-300 bg-base-100 p-2 empty:hidden" data-runalyze-trend-result
+    <div id="trend-analysis-plot" role="status" class="mt-2 panel-surface p-2 empty:hidden" data-runalyze-trend-result
          data-empty="{{ 'No results.'|trans }}"
          data-plot-error="{{ 'There was a problem.'|trans }} ({{ 'Plotting failed'|trans }})"
          data-request-error="{{ 'There was a problem.'|trans }} ({{ 'Request failed'|trans }})"
