@@ -347,11 +347,12 @@ These steps replace the database and all files in `data`. On a new server, prepa
 
    If you use a custom `FIT_DECODER_PATH`, install the rebuilt executable at that path.
 
-4. If the backup was created during an update, remove `MAINTENANCE=true` from `.env.local`. Clear the cache and restart the cron jobs and Apache.
+4. If the backup was created during an update, remove `MAINTENANCE=true` from `.env.local`. Clear the cache, install the cron file of the restored revision and start Apache. The paused file can belong to a newer revision, whose commands the restored code does not know.
 
    ```sh
    sudo -u www-data php bin/console cache:clear &&
-   sudo mv /root/runalyze.cron /etc/cron.d/runalyze &&
+   sudo cp deploy/lamp/crontab /etc/cron.d/runalyze &&
+   sudo rm /root/runalyze.cron &&
    sudo systemctl start apache2
    ```
 
@@ -424,6 +425,8 @@ sudo git checkout "$release" -- deploy/lamp/backup.sh
    sudo cp deploy/lamp/crontab /etc/cron.d/runalyze &&
    sudo rm /root/runalyze.cron
    ```
+
+5. Run the database cleanup tasks which [Updating](wiki/Updating.md) lists for the changes between the two revisions. Without them, new statistics stay empty for existing activities.
 
 `ttbincnv` is no longer part of the repository. To keep importing `*.ttbin` files, build it as described under [TomTom files](#tomtom-files) and remove an old `TTBIN_PATH` from `.env.local`.
 
