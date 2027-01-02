@@ -2,6 +2,7 @@ import * as d3 from '../../modules/charts/d3-runtime.mjs';
 import { secondsToString } from '../../modules/common.mjs';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../modules/charts/climb-profile.mjs';
 import { createD3Plot } from '../../modules/charts/d3-plot.mjs';
+import { createClimbUnitSystem } from '../../modules/charts/climb-units.mjs';
 import { calculateClimbScore } from '../../modules/charts/climb-score.mjs';
 
 const plotHeight = 200;
@@ -10,7 +11,8 @@ function plotWidth(element) {
     return Math.max(element.clientWidth, 280) || 690;
 }
 
-export function renderClimbScore(stream, unitSystem, errorMessage, root = document) {
+export function renderClimbScore(stream, units, errorMessage, root = document) {
+    const unitSystem = createClimbUnitSystem(units);
     const plotElement = root.querySelector('[id="hill-score-elevation-plot"]');
     const showError = element => {
         const message = document.createElement('p');

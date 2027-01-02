@@ -42,7 +42,7 @@ export function createLeaflet({ leaflet, config, browser }) {
         object.on('baselayerchange', event => {
             if (defaultLayer !== event.name) {
                 self.setDefaultLayer(event.name);
-                config.setLeafletLayer(event.name);
+                config?.setLeafletLayer(event.name);
             }
         });
     }

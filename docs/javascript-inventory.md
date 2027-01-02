@@ -739,7 +739,8 @@ dynamic imports. The limits leave a small margin for build variation.
 
 | Entry | Current raw | Raw limit | Current gzip | gzip limit |
 | --- | ---: | ---: | ---: | ---: |
-| runtime-full | 54727 | 55000 | 17972 | 18500 |
+| runtime-full | 52352 | 55000 | 17505 | 18500 |
+| widget | 4581 | 4800 | 2221 | 2400 |
 | registration | 1101 | 1200 | 536 | 600 |
 
 If an entry grows beyond its limit, check the import graph and document the
@@ -801,3 +802,28 @@ document-wide chart queries and 102 reads of the second specification on
 With Node 22.23.5 and gzip level 6, the full entry grows by 137 raw bytes
 (56 gzip) and the lazy renderer shrinks by 246 raw bytes (23 gzip).
 The initial request count and budget limits stay unchanged.
+
+## Embedded activity widgets
+
+The shared controller decides whether the visitor may see the route.
+Without one, the iframe renders the overview and links without application
+scripts, module preloads or map settings. With a route, the widget entry
+reads the localized fullscreen label and layer keys, then uses the existing
+viewport loader. Only the application passes a preference writer to Leaflet.
+
+Compared with `92eeb8bf` using Node 22.23.5 and gzip level 6, the following
+totals include static dependencies and, for the last row, the map import.
+They exclude tiles, stylesheets and site-specific analytics.
+
+| JavaScript | Before, raw | After, raw | Before, gzip | After, gzip |
+| --- | ---: | ---: | ---: | ---: |
+| Full entry with static imports | 54727 | 52352 | 17972 | 17505 |
+| Widget without a route | 54727 | 0 | 17972 | 0 |
+| Widget before map approaches viewport | 54727 | 4581 | 17972 | 2221 |
+| Widget with map loaded | 213778 | 165409 | 64454 | 49768 |
+
+The full entry now requests two JavaScript files instead of one. Both
+entries share the options and loader chunk. Climb unit formatting moves
+to the lazy climb renderer so the full entry no longer needs chart
+formatters at startup. A widget with a loaded map requests five JavaScript
+files instead of two.

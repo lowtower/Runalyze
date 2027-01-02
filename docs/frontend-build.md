@@ -1,8 +1,8 @@
 # Frontend build and committed assets
 
-Vite is the only production frontend build pipeline. Symfony Reprise integrates the generated assets into Twig. The production entrypoints are `runtime-full` (application JavaScript), `registration` (password reveal and time zone detection), and `ui` (application styles). Keep chart renderers lazily loaded.
+Vite is the only production frontend build pipeline. Symfony Reprise integrates the generated assets into Twig. The production entrypoints are `runtime-full` (application JavaScript), `registration` (password reveal and time zone detection), `widget` (embedded activity maps), and `ui` (application styles). Keep chart renderers lazily loaded.
 
-Public account pages use no application scripts by default. Only the registration form loads `registration`. Shared activities and athlete statistics keep `runtime-full` for maps and charts.
+Public account pages use no application scripts by default. Only the registration form loads `registration`. Shared activities and athlete statistics keep `runtime-full` for maps and charts. Embedded activity widgets skip application scripts entirely unless the server includes a visible route. Only then does `widget` load Leaflet near the viewport.
 
 See the [JavaScript inventory](javascript-inventory.md) for chunk sizes, imports and browser dependencies.
 
