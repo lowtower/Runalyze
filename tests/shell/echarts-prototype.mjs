@@ -776,13 +776,11 @@ async function checkRacePerformance() {
 }
 
 try {
+    equal(typeof window.Runalyze, 'undefined');
     equal(typeof window.RunalyzePlot, 'undefined');
     equal(typeof window.jQuery, 'undefined');
     equal(typeof window.$, 'undefined');
-    equal(typeof window.Runalyze.createFlot, 'undefined');
     equal(typeof window.d3, 'undefined');
-    equal(typeof window.Runalyze.ClimbScoreView, 'undefined');
-    equal(typeof window.Runalyze.RacePerformanceChartView, 'undefined');
     checkNativeAnnotation();
     await checkRacePerformance();
     checkAnalysisCharts();

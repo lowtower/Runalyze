@@ -62,6 +62,6 @@ export function registerMultiEditorLifecycle(fragmentLoader) {
         }
     };
 
-    document.addEventListener('runalyze:before-load-hooks', initialize);
     initialize();
+    return initialize;
 }

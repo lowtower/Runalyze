@@ -30,6 +30,7 @@ export default defineConfig({
         ].some(directory => resolve(filePath).startsWith(directory + sep)) ? false : undefined,
         license: { fileName: 'third-party-licenses.json' },
         rolldownOptions: {
+            preserveEntrySignatures: 'allow-extension',
             output: {
                 postBanner: '/* Third-party licenses: ./third-party-licenses.json; additional notices: ./third-party-notices.json */',
             },

@@ -1,8 +1,11 @@
 export function registerPageBootstrap({ runalyze, document }) {
     function initialize() {
-        if (document.querySelector('[data-runalyze-bootstrap]') && !runalyze.isReady()) {
+        const marker = document.querySelector('[data-runalyze-bootstrap]');
+        if (!marker) return;
+        if (!runalyze.isReady()) {
             runalyze.init();
         }
+        marker.dataset.runalyzeReady = 'true';
     }
 
     if (document.readyState === 'complete') {

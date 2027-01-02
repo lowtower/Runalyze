@@ -120,8 +120,8 @@ export function registerActivityFormLifecycle() {
         }
     };
 
-    document.addEventListener('runalyze:before-load-hooks', initialize);
     initialize();
+    return initialize;
 }
 
 export function registerActivityFieldsetControls(root = document) {
