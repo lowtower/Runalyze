@@ -60,6 +60,46 @@ const chartSpec = JSON.stringify({ xAxis: {}, yAxes: [{}], series: [{ name: 'Dis
 const chartMarkup = `<div style="height:240px" data-runalyze-chart='${chartSpec}'></div>`;
 const mapMarkup = '<div id="route" style="height:240px" data-runalyze-map="{}"></div>';
 
+test('chart mutations stay local and preserve charts moved within the page', async ({ page }) => {
+    await openFixture(page, '<section>' + chartMarkup + '</section>' + chartMarkup);
+    await expect(page.locator('[data-runalyze-chart] canvas')).toHaveCount(2);
+
+    const counts = await page.evaluate(async () => {
+        const attribute = 'data-runalyze-chart';
+        const selector = '[' + attribute + ']';
+        const [chart, peer] = document.querySelectorAll(selector);
+        const canvas = chart.querySelector('canvas');
+        const section = chart.parentElement;
+        const query = document.querySelectorAll.bind(document);
+        const read = peer.getAttribute.bind(peer);
+        let scans = 0;
+        let peerReads = 0;
+        document.querySelectorAll = value => {
+            if (value === selector) scans++;
+            return query(value);
+        };
+        peer.getAttribute = name => {
+            if (name === attribute) peerReads++;
+            return read(name);
+        };
+
+        for (let i = 0; i < 100; i++) {
+            chart.setAttribute(attribute, chart.dataset.runalyzeChart);
+            await Promise.resolve();
+        }
+        document.body.append(section);
+        await Promise.resolve();
+        const preserved = chart.querySelector('canvas') === canvas;
+        section.remove();
+        await Promise.resolve();
+        const disposed = !chart.querySelector('canvas');
+        document.body.append(section);
+        return { scans, peerReads, preserved, disposed };
+    });
+    expect(counts).toEqual({ scans: 0, peerReads: 0, preserved: true, disposed: true });
+    await expect(page.locator('section canvas')).toBeVisible();
+});
+
 function observeFeatureRequests(page) {
     const requests = [];
     page.on('request', request => {
