@@ -166,6 +166,32 @@ test('a failed activity editor module leaves native fields and continuation usab
     expect(await page.evaluate(() => typeof fixtureApp.ActivityForm)).toBe('undefined');
 });
 
+test('the first chart fragment loads the renderer once and later charts reuse it', async ({ page }) => {
+    const requests = [];
+    page.on('request', request => {
+        if (/\/build\/renderer-[^/]+\.js$/.test(request.url())) {
+            requests.push(request.url());
+        }
+    });
+    await openFixture(page);
+    expect(requests).toEqual([]);
+
+    const appendChart = () => page.evaluate(() => {
+        const chart = document.createElement('div');
+        chart.style.height = '300px';
+        chart.dataset.runalyzeChart = JSON.stringify({
+            xAxis: {}, yAxes: [{}], series: [{ name: 'Distance', data: [[1, 2], [2, 4]] }]
+        });
+        document.querySelector('#main').append(chart);
+    });
+    const canvases = page.locator('[data-runalyze-chart] canvas');
+    await appendChart();
+    await expect(canvases.first()).toBeVisible();
+    await appendChart();
+    await expect(canvases).toHaveCount(2);
+    expect(requests).toHaveLength(1);
+});
+
 test('a failed chart renderer shows an error on current and later charts until reload', async ({ page }) => {
     const requests = [];
     let fail = true;

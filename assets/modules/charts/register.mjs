@@ -1,9 +1,6 @@
 import { registerAnalysisForms } from './analysis-form.mjs';
 import { registerRacePerformanceLifecycle } from './race-performance-lifecycle.mjs';
 import { registerClimbScoreLifecycle } from './climb-score-lifecycle.mjs';
-import { createChartLifecycle } from './lifecycle.mjs';
-import { createChartRegistry } from './registry.mjs';
-import { connectChartControls } from './controls.mjs';
 
 export function selectChartTab(button) {
     const group = button.closest('[data-runalyze-chart-group]');
@@ -68,14 +65,8 @@ export function registerChartLifecycle(getLeaflet) {
             return;
         }
 
-        loading ??= import('./renderer.mjs').then(({ createChart }) => {
-            const registry = createChartRegistry({
-                createChart,
-                connectControls: (element, chart, specification) => connectChartControls(element, chart, specification, { getLeaflet })
-            });
-            createChartLifecycle({ registry }).start();
-            // A canvas does not follow the theme by itself.
-            matchMedia('(prefers-color-scheme: dark)').addEventListener('change', registry.recolor);
+        loading ??= import('./renderer.mjs').then(({ startChartLifecycle }) => {
+            startChartLifecycle(getLeaflet);
             observer.disconnect();
         }).catch(error => {
             failed = true;
