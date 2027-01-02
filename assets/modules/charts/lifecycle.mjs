@@ -1,6 +1,7 @@
+import { observeElements } from '../observe-elements.mjs';
 import { clearChartError, reportChartError } from './error.mjs';
 
-const selector = '[data-runalyze-chart]';
+const attribute = 'data-runalyze-chart';
 
 export function createChartLifecycle({
     registry,
@@ -10,67 +11,41 @@ export function createChartLifecycle({
 }) {
     const mounted = new Map();
 
-    function scan() {
-        registry.prune();
+    let observer;
 
-        for (const element of mounted.keys()) {
-            if (!root.contains(element) || !element.hasAttribute('data-runalyze-chart')) {
-                registry.remove(element);
-                clearChartError(element);
-                mounted.delete(element);
-            }
-        }
+    function update(element) {
+        const serialized = root.contains(element) ? element.getAttribute(attribute) : null;
+        if (mounted.get(element) === serialized) return;
 
-        for (const element of root.querySelectorAll(selector)) {
-            const serialized = element.getAttribute('data-runalyze-chart');
-            if (mounted.get(element) === serialized) {
-                continue;
-            }
-
+        if (mounted.delete(element)) {
             registry.remove(element);
             clearChartError(element);
-            mounted.set(element, serialized);
+        }
+        if (serialized === null) return;
 
-            try {
-                registry.mount(element, JSON.parse(serialized));
-            } catch (error) {
-                onError(error, element);
-            }
+        mounted.set(element, serialized);
+        try {
+            registry.mount(element, JSON.parse(serialized));
+        } catch (error) {
+            onError(error, element);
         }
     }
 
-    function containsChart(node) {
-        return node.nodeType === 1 && (node.matches(selector) || node.querySelector(selector) !== null);
-    }
-
-    const observer = new MutationObserverClass(records => {
-        for (const record of records) {
-            if (record.type === 'attributes') {
-                scan();
-                return;
-            }
-
-            for (const node of [...record.addedNodes, ...record.removedNodes]) {
-                if (containsChart(node)) {
-                    scan();
-                    return;
-                }
-            }
+    function scan() {
+        for (const element of mounted.keys()) {
+            if (!root.contains(element) || !element.hasAttribute(attribute)) update(element);
         }
-    });
+        root.querySelectorAll('[' + attribute + ']').forEach(update);
+    }
 
     function start() {
-        observer.observe(root, {
-            subtree: true,
-            childList: true,
-            attributes: true,
-            attributeFilter: ['data-runalyze-chart']
-        });
+        observer ??= observeElements(root, attribute, update, MutationObserverClass);
         scan();
     }
 
     function stop() {
-        observer.disconnect();
+        observer?.disconnect();
+        observer = undefined;
         registry.clear();
         for (const element of mounted.keys()) {
             clearChartError(element);
