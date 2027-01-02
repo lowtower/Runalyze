@@ -80,6 +80,11 @@ final class FitActivity extends AbstractSingleParser
     private ?int $RecoveryTimeFallback = null;
 
     /**
+     * @var float|null VO2max after the activity from undocumented message 140
+     */
+    private ?float $VO2maxAfterActivity = null;
+
+    /**
      * @var array<string, array{string, float|int}>
      */
     private array $DeveloperFieldMappingForRecord = [
@@ -241,6 +246,10 @@ final class FitActivity extends AbstractSingleParser
 
         if ($this->Container->FitDetails->RecoveryTime === null && $this->RecoveryTimeFallback !== null) {
             $this->Container->FitDetails->RecoveryTime = $this->RecoveryTimeFallback;
+        }
+
+        if ($this->VO2maxAfterActivity !== null) {
+            $this->Container->FitDetails->VO2maxEstimate = $this->VO2maxAfterActivity;
         }
 
         if (array_any($this->Container->ContinuousData->Altitude, static fn (float|int|null $altitude): bool => $altitude !== null)) {
@@ -816,7 +825,7 @@ final class FitActivity extends AbstractSingleParser
     private function readUndocumentedUserData(): void
     {
         if (isset($this->Values['unknown0']) && $this->Container->FitDetails->VO2maxEstimate == 0.0) {
-            // TSC: used on fenix6
+            // VO2max before the activity, used if the file has no value from after the activity
             $this->Container->FitDetails->VO2maxEstimate = round($this->integer('unknown0', 1) * 3.5 / 1024, 2);
         }
     }
@@ -829,6 +838,10 @@ final class FitActivity extends AbstractSingleParser
                 $this->Container->FitDetails->PerformanceCondition = $this->Container->FitDetails->HrvAnalysis;
                 $this->Container->FitDetails->HrvAnalysis = null;
             }
+        }
+
+        if (isset($this->Values['unknown7']) && $this->integer('unknown7', 1) > 0) {
+            $this->VO2maxAfterActivity = round($this->integer('unknown7', 1) * 3.5 / 65536, 2);
         }
 
         if (isset($this->Values['recovery_time'])) {

@@ -475,7 +475,7 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertEquals(819, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(2.029, $this->Container->ActivityData->Distance, 0.001);
 
-        $this->assertEqualsWithDelta(40.62, $this->Container->FitDetails->VO2maxEstimate, PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(40.58, $this->Container->FitDetails->VO2maxEstimate, PHP_FLOAT_EPSILON);
         $this->assertSame(1307, $this->Container->FitDetails->RecoveryTime);
         $this->assertEqualsWithDelta(3.2, $this->Container->FitDetails->TrainingEffect, PHP_FLOAT_EPSILON);
         $this->assertSame(100, $this->Container->FitDetails->PerformanceCondition);
@@ -899,6 +899,24 @@ final class FitTest extends AbstractActivityParserTestCase
         yield 'numeric device identifier' => ['3113=3113'];
     }
 
+    #[TestWith(['fit/with-new-dynamics.fit', 48.09])]
+    #[TestWith(['fit/FR265-with-self-evaluation.fit', 47.01])]
+    public function testVO2maxIsTheValueAfterTheActivity(string $file, float $expected): void
+    {
+        $this->convertAndParse($file);
+
+        $this->assertSame($expected, $this->Container->FitDetails->VO2maxEstimate);
+    }
+
+    #[TestWith(['fit/time-jump.fit', 50.67])]
+    #[TestWith(['fit/with-power.fit', 47.64])]
+    public function testVO2maxBeforeTheActivityIsUsedWithoutNewValue(string $file, float $expected): void
+    {
+        $this->convertAndParse($file);
+
+        $this->assertSame($expected, $this->Container->FitDetails->VO2maxEstimate);
+    }
+
     public function testPerformanceConditionFromGarminForerunner735XT(): void
     {
         $this->convertAndParse('fit/FR735XT-with-performance-condition.fit');
@@ -906,7 +924,7 @@ final class FitTest extends AbstractActivityParserTestCase
         $this->assertEquals(2671, $this->Container->ActivityData->Duration);
         $this->assertEqualsWithDelta(10.194, $this->Container->ActivityData->Distance, 0.001);
 
-        $this->assertEqualsWithDelta(64.02, $this->Container->FitDetails->VO2maxEstimate, PHP_FLOAT_EPSILON);
+        $this->assertEqualsWithDelta(63.59, $this->Container->FitDetails->VO2maxEstimate, PHP_FLOAT_EPSILON);
         $this->assertSame(1842, $this->Container->FitDetails->RecoveryTime);
         $this->assertEqualsWithDelta(3.6, $this->Container->FitDetails->TrainingEffect, PHP_FLOAT_EPSILON);
         $this->assertSame(107, $this->Container->FitDetails->PerformanceCondition);

@@ -38,6 +38,7 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 
 #### Fixed
 
+- The VO2max of Garmin devices is the value after the activity, as in Garmin Connect, not the value before it. Activities that are already imported keep their value until they are imported again.
 - Arrows of VO2max values that do not count and locked delete buttons are easier to see in the light theme.
 - All routes of a day are visible in the week of the overview, in the dark theme, too.
 - The weight chart shows the area up to the desired weight in the light theme, too.
