@@ -127,7 +127,7 @@ final readonly class PaceChartFactory
 
                 $series[] = [
                     'name' => $this->translator->trans('Grade adjusted pace') . ' (beta)',
-                    'color' => ChartColor::Purple,
+                    'color' => ChartColor::Berry,
                     'smooth' => $smooth,
                     'visible' => false,
                     'data' => $this->calculatedPoints($context, $trackdata, $gap, $unit),

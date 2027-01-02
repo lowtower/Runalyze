@@ -44,7 +44,7 @@ The contrast applies to the text on the color, or for text, borders and chart co
 | First series | `chart-1` | `#2247D1` | 7.3 : 1 | `#5B82F5` | 4.8 : 1 |
 | Second series | `chart-2` | `#E0552F` | 3.8 : 1 | `#E8663F` | 5.1 : 1 |
 | Third series | `chart-3` | `#0695A6` | 3.6 : 1 | `#17B0BE` | 6.4 : 1 |
-| Fourth series | `chart-4` | `#813FAA` | 6.5 : 1 | `#A655D0` | 3.9 : 1 |
+| Fourth series | `chart-4` | `#8A1F66` | 8.5 : 1 | `#B9549B` | 3.9 : 1 |
 | Zone 1 | `zone-1` | `#C2D4FD` | | `#1F3FB8` | |
 | Zone 2 | `zone-2` | `#99B8FD` | | `#3E6AEE` | |
 | Zone 3 | `zone-3` | `#6E96FB` | | `#6E96FB` | |
@@ -71,11 +71,13 @@ Most blues come from one scale. The gaps in the numbers are shades of the first 
 - Use the names of the theme, never fixed values: `bg-primary`, `text-muted` or `border-outline` in templates, `var(--color-primary)` in stylesheets and `ChartColor` in PHP.
 - Put text on a colored area only in the matching `-content` color. Both themes then keep the contrast.
 - Text needs a contrast of at least 4.5 : 1. Borders of controls and chart series need 3 : 1.
-- Use as few colors as possible. Coral (`secondary`) marks only what should stand out at once, such as the upload or the current month.
+- Use as few colors as possible. Coral (`secondary`) marks only what should stand out at once, such as the upload or the current month. Its contrast on light cards is only 2.6 : 1, so use it for areas with `secondary-content` on them, never for text or thin lines on a card. Where it stands for a value, such as in the monthly bars, show the number too.
 - Status colors stand only for a status. Add an icon, a sign or a text, because not everybody can tell the colors apart.
 - Separate areas with `base-200` and `base-300`. `outline` is for borders of controls, which have to be visible, and for lines that step back in sketches and charts.
 - Mark what is selected or hovered in a chart in blue, not in coral or orange.
 - Use `chart-1` to `chart-4` for series in this order where no meaning is given, and `zone-1` to `zone-5` for levels of intensity from low to high. The zones have no contrast of their own, so label them.
+- The chart colors differ for people with red-green color blindness, too. Check this when one of them changes.
+- Transparent icons keep a contrast of at least 3 : 1. An opacity of 75 % is enough to make them step back.
 
 ## Changing a color
 
