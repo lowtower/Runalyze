@@ -93,3 +93,11 @@ observer.observe(result, {childList: true, subtree: true, characterData: true});
 report();
 </script>""", encoding="utf-8")
     return run_browser_fixture(browser, directory, label, env=env)
+
+
+def application_script(url):
+    """Expose the entry module to the fixture and its iframe checks."""
+    return (
+        f'<script type="module">import {{ application }} from {json.dumps(url)};'
+        'window.fixtureApp = application;</script>'
+    )

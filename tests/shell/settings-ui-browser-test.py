@@ -4,7 +4,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from stylesheet_browser_fixture import run_dom_result_fixture
+from stylesheet_browser_fixture import application_script, run_dom_result_fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -52,9 +52,9 @@ try {
     const markup = document.querySelector('#SportForm').outerHTML;
     equal([...new FormData(document.querySelector('#SportForm form')).keys()].every(key => !key.includes('__name__')), true);
     initialize();
-    equal(typeof Runalyze.Sport, 'undefined');
-    equal(typeof Runalyze.Tablesorter, 'undefined');
-    equal(typeof Runalyze.Options, 'undefined');
+    equal(typeof fixtureApp.Sport, 'undefined');
+    equal(typeof fixtureApp.Tablesorter, 'undefined');
+    equal(typeof fixtureApp.Options, 'undefined');
     const requests = [];
     const originalFetch = window.fetch;
     window.fetch = async url => {
@@ -98,8 +98,8 @@ try {
     initialize();
     query('.zonebound-add').click();
     equal(rows().length, 2);
-    equal(typeof Runalyze.Sport, 'undefined');
-    equal(typeof Runalyze.Tablesorter, 'undefined');
+    equal(typeof fixtureApp.Sport, 'undefined');
+    equal(typeof fixtureApp.Tablesorter, 'undefined');
     equal(typeof window.L, 'undefined');
     equal(typeof window.jQuery, 'undefined');
     equal(typeof window.$, 'undefined');
@@ -115,11 +115,11 @@ def run(browser):
     scripts = manifest["entryPoints"]["runtime-full"]["js"]
     assert scripts
     tags = "".join(
-        f'<script type="module" src="/{path.lstrip("/")}"></script>'
+        application_script(f'/{path.lstrip("/")}')
         for path in scripts
     )
     setup = """
-const initialize = () => Runalyze.isReady() ? Runalyze.reinit() : Runalyze.init();
+const initialize = () => fixtureApp.isReady() ? fixtureApp.reinit() : fixtureApp.init();
 """
     with tempfile.TemporaryDirectory() as temp:
         directory = Path(temp)
