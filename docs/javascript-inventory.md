@@ -707,3 +707,40 @@ using Node 22.23.5 (gzip 6, Brotli 5):
 The initial runtime shrinks by 23,883 bytes (25.1%) raw, 7,137 gzip and
 6,874 Brotli. No initial request is added. The stylesheet grows by 30 raw
 bytes for the responsive timestamp width.
+
+## Load chart controls and options with ECharts
+
+The authenticated layout and shared activity pages use the full entry.
+Notifications and other pages without a chart need no ECharts options,
+chart controls or chart registry. Activity plots, shared athlete plots and
+statistics panels can introduce a chart on the first page or in a fragment.
+The existing observer starts the renderer once when a chart is present.
+The renderer then owns chart updates, disposal, theme changes and toolbar
+actions. The climb score view still uses the shared value formatter.
+Analysis forms can prepare boxplot data without importing renderer options.
+
+Compared with develop `0f004d82` using Node 22.23.5 (gzip 6, Brotli 5):
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 71270 | 23777 | 22597 |
+| runtime-full (after) | 53783 | 17647 | 16908 |
+| renderer (before) | 632899 | 209321 | 196791 |
+| renderer (after) | 650442 | 215596 | 202589 |
+
+Pages without ECharts save 17,487 raw bytes (6,130 gzip). Pages that use
+both chunks pay 56 additional raw bytes (145 gzip). The request count is
+unchanged. These are build sizes. Actual transfers depend on caching and
+server compression.
+
+The production build checks the following initial JavaScript limits, including
+the clean build in CI. It counts each static import once per entry and excludes
+dynamic imports. The limits leave a small margin for build variation.
+
+| Entry | Current raw | Raw limit | Current gzip | gzip limit |
+| --- | ---: | ---: | ---: | ---: |
+| runtime-full | 53783 | 55000 | 17647 | 18500 |
+| registration | 1101 | 1200 | 536 | 600 |
+
+If an entry grows beyond its limit, check the import graph and document the
+page impact before changing the limit in `vite.config.mts`.
