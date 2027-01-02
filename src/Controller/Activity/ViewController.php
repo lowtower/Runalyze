@@ -348,7 +348,8 @@ class ViewController extends AbstractController
         int $id,
         ClimbScoreAnalysis $analysis,
         StepwiseElevationProfileFixer $profileFixer,
-        #[CurrentUser] ?Account $account = null
+        #[CurrentUser]
+        ?Account $account = null
     ): Response {
         $activity = $this->getTraining($id);
 
