@@ -15,7 +15,8 @@ import { createStatistics } from '../../assets/modules/statistics.mjs';
 import { createDataBrowser } from '../../assets/modules/databrowser.mjs';
 import { createHookRegistry } from '../../assets/modules/hook-registry.mjs';
 import { registerPageBootstrap } from '../../assets/modules/page-bootstrap.mjs';
-import { createReloadOrchestrator, redirectToLogin, registerLoginRedirect } from '../../assets/modules/reload-orchestrator.mjs';
+import { createReloadOrchestrator } from '../../assets/modules/reload-orchestrator.mjs';
+import { redirectToLogin } from '../../assets/modules/login-redirect.mjs';
 
 function checkDates(api) {
     assert.equal(api.parseDate('2025-02-13').getFullYear(), 2025);
@@ -380,9 +381,8 @@ test('map lifecycle preserves bounds ordering and initializes each replacement o
     assert.deepEqual([...observer.observed], [second]);
 });
 
-test('AJAX login redirect accepts a localized same-origin path exactly once', () => {
+test('login redirect accepts a localized same-origin path exactly once', () => {
     const calls = [];
-    let complete;
     const browser = {
         document: {},
         location: {
@@ -391,31 +391,15 @@ test('AJAX login redirect accepts a localized same-origin path exactly once', ()
             assign: url => calls.push(url)
         }
     };
-    const $ = target => {
-        assert.equal(target, browser.document);
-        return {
-            on: (event, handler) => {
-                assert.equal(event, 'ajaxComplete.runalyzeLoginRedirect');
-                complete = handler;
-            }
-        };
-    };
-    registerLoginRedirect({ $, browser });
-    const finish = path => complete({}, {
-        getResponseHeader: name => {
-            assert.equal(name, 'X-Runalyze-Login-Url');
-            return path;
-        }
-    });
     for (const path of [null, '', 'javascript:alert(1)', '//evil.test/en/login',
         '/\\evil.test/en/login', '/\tevil.test/en/login', 'https://evil.test/en/login',
         'https://example.test/en/login', '/dashboard', '/en/login?next=evil', '/en/login#hash']) {
-        finish(path);
+        assert.equal(redirectToLogin(browser, path), false);
         assert.deepEqual(calls, [], String(path));
     }
     assert.equal(redirectToLogin(browser, '//evil.test/en/login'), false);
     assert.equal(redirectToLogin(browser, '/runalyze/de/login'), true);
-    finish('/runalyze/en/login');
+    assert.equal(redirectToLogin(browser, '/runalyze/en/login'), true);
     assert.deepEqual(calls, ['https://example.test/runalyze/de/login']);
 });
 
@@ -550,7 +534,6 @@ test('progress tracks same-origin requests but not notification polling or the p
 function requestFixture() {
     const indicator = { hidden: true };
     const timers = new Map();
-    const handlers = new Map();
     const requests = [];
     const redirects = [];
     let next = 0;
@@ -572,34 +555,22 @@ function requestFixture() {
         }
     };
     document.defaultView = browser;
-    const jqueryDocument = {
-        on(name, callback) {
-            handlers.set(name, callback);
-            return this;
-        }
-    };
-    registerRequestProgress({$: () => jqueryDocument, document});
+    registerRequestProgress({document});
+    registerRequestProgress({document});
     return {
         browser, requests, timers, indicator, redirects,
         show() {
             const [id, callback] = [...timers.entries()][0];
             timers.delete(id);
             callback();
-        },
-        legacyBegin(xhr, url) {
-            handlers.get('ajaxSend.requestProgress')(null, xhr, {url});
-        },
-        legacyEnd(xhr) {
-            handlers.get('ajaxComplete.requestProgress')(null, xhr);
         }
     };
 }
 
-test('native JSON requests share progress with legacy requests until the body is read', async () => {
+test('concurrent native requests share progress until the body is read', async () => {
     const f = requestFixture();
-    const xhr = {};
     const native = requestJson(f.browser, '_internal/service/weather?date=2025-2-13T10:0');
-    f.legacyBegin(xhr, 'plugin/1');
+    const other = requestText(f.browser, 'plugin/1');
     assert.equal(f.timers.size, 1);
     f.show();
     assert.equal(f.indicator.hidden, false);
@@ -613,7 +584,8 @@ test('native JSON requests share progress with legacy requests until the body is
         json: () => new Promise(resolve => { resolveBody = resolve; })
     });
     await Promise.resolve();
-    f.legacyEnd(xhr);
+    f.requests[1].resolve(new Response('Panel'));
+    assert.equal(await other, 'Panel');
     assert.equal(f.indicator.hidden, false);
     resolveBody({temperature: 19});
     assert.deepEqual(await native, {temperature: 19});
@@ -629,24 +601,38 @@ test('native JSON request progress releases on cancellation, HTTP errors and mal
     await assert.rejects(aborted, {name: 'AbortError'});
     assert.equal(f.indicator.hidden, true);
 
-    const legacy = {};
-    f.legacyBegin(legacy, 'plugin/1');
+    const other = requestText(f.browser, 'plugin/1');
     const failing = requestJson(f.browser, 'activity/1/route-name', {
         method: 'POST', body: new URLSearchParams({_token: 'token', notes: 'A & B'})
     });
     f.show();
-    assert.equal(f.requests[1].options.body.get('_token'), 'token');
-    assert.equal(f.requests[1].options.body.get('notes'), 'A & B');
-    f.requests[1].resolve(new Response('Denied', {status: 403}));
+    assert.equal(f.requests[2].options.body.get('_token'), 'token');
+    assert.equal(f.requests[2].options.body.get('notes'), 'A & B');
+    f.requests[2].resolve(new Response('Denied', {status: 403}));
     await assert.rejects(failing, /403/);
     assert.equal(f.indicator.hidden, false);
-    f.legacyEnd(legacy);
+    f.requests[1].resolve(new Response('Panel'));
+    await other;
     assert.equal(f.indicator.hidden, true);
 
     const malformed = requestJson(f.browser, 'activity/1/route-name');
     f.show();
-    f.requests[2].resolve(new Response('Not JSON'));
+    f.requests[3].resolve(new Response('Not JSON'));
     await assert.rejects(malformed, SyntaxError);
+    assert.equal(f.indicator.hidden, true);
+});
+
+test('aborting one native request does not hide progress while another request is pending', async () => {
+    const f = requestFixture();
+    const controller = new AbortController();
+    const aborted = requestJson(f.browser, 'activity/42', {signal: controller.signal});
+    const pending = requestText(f.browser, 'plugin/1');
+    f.show();
+    controller.abort();
+    await assert.rejects(aborted, {name: 'AbortError'});
+    assert.equal(f.indicator.hidden, false);
+    f.requests[1].resolve(new Response('Panel'));
+    assert.equal(await pending, 'Panel');
     assert.equal(f.indicator.hidden, true);
 });
 
@@ -688,8 +674,7 @@ test('native configuration preferences preserve CSRF, shared-view exclusions and
     assert.equal(f.requests.length, 0);
 
     const pending = postConfigurationPreference(preference);
-    const xhr = {};
-    f.legacyBegin(xhr, 'plugin/1');
+    const other = requestText(f.browser, 'plugin/1');
     f.show();
     assert.equal(f.indicator.hidden, false);
     assert.equal(f.requests[0].options.method, 'POST');
@@ -699,18 +684,19 @@ test('native configuration preferences preserve CSRF, shared-view exclusions and
     f.requests[0].resolve(new Response(null, {status: 204}));
     await pending;
     assert.equal(f.indicator.hidden, false);
-    f.legacyEnd(xhr);
+    f.requests[1].resolve(new Response('Panel'));
+    await other;
     assert.equal(f.indicator.hidden, true);
 
     const failed = postConfigurationPreference(preference);
     f.show();
-    f.requests[1].resolve(new Response('Denied', {status: 403}));
+    f.requests[2].resolve(new Response('Denied', {status: 403}));
     await failed;
     assert.equal(f.indicator.hidden, true);
 
     const expired = postConfigurationPreference(preference);
     f.show();
-    f.requests[2].resolve(new Response('Login', {status: 401, headers: {'X-Runalyze-Login-Url': '/runalyze/en/login'}}));
+    f.requests[3].resolve(new Response('Login', {status: 401, headers: {'X-Runalyze-Login-Url': '/runalyze/en/login'}}));
     await expired;
     assert.deepEqual(f.redirects, ['https://example.test/runalyze/en/login']);
     assert.equal(f.indicator.hidden, true);
@@ -719,9 +705,8 @@ test('native configuration preferences preserve CSRF, shared-view exclusions and
 
 test('native HTML requests retain progress through body reading and same-origin redirects', async () => {
     const f = requestFixture();
-    const xhr = {};
     const pending = requestText(f.browser, 'activity/42/edit', {method: 'POST', body: new URLSearchParams([['tag', 'A & B'], ['tag', 'C']])});
-    f.legacyBegin(xhr, 'plugin/1');
+    const other = requestJson(f.browser, 'plugin/1');
     f.show();
     const {options, resolve} = f.requests[0];
     assert.equal(options.headers.Accept, 'text/html, */*; q=0.01');
@@ -731,7 +716,8 @@ test('native HTML requests retain progress through body reading and same-origin 
     let read;
     resolve({ok: true, redirected: true, status: 200, headers: new Headers(), text: () => new Promise(done => { read = done; })});
     await Promise.resolve();
-    f.legacyEnd(xhr);
+    f.requests[1].resolve(new Response('{}'));
+    await other;
     assert.equal(f.indicator.hidden, false);
     read('<form>Next activity</form>');
     assert.equal(await pending, '<form>Next activity</form>');

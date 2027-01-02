@@ -1,8 +1,7 @@
 import { pageOptions } from './options.mjs';
 import { fetchFragment, renderLoadError, replaceFragment } from './fragment-loader.mjs';
-export { redirectToLogin, registerLoginRedirect } from './login-redirect.mjs';
 
-export function createReloadOrchestrator({ $, runalyze, browser, dashboard }) {
+export function createReloadOrchestrator({ runalyze, browser, dashboard }) {
     let dashboardToken;
 
     function reloadPage() {
@@ -56,7 +55,6 @@ export function createReloadOrchestrator({ $, runalyze, browser, dashboard }) {
         runalyze.init();
         if (isCurrent()) {
             container.classList.remove(pageOptions.loadingClass());
-            $(container).hide().fadeIn();
         }
     }
 

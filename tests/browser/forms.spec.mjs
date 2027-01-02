@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { fileURLToPath } from 'node:url';
-import { editedRunTitle, expect, signIn, test, waitForApplication, waitForForm } from './support.mjs';
+import { editedRunTitle, expect, requestFixtureFragment, signIn, test, waitForApplication, waitForForm } from './support.mjs';
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
@@ -413,7 +413,7 @@ test('sport selection and activity fieldset preferences use native controls and 
     await expect(progress).toBeHidden();
 });
 
-test('weather uses native requests and shares progress with legacy requests', async ({ page }) => {
+test('weather uses native requests and shares progress with fragment requests', async ({ page }) => {
     const weatherRequests = [];
     let holdWeather = false;
     await page.route('**/_internal/service/weather?*', route => {
@@ -426,6 +426,7 @@ test('weather uses native requests and shares progress with legacy requests', as
     await expect(page.locator('.weatherdata-loading-text')).toBeHidden();
     await expect(page.locator('[data-runalyze-request-progress]')).toBeHidden();
     holdWeather = true;
+    await page.evaluate(() => { delete window.jQuery; delete window.$; });
 
     const progress = page.getByRole('progressbar', {name: 'Loading', exact: true});
     const loadWeather = page.getByRole('button', {name: 'Load weather data'});
@@ -435,17 +436,19 @@ test('weather uses native requests and shares progress with legacy requests', as
     expect(weatherRequests[0].request().headers()['x-requested-with']).toBe('XMLHttpRequest');
     await expect(progress).toBeVisible();
 
-    let legacy;
-    await page.route('**/progress-fixture/legacy', route => { legacy = route; });
-    await page.evaluate(() => { window.jQuery.get('progress-fixture/legacy'); });
-    await expect.poll(() => Boolean(legacy)).toBe(true);
+    let fragment;
+    await page.route('**/progress-fixture/parallel', route => { fragment = route; });
+    await requestFixtureFragment(page, 'progress-fixture/parallel', 'weather-parallel-fragment');
+    await expect.poll(() => Boolean(fragment)).toBe(true);
+    expect(fragment.request().resourceType()).toBe('fetch');
     await weatherRequests[0].fulfill({json: {
         empty: false, weatherid: 1, temperature: 19, wind_speed: 1, wind_deg: 0,
         humidity: 50, pressure: 1010, source: {id: 5}
     }});
     await expect(page.locator('#activity_temperature')).toHaveValue('19');
     await expect(progress).toBeVisible();
-    await legacy.fulfill({body: 'OK'});
+    await fragment.fulfill({body: '<p>OK</p>'});
+    await expect(page.locator('#weather-parallel-fragment')).toHaveText('OK');
     await expect(progress).toBeHidden();
 
     await loadWeather.click();

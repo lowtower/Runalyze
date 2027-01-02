@@ -1,4 +1,4 @@
-import { redirectToLogin } from './reload-orchestrator.mjs';
+import { redirectToLogin } from './login-redirect.mjs';
 
 export function createNotifications({ fetch, document, onEvery, now, getNotification, schedule }) {
     let lastPollStartedAt = null;
