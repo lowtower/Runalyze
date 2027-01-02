@@ -119,7 +119,7 @@ function checkThemeColors(browser, page) {
     fixture.innerHTML = '<div id="theme-surface" class="panel-surface">' +
         '<svg width="200" height="100" class="d3js"><path id="route-1" class="text-chart-1" stroke="currentColor"/>' +
         '<path id="route-2" class="text-chart-2" stroke="currentColor"/><path id="route-3" class="text-chart-3" stroke="currentColor"/>' +
-        '<text class="c">5%</text><g class="climb-badge"><circle r="7"/><text>4</text></g></svg>' +
+        '<text class="c">5%</text><path class="area climb-gradient"/><g class="climb clicked"><path class="climb-profile"/><g class="climb-badge"><circle r="9"/><text>4</text></g></g></svg>' +
         '<a href="#" id="theme-focus">Link</a></div>' +
         '<div id="theme-direct" class="rounded-box border border-base-300 bg-base-100"></div>' +
         '<div class="bg-neutral text-neutral-content console-output" id="theme-console"><a id="on-neutral" href="#">Link</a>' +
@@ -142,8 +142,15 @@ function checkThemeColors(browser, page) {
         const label = style('.d3js text.c');
         assert(contrast(label.fill, label.stroke) >= 4.5, theme + ': climb gradient label contrast');
         assert(label.paintOrder.startsWith('stroke'), 'Climb gradient label needs a contrasting halo');
-        assert(contrast(style('.climb-badge text').fill, style('.climb-badge circle').fill) >= 4.5,
-            theme + ': climb category contrast');
+        const category = style('.climb-badge text');
+        const badge = style('.climb-badge circle');
+        assert(contrast(category.fill, badge.fill) >= 7, theme + ': climb category contrast');
+        assert(parseFloat(category.fontSize) >= 12 && Number(category.fontWeight) >= 700,
+            theme + ': climb category must be legible at small chart sizes');
+        equal(rgb(badge.fill), rgb(surface.getPropertyValue('--color-primary')), theme + ': climb category background');
+        equal(rgb(category.fill), rgb(surface.getPropertyValue('--color-primary-content')), theme + ': climb category text');
+        equal(style('.climb-gradient').fill, style('#route-1').stroke, theme + ': climb gradient color');
+        equal(style('.climb-profile').fill, style('#route-1').stroke, theme + ': selected climb color');
         fixture.querySelector('#theme-focus').focus();
         assert(contrast(style('#theme-focus').outlineColor, surface.backgroundColor) >= 3, theme + ': focus contrast');
         const neutral = style('#theme-console');

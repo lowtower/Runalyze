@@ -140,9 +140,9 @@ export function renderClimbScore(stream, units, errorMessage, root = document) {
             marks.push(group.node());
             group.on('click', () => rows[index].querySelector('summary').click());
             const badge = group.append('g').attr('class', 'climb-badge')
-                .attr('transform', 'translate(' + plot.xMap(end) + ',' + (plot.yMap(end) - 10) + ')');
+                .attr('transform', 'translate(' + plot.xMap(end) + ',' + (plot.yMap(end) - 12) + ')');
 
-            badge.append('circle').attr('r', '7');
+            badge.append('circle').attr('r', '9');
             badge.append('text').text(climb.category);
 
             group.append('path').attr('class', 'climb-profile')
