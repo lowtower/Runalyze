@@ -21,13 +21,35 @@ export const test = base.extend({
     },
 });
 
-export const signIn = async (page, password = process.env.RUNALYZE_PASSWORD) => {
+export const submitLogin = async (page, password) => {
+    const username = process.env.RUNALYZE_USERNAME;
     await page.goto('/en/login');
-    await page.getByLabel('Username').fill(process.env.RUNALYZE_USERNAME);
-    await page.getByLabel('Password').fill(password);
-    await page.getByRole('button', { name: 'Login' }).click();
+    const userField = page.getByLabel('Username');
+    const passwordField = page.getByLabel('Password');
+    await userField.fill(username);
+    await passwordField.fill(password);
+    await passwordField.blur();
+
+    // Compare booleans so assertion failures never print the credentials or form body.
+    expect(await userField.inputValue() === username, 'Username changed before submission').toBe(true);
+    expect(await passwordField.inputValue() === password, 'Password changed before submission').toBe(true);
+
+    const action = new URL('login_check', page.url()).href;
+    const [request] = await Promise.all([
+        page.waitForRequest(request => request.method() === 'POST' && request.url() === action),
+        page.getByRole('button', { name: 'Login' }).click()
+    ]);
+    const fields = new URLSearchParams(request.postData());
+    expect(fields.get('_username') === username, 'Username changed during submission').toBe(true);
+    expect(fields.get('_password') === password, 'Password changed during submission').toBe(true);
+    expect(Boolean(fields.get('_csrf_token')), 'Missing login CSRF token').toBe(true);
 };
 
+export const signIn = async page => {
+    await submitLogin(page, process.env.RUNALYZE_PASSWORD);
+    await page.waitForLoadState();
+    await expect(page, 'Expected the dashboard after submitting the configured credentials').toHaveURL(/\/dashboard$/);
+};
 
 // A native page navigation can finish before the application or web fonts are ready.
 export const waitForApplication = async page => {
