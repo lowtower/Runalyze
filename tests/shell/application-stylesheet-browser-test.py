@@ -7,7 +7,7 @@ import tempfile
 from html import escape
 from pathlib import Path
 
-from stylesheet_browser_fixture import run_browser_fixture
+from stylesheet_browser_fixture import application_script, run_browser_fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
@@ -176,14 +176,14 @@ async function loadMapRuntime(browser) {
     probe.hidden = true;
     probe.dataset.runalyzeMap = '{}';
     browser.document.body.append(probe);
-    browser.Runalyze.reinit();
-    for (let attempt = 0; !browser.Runalyze.Maps?.Routes && attempt < 100; attempt++) {
+    browser.fixtureApp.reinit();
+    for (let attempt = 0; !browser.fixtureApp.getMap()?.Routes && attempt < 100; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 25));
     }
     probe.remove();
-    browser.Runalyze.reinit();
+    browser.fixtureApp.reinit();
     assert(!browser.L && !browser.RunalyzeLeaflet, 'Map globals leaked');
-    assert(browser.Runalyze.Maps?.Routes, 'Deferred map runtime did not load');
+    assert(browser.fixtureApp.getMap()?.Routes, 'Deferred map runtime did not load');
 }
 
 async function checkLeafletMarkers(prefix) {
@@ -199,7 +199,7 @@ async function checkLeafletMarkers(prefix) {
         await loaded;
         const browser = frame.contentWindow;
         await loadMapRuntime(browser);
-        const L = browser.Runalyze.Maps.leaflet;
+        const L = browser.fixtureApp.getMap().leaflet;
         equal(L.version, '1.9.4', 'Unexpected Leaflet version');
         const map = L.map(frame.contentDocument.getElementById('marker-map')).setView([50, 8], 13);
         try {
@@ -309,8 +309,8 @@ async function checkActivityMap(prefix) {
         const browser = frame.contentWindow;
         const page = frame.contentDocument;
         await loadMapRuntime(browser);
-        const {Runalyze} = browser;
-        const runtime = Runalyze.Maps;
+        const {fixtureApp} = browser;
+        const runtime = fixtureApp.getMap();
         const L = runtime.leaflet;
         const host = page.createElement('div');
         host.id = 'container';
@@ -339,7 +339,7 @@ async function checkActivityMap(prefix) {
         const mapbox = runtime.getNewLayers().MapboxOutdoor;
         mapbox.createTile = () => page.createElement('div');
         runtime.getNewLayers = () => ({OpenStreetMap: L.layerGroup()});
-        Runalyze.init();
+        fixtureApp.init();
         assert(runtime.map() === null, 'Map mounted before its container was visible');
         host.style.display = 'block';
         await waitFor(() => runtime.map()?.getContainer() === container, 'Visible map did not initialize');
@@ -365,7 +365,7 @@ async function checkActivityMap(prefix) {
         const routeBox = routePath.getBBox();
         assert(routeBox.width > 20 && routeBox.height > 20, 'Route collapsed to a point');
 
-        const leaflet = browser.Runalyze.Maps.leaflet;
+        const leaflet = browser.fixtureApp.getMap().leaflet;
         const routes = runtime.Routes;
         const position = {latlng: leaflet.latLng(positions[0])};
         let touchline;
@@ -455,7 +455,7 @@ async function checkActivityMap(prefix) {
         await waitFor(() => map.getSize().x === 450, 'Map size was not invalidated after layout change');
         equal(map.getZoom(), zoom, 'Resize reset the user zoom');
         assert(map.getCenter().distanceTo(pannedCenter) < 100, 'Resize reset the panned map center');
-        Runalyze.reinit();
+        fixtureApp.reinit();
         assert(runtime.map() === map, 'Reinit replaced the live map');
         equal(map.getZoom(), zoom, 'Reinit reset the user zoom');
 
@@ -475,7 +475,7 @@ async function checkActivityMap(prefix) {
             ...JSON.parse(container.dataset.runalyzeMap), scroll: true
         });
         container.replaceWith(replacement);
-        Runalyze.reinit();
+        fixtureApp.reinit();
         const enabledMap = runtime.map();
         assert(enabledMap.getContainer() === replacement, 'Replacement map did not initialize');
         assert(enabledMap.scrollWheelZoom.enabled(), 'Enabled preference did not reach Leaflet');
@@ -484,7 +484,7 @@ async function checkActivityMap(prefix) {
         runtime.enterFullscreen();
         runtime.exitFullscreen();
         assert(enabledMap.scrollWheelZoom.enabled(), 'Fullscreen exit disabled an enabled preference');
-        equal(browser.Runalyze.Maps.leaflet === leaflet && browser.Runalyze.Maps === runtime && runtime.Routes === routes,
+        equal(browser.fixtureApp.getMap().leaflet === leaflet && browser.fixtureApp.getMap() === runtime && runtime.Routes === routes,
             true, 'Map replacement changed the Leaflet runtime');
 
         const network = page.createElement('div');
@@ -500,7 +500,7 @@ async function checkActivityMap(prefix) {
             }))
         });
         replacement.replaceWith(network);
-        Runalyze.reinit();
+        fixtureApp.reinit();
         const networkMap = runtime.map();
         assert(networkMap.getContainer() === network, 'Route network did not initialize');
         let routeCount = 0;
@@ -624,7 +624,7 @@ def run(browser):
             scripts = manifest["entryPoints"]["runtime-full"]["js"]
             assert scripts
             tags = "".join(
-                f'<script type="module" src="{escape(base + path.lstrip("/"), quote=True)}"></script>'
+                application_script(base + path.lstrip('/'))
                 for path in scripts
             )
             (mount / "leaflet-markers.html").write_text(

@@ -28,8 +28,8 @@ export function selectChartTab(button) {
 
 export function registerChartLifecycle(getLeaflet) {
     registerAnalysisForms();
-    registerClimbScoreLifecycle();
-    registerRacePerformanceLifecycle();
+    const climbs = registerClimbScoreLifecycle();
+    const races = registerRacePerformanceLifecycle();
     document.addEventListener('click', event => {
         const button = event.target.closest?.('[data-runalyze-chart-tab]');
         if (button) {
@@ -86,4 +86,8 @@ export function registerChartLifecycle(getLeaflet) {
 
     observer.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-runalyze-chart'] });
     loadWhenNeeded();
+    return () => {
+        climbs();
+        races();
+    };
 }

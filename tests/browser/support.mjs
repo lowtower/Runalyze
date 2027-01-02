@@ -29,9 +29,9 @@ export const signIn = async (page, password = process.env.RUNALYZE_PASSWORD) => 
 };
 
 
-// A native page navigation can finish before the application hooks or web fonts are ready.
+// A native page navigation can finish before the application or web fonts are ready.
 export const waitForApplication = async page => {
-    await page.waitForFunction(() => window.Runalyze?.isReady());
+    await page.locator('[data-runalyze-bootstrap][data-runalyze-ready]').first().waitFor({ state: 'attached' });
     await page.locator('#panels.loading').waitFor({ state: 'detached' });
     // Wait until the panel response commands have completed.
     await page.waitForFunction(() => {

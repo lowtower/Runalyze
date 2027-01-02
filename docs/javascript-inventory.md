@@ -39,14 +39,14 @@ The build configuration, Playwright and shell tests run separately.
 | `assets/runtime-base.js` | Initializes the native runtime and request tracker. The jQuery import, runtime aliases and package have been removed. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses native details menus and a native dialog. Bootstrap JavaScript and Popper have been removed. The shared tooltip enhancement uses browser events and daisyUI theme colors. |
 | `assets/runtime-full.js` | Registers the feature and chart lifecycles directly and bootstraps marked pages after the document is ready. The legacy adapter directory and global Feature adapter are gone. |
 | `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Native DOM events handle select-all/none, activity type filters, date ranges, row ordering, checkbox visibility, and import row selection. Search pagination submits the existing form through the browser. Race times use native integer arithmetic. |
-| `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
+| `assets/runtime/maps.js` | Leaflet and the route and layer extensions. The map loader imports the module when a declarative map is present. |
 | `assets/runtime-maps-and-vendors.js` | The relative time element. Notification polling uses the Page Visibility API. |
 | `assets/modules/application-lifecycle.mjs` | Registers the dashboard, forms, editor, notifications, settings and charts. Sport zone controls and settings fieldsets use native DOM events; the sport-specific global adapter is removed. Password reveal and registration time zone detection only need browser APIs. |
 | `assets/modules/charts/` | Trend analysis imports polynomial regression only after a successful form response. The renderer imports ECharts. The two plot views share D3 array, axis, scale, color, selection and shape modules. |
 
 The map loader creates the map runtime only after a map appears. Route and
 layer factories receive Leaflet and their dependencies as arguments. The
-fullscreen button uses native events. Chart controls resolve `Runalyze.Maps`
+fullscreen button uses native events. Chart controls resolve the injected map runtime
 during interaction, including when a chart loads before the map. The map code
 does not require jQuery or publish `window.L` or `window.RunalyzeLeaflet`.
 
@@ -193,7 +193,7 @@ functions and the existing parser and lifecycle code. It is requested
 only when the application finds a sortable table or an existing selector
 or pager marker. The sport form is still initialized synchronously. A
 fragment replaced during loading is not initialized; the module scans
-the current document after loading and on subsequent load hooks. The
+the current document after loading and on subsequent refreshes. The
 pager is hidden until its table is enhanced. Without JavaScript, or if
 the module cannot be fetched, all server-rendered rows remain readable.
 The numeric parsers, initial order, keyboard sorting and page-size
@@ -665,3 +665,22 @@ Compared with develop `91514f05` using Node 22.23.5 (gzip 6, Brotli 5):
 The initial runtime shrinks by 78,529 bytes (45.0%) raw, 26,791 bytes
 (46.0%) gzip and 26,325 bytes (47.0%) Brotli. No initial request is added;
 the registration entry and CSS remain byte-identical.
+
+## Explicit application lifecycle
+
+The full entry exports the application as an ES module. It no longer assigns
+`window.Runalyze`. The base entry initializes page options, navigation and
+request progress. Marked pages expose `data-runalyze-ready` after startup.
+The fragment loader refreshes controls before executing response commands.
+The application calls each initializer directly, without a hook registry or
+a document event. Charts receive a getter so they can use a map loaded later.
+
+Compared with develop `ec88d1e3` using Node 22.23.5 (gzip 6, Brotli 5):
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 96032 | 31448 | 29646 |
+| runtime-full (after) | 95153 | 30914 | 29471 |
+
+The initial runtime still requires one script request. The registration
+entry and CSS remain byte-identical.
