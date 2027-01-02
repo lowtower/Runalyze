@@ -5,6 +5,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from native_dom_fixture import DOM_HELPERS
+
 ROOT = Path(__file__).resolve().parents[2]
 
 FIXTURE = """
@@ -34,9 +36,9 @@ FIXTURE = """
 <pre id="result">pending</pre>
 """
 
-SCRIPT = """
+SCRIPT = (DOM_HELPERS + r"""
 try {
-    const $ = window.jQuery;
+    if (window.jQuery !== undefined || window.$ !== undefined) throw new Error('Retired jQuery runtime is still loaded');
     const equal = (actual, expected) => {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
@@ -92,7 +94,7 @@ try {
         close() {}
     }
     Object.defineProperty(window, 'Notification', {configurable: true, writable: true, value: FakeNotification});
-    $('#new-notifications-menu').attr('data-notifications-icon', '/subdir/favicon.ico');
+    changeElements(selectElements('#new-notifications-menu'), element => element.setAttribute('data-notifications-icon', '/subdir/favicon.ico'));
 
     const initialMessages = [
         {id: 11, link: '#activity-11', text: 'Internal', internal: true, createdAt: 10},
@@ -112,10 +114,8 @@ try {
     await flush();
     poll();
     equal(pollRequests, 1);
-    equal($('#new-notifications-menu .notification-message').length, 3);
-    const menuItem = id => $('#new-notifications-menu .notification-message').filter(function () {
-        return Number(this.dataset.id) === id;
-    });
+    equal(selectElements('#new-notifications-menu .notification-message').length, 3);
+    const menuItem = id => selectElements('#new-notifications-menu .notification-message').filter(element => Number(element.dataset.id) === id);
     const check = (index, suffix) => {
         equal(requests[index].url, '/subdir/_internal/notifications/read/' + suffix);
         equal(requests[index].options.method, 'POST');
@@ -125,107 +125,107 @@ try {
     };
 
     notifications.bindToList(document.getElementById('full-notifications-list'));
-    const listItem = id => $('#full-notifications-list [data-id="' + id + '"]');
-    const readAll = $('#full-notifications-list .read-all-notifications-link');
+    const listItem = id => selectElements('#full-notifications-list [data-id="' + id + '"]');
+    const readAll = selectElements('#full-notifications-list .read-all-notifications-link');
 
-    menuItem(11).find('a').attr('data-size', 'big').get(0).click();
+    changeElements(menuItem(11).flatMap(element => selectElements('a', element)), element => element.setAttribute('data-size', 'big')).at(0).click();
     equal(typeof Runalyze.Overlay, 'undefined');
     equal(window.location.hash, '');
     check(0, '11');
-    equal(menuItem(11).hasClass('is-new'), true);
-    equal(listItem(11).hasClass('is-new'), true);
-    listItem(11).get(0).click();
+    equal(menuItem(11).some(element => element.classList.contains('is-new')), true);
+    equal(listItem(11).some(element => element.classList.contains('is-new')), true);
+    listItem(11).at(0).click();
     equal(requests.length, 1);
     pendingWrites.shift().reject();
     await flush();
     equal(window.location.hash, '#activity-11');
-    equal(menuItem(11).hasClass('is-new'), true);
-    equal(listItem(11).hasClass('is-new'), true);
+    equal(menuItem(11).some(element => element.classList.contains('is-new')), true);
+    equal(listItem(11).some(element => element.classList.contains('is-new')), true);
 
-    listItem(11).get(0).click();
+    listItem(11).at(0).click();
     check(1, '11');
     pendingWrites.shift().resolve();
     await flush();
-    equal(menuItem(11).hasClass('is-new'), false);
-    equal(listItem(11).hasClass('is-new'), false);
+    equal(menuItem(11).some(element => element.classList.contains('is-new')), false);
+    equal(listItem(11).some(element => element.classList.contains('is-new')), false);
 
-    menuItem(12).get(0).click();
+    menuItem(12).at(0).click();
     check(2, '12');
-    menuItem(12).get(0).click();
-    readAll.get(0).click();
+    menuItem(12).at(0).click();
+    readAll.at(0).click();
     equal(requests.length, 3);
     clock += 60000;
     poll();
     equal(pollRequests, 1);
     pendingWrites.shift().resolve();
     await flush();
-    equal(menuItem(12).hasClass('is-new'), false);
+    equal(menuItem(12).some(element => element.classList.contains('is-new')), false);
 
-    const token = $('meta[name="runalyze-notifications-read-token"]');
-    token.removeAttr('content');
-    menuItem(13).get(0).click();
-    readAll.get(0).click();
+    const token = selectElements('meta[name="runalyze-notifications-read-token"]');
+    changeElements(token, element => element.removeAttribute('content'));
+    menuItem(13).at(0).click();
+    readAll.at(0).click();
     equal(requests.length, 3);
-    equal(menuItem(13).hasClass('is-new'), true);
-    token.attr('content', 'fixture-token');
-    menuItem(13).get(0).click();
+    equal(menuItem(13).some(element => element.classList.contains('is-new')), true);
+    changeElements(token, element => element.setAttribute('content', 'fixture-token'));
+    menuItem(13).at(0).click();
     check(3, '13');
     pendingWrites.shift().resolve();
     await flush();
-    equal(menuItem(13).hasClass('is-new'), false);
+    equal(menuItem(13).some(element => element.classList.contains('is-new')), false);
 
     poll();
     equal(pollRequests, 2);
-    listItem(21).find('a').get(0).click();
+    listItem(21).flatMap(element => selectElements('a', element)).at(0).click();
     check(4, '21');
     equal(typeof Runalyze.Overlay, 'undefined');
     equal(window.location.hash, '#activity-11');
-    equal(listItem(21).hasClass('is-new'), true);
+    equal(listItem(21).some(element => element.classList.contains('is-new')), true);
     pendingWrites.shift().resolve();
     await flush();
-    equal(listItem(21).hasClass('is-new'), false);
+    equal(listItem(21).some(element => element.classList.contains('is-new')), false);
     equal(window.location.hash, '#activity-21');
     pending.shift().resolve([{id: 21, link: '', text: 'Stale read response', internal: false, createdAt: 10}]);
     await flush();
     equal(menuItem(21).length, 0);
 
-    listItem(22).get(0).click();
+    listItem(22).at(0).click();
     check(5, '22');
     pendingWrites.shift().networkError();
     await flush();
-    equal(listItem(22).hasClass('is-new'), true);
+    equal(listItem(22).some(element => element.classList.contains('is-new')), true);
 
     clock += 60000;
     poll();
     equal(pollRequests, 3);
-    readAll.get(0).click();
+    readAll.at(0).click();
     check(6, 'all');
-    readAll.get(0).click();
-    listItem(22).get(0).click();
+    readAll.at(0).click();
+    listItem(22).at(0).click();
     equal(requests.length, 7);
-    equal(listItem(22).hasClass('is-new'), true);
+    equal(listItem(22).some(element => element.classList.contains('is-new')), true);
     pendingWrites.shift().reject();
     await flush();
-    equal(listItem(22).hasClass('is-new'), true);
-    equal($('#new-notifications-menu .notification-message').length, 3);
-    equal(readAll.parent().prop('hidden'), false);
+    equal(listItem(22).some(element => element.classList.contains('is-new')), true);
+    equal(selectElements('#new-notifications-menu .notification-message').length, 3);
+    equal(readAll.map(element => element.parentElement).filter(Boolean)[0]?.['hidden'], false);
 
-    readAll.get(0).click();
+    readAll.at(0).click();
     check(7, 'all');
     pendingWrites.shift().resolve();
     await flush();
-    equal(listItem(22).hasClass('is-new'), false);
-    equal($('#new-notifications-menu .notification-message').length, 0);
-    equal(readAll.parent().prop('hidden'), true);
+    equal(listItem(22).some(element => element.classList.contains('is-new')), false);
+    equal(selectElements('#new-notifications-menu .notification-message').length, 0);
+    equal(readAll.map(element => element.parentElement).filter(Boolean)[0]?.['hidden'], true);
     pending.shift().resolve([{id: 99, link: '', text: 'Stale read-all response', internal: false, createdAt: 10}]);
     await flush();
     equal(menuItem(99).length, 0);
 
-    const replacement = $('#full-notifications-list').clone();
-    replacement.find('li[data-id]').addClass('is-new');
-    $('#full-notifications-list').replaceWith(replacement);
+    const replacement = selectElements('#full-notifications-list').map(element => element.cloneNode(true));
+    changeElements(replacement.flatMap(element => selectElements('li[data-id]', element)), element => { for (const name of ('is-new').split(/\s+/).filter(Boolean)) element.classList.add(name); });
+    changeElements(selectElements('#full-notifications-list'), element => element.replaceWith(...fixtureContent(replacement)));
     notifications.bindToList(replacement[0]);
-    equal(replacement.find('.is-new').length, 0);
+    equal(replacement.flatMap(element => selectElements('.is-new', element)).length, 0);
 
     clock += 60000;
     poll();
@@ -240,7 +240,7 @@ try {
     equal(pollRequests, 5);
     pending.shift().resolve([]);
     await flush();
-    equal($('#new-notifications-menu .notification-message').length, 0);
+    equal(selectElements('#new-notifications-menu .notification-message').length, 0);
 
     clock += 60000;
     poll();
@@ -248,20 +248,20 @@ try {
     const lateMessage = {id: 9, link: '', text: 'Late commit', internal: false, createdAt: 10};
     pending.shift().resolve([...initialMessages, lateMessage, lateMessage]);
     await flush();
-    equal($('#new-notifications-menu .notification-message').length, 1);
+    equal(selectElements('#new-notifications-menu .notification-message').length, 1);
     equal(menuItem(9).length, 1);
-    equal(menuItem(9).text(), 'Late commit');
+    equal(menuItem(9).map(element => element.textContent).join(''), 'Late commit');
 
     clock -= 120000;
     poll();
     equal(pollRequests, 7);
     pending.shift().resolve([lateMessage, {id: 14, link: '', text: 'Same timestamp', internal: false, createdAt: 10}]);
     await flush();
-    equal($('#new-notifications-menu .notification-message').length, 2);
+    equal(selectElements('#new-notifications-menu .notification-message').length, 2);
     equal(menuItem(14).length, 1);
 
-    const permissionButton = $('[data-notifications-permission]');
-    equal(permissionButton.parent().prop('hidden'), false);
+    const permissionButton = selectElements('[data-notifications-permission]');
+    equal(permissionButton.map(element => element.parentElement).filter(Boolean)[0]?.['hidden'], false);
     equal(permissionRequests, 0);
     equal(shown.length, 0);
 
@@ -276,22 +276,22 @@ try {
     equal(permissionRequests, 0);
     equal(shown.length, 0);
 
-    permissionButton.get(0).click();
+    permissionButton.at(0).click();
     equal(permissionRequests, 1);
-    equal(permissionButton.prop('disabled'), true);
-    permissionButton.get(0).click();
+    equal(permissionButton[0]?.['disabled'], true);
+    permissionButton.at(0).click();
     equal(permissionRequests, 1);
     permissionResult.reject(new Error('Permission rejected'));
     await Promise.resolve();
-    equal(permissionButton.prop('disabled'), false);
-    equal(permissionButton.parent().prop('hidden'), false);
+    equal(permissionButton[0]?.['disabled'], false);
+    equal(permissionButton.map(element => element.parentElement).filter(Boolean)[0]?.['hidden'], false);
 
-    permissionButton.get(0).click();
+    permissionButton.at(0).click();
     equal(permissionRequests, 2);
     FakeNotification.permission = 'denied';
     permissionResult.resolve('denied');
     await Promise.resolve();
-    equal(permissionButton.parent().prop('hidden'), true);
+    equal(permissionButton.map(element => element.parentElement).filter(Boolean)[0]?.['hidden'], true);
     clock += 60000;
     poll();
     pending.shift().resolve([message(31, 'Denied permission')]);
@@ -304,13 +304,13 @@ try {
     poll();
     pending.shift().resolve([]);
     await flush();
-    equal(permissionButton.parent().prop('hidden'), false);
-    permissionButton.get(0).click();
+    equal(permissionButton.map(element => element.parentElement).filter(Boolean)[0]?.['hidden'], false);
+    permissionButton.at(0).click();
     equal(permissionRequests, 3);
     FakeNotification.permission = 'granted';
     permissionResult.resolve('granted');
     await Promise.resolve();
-    equal(permissionButton.parent().prop('hidden'), true);
+    equal(permissionButton.map(element => element.parentElement).filter(Boolean)[0]?.['hidden'], true);
 
     clock += 60000;
     poll();
@@ -336,7 +336,7 @@ try {
     poll();
     pending.shift().resolve([message(35, 'No API')]);
     await flush();
-    equal(permissionButton.parent().prop('hidden'), true);
+    equal(permissionButton.map(element => element.parentElement).filter(Boolean)[0]?.['hidden'], true);
     equal(shown.length, 1);
     equal(menuItem(35).length, 1);
 
@@ -346,19 +346,19 @@ try {
     await flush();
 
     const nativeReadIndex = requests.length;
-    menuItem(36).find('a').get(0).click();
+    menuItem(36).flatMap(element => selectElements('a', element)).at(0).click();
     check(nativeReadIndex, '36');
     equal(typeof Runalyze.Overlay, 'undefined');
     pendingWrites.shift().resolve();
     await flush();
     equal(window.location.hash, '#native-tools');
-    equal(menuItem(36).hasClass('is-new'), false);
+    equal(menuItem(36).some(element => element.classList.contains('is-new')), false);
 
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);
 }
-"""
+""")
 
 
 def main():
@@ -420,10 +420,10 @@ def run_lifecycle(browser, tags):
         directory = Path(temp)
         page = directory / "notifications-lifecycle.html"
         page.write_text(
-            fixture + tags + """<script>
+            fixture + tags + (r"""<script>""" + DOM_HELPERS + r"""
 document.addEventListener('DOMContentLoaded', async () => {
     try {
-        const $ = window.jQuery;
+        if (window.jQuery !== undefined || window.$ !== undefined) throw new Error('Retired jQuery runtime is still loaded');
         const equal = (actual, expected) => {
             if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
         };
@@ -453,29 +453,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
 
 
-        const menu = $('#new-notifications-menu').detach();
-        const list = $('#full-notifications-list').detach();
+        const menu = changeElements(selectElements('#new-notifications-menu'), element => element.remove());
+        const list = changeElements(selectElements('#full-notifications-list'), element => element.remove());
         const listMarkup = list[0].outerHTML;
         Runalyze.init();
         equal(registrations, 0);
         equal(polls, 0);
 
-        menu.appendTo('body');
-        $('<div id="notification-page"></div>').appendTo('body').append(list);
+        placeElements(menu, 'body', false);
+        changeElements(placeElements(parseMarkup('<div id="notification-page"></div>'), 'body', false), element => element.append(...fixtureContent(list)));
         Runalyze.reinit();
         await flush();
         equal(registrations, 1);
         equal(polls, 1);
-        equal(menu.find('.notification-message').length, 1);
+        equal(menu.flatMap(element => selectElements('.notification-message', element)).length, 1);
 
         Runalyze.reinit();
         equal(Runalyze.Notifications, undefined);
         await flush();
         equal(registrations, 1);
         equal(polls, 1);
-        equal(menu.find('.notification-message').length, 1);
+        equal(menu.flatMap(element => selectElements('.notification-message', element)).length, 1);
 
-        list.find('[data-id="21"] a').get(0).click();
+        list.flatMap(element => selectElements('[data-id="21"] a', element)).at(0).click();
         equal(typeof Runalyze.Overlay, 'undefined');
         equal(window.location.hash, '');
         equal(writes.length, 1);
@@ -485,27 +485,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         await flush();
         equal(window.location.hash, '#activity-21');
 
-        $('#notification-page').html(listMarkup);
+        changeElements(selectElements('#notification-page'), element => { element.innerHTML = listMarkup; });
         Runalyze.reinit();
         Runalyze.reinit();
-        $('#full-notifications-list [data-id="22"]').get(0).click();
+        selectElements('#full-notifications-list [data-id="22"]').at(0).click();
         equal(writes.length, 2);
         equal(writes[1].url, '/subdir/_internal/notifications/read/22');
         await flush();
         equal(registrations, 1);
         equal(polls, 1);
 
-        $('#full-notifications-list .read-all-notifications-link').get(0).click();
+        selectElements('#full-notifications-list .read-all-notifications-link').at(0).click();
         equal(writes.length, 3);
         equal(writes[2].url, '/subdir/_internal/notifications/read/all');
         await flush();
-        equal(menu.find('.notification-message').length, 0);
+        equal(menu.flatMap(element => selectElements('.notification-message', element)).length, 0);
         document.getElementById('result').textContent = 'passed';
     } catch (error) {
         document.getElementById('result').textContent = error.stack || String(error);
     }
 });
-</script>""",
+</script>"""),
             encoding="utf-8",
         )
         completed = subprocess.run(

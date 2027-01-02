@@ -260,13 +260,10 @@ test('retired table sorting stays absent after fragment replacement', async ({ p
     }, markup);
     await expect(page.locator('tbody tr:visible')).toHaveCount(2);
     expect(await page.evaluate(() => [
-        typeof jQuery.tablesorter,
-        typeof jQuery.fn.tablesorter,
-        typeof jQuery.trim,
-        typeof jQuery.isArray,
-        typeof jQuery.isFunction,
+        typeof window.jQuery,
+        typeof window.$,
         typeof Runalyze.Tablesorter
-    ])).toEqual(Array(6).fill('undefined'));
+    ])).toEqual(Array(3).fill('undefined'));
     expect(requests).toEqual([]);
 });
 
@@ -282,8 +279,6 @@ test('the map loads and toggles fullscreen from the keyboard without jQuery', as
         });
         document.querySelector('#main').append(container);
         Runalyze.reinit();
-        delete window.jQuery;
-        delete window.$;
     });
 
     const button = page.locator('#test-map button.leaflet-control-zoom-full');
@@ -367,7 +362,7 @@ test('the lazy editor initializes only the current form without legacy adapters'
     expect(await page.evaluate(() => [
         'ActivityForm', 'Common', 'Formatter', 'Config', 'Options', 'Overlay', 'Feature'
     ].filter(name => name in window.Runalyze))).toEqual([]);
-    expect(await page.evaluate(() => typeof window.jQuery.fn.loadDiv)).toBe('undefined');
+    expect(await page.evaluate(() => typeof window.jQuery)).toBe('undefined');
 });
 
 test('dashboard replacement keeps the selection and registers each action once', async ({ page }) => {

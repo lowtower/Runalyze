@@ -113,7 +113,7 @@ D3_CHECKS = r"""
 try {
     await Promise.all(APP_ENTRYPOINTS.map(path => import(path)));
     Runalyze.init();
-    jQuery.fx.off = true;
+    assert(window.jQuery === undefined && window.$ === undefined, 'Retired jQuery runtime still loaded');
     const marker = await fetch('before-chart.txt');
     assert(marker.ok, 'Fixture marker request failed');
 
