@@ -739,7 +739,7 @@ dynamic imports. The limits leave a small margin for build variation.
 
 | Entry | Current raw | Raw limit | Current gzip | gzip limit |
 | --- | ---: | ---: | ---: | ---: |
-| runtime-full | 52352 | 55000 | 17505 | 18500 |
+| runtime-full | 52368 | 55000 | 17514 | 18500 |
 | widget | 4581 | 4800 | 2221 | 2400 |
 | registration | 1101 | 1200 | 536 | 600 |
 
@@ -839,17 +839,17 @@ their own budgets.
 
 | Feature | Additional raw | Raw limit | Additional gzip | gzip limit |
 | --- | ---: | ---: | ---: | ---: |
-| activity-form | 13585 | 14500 | 5572 | 5900 |
-| climb-score-view | 70872 | 74000 | 23774 | 25000 |
+| activity-form | 13585 | 14500 | 5573 | 5900 |
+| climb-score-view | 67609 | 74000 | 22567 | 25000 |
 | maps (full entry or widget) | 160828 | 165000 | 47547 | 49000 |
 | multi-select | 42846 | 44500 | 15080 | 15700 |
-| race-performance-chart-view | 72633 | 75000 | 23817 | 25000 |
-| renderer (ECharts) | 653362 | 665000 | 217323 | 222000 |
-| trend | 59702 | 62000 | 14842 | 15500 |
+| race-performance-chart-view | 71887 | 75000 | 24311 | 25000 |
+| renderer (ECharts) | 653362 | 665000 | 217324 | 222000 |
+| trend | 59702 | 62000 | 14843 | 15500 |
 | upload | 50146 | 52000 | 16821 | 17500 |
 
 Measured with Node 22.23.5 and gzip level 6. The limits allow approximately
-2–7% growth over this build. Add a budget when introducing a dynamic entry.
+2–10% growth over this build. Add a budget when introducing a dynamic entry.
 If an import becomes eager, review the impact on startup before removing
 its budget.
 
@@ -857,3 +857,29 @@ The two D3 views live alongside their lifecycle modules in
 `assets/modules/charts/`. Their rows each include the shared D3 code.
 Adding the rows together would double-count that code on pages that use
 both views. The browser tests check that D3 loads once and only on demand.
+
+## Climb score and race performance
+
+The climb detail page computes the score, flat share and climb list in PHP.
+The view and the server use the same corrected elevations and omit the two
+boundary samples. The profile indices use the last sample at each repeated
+distance. The first slope includes the distance from zero in the flat share.
+These detail-view conventions differ from processing an entire recorded
+activity. Opening the page does not update the stored score or elevations.
+
+The browser receives the climb indices and measurements along with the
+track. It draws the profile, formats display units and draws individual
+gradients when a native disclosure opens. The score and the shares are
+available before JavaScript loads. At the FIETS category boundary, PHP
+includes a score of exactly 0.25 in category 5.
+
+The race view measures distance labels after drawing and font loading.
+Resizing the container redraws the plot. A single tab stop enters the
+results. Left and right move between points, Enter or Space pins a result,
+and Escape dismisses it. The year selector highlights matching races.
+Best results and candidate distances are computed once per redraw.
+
+Compared with `21c9954e`, the climb view saves 1,207 gzip bytes. Race
+performance adds 494 gzip bytes and the full entry adds 9 gzip bytes.
+These are JavaScript sizes only. The climb page also sends per-climb data
+in its HTML. Both views still share the on-demand D3 modules.

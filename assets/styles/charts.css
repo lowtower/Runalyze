@@ -213,6 +213,8 @@
 }
 
 .d3js .climb {
+    cursor: pointer;
+
     .climb-profile {
         fill: transparent;
     }
@@ -250,23 +252,36 @@
         font-size: 11px;
     }
 
+    circle[role="button"] {
+        cursor: pointer;
+        @media (pointer: coarse) {
+            stroke: transparent;
+            stroke-width: 17;
+        }
+    }
+
     .other-races circle {
         fill-opacity: .35;
     }
     .age-standards circle {
         fill: var(--color-outline);
     }
-    .with-year-selection .race circle {
+    &.with-year-selection .race circle {
         fill-opacity: .125;
     }
-    .with-year-selection .race circle.current-year {
+    &.with-year-selection .race circle.current-year {
         fill-opacity: 1;
+    }
+
+    circle:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 3px;
     }
 
     circle.clicked,
     circle:hover,
-    .with-year-selection .race circle.clicked,
-    .with-year-selection .race circle:hover {
+    &.with-year-selection .race circle.clicked,
+    &.with-year-selection .race circle:hover {
         fill: var(--color-chart-2);
         fill-opacity: 1;
         stroke: var(--color-chart-2);

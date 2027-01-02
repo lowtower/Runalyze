@@ -118,13 +118,14 @@ try {
     assert(marker.ok, 'Fixture marker request failed');
 
     const climb = document.createElement('section');
-    climb.innerHTML = '<div id="hill-score-elevation-plot"></div><div id="hill-score-progress"></div>'
-        + '<span data-climb-hilly></span><span data-climb-flat></span><progress data-climb-ratio max="100"></progress>'
+    climb.innerHTML = '<div id="hill-score-elevation-plot"></div>'
         + '<p data-climb-empty></p><ul id="climb-list"></ul><template data-climb-template><li><details><summary>'
         + ['start', 'elevation', 'length', 'gradient', 'category', 'fiets', 'duration', 'pace', 'vertical_pace']
             .map(key => '<span data-climb-value="' + key + '"></span>').join('')
         + '</summary><div data-climb-profile></div></details></li></template>';
     climb.setAttribute('data-runalyze-climb-score', JSON.stringify({
+        climbs: [{ indexStart: 0, indexEnd: 3, distanceStart: 0.125, distance: 0.375,
+            elevation: 75, gradient: 20, scoreFietsSum: 1.5, category: '4' }],
         distance: [0, 0.125, 0.25, 0.375, 0.5, 0.625],
         elevation: [100, 100, 125, 150, 175, 200],
         time: [0, 10, 25, 45, 70, 100],
