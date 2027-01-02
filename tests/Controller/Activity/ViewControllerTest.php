@@ -1118,14 +1118,14 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
     {
         $route = new Route()
             ->setAccount($this->Account)
-            ->setElevationsCorrected([100, 110, 130]);
+            ->setElevationsCorrected([100, 100, 125, 150, 175, 200]);
         $activity = $this->createTrainingForAccount($this->Account, route: $route);
-        $activity->setDistance(2.0);
+        $activity->setDistance(0.625);
         $trackdata = new Trackdata()
             ->setAccount($this->Account)
             ->setActivity($activity)
-            ->setTime([0, 900, 1800])
-            ->setDistance([0.0, 1.0, 2.0]);
+            ->setTime([0, 10, 25, 45, 70, 100])
+            ->setDistance([0.0, 0.125, 0.25, 0.375, 0.5, 0.625]);
         $activity->setTrackdata($trackdata);
         $this->getEntityManager()->persist($trackdata);
         $this->getEntityManager()->flush();
@@ -1135,8 +1135,14 @@ final class ViewControllerTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertStatusCode(200, $this->Client);
         $data = json_decode((string) $page->filter('[data-runalyze-climb-score]')->attr('data-runalyze-climb-score'), true, flags: JSON_THROW_ON_ERROR);
-        $this->assertEquals([0, 900, 1800], $data['time']);
-        $this->assertEquals([0, 1, 2], $data['distance']);
-        $this->assertEquals([100, 110, 130], $data['elevation']);
+        $this->assertEquals([0, 10, 25, 45, 70, 100], $data['time']);
+        $this->assertEquals([0, 0.125, 0.25, 0.375, 0.5, 0.625], $data['distance']);
+        $this->assertEquals([100, 100, 125, 150, 175, 200], $data['elevation']);
+        $this->assertSame('3.2', $page->filter('#hill-score-progress')->attr('aria-valuenow'));
+        $this->assertSame('100', $page->filter('[data-climb-ratio]')->attr('value'));
+        $this->assertCount(1, $data['climbs']);
+        $this->assertSame(0, $data['climbs'][0]['indexStart']);
+        $this->assertSame(3, $data['climbs'][0]['indexEnd']);
+        $this->assertSame('4', $data['climbs'][0]['category']);
     }
 }

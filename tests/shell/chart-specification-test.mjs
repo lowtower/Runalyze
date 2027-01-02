@@ -7,7 +7,6 @@ import { createBoxplotSpecification } from '../../assets/modules/charts/boxplot.
 import { createTrendSpecification } from '../../assets/modules/charts/trend.mjs';
 import { bestResultAnnotationLayout } from '../../assets/modules/charts/race-performance-annotation.mjs';
 import { createD3Plot } from '../../assets/modules/charts/d3-plot.mjs';
-import { calculateClimbScore } from '../../assets/modules/charts/climb-score.mjs';
 import { prepareClimbProfile, climbDuration, climbProfileSegments } from '../../assets/modules/charts/climb-profile.mjs';
 import { createClimbUnitSystem, convertClimbUnit } from '../../assets/modules/charts/climb-units.mjs';
 import { createClimbScoreInitializer, registerClimbScoreLifecycle } from '../../assets/modules/charts/climb-score-lifecycle.mjs';
@@ -784,43 +783,6 @@ test('D3 plot configuration is independent for each plot', () => {
     assert.equal(second.margin().left, 50);
 });
 
-test('climb scoring preserves rightmost indices for repeated distances and all score variants', () => {
-    const profile = [[0, 100], [0, 100], [0.25, 125], [0.5, 150], [1, 200], [1, 200]];
-    const score = calculateClimbScore(profile);
-    assert.deepEqual(score.reducedProfile, [[0, 100], [1, 200]]);
-    assert.equal(score.percentageFlat, 0);
-    assert.equal(score.percentageHilly, 100);
-    assert.equal(score.gradientHistogram[10], 1);
-    assert.deepEqual(score.climbs, [{
-        indexStart: 1, indexEnd: 5, reducedStartIndex: 0, distanceStart: 0,
-        elevation: 100, altitudeTop: 200, distance: 1, gradient: 10, category: '4',
-        scoreFietsSum: 1, scoreFiets: 1, scoreCbb: 31, scoreSalite: 100, scoreCodifava: 5
-    }]);
-    assert.equal(score.totalScore.sum, 0);
-    assert.equal(score.totalScore.weightedSum, 2 * Math.log2(1.1));
-    assert.equal(score.totalScore.weightedSumClimbs, 2 * Math.log2(2.5));
-});
-
-test('climb scoring distinguishes flat, ascending and descending distances', () => {
-    const score = calculateClimbScore([[0, 100], [0.5, 150], [1, 100], [1.5, 100]]);
-    assert.equal(score.climbs.length, 1);
-    assert.equal(score.climbs[0].indexStart, 0);
-    assert.equal(score.climbs[0].indexEnd, 1);
-    assert.equal(score.climbs[0].scoreFietsSum, 0.5);
-    assert.equal(score.climbs[0].category, '4');
-    assert.equal(score.gradientHistogram[10], 0.5);
-    assert.equal(score.gradientHistogram[-10], 0.5);
-    assert.equal(score.gradientHistogram[0], 0.5);
-    assert.equal(score.percentageFlat, 100 / 3);
-    assert.equal(score.percentageHilly, 200 / 3);
-
-    const flat = calculateClimbScore([[0, 100], [0.5, 100], [1, 100]]);
-    assert.deepEqual(flat.climbs, []);
-    assert.equal(flat.percentageFlat, 100);
-    assert.equal(flat.percentageHilly, 0);
-    assert.deepEqual(flat.totalScore, { sum: 0, weightedSum: 0, weightedSumClimbs: 0 });
-});
-
 test('climb profile keeps trimmed samples and durations aligned with the scoring indices', () => {
     const stream = { distance: [0, 0.1, 0.2, 0.3, 0.4], elevation: [0.1, 0.11, 0.12, 0.14, 0.15], time: [0, 10, 25, 50, 90] };
     const profile = prepareClimbProfile(stream, value => value, value => value * 1000);
@@ -862,7 +824,7 @@ test('declarative climb units convert base measurements without executing source
 });
 
 test('climb initializer mounts each declarative element once and handles newly inserted elements', async () => {
-    const data = { distance: [0, 1], time: [0, 60], elevation: [100, 200], units: {
+    const data = { climbs: [], distance: [0, 1], time: [0, 60], elevation: [100, 200], units: {
         distance: { conversion: 'factor', multiplier: 1 },
         elevation: { conversion: 'factor', multiplier: 1000 },
         pace: { conversion: 'factor', multiplier: 1 }
@@ -881,7 +843,7 @@ test('climb initializer mounts each declarative element once and handles newly i
     elements.push(second);
     await initialize();
     assert.equal(calls.length, 2);
-    assert.deepEqual(calls[0][0], { distance: [0, 1], time: [0, 60], elevation: [0.1, 0.2] });
+    assert.deepEqual(calls[0][0], { climbs: data.climbs, distance: [0, 1], time: [0, 60], elevation: [0.1, 0.2] });
     assert.deepEqual(calls[0][1], data.units);
     assert.equal(calls[0][3], first);
     assert.equal(calls[1][3], second);

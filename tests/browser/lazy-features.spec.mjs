@@ -599,3 +599,96 @@ test('dashboard replacement keeps the selection and registers each action once',
         'Panels', 'DataBrowser', 'Statistics', 'Training'
     ].filter(name => name in window.fixtureApp))).toEqual([]);
 });
+
+test('race distances adapt to the available width and year selection changes the visible points', async ({ page }) => {
+    const ticks = [0.06, 0.1, 0.2, 0.4, 0.8, 1.5, 3, 5, 10, 21.1, 42.2];
+    await page.route('**/results.json', route => route.fulfill({
+        json: ticks.map((distance, index) => ({
+            sport_id: 1, distance, duration: distance * 240, age_grade: 0.65 + index / 100,
+            name: 'Race ' + index, date: (index % 2 ? '2024' : '2025') + '-06-01'
+        }))
+    }));
+    const options = {
+        url: '/results.json', sportId: 1, mainDistances: ticks, mainDistanceTicks: ticks,
+        ageStandardTimes: [], ageStandardVO2max: [],
+        labels: { bestResult: 'Best', date: 'Date', result: 'Result', ageGrade: 'Age grade' }
+    };
+    await page.setViewportSize({ width: 390, height: 800 });
+    await openFixture(page, `<section data-runalyze-race-performance='${JSON.stringify(options)}'>
+        <input type="checkbox" data-runalyze-race-pb>
+        <input type="checkbox" data-runalyze-race-standard>
+        <select data-runalyze-race-value><option value="agegrade">Age grade</option></select>
+        <select data-runalyze-race-year><option value="all">All</option><option>2025</option></select>
+        <div class="race-performance-chart scatterplot" data-runalyze-race-plot></div>
+    </section>`);
+    for (const path of build.entryPoints.ui.css) await page.addStyleTag({ url: '/' + path });
+    const plot = page.locator('[data-runalyze-race-plot]');
+    const labels = plot.locator('.x.axis text');
+    await expect(labels).toHaveCount(ticks.length);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 390, 768, 1280, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect.poll(() => plot.evaluate(el => Number(el.querySelector('svg').getAttribute('width')) === el.clientWidth)).toBe(true);
+        const visible = await labels.evaluateAll(nodes => nodes.filter(node => getComputedStyle(node).visibility !== 'hidden')
+            .map(node => ({ text: node.textContent, left: node.getBoundingClientRect().left, right: node.getBoundingClientRect().right })));
+        expect(visible[0].text).toBe('60m');
+        expect(visible.at(-1).text).toBe('42.2 km');
+        if (width >= 768) expect(visible).toHaveLength(ticks.length);
+        for (let i = 1; i < visible.length; i++) expect(visible[i].left).toBeGreaterThan(visible[i - 1].right);
+    }
+
+    await page.locator('[data-runalyze-race-year]').selectOption('2025');
+    const first = plot.getByRole('button', { name: /Race 0,/ });
+    const second = plot.getByRole('button', { name: /Race 1,/ });
+    await expect(first).toHaveCSS('fill-opacity', '1');
+    await expect(second).toHaveCSS('fill-opacity', '0.125');
+    await page.locator('[data-runalyze-race-year]').selectOption('all');
+    await expect(second).toHaveCSS('fill-opacity', '1');
+    await expect(plot.locator('circle[tabindex="0"]')).toHaveCount(1);
+    await first.focus();
+    await first.press('ArrowRight');
+    await expect(second).toBeFocused();
+    await second.press('Enter');
+    await expect(second).toHaveAttribute('aria-pressed', 'true');
+    await expect(plot.locator('#crossbar-info .title')).toHaveText('Race 1');
+    await second.press('Escape');
+    await expect(plot.locator('#crossbar-info')).toBeHidden();
+    await expect(second).toHaveAttribute('aria-pressed', 'false');
+    await second.press('Space');
+    await expect(second).toHaveAttribute('aria-pressed', 'true');
+    await second.press('ArrowLeft');
+    await expect(first).toBeFocused();
+});
+
+test.describe('climb profiles on touch screens', () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+    test('tapping a climb opens the matching native details and reuses its profile', async ({ page }) => {
+        const options = {
+            distance: [0, 0.125, 0.25, 0.375, 0.5, 0.625],
+            elevation: [100, 100, 125, 150, 175, 200],
+            time: [0, 10, 25, 45, 70, 100],
+            climbs: [{ indexStart: 0, indexEnd: 3, distanceStart: 0.125, distance: 0.375,
+                elevation: 75, gradient: 20, scoreFietsSum: 1.5, category: '4' }],
+            units: {
+                distance: { conversion: 'factor', multiplier: 1 },
+                elevation: { conversion: 'factor', multiplier: 1000 },
+                pace: { conversion: 'factor', multiplier: 1 }
+            }
+        };
+        await openFixture(page, `<section data-runalyze-climb-score='${JSON.stringify(options)}'>
+            <div id="hill-score-elevation-plot"></div><p data-climb-empty></p><ul id="climb-list"></ul>
+            <template data-climb-template><li><details><summary>Climb</summary>
+            <div data-climb-profile></div></details></li></template></section>`);
+        for (const path of build.entryPoints.ui.css) await page.addStyleTag({ url: '/' + path });
+        const badge = page.locator('.climb-badge');
+        await badge.tap();
+        await expect(page.locator('details')).toHaveAttribute('open', '');
+        await expect(page.locator('[data-climb-profile] svg')).toBeVisible();
+        await badge.tap();
+        await expect(page.locator('[data-climb-profile]')).toBeHidden();
+        await page.locator('summary').press('Enter');
+        await expect(page.locator('[data-climb-profile] svg')).toHaveCount(1);
+        await expect(page.locator('.climb')).toHaveClass(/clicked/);
+    });
+});
