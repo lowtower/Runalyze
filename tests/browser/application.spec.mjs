@@ -35,6 +35,7 @@ test('shows and edits the activity', async ({ page }) => {
     await waitForApplication(page);
     await page.locator('#data-browser tr.training').getByText('Imported run').click();
     await expect(page.locator('#statistics-inner h1')).toBeVisible();
+    await page.locator('#statistics-inner [data-runalyze-chart]:visible').first().scrollIntoViewIfNeeded();
     await expect(page.locator('#statistics-inner .runalyze-chart-frame canvas').first()).toBeVisible();
 
     await page.locator('#statistics-inner').locator('details[data-runalyze-menu] > summary[aria-label="Edit"]').click();

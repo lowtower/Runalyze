@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, requestFixtureFragment, signIn, test, waitForApplication } from './support.mjs';
+import { expect, expectChartsToRender, requestFixtureFragment, signIn, test, waitForApplication } from './support.mjs';
 
 const phone = { width: 320, height: 640 };
 const navigation = (page) => page.locator('#navigation');
@@ -461,7 +461,7 @@ test('the analysis switches between the statistics', async ({ page }) => {
     await expect(statistics.getByRole('link', { name: 'Race results' })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('#statistic header h1')).toHaveText('Race results');
     await waitForApplication(page);
-    await expect(page.locator('#statistic [data-runalyze-chart]:visible').filter({ hasNot: page.locator('canvas') })).toHaveCount(0);
+    await expectChartsToRender(page.locator('#statistic'));
 
     await page.goBack();
     await expect(statistics.getByRole('link', { name: 'Statistics' })).toHaveAttribute('aria-current', 'page');
@@ -540,7 +540,7 @@ test('panel analysis pages use the dashboard layout', async ({ page }) => {
         await expect(page.locator('#panels > .panel').first(), path).toBeVisible();
         await expect(page.locator('#overlay'), path).toBeHidden();
         await expect(page.locator('#main .loading')).toHaveCount(0);
-        await expect(page.locator('#main [data-runalyze-chart]:visible').filter({ hasNot: page.locator('canvas') })).toHaveCount(0);
+        await expectChartsToRender(page.locator('#main'));
         expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(phone.width);
     }
 });
