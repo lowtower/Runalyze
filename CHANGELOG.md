@@ -20,6 +20,19 @@ preceding fork [codeproducer198/Runalyze](https://github.com/codeproducer198/Run
 > irreversible database migrations, see
 > [Back up and restore](https://github.com/lowtower/Runalyze/wiki/Backup-and-Restore).
 
+### 2027-01-02
+
+#### Changed
+
+- Selected climbs and races are marked in blue, and the categories of climbs are larger and easier to read.
+
+#### Fixed
+
+- All routes of a day are visible in the week of the overview, in the dark theme, too.
+- The weight chart shows the area up to the desired weight in the light theme, too.
+- Keyboard focus is clearly visible in both themes.
+- Messages of the installation and the update use the colors of the theme.
+
 ### 2027-01-01
 
 #### Added
