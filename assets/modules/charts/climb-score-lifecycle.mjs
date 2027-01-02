@@ -38,7 +38,7 @@ export function createClimbScoreInitializer({ root = document, render, onError =
     }
 }
 
-export function registerClimbScoreLifecycle({ loadRenderer = () => import('../../js/views/climb-score-view.js') } = {}) {
+export function registerClimbScoreLifecycle({ loadRenderer = () => import('./climb-score-view.mjs') } = {}) {
     const initialize = createClimbScoreInitializer({
         render: async (stream, units, errorMessage, element) => {
             const { renderClimbScore } = await loadRenderer();
