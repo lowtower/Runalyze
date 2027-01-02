@@ -198,7 +198,7 @@ both slugify requirements and uses SHA-256 of the UTF-8 tile provider name for
 cache directory names. The resulting package
 version is `0.5.0+runalyze.1`; the [MIT notice](https://github.com/lowtower/py-staticmaps/blob/be463a0f9955a9f21938eff1cf4a119366ed9703/LICENSE)
 is unchanged. The following entries are the declarations
-in PyPI release metadata for those exact versions, checked on 2026-12-30. These
+in PyPI release metadata for those exact versions, checked on 2026-12-30 (Pillow on 2027-01-02). These
 are not an audit of every source or binary wheel. Package-specific license files,
 including notices for bundled native libraries, are the relevant evidence for
 an installed distribution.
@@ -221,7 +221,7 @@ an installed distribution.
 | [gpxpy](https://pypi.org/project/gpxpy/1.6.2/) | 1.6.2 | Apache License, Version 2.0 |
 | [idna](https://pypi.org/project/idna/3.21/) | 3.21 | BSD-3-Clause |
 | [numpy](https://pypi.org/project/numpy/2.5.5/) | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
-| [pillow](https://pypi.org/project/pillow/13.0.0/) | 13.0.0 | MIT-CMU |
+| [pillow](https://pypi.org/project/pillow/13.1.0/) | 13.1.0 | MIT-CMU |
 | [pint](https://pypi.org/project/pint/0.26.2/) | 0.26.2 | BSD-3-Clause |
 | [platformdirs](https://pypi.org/project/platformdirs/4.14.9/) | 4.14.9 | MIT |
 | [polyline](https://pypi.org/project/polyline/2.0.5/) | 2.0.5 | MIT (license text in metadata) |
@@ -276,7 +276,7 @@ select different files. Keep the installed `.dist-info` license files intact.
 | [cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl](https://files.pythonhosted.org/packages/95/95/86342356ff5953b3fb06f7ef7c5bee212d45e770abc7218d451b9148313c/cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=a931079504ecc49efed7744c476a5c343a92fabf66dec2db95edb1b2fdc770e2) | `cffi-2.1.1.dist-info/licenses/LICENSE` | MIT-0 |
 | [charset_normalizer-3.5.3-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl](https://files.pythonhosted.org/packages/21/59/0a22abdaa8c34c1daa886001c3f238e9b09dbaeaa75febf7f8f203520774/charset_normalizer-3.5.3-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl#sha256=656b9744bac4493561d28b56d7d646afd7a8471254ef7004d849aa8368020037) | `charset_normalizer-3.5.3.dist-info/licenses/LICENSE` | MIT |
 | [numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl](https://files.pythonhosted.org/packages/40/d6/68dd5a83914bbcaf32b3165993f7955979916708cb0156d1e28231e18803/numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl#sha256=824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4) | `numpy-2.5.5.dist-info/licenses/LICENSE.txt` | NumPy and bundled library notices (see below) |
-| [pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl](https://files.pythonhosted.org/packages/ef/fe/f5cdaa2d1c4086e757430f368c271a58ee29cfe7378e7ae7b9d964015c25/pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl#sha256=5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582) | `pillow-13.0.0.dist-info/licenses/LICENSE` | MIT-CMU plus bundled library notices (see below) |
+| [pillow-13.1.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl](https://files.pythonhosted.org/packages/36/58/2c4255cc23760a45f76ab61c8b32f44017e14a30ec2ba61f8d8db475a6d4/pillow-13.1.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl#sha256=1c15209a9b4597e39a83f3a125ffc84cb093b616e34ecd219cd42a37b250e626) | `pillow-13.1.0.dist-info/licenses/LICENSE` | MIT-CMU plus bundled library notices (see below) |
 | [pydantic_core-2.50.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl](https://files.pythonhosted.org/packages/13/c2/62015187d0e986dafc530ea4df390fce3d3379c744959148806668d40ab9/pydantic_core-2.50.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=cbfde3ad127786f1dea1a6cd89a5eb824a16203f24743ad2b4e07506f43bc844) | `pydantic_core-2.50.5.dist-info/licenses/LICENSE` | MIT |
 | [timezonefinder-9.2.0-cp312-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl](https://files.pythonhosted.org/packages/23/b2/9a8de20e3e8075a8f843c3be7edb8b409a06ebef1ed74306a73233674446/timezonefinder-9.2.0-cp312-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl#sha256=3da2fbb3dffc40f75291fabb471acf12e3bd7e179c0f25fdd4a4b8d6810135a9) | `timezonefinder-9.2.0.dist-info/licenses/LICENSE` | MIT; separate timezonefinder-data database license |
 
@@ -287,16 +287,12 @@ NumPy sources and the full relevant GPL and exception texts. The Pillow wheel
 contains notices for Brotli, FreeType, HarfBuzz, Little CMS, libavif, libjpeg,
 liblzma, libpng, libtiff, libwebp, OpenJPEG, Xau, XCB, zlib and Zstandard.
 For FreeType, use the FreeType License option. Pillow reports FreeType
-2.14.3 in this wheel. Portions of this software are copyright © 2026 The
+2.15.0 in this wheel. Portions of this software are copyright © 2026 The
 [FreeType Project](https://freetype.org/). All rights reserved. The wheel's
 license file contains the notices and alternatives. Redistribution of native libraries requires applying their
 own terms; a package's top-level license does not cover every bundled library.
 The `timezonefinder-data` package has a separate ODbL database license. This is
 not the application's `data/timezone.sqlite` database.
-
-Pillow 13.0.0 remains the latest stable release as of 2026-12-30. Its
-[ImageMath advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
-remains tracked in [#448](https://github.com/lowtower/Runalyze/issues/448).
 
 ## Data, fonts and remote services
 
