@@ -692,18 +692,26 @@ test.describe('climb profiles on touch screens', () => {
             <div data-climb-profile></div></details></li></template></section>`);
         for (const path of build.entryPoints.ui.css) await page.addStyleTag({ url: '/' + path });
         const badge = page.locator('.climb-badge');
+        await expect(badge.locator('circle')).toHaveAttribute('r', '9');
+        await expect(badge.locator('text')).toHaveText('4');
+        await expect(badge.locator('text')).toHaveCSS('font-size', '12px');
+        await expect(badge.locator('text')).toHaveCSS('font-weight', '700');
         await badge.tap();
         await expect(page.locator('details')).toHaveAttribute('open', '');
         await expect(page.locator('[data-climb-profile] svg')).toBeVisible();
         const gradientLabel = page.locator('[data-climb-profile] svg text.c').first();
-        for (const [theme, foreground, background] of [
-            ['runalyze', 'rgb(11, 21, 56)', 'rgb(255, 255, 255)'],
-            ['runalyze-dark', 'rgb(238, 243, 255)', 'rgb(15, 26, 66)']
+        for (const [theme, foreground, background, climbColor, badgeColor, badgeText] of [
+            ['runalyze', 'rgb(11, 21, 56)', 'rgb(255, 255, 255)', 'rgb(34, 71, 209)', 'rgb(16, 39, 127)', 'rgb(255, 255, 255)'],
+            ['runalyze-dark', 'rgb(238, 243, 255)', 'rgb(15, 26, 66)', 'rgb(91, 130, 245)', 'rgb(153, 184, 253)', 'rgb(6, 16, 47)']
         ]) {
             await page.evaluate(name => document.documentElement.dataset.theme = name, theme);
             await expect(gradientLabel).toHaveCSS('fill', foreground);
             await expect(gradientLabel).toHaveCSS('stroke', background);
             await expect(gradientLabel).toHaveCSS('paint-order', 'stroke');
+            await expect(badge.locator('circle')).toHaveCSS('fill', badgeColor);
+            await expect(badge.locator('text')).toHaveCSS('fill', badgeText);
+            await expect(page.locator('.climb-profile')).toHaveCSS('fill', climbColor);
+            await expect(page.locator('.climb-gradient').first()).toHaveCSS('fill', climbColor);
         }
         await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
         await badge.tap();

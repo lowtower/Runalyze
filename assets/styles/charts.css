@@ -198,19 +198,20 @@
 
 .d3js .climb-badge {
     circle {
-        fill: var(--color-chart-2);
+        fill: var(--color-primary);
     }
     text {
-        fill: var(--color-secondary-content);
+        fill: var(--color-primary-content);
         dominant-baseline: central;
         text-anchor: middle;
-        font-size: 10px;
+        font-size: 12px;
+        font-weight: 700;
         font-family: inherit;
     }
 }
 
 .d3js .climb-gradient {
-    fill: var(--color-chart-2);
+    fill: var(--color-chart-1);
 }
 .d3js .climb-gradient-line {
     fill: none;
@@ -239,7 +240,7 @@
     &.hover,
     &.clicked {
         .climb-profile {
-            fill: var(--color-chart-2);
+            fill: var(--color-chart-1);
             fill-opacity: .35;
         }
 
