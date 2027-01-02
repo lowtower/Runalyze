@@ -37,6 +37,8 @@ export function createChart(element, options) {
 export function startChartLifecycle(getLeaflet) {
     const registry = createChartRegistry({
         createChart,
+        // The lifecycle already observes removals.
+        pruneOnMount: false,
         connectControls: (element, chart, specification) => connectChartControls(element, chart, specification, { getLeaflet })
     });
     createChartLifecycle({ registry }).start();

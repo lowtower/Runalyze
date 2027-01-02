@@ -1,3 +1,5 @@
+import { observeElements } from './observe-elements.mjs';
+
 // The feature takes over the current document once its module has loaded.
 export function loadNearViewport(browser, attribute, load, showError) {
     const { document } = browser;
@@ -41,19 +43,6 @@ export function loadNearViewport(browser, attribute, load, showError) {
         }
     }
 
-    const changes = new browser.MutationObserver(records => {
-        for (const record of records) {
-            if (record.type === 'attributes') {
-                track(record.target);
-                continue;
-            }
-            for (const node of [...record.addedNodes, ...record.removedNodes]) {
-                if (node.nodeType !== 1) continue;
-                if (node.matches(selector)) track(node);
-                node.querySelectorAll(selector).forEach(track);
-            }
-        }
-    });
-    changes.observe(document, { childList: true, subtree: true, attributeFilter: [attribute] });
+    const changes = observeElements(document, attribute, track, browser.MutationObserver);
     document.querySelectorAll(selector).forEach(track);
 }
