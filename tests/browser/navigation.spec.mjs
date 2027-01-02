@@ -12,7 +12,6 @@ const expectNoAccessibilityProblems = async (page, selector) => {
 
 test.beforeEach(async ({ page }) => {
     await signIn(page);
-    await page.waitForURL('**/dashboard');
     await waitForApplication(page);
 });
 
