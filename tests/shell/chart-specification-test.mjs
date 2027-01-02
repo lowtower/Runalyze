@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildChartOptions, formatChartValue, transformChartValue } from '../../assets/modules/charts/specification.mjs';
+import { formatChartValue } from '../../assets/modules/charts/format-value.mjs';
+import { buildChartOptions, transformChartValue } from '../../assets/modules/charts/specification.mjs';
 import { interpolatedQuantiles, summarizeBoxplot } from '../../assets/modules/charts/distribution.mjs';
 import { createBoxplotSpecification } from '../../assets/modules/charts/boxplot.mjs';
 import { createTrendSpecification } from '../../assets/modules/charts/trend.mjs';

@@ -11,6 +11,9 @@ import {
     TooltipComponent
 } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
+import { createChartLifecycle } from './lifecycle.mjs';
+import { createChartRegistry } from './registry.mjs';
+import { connectChartControls } from './controls.mjs';
 import { chartTheme } from './theme.mjs';
 
 use([
@@ -29,4 +32,14 @@ export function createChart(element, options) {
         chart.dispose();
         throw error;
     }
+}
+
+export function startChartLifecycle(getLeaflet) {
+    const registry = createChartRegistry({
+        createChart,
+        connectControls: (element, chart, specification) => connectChartControls(element, chart, specification, { getLeaflet })
+    });
+    createChartLifecycle({ registry }).start();
+    // A canvas does not follow the theme by itself.
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', registry.recolor);
 }
