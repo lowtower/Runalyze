@@ -190,6 +190,10 @@
         --color-link: var(--color-neutral-emphasis);
     }
 
+    :where(.bg-warning) {
+        --color-focus: var(--color-warning-content);
+    }
+
     :where(.panel-surface, .bg-base-100, .bg-base-200, .bg-base-300) {
         --color-focus: var(--color-primary);
         --color-link: var(--color-primary);
