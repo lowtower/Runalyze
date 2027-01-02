@@ -37,7 +37,7 @@ The build configuration, Playwright and shell tests run separately.
 | Source | Dependencies and consumers |
 | --- | --- |
 | `assets/runtime-base.js` | jQuery and compatibility helpers. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses native details menus and a native dialog. Bootstrap JavaScript and Popper have been removed. The shared tooltip enhancement uses browser events and daisyUI theme colors. |
-| `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. Only the core and feature adapters remain. |
+| `assets/runtime-full.js` | Registers the feature and chart lifecycles directly and bootstraps marked pages after the document is ready. The legacy adapter directory and global Feature adapter are gone. |
 | `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Native DOM events handle select-all/none, activity type filters, date ranges, row ordering, checkbox visibility, and import row selection. Search pagination submits the existing form through the browser. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
 | `assets/runtime-maps-and-vendors.js` | The relative time element. Notification polling uses the Page Visibility API. |
@@ -605,3 +605,20 @@ actions as the dashboard.
 ## Dynamic import failures
 
 The activity form prepares multi-editor navigation and continuation before loading its optional editor module. If the editor module fails, the current and subsequent forms show a warning; native fields and form submission remain available. Tom Select still falls back to native selects. Maps and charts display localized errors and clear their loading state, including charts inserted after a renderer failure. Analysis, race performance, climb score and upload failures keep their existing local feedback. A new document load can request the modules again; automatic reloads or cache-busting retries risk losing unsaved input or mixing incompatible assets after deployment.
+
+## Native bootstrap and direct feature registration
+
+The base runtime creates the shared core and initializes page options. The full
+entry registers the feature load hook directly and starts marked pages after
+the document is ready. The Feature global and the last two files in the legacy
+adapter directory are removed. Climb and race chart lifecycle registration
+no longer requires jQuery. jQuery remains for fragment reveal effects and the
+legacy AJAX request progress and login redirect bridges; package removal is
+deferred until those consumers and their tests have been migrated.
+
+Compared with develop `1a846c6e` using Node 22.23.5 (gzip 6, Brotli 5):
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 175079 | 57950 | 56081 |
+| runtime-full (after) | 175048 | 58390 | 56120 |

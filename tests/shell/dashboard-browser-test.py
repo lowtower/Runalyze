@@ -387,7 +387,7 @@ try {
         equal(document.getElementById(target).classList.contains('loading'), false);
     };
 
-    for (const name of ['DataBrowser', 'Panels', 'Statistics', 'Training']) {
+    for (const name of ['DataBrowser', 'Panels', 'Statistics', 'Training', 'Feature']) {
         equal(typeof Runalyze[name], 'undefined');
     }
     const trainingLink = document.querySelector('a.training');
@@ -1122,16 +1122,11 @@ function runtimeDependencies() {
         throw new Error('Retired overlay runtime or fragment adapter is still installed');
     }
 
-    const modules = Object.fromEntries([
-        'Feature'
-    ].map(name => {
-        if (!runalyze[name]) throw new Error('Missing runtime module: ' + name);
-        return [name, runalyze[name]];
-    }));
+    if (runalyze.Feature !== undefined) {
+        throw new Error('Retired Feature adapter is still installed');
+    }
 
-    return {
-        jQuery: $, Runalyze: runalyze, ...modules
-    };
+    return { jQuery: $, Runalyze: runalyze };
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -1140,7 +1135,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let loads = 0;
     Runalyze.addInitHook('fixture-bootstrap', () => { inits++; });
     Runalyze.addLoadHook('fixture-bootstrap', () => { loads++; });
-    jQuery(checkBootstrap);
+    setTimeout(checkBootstrap, 0);
     function checkBootstrap() {
         try {
             if (!Runalyze.isReady() || inits !== 1 || loads !== 1 ||
@@ -1238,7 +1233,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(typeof $.isArray, 'undefined', 'Compatibility isArray is deferred');
         equal(typeof $.isFunction, 'undefined', 'Compatibility isFunction is deferred');
         equal(runtime.isReady(), false, 'No automatic bootstrap on unmarked page');
-        for (const name of ['Common', 'Formatter', 'Options', 'Config', 'ActivityForm', 'Panels', 'DataBrowser', 'Statistics', 'Training']) {
+        for (const name of ['Common', 'Formatter', 'Options', 'Config', 'ActivityForm', 'Panels', 'DataBrowser', 'Statistics', 'Training', 'Feature']) {
             equal(typeof runtime[name], 'undefined', 'Retired adapter ' + name);
         }
         equal(typeof $.fn.loadDiv, 'undefined', 'Retired jQuery fragment API');

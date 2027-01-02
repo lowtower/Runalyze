@@ -81,9 +81,8 @@ try {
     initialize();
     initialize();
     const visible = selector => $(selector).is(':visible');
-    const feature = Runalyze.Feature;
     initialize();
-    equal(Runalyze.Feature, feature);
+    equal(typeof Runalyze.Feature, 'undefined');
 
     equal(typeof $.fn.fontIconPicker, 'undefined');
     const iconMarkup = '<label for="sport-icon">Icon</label>' +
@@ -276,7 +275,7 @@ try {
         equal($('#' + prefix + '_dateTo').val(), '2026-12-31');
     }
 
-    equal(typeof Runalyze.Feature.initToggle, 'undefined');
+    equal(typeof Runalyze.Feature, 'undefined');
 
     click('#toggle-active-splits');
     equal(visible('#rest-lap'), false);
@@ -519,7 +518,7 @@ try {
     uploadPage.html(uploadMarkup);
     initialize();
     initialize();
-    Runalyze.Feature.init();
+    Runalyze.reinit();
     const beforeUpload = navigations.length;
     let input = await chooseFiles('first;file.fit', 'second & file.gpx');
     equal(uploads.length, 2);
@@ -583,7 +582,7 @@ try {
     const beforeBackup = navigations.length;
     initialize();
     initialize();
-    Runalyze.Feature.init();
+    Runalyze.reinit();
     input = await chooseFiles('<b>bad</b>.txt');
     equal(uploads.length, 0);
     equal(errors().length, 1);
@@ -646,20 +645,20 @@ try {
     equal(window.$, $);
     equal($.fn.jquery, '4.1.0');
     const select = document.getElementById('tags');
-    Runalyze.Feature.init();
+    Runalyze.reinit();
     for (let attempt = 0; !select.tomselect && attempt < 100; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 25));
     }
     const instance = select.tomselect;
     equal(Boolean(instance), true);
-    Runalyze.Feature.init();
+    Runalyze.reinit();
     equal(select.tomselect, instance);
     equal($('.ts-wrapper').length, 1);
     instance.addItem('1');
     equal($(select).val().join(','), '1');
     $('.ts-wrapper .remove').trigger('click');
     select.remove();
-    Runalyze.Feature.init();
+    Runalyze.reinit();
     equal(select.tomselect, undefined);
 
     equal(window.jQuery, $);
