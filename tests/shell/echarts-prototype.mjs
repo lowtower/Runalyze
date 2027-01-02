@@ -1,6 +1,6 @@
 import { drawBestResultAnnotation } from '../../assets/modules/charts/race-performance-annotation.mjs';
-import { renderClimbScore } from '../../assets/js/views/climb-score-view.js';
-import { renderRacePerformance } from '../../assets/js/views/race-performance-chart-view.js';
+import { renderClimbScore } from '../../assets/modules/charts/climb-score-view.mjs';
+import { renderRacePerformance } from '../../assets/modules/charts/race-performance-chart-view.mjs';
 import { createChart } from '../../assets/modules/charts/renderer.mjs';
 import { createChartRegistry } from '../../assets/modules/charts/registry.mjs';
 import { connectChartControls, downloadChart } from '../../assets/modules/charts/controls.mjs';
