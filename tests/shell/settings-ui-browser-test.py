@@ -43,24 +43,17 @@ FIXTURE = """
 <pre id="result">pending</pre>
 """
 
-CHECKS = """
+CHECKS = r"""
 try {
-    const $ = window.jQuery;
+    if (window.jQuery !== undefined || window.$ !== undefined) throw new Error('Retired jQuery runtime is still loaded');
     const equal = (actual, expected) => {
         if (actual !== expected) throw new Error(JSON.stringify({actual, expected}));
     };
-    equal(window.$, $);
-    equal($.fn.jquery, '4.1.0');
-    equal(typeof $.tablesorter, 'undefined');
-    equal(typeof $.trim, 'undefined');
     const markup = document.querySelector('#SportForm').outerHTML;
     equal([...new FormData(document.querySelector('#SportForm form')).keys()].every(key => !key.includes('__name__')), true);
     initialize();
-    for (const value of [$.trim, $.isArray, $.isFunction, $.metadata, $.fn.metadata, $.tablesorter,
-        $.fn.tablesorter, $.fn.tablesorterPager, $.fn.tablesorterWithPager, $.fn.tablesorterAutosort, Runalyze.Tablesorter]) {
-        equal(typeof value, 'undefined');
-    }
     equal(typeof Runalyze.Sport, 'undefined');
+    equal(typeof Runalyze.Tablesorter, 'undefined');
     equal(typeof Runalyze.Options, 'undefined');
     const requests = [];
     const originalFetch = window.fetch;
@@ -105,14 +98,11 @@ try {
     initialize();
     query('.zonebound-add').click();
     equal(rows().length, 2);
-
-    equal(window.jQuery, $);
-    equal(window.$, $);
     equal(typeof Runalyze.Sport, 'undefined');
-    for (const value of [$.trim, $.isArray, $.isFunction, $.tablesorter, $.fn.tablesorter, Runalyze.Tablesorter]) {
-        equal(typeof value, 'undefined');
-    }
+    equal(typeof Runalyze.Tablesorter, 'undefined');
     equal(typeof window.L, 'undefined');
+    equal(typeof window.jQuery, 'undefined');
+    equal(typeof window.$, 'undefined');
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
     document.getElementById('result').textContent = error.stack || String(error);

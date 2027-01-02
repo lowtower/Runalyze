@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
             throw new Error('Unrelated or prefilled timezone changed');
         }
 
-        if (control.hidden || !document.querySelector('[data-password-reveal="missing"]').hidden || window.Runalyze || window.jQuery) {
+        if (control.hidden || !document.querySelector('[data-password-reveal="missing"]').hidden || window.Runalyze || window.jQuery || window.$) {
             throw new Error('Unexpected registration controls or application runtime');
         }
         assertType('password', 'initial state');

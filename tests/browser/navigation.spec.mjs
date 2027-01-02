@@ -650,7 +650,7 @@ test('native notification polling handles an expired session', async ({ page }) 
 });
 
 test('request progress follows concurrent native requests and ignores background polling', async ({ page }) => {
-    await page.evaluate(() => { delete window.jQuery; delete window.$; });
+    expect(await page.evaluate(() => [typeof window.jQuery, typeof window.$])).toEqual(['undefined', 'undefined']);
     const progress = page.locator('[data-runalyze-request-progress]');
     await expect(progress).toHaveCount(1);
     await expect(progress).toBeHidden();
@@ -694,7 +694,7 @@ test('request progress follows concurrent native requests and ignores background
 });
 
 test('fragment Fetch retains the latest response, form fields and shared progress', async ({ page }) => {
-    await page.evaluate(() => { delete window.jQuery; delete window.$; });
+    expect(await page.evaluate(() => [typeof window.jQuery, typeof window.$])).toEqual(['undefined', 'undefined']);
     const pending = new Map();
     await page.route('**/fragment-fixture/*', route => {
         pending.set(new URL(route.request().url()).pathname.split('/').pop(), route);
