@@ -739,7 +739,7 @@ dynamic imports. The limits leave a small margin for build variation.
 
 | Entry | Current raw | Raw limit | Current gzip | gzip limit |
 | --- | ---: | ---: | ---: | ---: |
-| runtime-full | 54590 | 55000 | 17916 | 18500 |
+| runtime-full | 54727 | 55000 | 17972 | 18500 |
 | registration | 1101 | 1200 | 536 | 600 |
 
 If an entry grows beyond its limit, check the import graph and document the
@@ -784,3 +784,20 @@ request checks cover tab selection, scrolling, replacement during an import,
 the preload margin and the fallback. Pages that need both features immediately
 still request three scripts. The full entry costs 438 additional raw bytes
 (150 gzip). Registration is unchanged.
+
+## Update charts after DOM changes
+
+The viewport loader and the chart lifecycle collect affected elements once
+per mutation batch. The chart lifecycle checks their final position and
+specification, so moving a section preserves its canvas and removing it
+releases the chart. The lifecycle handles removals directly, avoiding a
+registry sweep on every mount.
+
+In the two-chart Chromium fixture, 100 repeated writes of the same chart
+specification followed by moving and removing its section triggered 102
+document-wide chart queries and 102 reads of the second specification on
+`f2d94007`. Both counts drop to zero. Reinserting the section renders it again.
+
+With Node 22.23.5 and gzip level 6, the full entry grows by 137 raw bytes
+(56 gzip) and the lazy renderer shrinks by 246 raw bytes (23 gzip).
+The initial request count and budget limits stay unchanged.

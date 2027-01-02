@@ -4,6 +4,7 @@ import { themeColor } from './theme.mjs';
 
 export function createChartRegistry({
     createChart,
+    pruneOnMount = true,
     connectControls = () => () => {},
     onError = reportChartError,
     ResizeObserverClass = globalThis.ResizeObserver
@@ -64,7 +65,7 @@ export function createChartRegistry({
     }
 
     function mount(element, specification) {
-        prune();
+        if (pruneOnMount) prune();
 
         if (!element.isConnected) {
             return null;
