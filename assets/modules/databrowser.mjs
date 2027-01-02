@@ -3,12 +3,12 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
-export function createDataBrowser({ document, runalyze }) {
+export function createDataBrowser({ document }) {
     const self = {};
     let initialized = false;
     const reloadLink = () => document.getElementById('refreshDataBrowser');
 
-    function handleClick(event) {
+    function handleClick(event, training) {
         const action = event.target.closest('#data-browser .submenu [data-action]');
         if (!action) {
             return;
@@ -18,9 +18,9 @@ export function createDataBrowser({ document, runalyze }) {
         const { activityid: id, action: type } = action.dataset;
 
         if (type === 'delete') {
-            runalyze.Training.deleteActivity(id, action.dataset.confirm);
+            training.deleteActivity(id, action.dataset.confirm);
         } else if (type === 'privacy') {
-            runalyze.Training.changePrivacyOfActivity(id, {
+            training.changePrivacyOfActivity(id, {
                 beforeSend() {
                     document.getElementById('data-browser-inner')?.classList.add('loading');
                 },
@@ -32,9 +32,9 @@ export function createDataBrowser({ document, runalyze }) {
         }
     }
 
-    self.init = function () {
+    self.init = function (training) {
         if (!initialized) {
-            document.addEventListener('click', handleClick);
+            document.addEventListener('click', event => handleClick(event, training));
             initialized = true;
         }
     };

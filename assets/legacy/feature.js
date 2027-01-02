@@ -1,11 +1,10 @@
-import { fragmentLoader } from './runalyze-core.js';
+import { fragmentLoader, runalyze, training } from './runalyze-core.js';
 import { createFeature } from '../modules/feature.mjs';
 
-const runalyze = window.Runalyze;
 runalyze.Feature = createFeature({
     $: window.jQuery,
     fragmentLoader,
-    runalyze,
+    training,
     browser: window
 });
 

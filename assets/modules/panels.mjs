@@ -3,9 +3,10 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
+import { pageOptions } from './options.mjs';
 import { requestNoContent } from './request-json.mjs';
 
-export function createPanels({ fragmentLoader, runalyze, document }) {
+export function createPanels({ fragmentLoader, document }) {
     const self = {};
     let writePending = false;
     let initialized = false;
@@ -42,7 +43,7 @@ export function createPanels({ fragmentLoader, runalyze, document }) {
         const url = document.querySelector('meta[name="runalyze-panel-' + action + '-url"]')?.content;
         const token = document.querySelector('meta[name="runalyze-panel-write-token"]')?.content;
 
-        if (writePending || !url || !token || !id || runalyze.Options.isSharedView()) {
+        if (writePending || !url || !token || !id || pageOptions.isSharedView()) {
             return;
         }
 

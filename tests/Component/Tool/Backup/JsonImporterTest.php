@@ -438,6 +438,7 @@ final class JsonImporterTest extends KernelTestCase
             'accountid' => $sourceAccountId,
             'name' => 'Roundtrip route',
             'distance' => '12.34',
+            'tiles' => '[144184573]',
         ]);
         $equipmentTypeId = $this->insertRoundTripEntity('equipment_type', [
             'accountid' => $sourceAccountId,
@@ -549,7 +550,9 @@ final class JsonImporterTest extends KernelTestCase
             $restoredTypeId = $this->assertRestoredEntity('type', $typeId, $targetAccountId, [
                 'sportid' => $restoredSportId,
             ]);
-            $restoredRouteId = $this->assertRestoredEntity('route', $routeId, $targetAccountId);
+            $restoredRouteId = $this->assertRestoredEntity('route', $routeId, $targetAccountId, [
+                'tiles' => null,
+            ]);
             $restoredEquipmentTypeId = $this->assertRestoredEntity('equipment_type', $equipmentTypeId, $targetAccountId);
             $this->assertSame($restoredSportId, $this->assertRestoredEntity('sport', $sportId, $targetAccountId, [
                 'default_typeid' => $restoredTypeId,
@@ -601,7 +604,7 @@ final class JsonImporterTest extends KernelTestCase
     }
 
     /**
-     * @param array<string, int> $remappedReferences
+     * @param array<string, int|null> $remappedReferences
      */
     private function assertRestoredEntity(string $table, int $sourceId, int $targetAccountId, array $remappedReferences = []): int
     {

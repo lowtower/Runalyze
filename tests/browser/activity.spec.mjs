@@ -316,7 +316,7 @@ test('the dataset action menu works after a fragment reload on a small phone', a
     await expect(details).not.toHaveAttribute('open', '');
 
     const old = await details.elementHandle();
-    await page.evaluate(() => globalThis.Runalyze.DataBrowser.reload());
+    await page.locator('#refreshDataBrowser').evaluate(link => link.click());
     await expect.poll(() => old.evaluate(element => element.isConnected)).toBe(false);
     await trigger.click();
     await expect(details.getByRole('link', { name: 'Edit', exact: true })).toBeInViewport();

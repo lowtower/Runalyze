@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Runalyze\Plugins\Statistics\ExplorerTiles\Tests;
 
 use App\Component\Map\ExplorerTiles;
+use App\Component\Map\ExplorerTileSize;
 use App\Entity\Account;
+use App\Entity\Conf;
 use App\Entity\Plugin;
 use App\Entity\Route;
 use App\Entity\Sport;
@@ -80,6 +82,40 @@ final class ExplorerTilesPresenterTest extends AbstractFixturesAwareWebTestCase
         ])['count']);
     }
 
+    public function testRunningStartsWithSmallTilesUntilAnotherSizeIsChosen(): void
+    {
+        $cycling = $this->sport('Cycling');
+        $this->getEntityManager()->persist(new Conf()->setAccount($this->account)->setCategory('general')->setKey('RUNNINGSPORT')->setValue((string) $this->running->getId()));
+        foreach ([$this->running, $cycling] as $sport) {
+            $this->addPositions($sport, '2026-02-01', [50.0, 50.003], [8.005, 8.005]);
+        }
+
+        $this->assertSame([14, 1], $this->sizeAndCount([]));
+        $this->assertSame([17, 2], $this->sizeAndCount([
+            'size' => '17',
+        ]));
+        $this->assertSame([17, 2], $this->sizeAndCount([
+            'sport' => (string) $this->running->getId(),
+        ]));
+        $this->assertSame([14, 1], $this->sizeAndCount([
+            'sport' => (string) $this->running->getId(),
+            'size' => '14',
+        ]));
+        $this->assertSame([14, 1], $this->sizeAndCount([
+            'sport' => (string) $cycling->getId(),
+            'size' => '15',
+        ]));
+    }
+
+    public function testSizeIsKeptForAnotherPeriodButNotForAnotherSport(): void
+    {
+        $page = $this->requestPage('?size=17');
+
+        $this->assertSame('Small tiles', $page->filter('[data-filter="size"] [aria-current]')->text());
+        $this->assertStringContainsString('size=17', (string) $page->filter('[data-filter="jahr"] a')->first()->attr('href'));
+        $this->assertStringNotContainsString('size=', (string) $page->filter('[data-filter="sport"] a')->last()->attr('href'));
+    }
+
     public function testMapDistinguishesKnownNewAndConnectedTilesAndTheLargestSquare(): void
     {
         $this->addActivity($this->running, '2025-05-01', [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]]);
@@ -89,7 +125,7 @@ final class ExplorerTilesPresenterTest extends AbstractFixturesAwareWebTestCase
 
         $this->assertSame([1, 2, 3, 4], array_column($data['layers'], 'id'));
         $this->assertSame([4, 1, 2, 1], array_map(static fn (array $layer): int => count($layer['segments']), $data['layers']));
-        [$south, $west, $north, $east] = ExplorerTiles::bounds($this->tile(0, 0), 2);
+        [$south, $west, $north, $east] = new ExplorerTiles([], ExplorerTileSize::Large)->bounds($this->tile(0, 0), 2);
         $this->assertSame([[$north, $west], [$north, $east], [$south, $east], [$south, $west], [$north, $west]], $data['layers'][3]['segments'][0]);
         $this->assertLessThan($south, $data['bounds'][0]);
         $this->assertGreaterThan($east, $data['bounds'][3]);
@@ -149,8 +185,8 @@ final class ExplorerTilesPresenterTest extends AbstractFixturesAwareWebTestCase
 
         $page = $this->requestPage();
 
-        $this->assertSame(['5', '1 × 1', '1'], $page->filter('#explorer-tiles dd')->each(static fn (Crawler $value): string => $value->text()));
-        $this->assertSame(['Visited before', 'Largest cluster', 'Largest square'], $page->filter('#explorer-tiles li')->each(static fn (Crawler $entry): string => $entry->text()));
+        $this->assertSame(['5', '1×1', '1'], $page->filter('#explorer-tiles dd')->each(static fn (Crawler $value): string => $value->text()));
+        $this->assertSame(['Visited before', 'Largest cluster', "Largest square (1,6 × 1,6\u{a0}km)"], $page->filter('#explorer-tiles li')->each(static fn (Crawler $entry): string => $entry->text()));
         $this->assertCount(1, $page->filter('#map-explorer-tiles[data-runalyze-map]'));
         $this->assertCount(0, $page->filter('.d-alert'));
     }
@@ -182,11 +218,22 @@ final class ExplorerTilesPresenterTest extends AbstractFixturesAwareWebTestCase
         return self::getContainer()->get(ExplorerTilesPresenter::class)->present($this->account, $this->installation, new InputBag($query));
     }
 
-    private function requestPage(): Crawler
+    /**
+     * @param array<string, string> $query
+     * @return array{int, int}
+     */
+    private function sizeAndCount(array $query): array
+    {
+        $data = $this->present($query);
+
+        return [$data['size'], $data['count']];
+    }
+
+    private function requestPage(string $query = ''): Crawler
     {
         $this->getEntityManager()->flush();
         $this->loginClient($this->Client, $this->account, 'default');
-        $page = $this->Client->request('GET', '/plugin/' . $this->installation->getId());
+        $page = $this->Client->request('GET', '/plugin/' . $this->installation->getId() . $query);
         $this->assertStatusCode(200, $this->Client);
 
         return $page;
@@ -209,11 +256,20 @@ final class ExplorerTilesPresenterTest extends AbstractFixturesAwareWebTestCase
         $latitudes = [];
         $longitudes = [];
         foreach ($tiles as [$column, $row]) {
-            [$south, $west, $north, $east] = ExplorerTiles::bounds($this->tile($column, $row));
+            [$south, $west, $north, $east] = new ExplorerTiles([], ExplorerTileSize::Large)->bounds($this->tile($column, $row));
             $latitudes[] = ($south + $north) / 2;
             $longitudes[] = ($west + $east) / 2;
         }
 
+        $this->addPositions($sport, $date, $latitudes, $longitudes);
+    }
+
+    /**
+     * @param list<float> $latitudes
+     * @param list<float> $longitudes
+     */
+    private function addPositions(Sport $sport, string $date, array $latitudes, array $longitudes): void
+    {
         $route = new Route()->setAccount($this->account)->setLatitudesAndLongitudes($latitudes, $longitudes);
         $this->getEntityManager()->persist($route);
         $this->getEntityManager()->persist(
@@ -229,6 +285,6 @@ final class ExplorerTilesPresenterTest extends AbstractFixturesAwareWebTestCase
 
     private function tile(int $column, int $row): int
     {
-        return ExplorerTiles::visitedBy([50.0], [8.0])[0] + $column * 16384 + $row;
+        return ExplorerTileSize::Large->containing(ExplorerTiles::visitedBy([50.0], [8.0])[0]) + $column * ExplorerTiles::ROWS + $row;
     }
 }

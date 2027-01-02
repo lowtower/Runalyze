@@ -37,7 +37,17 @@ FIXTURE = """
 <pre id="result">pending</pre>
 """
 
-FETCH_FIXTURE = """
+FETCH_FIXTURE = r"""
+function openActivity(url) {
+    const link = document.createElement('a');
+    link.className = 'training';
+    link.rel = url.match(/\d+/)[0];
+    link.dataset.runalyzeTrainingUrl = url;
+    document.body.append(link);
+    link.click();
+    link.remove();
+}
+
 function captureFragmentRequests(requests) {
     window.fetch = (url, options) => {
         const address = new URL(url, document.baseURI);
@@ -110,8 +120,6 @@ try {
 
     const commands = [];
     const originals = [
-        [Runalyze.DataBrowser, 'reload', 'data-browser'],
-        [Runalyze.Training, 'reload', 'training'],
         [Runalyze, 'reloadDataBrowserAndTraining', 'combined'],
         [Runalyze, 'reloadAllPlugins', 'plugins'],
         [Runalyze, 'reloadContent', 'content'],
@@ -123,8 +131,6 @@ try {
     });
     try {
         $('#container').append(
-            '<template data-runalyze-command="reload-data-browser"></template>' +
-            '<template data-runalyze-command="reload-training"></template>' +
             '<template data-runalyze-command="reload-data-browser-and-training"></template>' +
             '<template data-runalyze-command="reload-plugins"></template>' +
             '<template data-runalyze-command="reload-plugins" data-runalyze-plugin-id="42"></template>' +
@@ -137,7 +143,7 @@ try {
         Runalyze.reinit();
         Runalyze.reinit();
         equal(JSON.stringify(commands), JSON.stringify([
-            ['data-browser'], ['training'], ['combined'], ['plugins'], ['plugins', 42],
+            ['combined'], ['plugins'], ['plugins', 42],
             ['content'], ['page']
         ]));
         equal($('template[data-runalyze-command]').length, 0);
@@ -168,14 +174,18 @@ try {
     equal(window.L, undefined);
     equal(window.RunalyzeLeaflet, undefined);
     const originalLayers = leaflet.getNewLayers;
-    const originalSetLeafletLayer = Runalyze.Config.setLeafletLayer;
+    const originalLayerFetch = window.fetch;
+    const layerMeta = $('<meta name="runalyze-map-layer-url" content="/map-layer"><meta name="runalyze-map-layer-token" content="token">').appendTo('head');
     const layerWrites = [];
     let layers;
     leaflet.getNewLayers = () => {
         layers = {OpenStreetMap: L.layerGroup(), Alternative: L.layerGroup()};
         return layers;
     };
-    Runalyze.Config.setLeafletLayer = layer => layerWrites.push(layer);
+    window.fetch = async (url, {body}) => {
+        layerWrites.push([url, body.get('value'), body.get('_token')]);
+        return new Response(null, {status: 204});
+    };
     const firstMap = $('<div id="fixture-map-first" style="width:300px;height:180px"></div>').appendTo('#container');
     const secondMap = $('<div id="fixture-map-second" style="width:300px;height:180px"></div>').appendTo('#container');
     try {
@@ -206,7 +216,7 @@ try {
         first.fire('baselayerchange', {name: 'Alternative'});
         equal(layerWrites.length, 0);
         first.fire('baselayerchange', {name: 'OpenStreetMap'});
-        equal(layerWrites.join(','), 'OpenStreetMap');
+        equal(JSON.stringify(layerWrites), '[["/map-layer","OpenStreetMap","token"]]');
 
         const segments = [[[50, 8], [50.01, 8.01]], [[50.02, 8.02], [50.03, 8.03]]];
         const marker = L.marker([50, 8], {icon: leaflet.Routes.distIcon(1.2)});
@@ -346,7 +356,8 @@ try {
         }
     } finally {
         leaflet.getNewLayers = originalLayers;
-        Runalyze.Config.setLeafletLayer = originalSetLeafletLayer;
+        window.fetch = originalLayerFetch;
+        layerMeta.remove();
         leaflet.setDefaultLayer('OpenStreetMap');
         firstMap.remove();
         secondMap.remove();
@@ -371,15 +382,14 @@ try {
     const assertNative = async (target, url) => {
         equal(nativeRequests.at(-1).url, url);
         equal(nativeRequests.at(-1).options.method, 'GET');
-        equal(document.getElementById(target).classList.contains(Runalyze.Options.loadingClass()), true);
+        equal(document.getElementById(target).classList.contains('loading'), true);
         await nativeRequests.at(-1).resolve(null, 204);
-        equal(document.getElementById(target).classList.contains(Runalyze.Options.loadingClass()), false);
+        equal(document.getElementById(target).classList.contains('loading'), false);
     };
 
-    const { DataBrowser, Panels, Statistics, Training } = Runalyze;
-    equal(Runalyze.Options.isSharedView(), false);
-    equal(Statistics.currentUrl(), '');
-    equal(Statistics.currentId(), '');
+    for (const name of ['DataBrowser', 'Panels', 'Statistics', 'Training']) {
+        equal(typeof Runalyze[name], 'undefined');
+    }
     const trainingLink = document.querySelector('a.training');
     const beforeModifiedClick = nativeRequests.length;
     const modifiedClick = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
@@ -389,8 +399,6 @@ try {
     trainingLink.click();
     equal(nativeRequests.length, 1);
     await assertNative('statistics-inner', '/activity/42');
-    equal(Statistics.showsTraining(), true);
-    equal(Statistics.currentId(), '42');
     equal($('#training_42').hasClass('highlight'), true);
     const beforeRefresh = nativeRequests.length;
     document.getElementById('statistics-refresh').click();
@@ -410,11 +418,10 @@ try {
     await assertNative('statistics-inner', '/activity/42');
     Runalyze.reinit();
     equal($('#training_42').hasClass('highlight'), true);
-    equal(DataBrowser.currentTimes().start, '100');
-    equal(DataBrowser.currentTimes().end, '200');
     let refreshes = 0;
     $('#refreshDataBrowser').on('click', event => { event.preventDefault(); refreshes++; });
-    DataBrowser.reload();
+    $('#container').append('<template data-runalyze-command="reload-data-browser"></template>');
+    Runalyze.reinit();
     equal(refreshes, 1);
     let allowed = false;
     window.confirm = () => allowed;
@@ -465,7 +472,7 @@ try {
     document.getElementById('toolbar-delete').click();
     equal(writes.length, 1);
     await writes.at(-1).rejectHttp();
-    equal(document.querySelector('[data-runalyze-activity-feedback] [role="alert"]').textContent, Runalyze.Options.text('loadError'));
+    equal(document.querySelector('[data-runalyze-activity-feedback] [role="alert"]').textContent, 'There was an error');
     document.getElementById('privacy').click();
     equal(writes.length, 2);
     equal(writes.at(-1).url, '/subdir/activity/42/privacy');
@@ -498,53 +505,38 @@ try {
     await writes.at(-1).resolve();
     equal(refreshes, 4);
     await assertNative('statistics-inner', '/activity/42');
-    const reloadAfterDelete = Runalyze.reloadContent;
-    const selectionAfterDelete = [];
-    Runalyze.reloadContent = () => selectionAfterDelete.push(Statistics.currentId());
+    const beforeDelete = nativeRequests.length;
 
     // Deleting another activity preserves the currently viewed activity.
     document.getElementById('delete').dataset.activityid = '43';
     document.getElementById('delete').click();
     equal(writes.at(-1).url, '/subdir/activity/43/delete');
     await writes.at(-1).resolve(null, 204);
-    equal(selectionAfterDelete.join(','), '42');
-    equal(document.querySelector('[data-runalyze-activity-feedback] [role="status"]').textContent, Runalyze.Options.text('activityDeleted'));
+    equal(nativeRequests.length, beforeDelete + 1);
+    await assertNative('container', '/dashboard?id=42&start=100&end=200');
+    equal(document.querySelector('[data-runalyze-activity-feedback] [role="status"]').textContent, 'Activity has been deleted.');
     document.getElementById('delete').dataset.activityid = '42';
 
     // Only the deleted selection is cleared when reloading the dashboard.
     document.getElementById('toolbar-delete').click();
     equal(writes.at(-1).url, '/subdir/activity/42/delete');
     await writes.at(-1).rejectNetwork();
-    equal(selectionAfterDelete.length, 1);
-    equal(Statistics.currentId(), '42');
+    equal(nativeRequests.length, beforeDelete + 1);
+    equal($('#training_42').hasClass('highlight'), true);
     document.getElementById('toolbar-delete').click();
     await writes.at(-1).resolve(null, 204);
-    equal(selectionAfterDelete.join(','), '42,');
-    equal(Statistics.currentId(), '');
+    equal(nativeRequests.length, beforeDelete + 2);
+    await assertNative('container', '/dashboard?start=100&end=200');
     equal($('#training_42').hasClass('highlight'), false);
     const afterDelete = writes.length;
     document.getElementById('toolbar-delete').click();
     document.getElementById('delete').click();
     equal(writes.length, afterDelete);
-    Runalyze.reloadContent = reloadAfterDelete;
-
-    let deleted = 0;
-    Training.deleteActivity(44, 'Delete?', { success: () => deleted++ });
-    equal(writes.at(-1).options.method, 'POST');
-    equal(writes.at(-1).options.body.get('_token'), 'delete-token');
-    equal(deleted, 0);
-    await writes.at(-1).resolve(null, 204);
-    equal(deleted, 1);
     const beforeBlockedActivity = writes.length;
     $('meta[name="runalyze-activity-privacy-token"]').removeAttr('content');
     document.getElementById('privacy').click();
     equal(writes.length, beforeBlockedActivity);
     $('meta[name="runalyze-activity-privacy-token"]').attr('content', 'privacy-token');
-    Runalyze.Options.setSharedView(true);
-    document.getElementById('toolbar-delete').click();
-    document.getElementById('toolbar-privacy').click();
-    equal(writes.length, beforeBlockedActivity);
-    Runalyze.Options.setSharedView(false);
     const panelRequests = [];
     captureWrites(panelRequests);
     document.querySelector('#panel-1 [data-runalyze-panel-action="toggle"]').click();
@@ -593,19 +585,11 @@ try {
     document.querySelector('#panel-2 [data-runalyze-panel-action="move-up"]').click();
     equal(panelRequests.length, beforeBlocked);
     $('meta[name="runalyze-panel-write-token"]').attr('content', 'panel-token');
-    Runalyze.Options.setSharedView(true);
-    document.querySelectorAll('#panel-2 [data-runalyze-panel-action="move-up"], #panel-1 [data-runalyze-panel-action="toggle"]').forEach(button => button.click());
-    equal(panelRequests.length, beforeBlocked);
-    Runalyze.Options.setSharedView(false);
     window.fetch = previousFetch;
     $.ajax = previousAjax;
-    Panels.load(1);
+    Runalyze.reloadPlugin(1);
     await assertNative('panel-1', '/plugin/1');
-    const before = nativeRequests.length;
-    Panels.reloadAll('skip');
-    equal(nativeRequests.length, before + 1);
-    await assertNative('panel-1', '/plugin/1');
-    Panels.reloadAll();
+    Runalyze.reloadAllPlugins();
     await assertNative('panels', '/_internal/plugin/all-panels');
     Runalyze.reinit();
     Runalyze.reinit();
@@ -622,17 +606,17 @@ try {
         replacementReload.attr('data-runalyze-plugin-reload', id)[0].click();
     }
     equal(nativeRequests.length, beforePluginReload + 2);
-    Panels.load(1);
+    Runalyze.reloadPlugin(1);
     const stalePanel = nativeRequests.at(-1);
-    Panels.load(1);
+    Runalyze.reloadPlugin(1);
     await nativeRequests.at(-1).resolve('<p>Current panel</p>');
     await stalePanel.rejectHttp(503, 'Obsolete panel error');
     equal($('#panel-1').text(), 'Current panel');
-    equal($('#panel-1').hasClass(Runalyze.Options.loadingClass()), false);
-    Panels.load(1);
+    equal($('#panel-1').hasClass('loading'), false);
+    Runalyze.reloadPlugin(1);
     const detachedPanel = nativeRequests.at(-1);
     const oldPanel = document.getElementById('panel-1');
-    Panels.reloadAll();
+    Runalyze.reloadAllPlugins();
     await nativeRequests.at(-1).resolve('<div id="panel-1" class="panel">Replacement panel</div>');
     equal(oldPanel.isConnected, false);
     await detachedPanel.resolve('<p>Detached response</p>');
@@ -641,26 +625,26 @@ try {
     $('#statistics-inner').replaceWith('<div id="statistics-inner"></div>');
     Runalyze.reinit();
     Runalyze.reinit();
-    equal(Runalyze.Statistics, Statistics);
-    Statistics.load('activity/42?tab=details');
-    equal(Statistics.currentId(), '42');
+    openActivity('activity/42?tab=details');
+    equal($('#training_42').hasClass('highlight'), true);
     await assertNative('statistics-inner', '/activity/42?tab=details');
-    Statistics.reload();
+    $('#container').append('<template data-runalyze-command="reload-training"></template>');
+    Runalyze.reinit();
     await assertNative('statistics-inner', '/activity/42?tab=details');
     const statisticsTarget = $('#statistics-inner');
-    Statistics.load('activity/41');
+    openActivity('activity/41');
     const obsoleteNative = nativeRequests.at(-1);
-    Statistics.load('activity/42');
+    openActivity('activity/42');
     await nativeRequests.at(-1).resolve('<p>Latest native fragment</p>');
     await obsoleteNative.resolve('<p>Obsolete native fragment</p>');
     equal(statisticsTarget.text(), 'Latest native fragment');
-    Statistics.load('activity/41');
+    openActivity('activity/41');
     const obsoleteError = nativeRequests.at(-1);
-    Statistics.load('activity/42');
+    openActivity('activity/42');
     await nativeRequests.at(-1).resolve('<p>Latest fragment</p>');
     await obsoleteError.rejectHttp(500, 'Obsolete error');
     equal(statisticsTarget.text(), 'Latest fragment');
-    Statistics.load('activity/42');
+    openActivity('activity/42');
     const detachedRequest = nativeRequests.at(-1);
     statisticsTarget.replaceWith('<div id="statistics-inner"></div>');
     await detachedRequest.resolve('<p>Detached response</p>');
@@ -675,21 +659,11 @@ try {
     await assertNative('statistics-inner', '/shared/43');
     document.getElementById('close-overlay-training').click();
     await assertNative('statistics-inner', '/activity/42');
-    const reloadDashboard = Runalyze.reloadContent;
     $('#statistics-inner, #refreshDataBrowser').remove();
-    Statistics.resetUrl();
-    Statistics.init();
     const beforeMissing = nativeRequests.length;
-    Statistics.reload();
-    Statistics.load(undefined);
+    Runalyze.reloadDataBrowserAndTraining();
     equal(nativeRequests.length, beforeMissing);
-    equal(Statistics.showsTraining(), false);
-    equal(Statistics.currentId(), '');
-    equal(Training.isUrl(undefined), false);
-    equal(DataBrowser.currentTimes().start, undefined);
-    equal(DataBrowser.currentTimes().end, undefined);
 
-    Runalyze.reloadContent = reloadDashboard;
     const originalInit = Runalyze.init;
     const originalFetch = fixtureFetch;
     const dashboardRequests = [];
@@ -701,11 +675,11 @@ try {
     captureFragmentRequests(dashboardRequests);
     $('#container').append('<a id="refreshDataBrowser" href="?start=100&end=200">Refresh</a>');
     $('#container').append('<div id="statistics-inner"></div>');
-    Statistics.load('activity/42');
+    openActivity('activity/42');
     await dashboardRequests.at(-1).resolve(null, 204);
     Runalyze.reloadContent();
     equal(dashboardRequests.at(-1).url, '/dashboard?id=42&start=100&end=200');
-    equal($('#container').hasClass(Runalyze.Options.loadingClass()), true);
+    equal($('#container').hasClass('loading'), true);
     window.dashboardScriptExecuted = false;
     const dashboardScript = '<script>window.dashboardScriptExecuted = true;<' + '/script>';
     await dashboardRequests.at(-1).resolve(
@@ -719,11 +693,13 @@ try {
     equal($('#container script').length, 0);
     equal($('#reloaded-fragment').text(), 'Loaded');
     equal($('#outside-fragment').length, 0);
-    equal($('#container').hasClass(Runalyze.Options.loadingClass()), false);
+    equal($('#container').hasClass('loading'), false);
 
     Runalyze.reloadContent();
     const staleDashboard = dashboardRequests.at(-1);
-    Statistics.resetUrl();
+    $('#container').append('<div id="statistics-inner"></div>');
+    openActivity('shared/43');
+    await dashboardRequests.at(-1).resolve(null, 204);
     Runalyze.reloadContent();
     equal(dashboardRequests.at(-1).url, '/dashboard?start=100&end=200');
     document.getElementById('container').dataset.runalyzeContentUrl = '/activities';
@@ -735,7 +711,7 @@ try {
     await dashboardRequests.at(-1).rejectHttp(503, '<b>Unavailable</b>');
     equal($('#container .error').text(), 'There was an error: 503 <b>Unavailable</b>');
     equal($('#container .error b').length, 0);
-    equal($('#container').hasClass(Runalyze.Options.loadingClass()), false);
+    equal($('#container').hasClass('loading'), false);
     await staleDashboard.resolve('<div id="container"><p>Stale dashboard</p></div>');
     equal($('#container .error').length, 1);
     equal(dashboardInits, 1);
@@ -768,7 +744,7 @@ try {
     equal(transportCalls.join(','), 'reinit:POST,complete:POST');
     equal(target.find('script').length, 0);
     equal(window.transportScriptExecuted, false);
-    equal(target.hasClass(Runalyze.Options.loadingClass()), false);
+    equal(target.hasClass('loading'), false);
 
     load(target, '/fixture/get .selected', 'value=2', {success});
     equal(dashboardRequests.at(-1).options.method, 'GET');
@@ -806,7 +782,7 @@ try {
     equal(target.find('b').length, 0);
     equal(transportCalls.at(-2), 'reinit:There was an error: 502 <b>Bad Gateway</b>');
     equal(transportCalls.at(-1), 'complete:There was an error: 502 <b>Bad Gateway</b>');
-    equal(target.hasClass(Runalyze.Options.loadingClass()), false);
+    equal(target.hasClass('loading'), false);
 
     const multiTarget = $('<div class="transport-multi"></div><div class="transport-multi"></div>').appendTo('body');
     let multiCompletions = 0;
@@ -852,29 +828,29 @@ try {
     load(target, '/fixture/no-content', null, {latestOnly: true, success});
     await dashboardRequests.at(-1).resolve(null, 204);
     equal(target.text(), 'CompleteFragmentIgnore');
-    equal(target.hasClass(Runalyze.Options.loadingClass()), false);
+    equal(target.hasClass('loading'), false);
 
     load(target, '/fixture/error', null, {latestOnly: true, success});
     await dashboardRequests.at(-1).rejectHttp(500, '<b>Failure</b>');
     equal(target.find('.error').text(), 'There was an error: 500 <b>Failure</b>');
     equal(target.find('b').length, 0);
-    equal(target.hasClass(Runalyze.Options.loadingClass()), false);
+    equal(target.hasClass('loading'), false);
     equal(transportCalls.at(-1), 'complete:There was an error: 500 <b>Failure</b>');
 
     load(target, '/fixture/network', null, {latestOnly: true, success});
     await dashboardRequests.at(-1).rejectNetwork();
     equal(target.find('.error').text(), 'There was an error: 0 error');
-    equal(target.hasClass(Runalyze.Options.loadingClass()), false);
+    equal(target.hasClass('loading'), false);
     equal(transportCalls.at(-1), 'complete:There was an error: 0 error');
 
     load(target, '/fixture/old-error', null, {latestOnly: true, success});
     const oldError = dashboardRequests.at(-1);
     load(target, '/fixture/current', null, {latestOnly: true, success});
     await oldError.rejectHttp(503, 'Stale failure');
-    equal(target.hasClass(Runalyze.Options.loadingClass()), true);
+    equal(target.hasClass('loading'), true);
     await dashboardRequests.at(-1).resolve('<p>Current</p>');
     equal(target.text(), 'Current');
-    equal(target.hasClass(Runalyze.Options.loadingClass()), false);
+    equal(target.hasClass('loading'), false);
 
     load(target, '/fixture/invalidated', null, {latestOnly: true, success});
     nativeLoader.invalidate(target[0]);
@@ -882,7 +858,7 @@ try {
     await dashboardRequests.at(-1).resolve('<p>Invalidated</p>');
     equal(transportCalls.length, afterInvalidation);
     equal(target.text(), 'Current');
-    equal(target.hasClass(Runalyze.Options.loadingClass()), false);
+    equal(target.hasClass('loading'), false);
     target.remove();
     Runalyze.reinit = originalReinit;
     window.fetch = originalFetch;
@@ -907,9 +883,9 @@ ANIMATION_CHECKS = """
     try {
         Runalyze.init();
         captureFragmentRequests(requests);
-        Runalyze.Statistics.load('activity/41');
+        openActivity('activity/41');
         const obsolete = requests.at(-1);
-        Runalyze.Statistics.load('activity/42');
+        openActivity('activity/42');
         const current = requests.at(-1);
         equal($('#statistics-inner').hasClass('loading'), true);
         await current.resolve('<p>Current</p>');
@@ -921,7 +897,7 @@ ANIMATION_CHECKS = """
         await obsolete.resolve('<p>Obsolete</p>');
         equal($('#statistics-inner').text(), 'Current');
 
-        Runalyze.Statistics.load('activity/43');
+        openActivity('activity/43');
         const detached = requests.at(-1);
         const old = $('#statistics-inner');
         old.replaceWith('<div id="statistics-inner"><p>Replacement</p></div>');
@@ -953,21 +929,21 @@ try {
     const nativeLoader = createFragmentLoader({browser: window, runalyze: Runalyze, reveal: element => $(element).hide().fadeIn()});
     const load = (target, ...args) => { void nativeLoader.load(target.toArray(), ...args); };
     const originalFetch = window.fetch;
-    const originalReload = Runalyze.DataBrowser.reload;
-    const originalTrainingReload = Runalyze.Training.reload;
-    const marker = '<template data-runalyze-command="reload-data-browser"></template>';
-    const excluded = '<template data-runalyze-command="reload-training"></template>';
+    const originalReload = Runalyze.reloadAllPlugins;
+    const originalTrainingReload = Runalyze.reloadDataBrowserAndTraining;
+    const marker = '<template data-runalyze-command="reload-plugins"></template>';
+    const excluded = '<template data-runalyze-command="reload-data-browser-and-training"></template>';
     const complete = () => calls.push('complete');
     const resolve = (request, html) => request.resolve(html);
     Runalyze.init();
     Runalyze.addInitHook('fixture-response-init', () => calls.push('init'));
     Runalyze.addLoadHook('fixture-response-load', () => calls.push('load'));
     captureFragmentRequests(requests);
-    Runalyze.DataBrowser.reload = () => {
-        equal(document.querySelectorAll('template[data-runalyze-command="reload-data-browser"]').length, 0);
+    Runalyze.reloadAllPlugins = () => {
+        equal(document.querySelectorAll('template[data-runalyze-command="reload-plugins"]').length, 0);
         calls.push('command');
     };
-    Runalyze.Training.reload = () => calls.push('excluded');
+    Runalyze.reloadDataBrowserAndTraining = () => calls.push('excluded');
     try {
         const target = $('<div id="response-fixture">').appendTo('#container');
 
@@ -1046,14 +1022,14 @@ try {
             '<script>throw new Error("Dashboard response script executed");<' + '/script></div>' + excluded);
         equal($('#reloaded-dashboard').text(), 'Reloaded');
         equal(calls.join(','), 'init,load,command');
-        equal($('#container').hasClass(Runalyze.Options.loadingClass()), false);
+        equal($('#container').hasClass('loading'), false);
         Runalyze.reinit();
         equal(calls.join(','), 'init,load,command,load');
         equal(document.querySelectorAll('template[data-runalyze-command]').length, 0);
     } finally {
         window.fetch = originalFetch;
-        Runalyze.DataBrowser.reload = originalReload;
-        Runalyze.Training.reload = originalTrainingReload;
+        Runalyze.reloadAllPlugins = originalReload;
+        Runalyze.reloadDataBrowserAndTraining = originalTrainingReload;
     }
     document.getElementById('result').textContent = 'passed';
 } catch (error) {
@@ -1147,8 +1123,6 @@ function runtimeDependencies() {
     }
 
     const modules = Object.fromEntries([
-        'Common', 'Formatter', 'Options', 'Config',
-        'Panels', 'DataBrowser', 'Statistics', 'Training',
         'Feature'
     ].map(name => {
         if (!runalyze[name]) throw new Error('Missing runtime module: ' + name);
@@ -1171,7 +1145,6 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             if (!Runalyze.isReady() || inits !== 1 || loads !== 1 ||
                 document.body.classList.contains('overlay') ||
-                Runalyze.Options.isSharedView() !== standalone ||
                 document.querySelectorAll('#ajax-outer').length !== 0 ||
                 document.querySelectorAll('#overlay').length !== 0 ||
                 (standalone && !document.querySelector('body > #standalone-content'))) {
@@ -1265,17 +1238,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(typeof $.isArray, 'undefined', 'Compatibility isArray is deferred');
         equal(typeof $.isFunction, 'undefined', 'Compatibility isFunction is deferred');
         equal(runtime.isReady(), false, 'No automatic bootstrap on unmarked page');
-        equal(runtime.Options.isSharedView(), true, 'Declarative shared view');
-        equal(runtime.Options.cartoAuth(), 'a&b', 'Declarative option decoding');
-        equal(runtime.Options.text('loadError'), 'Fehler &lt;1&gt;', 'Declarative text');
-        equal(runtime.Options.text('fullscreen'), 'Fullscreen', 'Default text');
-        equal(runtime.Common.stringToSeconds('1:02:03'), 3723, 'Common duration');
-        equal(runtime.Formatter.formatPace(300, 0, false), '5:00', 'Formatter pace');
-        equal(typeof runtime.Config.setLeafletLayer, 'function', 'Configuration API');
+        for (const name of ['Common', 'Formatter', 'Options', 'Config', 'ActivityForm', 'Panels', 'DataBrowser', 'Statistics', 'Training']) {
+            equal(typeof runtime[name], 'undefined', 'Retired adapter ' + name);
+        }
         equal(typeof $.fn.loadDiv, 'undefined', 'Retired jQuery fragment API');
         equal(typeof runtime.Overlay, 'undefined', 'Retired overlay runtime');
 
-        equal(runtime.Formatter.formatRaceDuration(3723), '1:02:03', 'Runalyze race duration');
         equal(typeof window.Pace, 'undefined', 'Retired Pace library is absent');
         const time = $('<relative-time lang="en" tense="past">Original time</relative-time>').attr(
             'datetime', new Date(Date.now() - 5 * 60000).toISOString()
@@ -1298,7 +1266,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(loadCount, 1, 'Initial load hook count');
 
         $.fx.off = true;
-        const options = runtime.Options;
         const originalAjax = $.ajax;
         $.ajax = () => { throw new Error('Fragment requests must use Fetch'); };
         const link = document.createElement('a');
@@ -1317,7 +1284,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         equal(loadCount, 2, 'AJAX runs load hooks');
         equal(window.Runalyze, runtime, 'Runtime identity after AJAX');
         equal(window.jQuery, $, 'jQuery identity after AJAX');
-        equal(runtime.Options, options, 'Options identity after AJAX');
         equal(typeof $.fn.loadDiv, 'undefined', 'Retired transport stays absent');
         equal(typeof window.Geohash, 'undefined', 'Retired Geohash library is absent after AJAX');
         equal(typeof window.ifvisible, 'undefined', 'Visibility library is absent after AJAX');

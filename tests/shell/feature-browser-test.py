@@ -155,11 +155,15 @@ try {
         '<fieldset id="general-b" class="collapsed"><legend data-runalyze-fieldset-toggle="" data-runalyze-fieldset-exclusive><button type="button" aria-expanded="false">Other</button></legend></fieldset>' +
         '<div id="general-unrelated">Unrelated</div>'
     );
-    const originalFieldsetPreference = Runalyze.Config.setActivityFormLegend;
+    const originalFieldsetFetch = window.fetch;
+    const fieldsetMeta = $('<meta name="runalyze-field-visibility-url" content="/preferences"><meta name="runalyze-field-visibility-token" content="token">').appendTo('head');
     const fieldsetPreferences = [];
     let fieldsetSubmissions = 0;
     fieldsetFixture.on('submit', event => { event.preventDefault(); fieldsetSubmissions++; });
-    Runalyze.Config.setActivityFormLegend = (key, value) => fieldsetPreferences.push([key, value]);
+    window.fetch = async (url, {body}) => {
+        fieldsetPreferences.push([url, body.get('key'), body.get('value'), body.get('_token')]);
+        return new Response(null, {status: 204});
+    };
     try {
         const assertExpanded = (id, expanded) => {
             equal($(id).hasClass('collapsed'), !expanded);
@@ -169,7 +173,7 @@ try {
         initialize();
         $('#general-a button span')[0].click();
         assertExpanded('#general-a', false);
-        equal(JSON.stringify(fieldsetPreferences), '[["SPORT",false]]');
+        equal(JSON.stringify(fieldsetPreferences), '[["/preferences","SPORT","false","token"]]');
         $('#general-a button')[0].click();
         assertExpanded('#general-a', true);
         $('#general-b button')[0].click();
@@ -185,7 +189,8 @@ try {
         assertExpanded('#general-replaced', false);
         equal(fieldsetPreferences.length, 2);
     } finally {
-        Runalyze.Config.setActivityFormLegend = originalFieldsetPreference;
+        window.fetch = originalFieldsetFetch;
+        fieldsetMeta.remove();
         fieldsetFixture.remove();
     }
 
@@ -308,9 +313,9 @@ try {
         const request = nativeRequests.at(-1);
         equal(request.url, url);
         equal(request.options.method, method);
-        equal(document.getElementById(target).classList.contains(Runalyze.Options.loadingClass()), true);
+        equal(document.getElementById(target).classList.contains('loading'), true);
         await request.complete(html);
-        equal(document.getElementById(target).classList.contains(Runalyze.Options.loadingClass()), false);
+        equal(document.getElementById(target).classList.contains('loading'), false);
     };
     captureNative();
     const ajaxLink = document.getElementById('ajax-link');
@@ -412,18 +417,16 @@ try {
     equal(nativeRequests.length, beforeNavigation + 2);
     equal(reloads, 0);
     $('#multi-editor-form').remove();
-    let privacyChanges = 0;
-    let deletions = 0;
-    Runalyze.Training.changePrivacyOfActivity = (id, settings) => {
-        equal(String(id), '42');
-        privacyChanges++;
-        settings.success();
-    };
-    Runalyze.Training.deleteActivity = (id, confirmation, settings) => {
-        equal(String(id), '42');
-        equal(confirmation, 'Delete?');
-        deletions++;
-        settings.success();
+    const actionMeta = $(
+        '<meta name="runalyze-activity-privacy-url" content="/activity/0/privacy">' +
+        '<meta name="runalyze-activity-privacy-token" content="privacy-token">' +
+        '<meta name="runalyze-activity-delete-url" content="/activity/0/delete">' +
+        '<meta name="runalyze-activity-delete-token" content="delete-token">'
+    ).appendTo('head');
+    const actions = [];
+    window.fetch = async (url, options) => {
+        actions.push([url, options.method, options.body.get('_token')]);
+        return new Response(null, {status: 204});
     };
     const nativeSearch = $('<div><form id="search" action="/search"><input type="submit"></form><div id="searchResult"><table><tbody><tr><td><div class="submenu"><span id="native-privacy-action" class="link" data-action="privacy" data-activityid="42">Privacy</span><span id="native-delete-action" class="link" data-action="delete" data-activityid="42" data-confirm="Delete?">Delete</span></div></td></tr></tbody></table></div></div>').appendTo('body');
     let nativeSearchRefreshes = 0;
@@ -434,10 +437,14 @@ try {
     initialize();
     initialize();
     document.getElementById('native-privacy-action').click();
-    equal(privacyChanges, 1);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    equal(JSON.stringify(actions), '[["/activity/42/privacy","POST","privacy-token"]]');
     equal(nativeSearchRefreshes, 1);
     document.getElementById('native-delete-action').click();
-    equal(deletions, 1);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    equal(actions.length, 2);
+    equal(JSON.stringify(actions[1]), '["/activity/42/delete","POST","delete-token"]');
+    actionMeta.remove();
     equal(nativeSearchRefreshes, 2);
     nativeSearch.remove();
 

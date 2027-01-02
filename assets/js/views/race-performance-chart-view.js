@@ -1,4 +1,4 @@
-/*global Runalyze*/
+import { createFormatter } from '../../modules/formatter.mjs';
 import * as d3 from '../../modules/charts/d3-runtime.mjs';
 import { drawBestResultAnnotation } from '../../modules/charts/race-performance-annotation.mjs';
 import { createD3Plot } from '../../modules/charts/d3-plot.mjs';
@@ -19,10 +19,11 @@ export function renderRacePerformance(root, raceData, options) {
         plotElement.append(paragraph);
     };
 
-    var secondsToString = Runalyze.Formatter.formatRaceDuration;
+    const formatter = createFormatter();
+    const secondsToString = formatter.formatRaceDuration;
     var distanceToString = function(d) {
         // TODO: read 'is_track'
-        return Runalyze.Formatter.formatRaceDistance(d, d <= 3.0);
+        return formatter.formatRaceDistance(d, d <= 3.0);
     };
     var isPb = function(d) {
         return d.isPb;
@@ -111,7 +112,7 @@ export function renderRacePerformance(root, raceData, options) {
                 plot.yMap = function(d) { return plot.yScale(plot.yValue(d)); };
                 plot.yAxis = d3.axisLeft().scale(plot.yScale);
                 plot.yAxis.tickFormat(function(d) {
-                    return Runalyze.Formatter.formatPace(d, 0, true);
+                    return formatter.formatPace(d, 0, true);
                 });
             } else if (isAgeGrade) {
                 plot.yValue = function(d) { return d.ageGrade; };
@@ -233,7 +234,7 @@ export function renderRacePerformance(root, raceData, options) {
             plot.tooltip.crossText.attr("x", orientationLeft ? x - 10 : x + 10).text(distanceToString(dist)).attr("text-anchor", orientationLeft ? "end" : "start");
             plot.tooltip.box.style("display", "initial").attr("transform", "translate("+ (orientationLeft ? x - 160 : x + 10) +",0)");
             plot.tooltip.infoName.text(pbRace.name).each(wrapText(150, 10));
-            plot.tooltip.infoDateValue.text(Runalyze.Formatter.formatDate(pbRace.date));
+            plot.tooltip.infoDateValue.text(formatter.formatDate(pbRace.date));
             plot.tooltip.infoResultValue.text(secondsToString(pbRace.duration));
             plot.tooltip.infoAGValue.text(isNaN(pbRace.ageGrade) ? "-" : (100 * pbRace.ageGrade).toFixed(1) + "%");
             plot.tooltip.infoVO2maxValue.text(isNaN(pbRace.vo2maxByTime) ? "-" : pbRace.vo2maxByTime.toFixed(1));
