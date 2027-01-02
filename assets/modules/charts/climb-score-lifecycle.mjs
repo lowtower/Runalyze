@@ -69,8 +69,7 @@ export function registerClimbScoreLifecycle({ loadRenderer = () => import('../..
     let runtime;
     const register = () => {
         const runalyze = globalThis.Runalyze;
-        if (typeof globalThis.jQuery?.fn?.jquery !== 'string'
-            || typeof runalyze?.addLoadHook !== 'function' || runtime === runalyze) {
+        if (typeof runalyze?.addLoadHook !== 'function' || runtime === runalyze) {
             return;
         }
         runtime = runalyze;

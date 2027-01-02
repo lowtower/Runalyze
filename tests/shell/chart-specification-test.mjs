@@ -924,7 +924,7 @@ function lifecycleFixture(t) {
             addEventListener: (name, listener) => listeners.set(name, listener)
         },
         Runalyze: { addLoadHook: (name, hook) => hooks.set(name, hook) },
-        jQuery: { fn: { jquery: '3.7.1' } }
+        jQuery: undefined
     };
     for (const [key, value] of Object.entries(globals)) {
         const original = Object.getOwnPropertyDescriptor(globalThis, key);

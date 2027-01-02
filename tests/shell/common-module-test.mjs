@@ -14,6 +14,7 @@ import { createPanels } from '../../assets/modules/panels.mjs';
 import { createStatistics } from '../../assets/modules/statistics.mjs';
 import { createDataBrowser } from '../../assets/modules/databrowser.mjs';
 import { createHookRegistry } from '../../assets/modules/hook-registry.mjs';
+import { registerPageBootstrap } from '../../assets/modules/page-bootstrap.mjs';
 import { createReloadOrchestrator, redirectToLogin, registerLoginRedirect } from '../../assets/modules/reload-orchestrator.mjs';
 
 function checkDates(api) {
@@ -785,4 +786,47 @@ test('native write requests distinguish confirmed success from login navigation'
     assert.equal(await expired, undefined);
     assert.deepEqual(f.redirects, ['https://example.test/runalyze/en/login']);
     assert.equal(f.indicator.hidden, true);
+});
+
+function bootstrapFixture(readyState, marked = true) {
+    const document = Object.assign(new EventTarget(), {
+        readyState,
+        defaultView: new EventTarget(),
+        querySelector: () => marked ? {} : null
+    });
+    let count = 0;
+    const runalyze = {
+        isReady: () => count > 0,
+        init: () => count++
+    };
+    return { document, runalyze, count: () => count };
+}
+
+test('page bootstrap waits for deferred scripts and initializes the marked page once', () => {
+    const fixture = bootstrapFixture('interactive');
+    registerPageBootstrap(fixture);
+    assert.equal(fixture.count(), 0);
+    fixture.document.dispatchEvent(new Event('DOMContentLoaded'));
+    assert.equal(fixture.count(), 1);
+    fixture.document.defaultView.dispatchEvent(new Event('load'));
+    assert.equal(fixture.count(), 1);
+});
+
+test('page bootstrap handles late registration and leaves unmarked pages alone', () => {
+    const late = bootstrapFixture('complete');
+    registerPageBootstrap(late);
+    assert.equal(late.count(), 1);
+    registerPageBootstrap(late);
+    assert.equal(late.count(), 1);
+
+    const unmarked = bootstrapFixture('interactive', false);
+    registerPageBootstrap(unmarked);
+    unmarked.document.dispatchEvent(new Event('DOMContentLoaded'));
+    unmarked.document.defaultView.dispatchEvent(new Event('load'));
+    assert.equal(unmarked.count(), 0);
+
+    const afterReady = bootstrapFixture('interactive');
+    registerPageBootstrap(afterReady);
+    afterReady.document.defaultView.dispatchEvent(new Event('load'));
+    assert.equal(afterReady.count(), 1);
 });
