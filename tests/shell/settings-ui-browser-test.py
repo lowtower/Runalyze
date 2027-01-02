@@ -10,6 +10,18 @@ ROOT = Path(__file__).resolve().parents[2]
 
 FIXTURE = """
 <!doctype html><meta charset="utf-8">
+<meta name="runalyze-panel-toggle-url" content="/toggle/panel-id">
+<meta name="runalyze-panel-write-token" content="token">
+<meta name="runalyze-activity-privacy-url" content="/activity/0/privacy">
+<meta name="runalyze-activity-privacy-token" content="token">
+<meta name="runalyze-activity-delete-url" content="/activity/0/delete">
+<meta name="runalyze-activity-delete-token" content="token">
+<meta name="runalyze-field-visibility-url" content="/preferences">
+<meta name="runalyze-field-visibility-token" content="token">
+<div id="panels"><div class="panel" id="panel-1"><button data-runalyze-panel-action="toggle">Toggle</button></div></div>
+<button data-runalyze-activity-action="privacy" data-activityid="42">Privacy</button>
+<button data-runalyze-activity-action="delete" data-activityid="42">Delete</button>
+<fieldset id="preference"><legend data-runalyze-fieldset-toggle="SPORT"><button>Sport</button></legend></fieldset>
 <div hidden data-runalyze-options data-shared-view="true"
  data-carto-api-key="a&amp;b"
  data-thunderforest-api-key="forest" data-mapbox-api-key="map"></div>
@@ -49,16 +61,21 @@ try {
         equal(typeof value, 'undefined');
     }
     equal(typeof Runalyze.Sport, 'undefined');
-    const options = Runalyze.Options;
-    equal(options.isSharedView(), true);
-    equal(options.cartoAuth(), 'a&b');
-    equal(options.thunderforestAuth(), 'forest');
-    equal(options.MapboxAuth(), 'map');
-    equal(options.setSharedView(false), options);
-    equal(options.isSharedView(), false);
-    equal(options.setSharedView().isSharedView(), true);
-    equal(options.fadeSpeed(), 200);
-    equal(options.loadingClass(), 'loading');
+    equal(typeof Runalyze.Options, 'undefined');
+    const requests = [];
+    const originalFetch = window.fetch;
+    window.fetch = async url => {
+        requests.push(url);
+        return new Response(null, {status: 204});
+    };
+    try {
+        document.querySelectorAll('[data-runalyze-panel-action], [data-runalyze-activity-action], #preference button')
+            .forEach(button => button.click());
+        equal(requests.length, 0);
+        equal(document.querySelector('#preference').classList.contains('collapsed'), true);
+    } finally {
+        window.fetch = originalFetch;
+    }
 
     initialize();
     initialize();

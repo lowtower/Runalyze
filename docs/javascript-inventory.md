@@ -37,8 +37,8 @@ The build configuration, Playwright and shell tests run separately.
 | Source | Dependencies and consumers |
 | --- | --- |
 | `assets/runtime-base.js` | jQuery and compatibility helpers. Tablesorter has been removed. The page request indicator uses a native progress element. Navigation uses native details menus and a native dialog. Bootstrap JavaScript and Popper have been removed. The shared tooltip enhancement uses browser events and daisyUI theme colors. |
-| `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. The activity menu, overlays, settings, dashboard and editor still share this runtime. |
-| `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Native DOM events handle select-all/none, activity type filters, date ranges, row ordering, checkbox visibility, and import row selection. Overlay search pagination submits the existing form through the browser. Race times use native integer arithmetic. |
+| `assets/legacy/` | Adapters attach modules to `window.Runalyze`. The core sets up login redirects and initializes pages with `data-runalyze-bootstrap`. Only the core and feature adapters remain. |
+| `assets/modules/feature.mjs` | The activity and backup upload handlers import Uppy and XHR Upload when a user selects a file. Form controls import Tom Select when a matching select exists. Native DOM events handle select-all/none, activity type filters, date ranges, row ordering, checkbox visibility, and import row selection. Search pagination submits the existing form through the browser. Race times use native integer arithmetic. |
 | `assets/runtime/maps.js` | Leaflet and the route and layer extensions. A load hook imports the module when a declarative map is present. |
 | `assets/runtime-maps-and-vendors.js` | The relative time element. Notification polling uses the Page Visibility API. |
 | `assets/modules/application-lifecycle.mjs` | Registers the dashboard, forms, editor, notifications, settings and charts. Sport zone controls and settings fieldsets use native DOM events; the sport-specific global adapter is removed. Password reveal and registration time zone detection only need browser APIs. |
@@ -167,9 +167,9 @@ remain in place.
 | --- | --- |
 | Sorting and pagination | Tablesorter has been removed. Bundle 6 deferred the enhancement. Bundle 8 moves body value sorting and pagination to the account-scoped repository and removes the unused client-side pager. Bundle 9 moves equipment statistics sorting to PHP and removes two unused parsers. Bundle 10 moves race result sorting to PHP and removes the date and temperature parsers. Bundle 11 moves lap sorting to PHP and removes the remaining dependency, adapters, legacy jQuery compatibility shim and license notice. |
 | Navigation | The sidebar uses native details groups and Bundle 7 replaces its Bootstrap Offcanvas with a native modal dialog on small screens. Bundle 12 migrates Twig Menu and the dataset menu to native details and summary with keyboard, focus and positioning tests. |
-| Dialogs | Confirmation and short overlays still use the legacy overlay adapter. Most full forms have already moved to native pages. Keep confirmations and short dialogs until native dialog focus, Escape and cancellation behavior is tested; do not reintroduce full-page overlays. |
+| Dialogs | The overlay adapter and jQuery loadDiv plugin were removed in #1017. The multi-editor uses the shared Fetch loader. Activity deletion uses native confirmation. |
 | Forms | Symfony renders fields, constraints and submission targets; the editor and select enhancements load only when needed. Keep native controls and actual form posts. The upload and chart forms have local loading and error feedback. |
-| Dashboard | Statistics navigation and filters from #949 already render links and forms that can work without JavaScript. Partial reloads still use the shared jQuery transport. Keep the existing behavior and replace obsolete handlers per component as the remaining panels are converted. |
+| Dashboard | Statistics navigation and filters from #949 already render links and forms that can work without JavaScript. Partial reloads use the shared Fetch loader. Some display effects still use jQuery. |
 
 These are separate migrations, not prerequisites for changing the
 global loading indicator. The design and component work in #706
@@ -575,3 +575,29 @@ Compared with develop `6487f9f8` using Node 22.23.5 (gzip 6, Brotli 5):
 | runtime-full (after) | 179377 | 59479 | 57448 |
 
 No package or license changes.
+
+## Direct module imports and the activity editor
+
+The base runtime reads page options from the document once. Consumers import
+the options from the module. Map and fieldset preferences use the configuration
+factory with the shared-view check. None of these needs a global adapter.
+
+The editor loads when an activity form appears. If navigation replaces the form
+during the import, only the current form is initialized. The editor and race
+performance plot share the formatter and common helpers. The first of those
+features to load requests one additional file. Other pages avoid that download.
+
+Compared with develop `1c4d962` using Node 22.23.5 (gzip 6, Brotli 5):
+
+| Chunk | Raw | gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| runtime-full (before) | 177651 | 58704 | 56658 |
+| runtime-full (after editor changes) | 175757 | 58025 | 56099 |
+| runtime-full (after dashboard changes) | 174517 | 57788 | 55935 |
+| formatter (on demand) | 1738 | 775 | 713 |
+
+The dashboard connects the calendar, panels, statistics and activity actions
+once per page. They no longer appear on `window.Runalyze`. The statistics
+module owns the current activity selection and restores the highlight when
+a fragment replaces the calendar. Search results use the same activity
+actions as the dashboard.

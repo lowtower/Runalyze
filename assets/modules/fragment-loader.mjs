@@ -1,3 +1,4 @@
+import { pageOptions } from './options.mjs';
 import { requestText } from './request.mjs';
 
 function formBody(data) {
@@ -46,7 +47,7 @@ export function createFragmentLoader({ browser, runalyze, reveal }) {
 
     function invalidate(target) {
         loadTokens.delete(target);
-        target.classList.remove(runalyze.Options.loadingClass());
+        target.classList.remove(pageOptions.loadingClass());
     }
 
     async function load(targets, url, data, settings) {
@@ -57,7 +58,7 @@ export function createFragmentLoader({ browser, runalyze, reveal }) {
         const token = {};
         for (const target of targets) {
             loadTokens.set(target, token);
-            target.classList.add(runalyze.Options.loadingClass());
+            target.classList.add(pageOptions.loadingClass());
         }
         const guarded = settings?.latestOnly && data == null && targets.length === 1;
         const isCurrent = () => !guarded || (targets[0].isConnected && loadTokens.get(targets[0]) === token);
@@ -77,14 +78,14 @@ export function createFragmentLoader({ browser, runalyze, reveal }) {
         if (!failure && nodes === undefined) {
             // Authentication is being restored by a full navigation, not a fragment.
             for (const target of targets) {
-                target.classList.remove(runalyze.Options.loadingClass());
+                target.classList.remove(pageOptions.loadingClass());
             }
             return;
         }
 
         for (const target of targets) {
             if (failure) {
-                renderLoadError(target, failure, runalyze.Options.text('loadError'));
+                renderLoadError(target, failure, pageOptions.text('loadError'));
             } else {
                 replaceFragment(target, nodes);
             }
@@ -95,7 +96,7 @@ export function createFragmentLoader({ browser, runalyze, reveal }) {
             if (!isCurrent()) {
                 return;
             }
-            target.classList.remove(runalyze.Options.loadingClass());
+            target.classList.remove(pageOptions.loadingClass());
             reveal(target);
             settings?.success?.();
         }

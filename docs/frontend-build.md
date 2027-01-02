@@ -1,6 +1,6 @@
 # Frontend build and committed assets
 
-Vite is the only production frontend build pipeline. Symfony Reprise integrates the generated assets into Twig. The production entrypoints are `runtime-full` (application JavaScript), `registration` (password reveal and time zone detection), `application` (legacy CSS) and `ui` (CSS of the new design). Keep chart renderers lazily loaded.
+Vite is the only production frontend build pipeline. Symfony Reprise integrates the generated assets into Twig. The production entrypoints are `runtime-full` (application JavaScript), `registration` (password reveal and time zone detection), and `ui` (application styles). Keep chart renderers lazily loaded.
 
 Public account pages use no application scripts by default. Only the registration form loads `registration`. Shared activities and athlete statistics keep `runtime-full` for maps and charts.
 
@@ -29,7 +29,7 @@ Font Awesome comes from the npm package `@fortawesome/fontawesome-free`. `assets
 The interface uses Tailwind CSS with its reset Preflight and daisyUI. There is one stylesheet, the entry `ui`:
 
 - `assets/styles/app.css` contains the themes `runalyze` and `runalyze-dark`, the base styles and the few classes for markup without utilities, such as striped tables and text pages. Without the attribute `data-theme` of the `html` element, the browser follows the setting of the device. The attribute is only set for accounts that have chosen one of the themes in the general settings.
-- `icons.css`, `charts.css`, `maps.css` and `overlay.css` in the same directory style markup that scripts or PHP classes create.
+- `icons.css`, `charts.css` and `maps.css` in the same directory style markup that scripts or PHP classes create.
 
 Everything except for the utilities is in the layers `base` and `components`, so a utility such as `p-4` always wins. Use the colors of the theme instead of fixed values. daisyUI classes have the prefix `d-`, for example `d-btn`. Tailwind scans the templates, the plugins and `assets/modules` for class names. Class names in PHP code are not scanned, so they need a rule in a stylesheet.
 

@@ -3,6 +3,7 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
+import { registerDashboardLifecycle } from './dashboard-lifecycle.mjs';
 import { createHookRegistry } from './hook-registry.mjs';
 import { createReloadOrchestrator } from './reload-orchestrator.mjs';
 import { executeResponseCommands } from './response-commands.mjs';
@@ -24,7 +25,7 @@ export function createRunalyze({ $, browser }) {
     function runLoadHooks() {
         browser.document.dispatchEvent(new browser.Event('runalyze:before-load-hooks'));
         loadHooks.run();
-        executeResponseCommands({ runalyze: self, document: browser.document, fragmentLoader });
+        executeResponseCommands({ runalyze: self, dashboard, document: browser.document, fragmentLoader });
     }
 
     self.addInitHook = function (key, hook) {
@@ -50,7 +51,8 @@ export function createRunalyze({ $, browser }) {
         return isReady;
     };
 
-    Object.assign(self, createReloadOrchestrator({ $, runalyze: self, browser }));
+    const dashboard = registerDashboardLifecycle({ browser, runalyze: self, fragmentLoader });
+    Object.assign(self, createReloadOrchestrator({ $, runalyze: self, browser, dashboard }));
 
-    return { runalyze: self, fragmentLoader };
+    return { runalyze: self, fragmentLoader, training: dashboard.training };
 }

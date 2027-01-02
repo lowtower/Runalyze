@@ -3,8 +3,7 @@ import { registerPageBootstrap } from '../modules/page-bootstrap.mjs';
 import { registerRequestProgress } from '../modules/request-progress.mjs';
 import { registerLoginRedirect } from '../modules/reload-orchestrator.mjs';
 
-// Register before the legacy transport and all feature adapters.
-export const { runalyze, fragmentLoader } = createRunalyze({
+export const { runalyze, fragmentLoader, training } = createRunalyze({
     $: window.jQuery,
     browser: window
 });

@@ -3,14 +3,15 @@
  *
  * (c) 2014 Hannes Christiansen, http://www.runalyze.de/
  */
+import { pageOptions } from './options.mjs';
 import { createLayers } from './leaflet-layers.mjs';
 import { createRoutes } from './leaflet-routes.mjs';
 
-export function createLeaflet({ leaflet, runalyze, browser }) {
+export function createLeaflet({ leaflet, config, browser }) {
     let object = null;
     const self = {
         leaflet,
-        getNewLayers: () => createLayers(leaflet, runalyze.Options),
+        getNewLayers: () => createLayers(leaflet, pageOptions),
         Routes: createRoutes(leaflet, () => object)
     };
     let id = '';
@@ -28,7 +29,7 @@ export function createLeaflet({ leaflet, runalyze, browser }) {
         fullscreenButton = browser.document.createElement('button');
         fullscreenButton.type = 'button';
         fullscreenButton.className = 'leaflet-control-zoom-full';
-        fullscreenButton.title = runalyze.Options.text('fullscreen');
+        fullscreenButton.title = pageOptions.text('fullscreen');
         fullscreenButton.setAttribute('aria-label', fullscreenButton.title);
         fullscreenButton.setAttribute('aria-pressed', 'false');
         const icon = browser.document.createElement('i');
@@ -41,7 +42,7 @@ export function createLeaflet({ leaflet, runalyze, browser }) {
         object.on('baselayerchange', event => {
             if (defaultLayer !== event.name) {
                 self.setDefaultLayer(event.name);
-                runalyze.Config.setLeafletLayer(event.name);
+                config.setLeafletLayer(event.name);
             }
         });
     }
